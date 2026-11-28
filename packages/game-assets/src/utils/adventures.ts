@@ -4,16 +4,16 @@ const HOUR_IN_MS = 60 * 60 * 1000;
 const WEEK_IN_MS = 7 * 24 * HOUR_IN_MS;
 const MONTH_IN_MS = 30 * 24 * HOUR_IN_MS;
 
-const getAdventurePointBaseFrequencyHours = (serverAgeMs: number): number => {
-  if (serverAgeMs < WEEK_IN_MS) {
-    return 8;
-  }
-
-  if (serverAgeMs < MONTH_IN_MS) {
-    return 16;
-  }
-
-  return 24;
+export const getAdventurePointTimings = (
+  serverSpeed: Server['configuration']['speed'],
+) => {
+  return {
+    weekDuration: WEEK_IN_MS / serverSpeed,
+    monthDuration: MONTH_IN_MS / serverSpeed,
+    firstPhaseDuration: Math.trunc((8 / serverSpeed) * HOUR_IN_MS),
+    secondPhaseDuration: Math.trunc((16 / serverSpeed) * HOUR_IN_MS),
+    thirdPhaseDuration: Math.trunc((24 / serverSpeed) * HOUR_IN_MS),
+  };
 };
 
 /**
@@ -29,10 +29,25 @@ export const calculateAdventurePointIncreaseEventDuration = (
   createdAt: number,
   serverSpeed: Server['configuration']['speed'],
 ): number => {
-  const serverAgeMs = (Date.now() - createdAt) * serverSpeed;
-  const baseFrequencyHours = getAdventurePointBaseFrequencyHours(serverAgeMs);
+  const {
+    weekDuration,
+    monthDuration,
+    firstPhaseDuration,
+    secondPhaseDuration,
+    thirdPhaseDuration,
+  } = getAdventurePointTimings(serverSpeed);
 
-  return Math.trunc((baseFrequencyHours / serverSpeed) * HOUR_IN_MS);
+  const serverAgeMs = Date.now() - createdAt;
+
+  if (serverAgeMs < weekDuration) {
+    return firstPhaseDuration;
+  }
+
+  if (serverAgeMs < monthDuration) {
+    return secondPhaseDuration;
+  }
+
+  return thirdPhaseDuration;
 };
 
 const countCompletedIntervalsInSegment = (
@@ -65,11 +80,17 @@ const getAdventurePointIncreaseSchedule = (
   createdAt: number,
   serverSpeed: Server['configuration']['speed'],
 ) => {
-  const firstPhaseDuration = Math.trunc((8 / serverSpeed) * HOUR_IN_MS);
-  const secondPhaseDuration = Math.trunc((16 / serverSpeed) * HOUR_IN_MS);
-  const thirdPhaseDuration = Math.trunc((24 / serverSpeed) * HOUR_IN_MS);
-  const secondPhaseStartAt = createdAt + WEEK_IN_MS / serverSpeed;
-  const secondPhaseLength = (MONTH_IN_MS - WEEK_IN_MS) / serverSpeed;
+  const {
+    weekDuration,
+    monthDuration,
+    firstPhaseDuration,
+    secondPhaseDuration,
+    thirdPhaseDuration,
+  } = getAdventurePointTimings(serverSpeed);
+
+  const secondPhaseStartAt = createdAt + weekDuration;
+  const secondPhaseLength = monthDuration - weekDuration;
+
   // Let the last 16-hour interval finish if it crosses the month boundary.
   const thirdPhaseStartAt =
     secondPhaseStartAt +

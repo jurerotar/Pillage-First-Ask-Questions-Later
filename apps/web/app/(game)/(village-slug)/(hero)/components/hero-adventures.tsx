@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { prngMulberry32 } from 'ts-seedrandom';
+import { getAdventurePointTimings } from '@pillage-first/game-assets/utils/adventures';
 import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
 import { useAdventuresActionsErrorBag } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-adventures-actions-error-bag';
 import {
@@ -13,10 +14,25 @@ import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
-import { formatTime } from 'app/utils/time';
+import { useIntl } from 'app/hooks/use-intl';
+import {
+  type FormatDurationOptions,
+  formatDuration,
+  formatTime,
+} from 'app/utils/time';
+
+const ageFormatOptions: FormatDurationOptions = {
+  omitZeroSeconds: true,
+  spellOutDays: true,
+};
+const intervalFormatOptions: FormatDurationOptions = {
+  largestUnit: 'hours',
+  omitZeroSeconds: true,
+};
 
 export const HeroAdventures = () => {
   const { t } = useTranslation();
+  const intl = useIntl();
   const { server } = useServer();
   const { available, completed, nextAvailableAt, startAdventure } =
     useHeroAdventures();
@@ -24,13 +40,26 @@ export const HeroAdventures = () => {
 
   const canStartAdventure = errorBag.length === 0;
 
-  const { seed } = server;
+  const {
+    seed,
+    configuration: { speed },
+  } = server;
+
+  const {
+    weekDuration,
+    monthDuration,
+    firstPhaseDuration,
+    secondPhaseDuration,
+    thirdPhaseDuration,
+  } = getAdventurePointTimings(speed);
+  const firstWeek = formatDuration(weekDuration, intl, ageFormatOptions);
+  const firstMonth = formatDuration(monthDuration, intl, ageFormatOptions);
 
   const adventurePrng = prngMulberry32(`${seed}${completed}`);
 
   const adventureDuration = Math.round(
     (seededRandomIntFromInterval(adventurePrng, 8 * 60, 12 * 60) * 1000) /
-      server.configuration.speed,
+      speed,
   );
 
   return (
@@ -45,6 +74,48 @@ export const HeroAdventures = () => {
               'Your hero is always keen to explore, and will be happy to share his findings with you if you give him the order to go on an adventure.',
             )}
           </Text>
+          <ul className="mt-2 list-disc space-y-1 pl-4">
+            <li>
+              {t(
+                'During the first {{age}}, earn 1 adventure point every {{interval}}.',
+                {
+                  age: firstWeek,
+                  interval: formatDuration(
+                    firstPhaseDuration,
+                    intl,
+                    intervalFormatOptions,
+                  ),
+                },
+              )}
+            </li>
+            <li>
+              {t(
+                'From {{startAge}} to {{endAge}}, earn 1 adventure point every {{interval}}.',
+                {
+                  startAge: firstWeek,
+                  endAge: firstMonth,
+                  interval: formatDuration(
+                    secondPhaseDuration,
+                    intl,
+                    intervalFormatOptions,
+                  ),
+                },
+              )}
+            </li>
+            <li>
+              {t(
+                'From {{age}} onward, each new interval grants 1 adventure point after {{interval}}.',
+                {
+                  age: firstMonth,
+                  interval: formatDuration(
+                    thirdPhaseDuration,
+                    intl,
+                    intervalFormatOptions,
+                  ),
+                },
+              )}
+            </li>
+          </ul>
         </InformationPopover>
         <Text as="h2">{t('Adventures')}</Text>
         <Text>
