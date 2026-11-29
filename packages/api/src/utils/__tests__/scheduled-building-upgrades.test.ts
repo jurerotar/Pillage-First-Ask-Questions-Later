@@ -1,6 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  prepareTestDatabase,
+  setTestDeveloperSetting,
+} from '@pillage-first/api/testing';
 import { calculateBuildingCostForLevel } from '@pillage-first/game-assets/utils/buildings';
 import {
   createBuildingConstructionEventMock,
@@ -940,21 +943,29 @@ describe('scheduled building upgrades', () => {
       validLevel,
     );
 
-    database.execMulti({
+    const bind = {
+      $village_id: villageId,
+      $placeholder_field_id: placeholderFieldId,
+    };
+
+    database.exec({
       sql: `
         DELETE FROM effects
         WHERE
           tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
           AND source_specifier = $placeholder_field_id;
+      `,
+      bind,
+    });
+
+    database.exec({
+      sql: `
         DELETE FROM building_fields
         WHERE
           village_id = $village_id
           AND field_id = $placeholder_field_id;
       `,
-      bind: {
-        $village_id: villageId,
-        $placeholder_field_id: placeholderFieldId,
-      },
+      bind,
     });
 
     database.exec({
@@ -1041,21 +1052,26 @@ describe('scheduled building upgrades', () => {
     const villageId = 1;
     const buildingFieldId = 25;
 
-    database.execMulti({
+    const bind = { $village_id: villageId, $field_id: buildingFieldId };
+
+    database.exec({
       sql: `
         DELETE FROM effects
         WHERE
           tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
           AND source_specifier = $field_id;
+      `,
+      bind,
+    });
+
+    database.exec({
+      sql: `
         DELETE FROM building_fields
         WHERE
           village_id = $village_id
           AND field_id = $field_id;
       `,
-      bind: {
-        $village_id: villageId,
-        $field_id: buildingFieldId,
-      },
+      bind,
     });
 
     createBuildingPlaceholder(database, villageId, buildingFieldId, 'BARRACKS');
@@ -1106,25 +1122,33 @@ describe('scheduled building upgrades', () => {
     const villageId = 1;
     const buildingFieldId = 25;
 
-    database.execMulti({
+    const bind = { $village_id: villageId, $field_id: buildingFieldId };
+
+    database.exec({
       sql: `
         DELETE FROM effects
         WHERE
           tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
           AND source_specifier = $field_id;
+      `,
+      bind,
+    });
+
+    database.exec({
+      sql: `
         DELETE FROM building_fields
         WHERE
           village_id = $village_id
           AND field_id = $field_id;
-        UPDATE developer_settings
-        SET
-          is_free_building_construction_enabled = 1;
       `,
-      bind: {
-        $village_id: villageId,
-        $field_id: buildingFieldId,
-      },
+      bind,
     });
+
+    setTestDeveloperSetting(
+      database,
+      'is_free_building_construction_enabled',
+      1,
+    );
 
     createBuildingPlaceholder(database, villageId, buildingFieldId, 'GRANARY');
 
