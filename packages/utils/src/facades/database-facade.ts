@@ -30,15 +30,16 @@ const parseArray = <T extends z.core.$ZodType>(
 
 const clearBindingsAfterExecution = (statement: PreparedStatement): void => {
   const reset = statement.reset.bind(statement);
-  const stepReset = statement.stepReset.bind(statement);
 
   statement.reset = () => reset(true);
   statement.stepReset = () => {
     try {
-      return stepReset();
+      statement.step();
     } finally {
       reset(true);
     }
+
+    return statement;
   };
 };
 
