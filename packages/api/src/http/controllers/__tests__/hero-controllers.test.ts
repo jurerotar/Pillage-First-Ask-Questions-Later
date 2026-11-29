@@ -127,8 +127,12 @@ describe('hero-controllers', () => {
     using database = await prepareTestDatabase();
 
     database.exec({
+      sql: 'UPDATE heroes SET health = 0 WHERE player_id = $player_id;',
+      bind: { $player_id: playerId },
+    });
+
+    database.exec({
       sql: `
-        UPDATE heroes SET health = 0 WHERE player_id = $player_id;
         INSERT INTO events (type, starts_at, duration, village_id, meta)
         VALUES ('troopMovementAdventure', 1000, 1000,
           (SELECT village_id FROM heroes WHERE player_id = $player_id),
