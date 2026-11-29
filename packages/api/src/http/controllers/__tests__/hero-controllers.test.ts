@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { artifacts, silverItem } from '@pillage-first/game-assets/items';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { effectIdSchema } from '@pillage-first/types/models/effect';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { insertEffectQuery } from '../../../queries/effect-queries';
 import { resolveEvent } from '../../events/resolve-event';
 import {
@@ -23,20 +24,143 @@ import { createControllerArgs } from './utils/controller-args';
 describe('hero-controllers', () => {
   const playerId = PLAYER_ID;
 
+  test('getHero reports adventure status with the full return time', async () => {
+    using database = await prepareTestDatabase();
+
+    database.exec({
+      sql: 'DELETE FROM events;',
+    });
+
+    database.exec({
+      sql: `
+        INSERT INTO events (type, starts_at, duration, village_id, meta)
+        VALUES ($type, 1000, 1000,
+          (SELECT village_id FROM heroes WHERE player_id = $player_id), $meta);
+      `,
+      bind: {
+        $type: 'troopMovementAdventure',
+        $player_id: playerId,
+        $meta: JSON.stringify({
+          originalMovementType: null,
+          troops: [{ unitId: 'HERO', amount: 1 }],
+        }),
+      },
+    });
+
+    const hero = getHero(
+      database,
+      createControllerArgs<'/me/hero'>({
+        context: { playerId },
+      }),
+    );
+
+    expect(hero.status).toStrictEqual({ type: 'adventure', endsAt: 3000 });
+  });
+
+  test('getHero reports adventure status during the return trip', async () => {
+    using database = await prepareTestDatabase();
+
+    database.exec({
+      sql: 'DELETE FROM events;',
+    });
+
+    database.exec({
+      sql: `
+        INSERT INTO events (type, starts_at, duration, village_id, meta)
+        VALUES ($type, 1000, 1000,
+          (SELECT village_id FROM heroes WHERE player_id = $player_id), $meta);
+      `,
+      bind: {
+        $type: 'troopMovementReturn',
+        $player_id: playerId,
+        $meta: JSON.stringify({
+          originalMovementType: 'troopMovementAdventure',
+          troops: [{ unitId: 'HERO', amount: 1 }],
+        }),
+      },
+    });
+
+    const hero = getHero(
+      database,
+      createControllerArgs<'/me/hero'>({
+        context: { playerId },
+      }),
+    );
+
+    expect(hero.status).toStrictEqual({ type: 'adventure', endsAt: 2000 });
+  });
+
+  test('getHero reports travel status while sending reinforcements', async () => {
+    using database = await prepareTestDatabase();
+
+    database.exec({
+      sql: 'DELETE FROM events;',
+    });
+
+    database.exec({
+      sql: `
+        INSERT INTO events (type, starts_at, duration, village_id, meta)
+        VALUES ($type, 1000, 1000,
+          (SELECT village_id FROM heroes WHERE player_id = $player_id), $meta);
+      `,
+      bind: {
+        $type: 'troopMovementReinforcements',
+        $player_id: playerId,
+        $meta: JSON.stringify({
+          originalMovementType: null,
+          troops: [{ unitId: 'HERO', amount: 1 }],
+        }),
+      },
+    });
+
+    const hero = getHero(
+      database,
+      createControllerArgs<'/me/hero'>({
+        context: { playerId },
+      }),
+    );
+
+    expect(hero.status).toStrictEqual({ type: 'travel', endsAt: 2000 });
+  });
+
+  test('getHero reports dead status even with a remaining movement event', async () => {
+    using database = await prepareTestDatabase();
+
+    database.exec({
+      sql: `
+        UPDATE heroes SET health = 0 WHERE player_id = $player_id;
+        INSERT INTO events (type, starts_at, duration, village_id, meta)
+        VALUES ('troopMovementAdventure', 1000, 1000,
+          (SELECT village_id FROM heroes WHERE player_id = $player_id),
+          '{"troops":[{"unitId":"HERO","amount":1}]}');
+      `,
+      bind: { $player_id: playerId },
+    });
+
+    const hero = getHero(
+      database,
+      createControllerArgs<'/me/hero'>({
+        context: { playerId },
+      }),
+    );
+
+    expect(hero.status).toStrictEqual({ type: 'dead' });
+  });
+
   test('getHero should return hero details', async () => {
     using database = await prepareTestDatabase();
 
     const hero = getHero(
       database,
-      createControllerArgs<'/players/:playerId/hero'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero'>({
+        context: { playerId },
       }),
     );
 
     expect(hero).toMatchObject({
       id: expect.any(Number),
       villageId: expect.any(Number),
-      isHeroHome: expect.any(Boolean),
+      status: { type: 'stationed', tileId: expect.any(Number) },
       stats: expect.objectContaining({
         health: expect.any(Number),
         experience: expect.any(Number),
@@ -49,8 +173,8 @@ describe('hero-controllers', () => {
 
     const loadout = getHeroLoadout(
       database,
-      createControllerArgs<'/players/:playerId/hero/equipped-items'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero/equipped-items'>({
+        context: { playerId },
       }),
     );
 
@@ -73,8 +197,8 @@ describe('hero-controllers', () => {
 
     const inventory = getHeroInventory(
       database,
-      createControllerArgs<'/players/:playerId/hero/inventory'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero/inventory'>({
+        context: { playerId },
       }),
     );
 
@@ -122,8 +246,8 @@ describe('hero-controllers', () => {
 
     const inventory = getHeroInventory(
       database,
-      createControllerArgs<'/players/:playerId/hero/inventory'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero/inventory'>({
+        context: { playerId },
       }),
     );
 
@@ -145,8 +269,8 @@ describe('hero-controllers', () => {
 
     const adventures = getHeroAdventures(
       database,
-      createControllerArgs<'/players/:playerId/hero/adventures'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero/adventures'>({
+        context: { playerId },
       }),
     );
 
@@ -172,7 +296,7 @@ describe('hero-controllers', () => {
       bind: { $player_id: playerId },
       schema: z.strictObject({
         id: z.number(),
-        tileId: z.number(),
+        tileId: tileIdSchema,
       }),
     })!;
 
@@ -218,8 +342,8 @@ describe('hero-controllers', () => {
 
     startHeroAdventure(
       database,
-      createControllerArgs<'/players/:playerId/hero/adventures', 'post'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero/adventures', 'post'>({
+        context: { playerId },
       }),
     );
 
@@ -255,6 +379,7 @@ describe('hero-controllers', () => {
       sql: "SELECT id FROM events WHERE type = 'troopMovementReturn';",
       schema: z.number(),
     })!;
+
     resolveEvent(database, returnEventId);
 
     const heroTroops = database.selectObjects({
@@ -271,8 +396,8 @@ describe('hero-controllers', () => {
       `,
       schema: z.strictObject({
         amount: z.number(),
-        tileId: z.number(),
-        sourceTileId: z.number(),
+        tileId: tileIdSchema,
+        sourceTileId: tileIdSchema,
       }),
     });
 
@@ -285,7 +410,7 @@ describe('hero-controllers', () => {
     ]);
   });
 
-  test('getHero should report hero as not home while reinforcing another village', async () => {
+  test('getHero should report reinforcing status while reinforcing another village', async () => {
     using database = await prepareTestDatabase();
 
     const homeVillage = database.selectObject({
@@ -297,7 +422,7 @@ describe('hero-controllers', () => {
         LIMIT 1;
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const reinforcedVillage = database.selectObject({
@@ -323,7 +448,7 @@ describe('hero-controllers', () => {
         $home_tile_id: homeVillage.tile_id,
         $player_id: playerId,
       },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     database.exec({
@@ -360,13 +485,16 @@ describe('hero-controllers', () => {
 
     const hero = getHero(
       database,
-      createControllerArgs<'/players/:playerId/hero'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero'>({
+        context: { playerId },
       }),
     );
 
     expect(hero.villageId).toBe(homeVillage.id);
-    expect(hero.isHeroHome).toBe(false);
+    expect(hero.status).toStrictEqual({
+      type: 'reinforcing',
+      tileId: reinforcedVillage.tile_id,
+    });
   });
 
   test('startHeroAdventure should throw while hero is reinforcing another village', async () => {
@@ -381,7 +509,7 @@ describe('hero-controllers', () => {
         LIMIT 1;
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const reinforcedVillage = database.selectObject({
@@ -407,7 +535,7 @@ describe('hero-controllers', () => {
         $home_tile_id: homeVillage.tile_id,
         $player_id: playerId,
       },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     database.exec({
@@ -445,21 +573,104 @@ describe('hero-controllers', () => {
     expect(() =>
       startHeroAdventure(
         database,
-        createControllerArgs<'/players/:playerId/hero/adventures', 'post'>({
-          path: { playerId },
+        createControllerArgs<'/me/hero/adventures', 'post'>({
+          context: { playerId },
         }),
       ),
     ).toThrow('Hero is not stationed in his home village');
   });
 
   describe(changeHeroAttributes, () => {
+    test.each([
+      [
+        'over budget',
+        {
+          attackPower: 1,
+          resourceProduction: 4,
+          attackBonus: 0,
+          defenceBonus: 0,
+        },
+        'Not enough hero attribute points',
+      ],
+      [
+        'redistributing saved points',
+        {
+          attackPower: 1,
+          resourceProduction: 3,
+          attackBonus: 0,
+          defenceBonus: 0,
+        },
+        'Hero attribute points cannot be decreased',
+      ],
+      [
+        'removing saved points',
+        {
+          attackPower: 0,
+          resourceProduction: 0,
+          attackBonus: 0,
+          defenceBonus: 0,
+        },
+        'Hero attribute points cannot be decreased',
+      ],
+    ])('rejects %s without changing the hero', async (_label, body, error) => {
+      using database = await prepareTestDatabase();
+
+      database.exec({
+        sql: 'UPDATE heroes SET experience = 0 WHERE player_id = $player_id',
+        bind: { $player_id: playerId },
+      });
+
+      const args = createControllerArgs<'/me/hero', 'get'>({
+        context: { playerId },
+      });
+
+      const before = getHero(database, args);
+
+      expect(() =>
+        changeHeroAttributes(
+          database,
+          createControllerArgs<'/me/hero/attributes', 'patch'>({
+            context: { playerId },
+            body,
+          }),
+        ),
+      ).toThrow(error);
+      expect(getHero(database, args)).toEqual(before);
+    });
+
+    test('accepts an unchanged allocation with no free points', async () => {
+      using database = await prepareTestDatabase();
+      const body = getHero(
+        database,
+        createControllerArgs<'/me/hero', 'get'>({
+          context: { playerId },
+        }),
+      ).selectableAttributes;
+
+      expect(() =>
+        changeHeroAttributes(
+          database,
+          createControllerArgs<'/me/hero/attributes', 'patch'>({
+            context: { playerId },
+            body,
+          }),
+        ),
+      ).not.toThrow();
+    });
+
     test('should update hero attributes and base stats', async () => {
       using database = await prepareTestDatabase();
 
-      changeHeroAttributes(
+      // Level 24 grants exactly the 100 points allocated below.
+      database.exec({
+        sql: 'UPDATE heroes SET experience = 15000 WHERE player_id = $player_id',
+        bind: { $player_id: playerId },
+      });
+
+      const result = changeHeroAttributes(
         database,
-        createControllerArgs<'/players/:playerId/hero/attributes', 'patch'>({
-          path: { playerId },
+        createControllerArgs<'/me/hero/attributes', 'patch'>({
+          context: { playerId },
           body: {
             attackPower: 10,
             resourceProduction: 20,
@@ -468,6 +679,22 @@ describe('hero-controllers', () => {
           },
         }),
       );
+
+      const village = database.selectObject({
+        sql: `
+          SELECT v.tile_id AS tileId, v.slug AS villageSlug
+          FROM heroes h
+          JOIN villages v ON v.id = h.village_id
+          WHERE h.player_id = $player_id
+        `,
+        bind: { $player_id: playerId },
+        schema: z.strictObject({
+          tileId: tileIdSchema,
+          villageSlug: z.string(),
+        }),
+      })!;
+
+      expect(result).toStrictEqual(village);
 
       const heroSelectable = database.selectObject({
         sql: 'SELECT attack_power, resource_production, attack_bonus, defence_bonus FROM hero_selectable_attributes WHERE hero_id = (SELECT id FROM heroes WHERE player_id = $player_id)',
@@ -541,12 +768,10 @@ describe('hero-controllers', () => {
 
       equipHeroItem(
         database,
-        createControllerArgs<'/players/:playerId/hero/equipped-items', 'patch'>(
-          {
-            path: { playerId },
-            body: { itemId, slot, amount: 1 },
-          },
-        ),
+        createControllerArgs<'/me/hero/equipped-items', 'patch'>({
+          path: { playerId },
+          body: { itemId, slot, amount: 1 },
+        }),
       );
 
       // Verify equipped
@@ -596,12 +821,10 @@ describe('hero-controllers', () => {
 
       equipHeroItem(
         database,
-        createControllerArgs<'/players/:playerId/hero/equipped-items', 'patch'>(
-          {
-            path: { playerId },
-            body: { itemId: newItemId, slot, amount: 1 },
-          },
-        ),
+        createControllerArgs<'/me/hero/equipped-items', 'patch'>({
+          path: { playerId },
+          body: { itemId: newItemId, slot, amount: 1 },
+        }),
       );
 
       // Verify new item equipped
@@ -643,12 +866,10 @@ describe('hero-controllers', () => {
 
       equipHeroItem(
         database,
-        createControllerArgs<'/players/:playerId/hero/equipped-items', 'patch'>(
-          {
-            path: { playerId },
-            body: { itemId, slot, amount: 1 },
-          },
-        ),
+        createControllerArgs<'/me/hero/equipped-items', 'patch'>({
+          path: { playerId },
+          body: { itemId, slot, amount: 1 },
+        }),
       );
 
       // Verify effects added
@@ -670,7 +891,7 @@ describe('hero-controllers', () => {
         schema: z.number(),
       })!;
 
-      const helmetItemId = 104013; // RARE_HELMET
+      const helmetItemId = 104_013; // RARE_HELMET
       const scrollItemId = 1030; // EXPERIENCE_SCROLL
 
       database.exec({
@@ -680,12 +901,10 @@ describe('hero-controllers', () => {
 
       equipHeroItem(
         database,
-        createControllerArgs<'/players/:playerId/hero/equipped-items', 'patch'>(
-          {
-            path: { playerId },
-            body: { itemId: helmetItemId, slot: 'head', amount: 1 },
-          },
-        ),
+        createControllerArgs<'/me/hero/equipped-items', 'patch'>({
+          path: { playerId },
+          body: { itemId: helmetItemId, slot: 'head', amount: 1 },
+        }),
       );
 
       const experienceModifier = database.selectValue({
@@ -703,8 +922,8 @@ describe('hero-controllers', () => {
 
       useHeroItem(
         database,
-        createControllerArgs<'/players/:playerId/hero/item', 'post'>({
-          path: { playerId },
+        createControllerArgs<'/me/hero/item', 'post'>({
+          context: { playerId },
           body: { itemId: scrollItemId, amount: 1 },
         }),
       );
@@ -727,7 +946,7 @@ describe('hero-controllers', () => {
         schema: z.number(),
       })!;
 
-      const itemId = 104033; // RARE_LEG_GUARDS
+      const itemId = 104_033; // RARE_LEG_GUARDS
 
       database.exec({
         sql: 'INSERT INTO hero_inventory (hero_id, item_id, amount) VALUES ($hero_id, $itemId, 1)',
@@ -736,12 +955,10 @@ describe('hero-controllers', () => {
 
       equipHeroItem(
         database,
-        createControllerArgs<'/players/:playerId/hero/equipped-items', 'patch'>(
-          {
-            path: { playerId },
-            body: { itemId, slot: 'legs', amount: 1 },
-          },
-        ),
+        createControllerArgs<'/me/hero/equipped-items', 'patch'>({
+          path: { playerId },
+          body: { itemId, slot: 'legs', amount: 1 },
+        }),
       );
 
       const equippedHealthRegeneration = database.selectValue({
@@ -754,11 +971,9 @@ describe('hero-controllers', () => {
 
       unequipHeroItem(
         database,
-        createControllerArgs<
-          '/players/:playerId/hero/equipped-items/:slot',
-          'delete'
-        >({
-          path: { playerId, slot: 'legs' },
+        createControllerArgs<'/me/hero/equipped-items/:slot', 'delete'>({
+          context: { playerId },
+          path: { slot: 'legs' },
         }),
       );
 
@@ -792,12 +1007,10 @@ describe('hero-controllers', () => {
       // Equip 5
       equipHeroItem(
         database,
-        createControllerArgs<'/players/:playerId/hero/equipped-items', 'patch'>(
-          {
-            path: { playerId },
-            body: { itemId, slot, amount: 5 },
-          },
-        ),
+        createControllerArgs<'/me/hero/equipped-items', 'patch'>({
+          path: { playerId },
+          body: { itemId, slot, amount: 5 },
+        }),
       );
 
       // Verify equipped
@@ -812,12 +1025,10 @@ describe('hero-controllers', () => {
       // Equip another 3 of the SAME item
       equipHeroItem(
         database,
-        createControllerArgs<'/players/:playerId/hero/equipped-items', 'patch'>(
-          {
-            path: { playerId },
-            body: { itemId, slot, amount: 3 },
-          },
-        ),
+        createControllerArgs<'/me/hero/equipped-items', 'patch'>({
+          path: { playerId },
+          body: { itemId, slot, amount: 3 },
+        }),
       );
 
       equipped = database.selectValue({
@@ -860,11 +1071,9 @@ describe('hero-controllers', () => {
 
       unequipHeroItem(
         database,
-        createControllerArgs<
-          '/players/:playerId/hero/equipped-items/:slot',
-          'delete'
-        >({
-          path: { playerId, slot: 'horse' },
+        createControllerArgs<'/me/hero/equipped-items/:slot', 'delete'>({
+          context: { playerId },
+          path: { slot: 'horse' },
         }),
       );
 
@@ -926,11 +1135,9 @@ describe('hero-controllers', () => {
 
       unequipHeroItem(
         database,
-        createControllerArgs<
-          '/players/:playerId/hero/equipped-items/:slot',
-          'delete'
-        >({
-          path: { playerId, slot },
+        createControllerArgs<'/me/hero/equipped-items/:slot', 'delete'>({
+          context: { playerId },
+          path: { slot },
         }),
       );
 
@@ -972,8 +1179,8 @@ describe('hero-controllers', () => {
 
       useHeroItem(
         database,
-        createControllerArgs<'/players/:playerId/hero/item', 'post'>({
-          path: { playerId },
+        createControllerArgs<'/me/hero/item', 'post'>({
+          context: { playerId },
           body: { itemId, amount },
         }),
       );
@@ -1023,8 +1230,8 @@ describe('hero-controllers', () => {
 
       useHeroItem(
         database,
-        createControllerArgs<'/players/:playerId/hero/item', 'post'>({
-          path: { playerId },
+        createControllerArgs<'/me/hero/item', 'post'>({
+          context: { playerId },
           body: { itemId, amount },
         }),
       );
@@ -1082,8 +1289,8 @@ describe('hero-controllers', () => {
 
       useHeroItem(
         database,
-        createControllerArgs<'/players/:playerId/hero/item', 'post'>({
-          path: { playerId },
+        createControllerArgs<'/me/hero/item', 'post'>({
+          context: { playerId },
           body: { itemId, amount },
         }),
       );
@@ -1115,6 +1322,7 @@ describe('hero-controllers', () => {
           defence_bonus: z.number(),
         }),
       })!;
+
       // Gauls get 80 initial strength
       expect(updatedHeroStats.base_attack_power).toBe(80);
       expect(updatedHeroStats.attack_bonus).toBe(0);
@@ -1154,8 +1362,8 @@ describe('hero-controllers', () => {
       expect(() => {
         useHeroItem(
           database,
-          createControllerArgs<'/players/:playerId/hero/item', 'post'>({
-            path: { playerId },
+          createControllerArgs<'/me/hero/item', 'post'>({
+            context: { playerId },
             body: { itemId, amount },
           }),
         );
@@ -1167,16 +1375,29 @@ describe('hero-controllers', () => {
     test('should update resource to produce', async () => {
       using database = await prepareTestDatabase();
 
-      changeHeroResourceToProduce(
+      const result = changeHeroResourceToProduce(
         database,
-        createControllerArgs<
-          '/players/:playerId/hero/resource-to-produce',
-          'patch'
-        >({
-          path: { playerId },
+        createControllerArgs<'/me/hero/resource-to-produce', 'patch'>({
+          context: { playerId },
           body: { resource: 'wood' },
         }),
       );
+
+      const village = database.selectObject({
+        sql: `
+          SELECT v.tile_id AS tileId, v.slug AS villageSlug
+          FROM heroes h
+          JOIN villages v ON v.id = h.village_id
+          WHERE h.player_id = $player_id
+        `,
+        bind: { $player_id: playerId },
+        schema: z.strictObject({
+          tileId: tileIdSchema,
+          villageSlug: z.string(),
+        }),
+      })!;
+
+      expect(result).toStrictEqual(village);
 
       const hero = database.selectValue({
         sql: 'SELECT resource_to_produce FROM heroes WHERE player_id = $player_id',
@@ -1222,11 +1443,8 @@ describe('hero-controllers', () => {
 
       changeHeroResourceToProduce(
         database,
-        createControllerArgs<
-          '/players/:playerId/hero/resource-to-produce',
-          'patch'
-        >({
-          path: { playerId },
+        createControllerArgs<'/me/hero/resource-to-produce', 'patch'>({
+          context: { playerId },
           body: { resource: 'clay' },
         }),
       );
@@ -1260,11 +1478,8 @@ describe('hero-controllers', () => {
 
       changeHeroResourceToProduce(
         database,
-        createControllerArgs<
-          '/players/:playerId/hero/resource-to-produce',
-          'patch'
-        >({
-          path: { playerId },
+        createControllerArgs<'/me/hero/resource-to-produce', 'patch'>({
+          context: { playerId },
           body: { resource: 'shared' },
         }),
       );

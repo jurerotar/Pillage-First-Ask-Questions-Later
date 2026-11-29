@@ -181,8 +181,9 @@ export const selectOccupiableOasisInRangeQuery = `
 export const selectVillageBuildingLevelQuery = `
   SELECT MAX(bf.level) AS level
   FROM
+    -- Limit the lookup to this village's fields before resolving building names.
     building_fields bf
-      JOIN building_ids bi ON bi.id = bf.building_id
+      CROSS JOIN building_ids bi ON bi.id = bf.building_id
   WHERE
     bf.village_id = $village_id
     AND bi.building = $building_id
@@ -230,32 +231,6 @@ export const selectInvalidRearrangeSourceFieldCountQuery = `
       u.source_field_id IS NULL
       OR sf.field_id IS NULL
     );
-`;
-
-export const selectDuplicateRearrangeSourceFieldCountQuery = `
-  WITH updates_raw(field_id, building_text, source_field_id) AS (
-    SELECT
-      CAST(value ->> '$.buildingFieldId' AS INTEGER),
-      value ->> '$.buildingId',
-      CAST(value ->> '$.sourceBuildingFieldId' AS INTEGER)
-    FROM JSON_EACH($updates)
-  ),
-  updates AS (
-    SELECT ur.field_id, bi.id AS building_id, ur.source_field_id
-    FROM updates_raw ur
-    LEFT JOIN building_ids bi ON bi.building = ur.building_text
-    WHERE ur.field_id BETWEEN 19 AND 38
-  )
-  SELECT COUNT(*)
-  FROM (
-    SELECT u.source_field_id
-    FROM updates u
-    WHERE
-      u.building_id IS NOT NULL
-      AND u.source_field_id IS NOT NULL
-    GROUP BY u.source_field_id
-    HAVING COUNT(*) > 1
-  );
 `;
 
 export const deleteRearrangedBuildingFieldsQuery = `
@@ -342,7 +317,7 @@ export const insertRearrangedBuildingFieldsQuery = `
 `;
 
 export const updateRearrangedBuildingFieldEventsQuery = `
-  WITH updates_raw(field_id, building_text, source_field_id) AS (
+  WITH updates_raw(field_id, building_text, source_field_id) AS MATERIALIZED (
     SELECT
       CAST(value ->> '$.buildingFieldId' AS INTEGER),
       value ->> '$.buildingId',
@@ -369,7 +344,7 @@ export const updateRearrangedBuildingFieldEventsQuery = `
 `;
 
 export const updateRearrangedScheduledBuildingUpgradesQuery = `
-  WITH updates_raw(field_id, building_text, source_field_id) AS (
+  WITH updates_raw(field_id, building_text, source_field_id) AS MATERIALIZED (
     SELECT
       CAST(value ->> '$.buildingFieldId' AS INTEGER),
       value ->> '$.buildingId',

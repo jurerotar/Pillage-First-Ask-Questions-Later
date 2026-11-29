@@ -2,18 +2,20 @@ import { useState } from 'react';
 import {
   FaDownload,
   FaEllipsisVertical,
+  FaShareNodes,
   FaSpinner,
   FaTrash,
 } from 'react-icons/fa6';
 import { IoCopyOutline } from 'react-icons/io5';
 import { Link } from 'react-router';
-import type { Server } from '@pillage-first/types/models/server';
 import { env } from '@pillage-first/utils/env';
 import {
   encodeAppVersionToDatabaseUserVersion,
   isSupportedDatabaseUserVersion,
 } from '@pillage-first/utils/version';
+import { ShareGameWorldDialog } from 'app/(public)/(game-worlds)/(index)/components/share-game-world-dialog';
 import { useGameWorldActions } from 'app/(public)/(game-worlds)/hooks/use-game-world-actions';
+import type { GameWorldListingEntry } from 'app/(public)/(game-worlds)/utils/game-world-listing';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Badge } from 'app/components/ui/badge';
@@ -27,12 +29,14 @@ import { useIntl } from 'app/hooks/use-intl';
 import { daysSince } from 'app/utils/time';
 
 type ServerCardProps = {
-  server: Server;
+  server: GameWorldListingEntry;
 };
 
 export const ServerCard = ({ server }: ServerCardProps) => {
   const intl = useIntl();
+  const lastOpened = server.lastOpenedAt ? new Date(server.lastOpenedAt) : null;
   const [isActionsOpen, setIsActionsOpen] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
   const {
     exportGameWorld,
     isExportGameWorldPending,
@@ -67,22 +71,24 @@ export const ServerCard = ({ server }: ServerCardProps) => {
         open={isActionsOpen}
         onOpenChange={setIsActionsOpen}
       >
-        <PopoverTrigger asChild>
-          <Button
-            aria-label="Game world actions"
-            aria-busy={isActionPending}
-            className="absolute right-2 top-2 rounded-full border-border/70 bg-background/80 shadow-sm backdrop-blur-sm"
-            disabled={isActionPending}
-            size="icon"
-            variant="outline"
-          >
-            {isActionPending ? (
-              <FaSpinner className="animate-spin" />
-            ) : (
-              <FaEllipsisVertical />
-            )}
-          </Button>
-        </PopoverTrigger>
+        <PopoverTrigger
+          render={
+            <Button
+              aria-label="Game world actions"
+              aria-busy={isActionPending}
+              className="absolute right-2 top-2 rounded-full border-border/70 bg-background/80 shadow-sm backdrop-blur-sm"
+              disabled={isActionPending}
+              size="icon"
+              variant="outline"
+            >
+              {isActionPending ? (
+                <FaSpinner className="animate-spin" />
+              ) : (
+                <FaEllipsisVertical />
+              )}
+            </Button>
+          }
+        />
         <PopoverContent
           align="end"
           className="rounded-lg p-1 shadow-xl"
@@ -95,7 +101,19 @@ export const ServerCard = ({ server }: ServerCardProps) => {
               variant="ghost"
               onClick={() => {
                 setIsActionsOpen(false);
-                void exportGameWorld({ server });
+                setIsShareOpen(true);
+              }}
+            >
+              <FaShareNodes className="text-gray-400 size-3.5" />
+              Share game world
+            </Button>
+            <Button
+              className="h-8 justify-start gap-2 px-2 text-xs"
+              disabled={isActionPending}
+              variant="ghost"
+              onClick={() => {
+                setIsActionsOpen(false);
+                exportGameWorld({ server });
               }}
             >
               {isExportGameWorldPending ? (
@@ -113,7 +131,7 @@ export const ServerCard = ({ server }: ServerCardProps) => {
               variant="ghost"
               onClick={() => {
                 setIsActionsOpen(false);
-                void duplicateGameWorld({ server });
+                duplicateGameWorld({ server });
               }}
             >
               {isDuplicateGameWorldPending ? (
@@ -131,7 +149,7 @@ export const ServerCard = ({ server }: ServerCardProps) => {
               variant="ghost"
               onClick={() => {
                 setIsActionsOpen(false);
-                void deleteGameWorld({ server });
+                deleteGameWorld({ server });
               }}
             >
               {isDeleteGameWorldPending ? (
@@ -146,6 +164,11 @@ export const ServerCard = ({ server }: ServerCardProps) => {
           </div>
         </PopoverContent>
       </Popover>
+      <ShareGameWorldDialog
+        server={server}
+        isOpen={isShareOpen}
+        onClose={() => setIsShareOpen(false)}
+      />
       <Text as="h2">{server.name}</Text>
       <div className="flex gap-2 flex-wrap">
         <Badge variant="successive">{server.configuration.speed}x</Badge>
@@ -172,6 +195,21 @@ export const ServerCard = ({ server }: ServerCardProps) => {
           <Text className="font-medium">Created:</Text>
           <Text>{timeSinceCreation}</Text>
         </span>
+        {lastOpened && (
+          <span className="flex gap-2">
+            <Text
+              as="span"
+              className="font-medium"
+            >
+              Last opened:
+            </Text>
+            <Text as="span">
+              <time dateTime={lastOpened.toISOString()}>
+                {daysSince(lastOpened.getTime(), intl)}
+              </time>
+            </Text>
+          </span>
+        )}
       </div>
       {shouldDisplayGameWorldOutdatedAlert && (
         <Alert variant="error">

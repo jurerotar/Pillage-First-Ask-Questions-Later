@@ -169,16 +169,16 @@ export const isHeroRevivalEvent = (
   return event.type === 'heroRevival';
 };
 
-export const isHeroHealthRegenerationEvent = (
-  event: GameEvent,
-): event is GameEvent<'heroHealthRegeneration'> => {
-  return event.type === 'heroHealthRegeneration';
-};
-
 export const isLoyaltyIncreaseEvent = (
   event: GameEvent,
 ): event is GameEvent<'loyaltyIncrease'> => {
   return event.type === 'loyaltyIncrease';
+};
+
+export const isCulturePointsCelebrationEvent = (
+  event: GameEvent,
+): event is GameEvent<'culturePointsCelebration'> => {
+  return event.type === 'culturePointsCelebration';
 };
 
 export const isResourceTransferEvent = (

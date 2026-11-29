@@ -76,7 +76,8 @@ export const selectBattleReportParticipantsByTargetTileIdQuery = `
 export const selectHeroAdventureContextByVillageIdQuery = `
   SELECT
     h.id AS heroId,
-    h.health AS healthBefore,
+    h.player_id AS playerId,
+    h.damage_reduction AS damageReduction,
     ha.completed + 1 AS adventureId
   FROM
     heroes h
@@ -92,11 +93,12 @@ export const selectHeroAdventureContextByVillageIdQuery = `
 export const updateHeroAfterAdventureByHeroIdQuery = `
   UPDATE heroes
   SET
-    health = MAX(0, health - MAX(0, 5 - damage_reduction)),
+    health = $health,
+    next_health_regeneration_at = $next_health_regeneration_at,
     experience =
       experience +
       CASE
-        WHEN MAX(0, health - MAX(0, 5 - damage_reduction)) > 0
+        WHEN $health > 0
           THEN CAST(
             ROUND(
               (
@@ -111,7 +113,6 @@ export const updateHeroAfterAdventureByHeroIdQuery = `
         ELSE 0
         END
   WHERE id = $hero_id
-  RETURNING health
 `;
 
 export const updateCompletedHeroAdventuresByHeroIdQuery = `
@@ -223,7 +224,7 @@ export const insertResourceSiteByTileIdQuery = `
 `;
 
 export const insertNewVillageQuestsQuery = `
-  INSERT INTO quests (quest_id, completed_at, collected_at, village_id)
+  INSERT INTO quests (quest_id, completed_at, collected_at, village_id, player_id)
   SELECT
     quest.value,
     CASE
@@ -231,7 +232,8 @@ export const insertNewVillageQuestsQuery = `
       ELSE NULL
     END,
     NULL,
-    $village_id
+    $village_id,
+    (SELECT player_id FROM villages WHERE id = $village_id)
   FROM json_each($quests) AS quest;
 `;
 

@@ -7,6 +7,7 @@ import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-villa
 import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';
 import { VillageSlugContext } from 'app/(game)/(village-slug)/providers/village-slug-context';
 import {
+  culturePointsCacheKey,
   currentVillageCacheKey,
   developerSettingsCacheKey,
   effectsCacheKey,
@@ -27,7 +28,7 @@ type UpdateDeveloperSettingArgs = {
 type UpdateVillageResourcesArgs = {
   villageId: number;
   resource: Resource;
-  amount: 100 | 1000 | 10000;
+  amount: 100 | 1000 | 10_000;
   direction: 'add' | 'subtract';
 };
 
@@ -37,6 +38,7 @@ type SpawnHeroItemArgs = {
 };
 
 type AdjustLoyaltyArgs = { amount: number };
+type AdjustCulturePointsArgs = { amount: -10_000 | -1000 | 1000 | 10_000 };
 
 export const useDeveloperActions = () => {
   const { apiClient } = use(ApiContext);
@@ -70,7 +72,7 @@ export const useDeveloperActions = () => {
     UpdateVillageResourcesArgs
   >({
     mutationFn: async ({ villageId, resource, amount, direction }) => {
-      await apiClient.patch('/developer-settings/:villageId/resources', {
+      await apiClient.patch('/developer/villages/:villageId/resources', {
         path: {
           villageId,
         },
@@ -86,10 +88,25 @@ export const useDeveloperActions = () => {
     },
   });
 
+  const { mutate: adjustCulturePoints } = useMutation<
+    void,
+    Error,
+    AdjustCulturePointsArgs
+  >({
+    mutationFn: async ({ amount }) => {
+      await apiClient.patch('/developer/me/culture-points', {
+        body: { amount },
+      });
+    },
+    onSuccess: async (_, _args, _onMutateResult, context) => {
+      await invalidateQueries(context, [[culturePointsCacheKey]]);
+    },
+  });
+
   const { mutate: spawnHeroItem } = useMutation<void, Error, SpawnHeroItemArgs>(
     {
       mutationFn: async ({ itemId, amount }) => {
-        await apiClient.patch('/developer-settings/:heroId/spawn-item', {
+        await apiClient.patch('/developer/heroes/:heroId/spawn-item', {
           path: {
             heroId: hero.id,
           },
@@ -111,7 +128,7 @@ export const useDeveloperActions = () => {
   const { mutate: incrementHeroAdventurePoints } = useMutation<void>({
     mutationFn: async () => {
       await apiClient.patch(
-        '/developer-settings/:heroId/increment-adventure-points',
+        '/developer/heroes/:heroId/increment-adventure-points',
         {
           path: {
             heroId: hero.id,
@@ -126,7 +143,7 @@ export const useDeveloperActions = () => {
 
   const { mutate: levelUpHero } = useMutation<void>({
     mutationFn: async () => {
-      await apiClient.patch('/developer-settings/:heroId/level-up', {
+      await apiClient.patch('/developer/heroes/:heroId/level-up', {
         path: {
           heroId: hero.id,
         },
@@ -139,7 +156,7 @@ export const useDeveloperActions = () => {
 
   const { mutate: killHero } = useMutation<void>({
     mutationFn: async () => {
-      await apiClient.patch('/developer-settings/:heroId/kill', {
+      await apiClient.patch('/developer/heroes/:heroId/kill', {
         path: {
           heroId: hero.id,
         },
@@ -157,7 +174,7 @@ export const useDeveloperActions = () => {
   const { mutate: adjustLoyalty } = useMutation<void, Error, AdjustLoyaltyArgs>(
     {
       mutationFn: async ({ amount }) => {
-        await apiClient.patch('/developer-settings/:tileId/adjustLoyalty', {
+        await apiClient.patch('/developer/tiles/:tileId/loyalty', {
           path: { tileId: currentVillage.tileId },
           body: { amount },
         });
@@ -169,6 +186,7 @@ export const useDeveloperActions = () => {
   );
 
   return {
+    adjustCulturePoints,
     updateDeveloperSetting,
     updateVillageResources,
     spawnHeroItem,

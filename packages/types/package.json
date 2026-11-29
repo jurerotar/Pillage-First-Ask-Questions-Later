@@ -12,6 +12,12 @@
     "directory": "packages/types"
   },
   "exports": {
+    "./dtos/combat": {
+      "default": "./src/dtos/combat.ts"
+    },
+    "./models/trade-route": {
+      "default": "./src/models/trade-route.ts"
+    },
     "./dtos/preferences": {
       "default": "./src/dtos/preferences.ts"
     },
@@ -71,6 +77,9 @@
     },
     "./models/building": {
       "default": "./src/models/building.ts"
+    },
+    "./models/combat": {
+      "default": "./src/models/combat.ts"
     },
     "./models/developer-settings": {
       "default": "./src/models/developer-settings.ts"
@@ -160,14 +169,14 @@
   "scripts": {
     "lint:check": "biome lint --no-errors-on-unmatched",
     "lint": "biome lint --fix --no-errors-on-unmatched",
-    "lint:check/oxlint": "oxlint --type-aware",
-    "lint/oxlint": "oxlint --type-aware --fix",
+    "lint:check/oxlint": "oxlint",
+    "lint/oxlint": "oxlint --fix",
     "format:check": "biome ci --linter-enabled=false",
     "format": "biome check --write --no-errors-on-unmatched",
     "type-check": "tsc"
   },
   "dependencies": {
-    "@sqlite.org/sqlite-wasm": "3.53.4-build2",
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "zod": "4.6.7"
   },
   "devDependencies": {

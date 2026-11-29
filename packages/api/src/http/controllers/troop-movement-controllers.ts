@@ -1,12 +1,15 @@
 import { z } from 'zod';
 import {
+  tileTroopMovementDtoSchema,
   troopMovementItemDtoSchema,
   troopMovementStatsItemDtoSchema,
 } from '@pillage-first/types/dtos/troop-movement';
 import type { TroopMovementEvent } from '@pillage-first/types/models/game-event';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import {
   deleteEventByIdQuery,
   selectEventByIdQuery,
+  selectTileTroopMovementsQuery,
   selectTroopMovementStatsByTileIdQuery,
   selectTroopMovementsByTileIdQuery,
 } from '../../queries/event-queries';
@@ -24,6 +27,7 @@ import {
   mapTroopMovementStatsRowToDto,
 } from './mappers/troop-movement-mapper';
 import {
+  getTileTroopMovementsRowSchema,
   getVillageTroopMovementStatsRowSchema,
   getVillageTroopMovementsRowSchema,
   troopMovementValidationBodySchema,
@@ -57,18 +61,35 @@ export const validateTroopMovement = createController(
   return { errors };
 });
 
+export const getTileTroopMovements = createController(
+  '/tiles/:tileId/movements',
+  {
+    summary: 'Get active player-visible troop movements involving a tile',
+    requestParams: {
+      path: z.strictObject({ tileId: z.coerce.number().pipe(tileIdSchema) }),
+    },
+    response: z.array(tileTroopMovementDtoSchema),
+  },
+)(({ database, context: { playerId }, path: { tileId } }) => {
+  return database.selectObjects({
+    sql: selectTileTroopMovementsQuery,
+    bind: { $tile_id: tileId, $player_id: playerId, $now: Date.now() },
+    schema: getTileTroopMovementsRowSchema,
+  });
+});
+
 export const getVillageTroopMovements = createController(
   '/tiles/:tileId/troop-movements',
   {
     summary: 'Get tile troop movements',
     requestParams: {
       path: z.strictObject({
-        tileId: z.coerce.number(),
+        tileId: z.coerce.number().pipe(tileIdSchema),
       }),
     },
     response: z.array(troopMovementItemDtoSchema),
   },
-)(({ database, path: { tileId } }) => {
+)(({ database, context: { playerId }, path: { tileId } }) => {
   const rows = database.selectObjects({
     sql: selectTroopMovementsByTileIdQuery,
     bind: {
@@ -77,7 +98,7 @@ export const getVillageTroopMovements = createController(
     schema: getVillageTroopMovementsRowSchema,
   });
 
-  return rows.map(mapTroopMovementRowToDto);
+  return rows.map((row) => mapTroopMovementRowToDto(row, playerId));
 });
 
 export const getVillageTroopMovementStats = createController(
@@ -86,7 +107,7 @@ export const getVillageTroopMovementStats = createController(
     summary: 'Get tile troop movement stats',
     requestParams: {
       path: z.strictObject({
-        tileId: z.coerce.number(),
+        tileId: z.coerce.number().pipe(tileIdSchema),
       }),
     },
     response: z.array(troopMovementStatsItemDtoSchema),
@@ -110,7 +131,7 @@ export const cancelTroopMovement = createController(
     summary: 'Cancel troop movement',
     requestParams: {
       path: z.strictObject({
-        eventId: z.coerce.number(),
+        eventId: z.coerce.number().int().positive(),
       }),
     },
   },

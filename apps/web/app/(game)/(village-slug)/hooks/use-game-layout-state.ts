@@ -4,7 +4,7 @@ import { useMediaQuery } from 'app/(game)/(village-slug)/hooks/dom/use-media-que
 export const useGameLayoutState = () => {
   const matches = useMatches();
   const hasSidebarViewport = useMediaQuery(
-    '(min-width: 768px) and (min-height: 768px)',
+    '(min-width: 1024px), (min-width: 768px) and (min-height: 768px)',
   );
 
   const isResourcesPageExact = matches.some(
@@ -13,9 +13,11 @@ export const useGameLayoutState = () => {
   const isVillagePageExact = matches.some(
     (match) => match?.id === 'village-page',
   );
+  const isMapPage = matches.some((match) => match?.id === 'map-page');
 
   const shouldShowSidebars =
-    hasSidebarViewport || isVillagePageExact || isResourcesPageExact;
+    !isMapPage &&
+    (hasSidebarViewport || isVillagePageExact || isResourcesPageExact);
 
   return {
     shouldShowSidebars,

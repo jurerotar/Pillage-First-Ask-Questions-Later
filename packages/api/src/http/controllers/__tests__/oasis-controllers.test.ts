@@ -1,10 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import {
+  prepareTestDatabase,
+  setTestBuildingLevel,
+} from '@pillage-first/api/testing';
 import { createBuildingLevelChangeEventMock } from '@pillage-first/mocks/event';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { buildingLevelChangeResolver } from '../../events/resolvers/building-resolvers';
+import { createEvents } from '../../../utils/create-event';
+import { buildingLevelChangeResolver } from '../../events/resolvers/building-level-change-resolver';
 import { abandonOasis, occupyOasis } from '../oasis-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
@@ -12,7 +17,7 @@ describe('oasis-controllers', () => {
   const villageRowSchema = z.strictObject({
     id: z.number(),
     player_id: z.number(),
-    tile_id: z.number(),
+    tile_id: tileIdSchema,
   });
 
   const insertResourceSite = (database: DbFacade, tileId: number) => {
@@ -75,34 +80,6 @@ describe('oasis-controllers', () => {
         $source_tile_id: sourceTileId,
         $unit_id: unitId,
         $amount: amount,
-      },
-    });
-  };
-
-  const upsertWaterworks = (
-    database: DbFacade,
-    villageId: number,
-    buildingFieldId: number,
-    level: number,
-  ) => {
-    database.exec({
-      sql: `
-        INSERT INTO building_fields (village_id, field_id, building_id, level)
-        VALUES (
-          $village_id,
-          $field_id,
-          (SELECT id FROM building_ids WHERE building = 'WATERWORKS'),
-          $level
-        )
-        ON CONFLICT(village_id, field_id)
-        DO UPDATE SET
-          building_id = excluded.building_id,
-          level = excluded.level;
-      `,
-      bind: {
-        $village_id: villageId,
-        $field_id: buildingFieldId,
-        $level: level,
       },
     });
   };
@@ -187,14 +164,14 @@ describe('oasis-controllers', () => {
     occupyOasis(
       database,
       createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
-        path: { tileId: previousOwner!.tile_id, oasisTileId },
+        path: { tileId: previousOwner.tile_id, oasisTileId },
       }),
     );
 
     occupyOasis(
       database,
       createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
-        path: { tileId: nextOwner!.tile_id, oasisTileId },
+        path: { tileId: nextOwner.tile_id, oasisTileId },
       }),
     );
 
@@ -209,7 +186,7 @@ describe('oasis-controllers', () => {
           AND source_specifier = $oasis_tile_id;
       `,
       bind: {
-        $tile_id: previousOwner!.tile_id,
+        $tile_id: previousOwner.tile_id,
         $oasis_tile_id: oasisTileId,
       },
       schema: z.number(),
@@ -226,7 +203,7 @@ describe('oasis-controllers', () => {
           AND source_specifier = $oasis_tile_id;
       `,
       bind: {
-        $tile_id: nextOwner!.tile_id,
+        $tile_id: nextOwner.tile_id,
         $oasis_tile_id: oasisTileId,
       },
       schema: z.number(),
@@ -244,7 +221,7 @@ describe('oasis-controllers', () => {
       schema: villageRowSchema,
     })!;
 
-    upsertWaterworks(database, village.id, 19, 20);
+    setTestBuildingLevel(database, village.id, 'WATERWORKS', 20, 19);
 
     const oasisTileId = database.selectValue({
       sql: 'SELECT tile_id FROM oasis WHERE village_id IS NULL LIMIT 1',
@@ -271,7 +248,7 @@ describe('oasis-controllers', () => {
     }
   });
 
-  test('Waterworks level changes should update occupied oasis effects', async () => {
+  test('waterworks level changes should update occupied oasis effects', async () => {
     using database = await prepareTestDatabase();
 
     const village = database.selectObject({
@@ -291,9 +268,9 @@ describe('oasis-controllers', () => {
       }),
     );
 
-    upsertWaterworks(database, village.id, 19, 1);
+    setTestBuildingLevel(database, village.id, 'WATERWORKS', 1, 19);
 
-    buildingLevelChangeResolver(
+    buildingLevelChangeResolver.resolve(
       database,
       createBuildingLevelChangeEventMock({
         villageId: village.id,
@@ -302,6 +279,7 @@ describe('oasis-controllers', () => {
         previousLevel: 1,
         level: 20,
       }),
+      createEvents,
     );
 
     const effects = selectOccupiedOasisBonusEffects(
@@ -390,7 +368,7 @@ describe('oasis-controllers', () => {
         $oasis_tile_id: oasisTileId,
         $owning_tile_id: owningVillage.tile_id,
       },
-      schema: z.number(),
+      schema: tileIdSchema,
     });
 
     expect(sourceTileIds).toHaveLength(2);
@@ -401,6 +379,7 @@ describe('oasis-controllers', () => {
       owningVillage.player_id,
       'First Oasis Reinforcement Source',
     );
+
     const secondSourceVillageId = insertVillage(
       database,
       sourceTileIds[1],
@@ -453,8 +432,8 @@ describe('oasis-controllers', () => {
       },
       schema: z.strictObject({
         village_id: z.number(),
-        origin_tile_id: z.number(),
-        target_tile_id: z.number(),
+        origin_tile_id: tileIdSchema,
+        target_tile_id: tileIdSchema,
         first_unit_id: unitIdSchema,
         first_amount: z.number(),
         troop_groups: z.number(),
@@ -469,7 +448,7 @@ describe('oasis-controllers', () => {
 
     expect(remainingReinforcements).toBe(0);
     expect(occupyingVillageId).toBeNull();
-    expect(returnEvents).toEqual([
+    expect(returnEvents).toStrictEqual([
       {
         first_amount: 5,
         first_unit_id: 'LEGIONNAIRE',

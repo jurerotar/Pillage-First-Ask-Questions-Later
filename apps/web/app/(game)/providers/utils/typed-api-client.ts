@@ -1,39 +1,22 @@
-import type { z } from 'zod';
-import type { ApiRouteController } from '@pillage-first/api/api-route-types';
+import type { ApiRoutesByMethod } from '@pillage-first/api/api-route-types';
 import type { Fetcher } from 'app/(game)/providers/utils/worker-fetch';
 
 type HttpMethod = 'get' | 'post' | 'patch' | 'delete' | 'query';
 
-type RoutesByMethod = {
-  [TMethod in HttpMethod]: {
-    [TRoute in ApiRouteController as TRoute extends { method: TMethod }
-      ? TRoute['path']
-      : never]: TRoute;
-  };
-};
-
 type PathForMethod<TMethod extends HttpMethod> = Extract<
-  keyof RoutesByMethod[TMethod],
+  keyof ApiRoutesByMethod[TMethod],
   string
 >;
 
 type RouteFor<
   TPath extends PathForMethod<TMethod>,
   TMethod extends HttpMethod,
-> = RoutesByMethod[TMethod][TPath];
+> = ApiRoutesByMethod[TMethod][TPath];
 
 type OperationFor<TRoute> = TRoute extends {
   operation: infer TOperation;
 }
   ? TOperation
-  : never;
-
-type InferInputSchema<TSchema> = TSchema extends z.core.$ZodType
-  ? z.core.input<TSchema>
-  : never;
-
-type InferOutputSchema<TSchema> = TSchema extends z.core.$ZodType
-  ? z.core.output<TSchema>
   : never;
 
 type ParametersFor<TOperation> = TOperation extends {
@@ -44,35 +27,29 @@ type ParametersFor<TOperation> = TOperation extends {
 
 type PathParamsFor<TRoute> =
   ParametersFor<OperationFor<TRoute>> extends {
-    path?: infer TPathSchema;
+    path?: infer TPathParams;
   }
-    ? InferOutputSchema<NonNullable<TPathSchema>>
+    ? TPathParams
     : never;
 
 type QueryParamsFor<TRoute> =
   ParametersFor<OperationFor<TRoute>> extends {
-    query?: infer TQuerySchema;
+    query?: infer TQueryParams;
   }
-    ? InferInputSchema<NonNullable<TQuerySchema>>
+    ? TQueryParams
     : never;
 
-type BodySchemaFor<TRoute> =
+type BodyFor<TRoute> =
   OperationFor<TRoute> extends {
-    requestBody?: infer TBodySchema;
+    requestBody: infer TBody;
   }
-    ? NonNullable<TBodySchema>
+    ? TBody
     : never;
 
-type BodyFor<TRoute> = InferInputSchema<BodySchemaFor<TRoute>>;
-
-type SuccessResponseFor<TRoute> =
-  OperationFor<TRoute> extends { response: infer TResponseSchema }
-    ? TResponseSchema extends undefined
-      ? undefined
-      : InferOutputSchema<TResponseSchema>
+type ResponseFor<TRoute> =
+  OperationFor<TRoute> extends { response: infer TResponse }
+    ? TResponse
     : never;
-
-type ResponseFor<TRoute> = SuccessResponseFor<TRoute>;
 
 type HasPathParams<TRoute> = TRoute extends {
   operation: { requestParams: { path: unknown } };
@@ -159,14 +136,14 @@ const buildPath = (pathTemplate: string, options?: RuntimeRequestOptions) => {
   const searchParams = new URLSearchParams();
 
   for (const [key, value] of Object.entries(options.query)) {
-    if (value == null) {
+    if (value === null || value === undefined) {
       continue;
     }
 
     // Properly serialize arrays as repeated query params (e.g., ?types=a&types=b)
     if (Array.isArray(value)) {
       for (const v of value) {
-        if (v == null) {
+        if (v === null || v === undefined) {
           continue;
         }
         searchParams.append(key, String(v));
@@ -190,7 +167,7 @@ export const createTypedApiClient = (fetcher: Fetcher): ApiClient => {
   ): Promise<{ data: unknown }> => {
     const url = buildPath(pathTemplate, options);
 
-    const { data } = await fetcher<unknown, unknown>(url, {
+    const { data } = await fetcher(url, {
       method: method.toUpperCase(),
       body: options?.body,
     });

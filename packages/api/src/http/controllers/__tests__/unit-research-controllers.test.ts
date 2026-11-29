@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { getResearchedUnits } from '../unit-research-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
@@ -25,7 +25,7 @@ describe('unit-research-controllers', () => {
     const researchedUnits = getResearchedUnits(
       database,
       createControllerArgs<'/villages/:villageId/researched-units'>({
-        path: { villageId: villageId },
+        path: { villageId },
       }),
     );
 

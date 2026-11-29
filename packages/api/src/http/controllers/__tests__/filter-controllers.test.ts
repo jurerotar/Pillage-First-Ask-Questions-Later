@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import {
   reportFilterNameByScope,
   reportListingFilterSchema,
@@ -13,13 +13,14 @@ describe('filter-controllers', () => {
 
     const filters = getFilters(
       database,
-      createControllerArgs<'/players/:playerId/filters/:name'>({
-        path: { playerId: 1, name: reportFilterNameByScope.global },
+      createControllerArgs<'/me/filters/:name'>({
+        context: { playerId: 1 },
+        path: { name: reportFilterNameByScope.global },
       }),
     );
 
     expect(filters).toStrictEqual(
-      [...reportListingFilterSchema.options].sort(),
+      [...reportListingFilterSchema.options].toSorted(),
     );
   });
 
@@ -28,16 +29,18 @@ describe('filter-controllers', () => {
 
     updateFilters(
       database,
-      createControllerArgs<'/players/:playerId/filters/:name', 'patch'>({
-        path: { playerId: 1, name: reportFilterNameByScope.global },
+      createControllerArgs<'/me/filters/:name', 'patch'>({
+        context: { playerId: 1 },
+        path: { name: reportFilterNameByScope.global },
         body: { filters: ['battle', 'unitResearch', 'unitImprovement'] },
       }),
     );
 
     const filters = getFilters(
       database,
-      createControllerArgs<'/players/:playerId/filters/:name'>({
-        path: { playerId: 1, name: reportFilterNameByScope.global },
+      createControllerArgs<'/me/filters/:name'>({
+        context: { playerId: 1 },
+        path: { name: reportFilterNameByScope.global },
       }),
     );
 
@@ -53,28 +56,32 @@ describe('filter-controllers', () => {
 
     updateFilters(
       database,
-      createControllerArgs<'/players/:playerId/filters/:name', 'patch'>({
-        path: { playerId: 1, name: reportFilterNameByScope.unread },
+      createControllerArgs<'/me/filters/:name', 'patch'>({
+        context: { playerId: 1 },
+        path: { name: reportFilterNameByScope.unread },
         body: { filters: ['battle'] },
       }),
     );
 
     const unreadFilters = getFilters(
       database,
-      createControllerArgs<'/players/:playerId/filters/:name'>({
-        path: { playerId: 1, name: reportFilterNameByScope.unread },
+      createControllerArgs<'/me/filters/:name'>({
+        context: { playerId: 1 },
+        path: { name: reportFilterNameByScope.unread },
       }),
     );
+
     const globalFilters = getFilters(
       database,
-      createControllerArgs<'/players/:playerId/filters/:name'>({
-        path: { playerId: 1, name: reportFilterNameByScope.global },
+      createControllerArgs<'/me/filters/:name'>({
+        context: { playerId: 1 },
+        path: { name: reportFilterNameByScope.global },
       }),
     );
 
     expect(unreadFilters).toStrictEqual(['battle']);
     expect(globalFilters).toStrictEqual(
-      [...reportListingFilterSchema.options].sort(),
+      [...reportListingFilterSchema.options].toSorted(),
     );
   });
 
@@ -83,16 +90,18 @@ describe('filter-controllers', () => {
 
     updateFilters(
       database,
-      createControllerArgs<'/players/:playerId/filters/:name', 'patch'>({
-        path: { playerId: 1, name: reportFilterNameByScope.global },
+      createControllerArgs<'/me/filters/:name', 'patch'>({
+        context: { playerId: 1 },
+        path: { name: reportFilterNameByScope.global },
         body: { filters: ['battle', 'battle'] },
       }),
     );
 
     const filters = getFilters(
       database,
-      createControllerArgs<'/players/:playerId/filters/:name'>({
-        path: { playerId: 1, name: reportFilterNameByScope.global },
+      createControllerArgs<'/me/filters/:name'>({
+        context: { playerId: 1 },
+        path: { name: reportFilterNameByScope.global },
       }),
     );
 

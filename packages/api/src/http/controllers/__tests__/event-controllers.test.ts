@@ -1,6 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import {
+  createTestVillage,
+  prepareTestDatabase,
+} from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { calculateUnitUpgradeCostForLevel } from '@pillage-first/game-assets/utils/units';
 import {
@@ -10,10 +13,11 @@ import {
 } from '@pillage-first/mocks/event';
 import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectEventByIdQuery } from '../../../queries/event-queries';
 import { updateResourceSiteResourcesByTileIdToValuesQuery } from '../../../queries/village-queries';
-import { insertEvents } from '../../../utils/events';
+import { insertEvents } from '../../../utils/insert-events';
 import { insertScheduledBuildingUpgrade } from '../../../utils/scheduled-building-upgrades';
 import {
   cancelConstructionEvent,
@@ -24,45 +28,11 @@ import {
 } from '../event-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
-const createPlayerVillage = (database: DbFacade, name: string) => {
-  const tileId = database.selectValue({
-    sql: `
-      SELECT id
-      FROM tiles
-      WHERE type_id = (SELECT id FROM tile_type_ids WHERE type = 'free')
-        AND id NOT IN (SELECT tile_id FROM villages)
-      ORDER BY id
-      LIMIT 1;
-    `,
-    schema: z.number(),
-  })!;
-
-  const villageId = database.selectValue({
-    sql: `
-      INSERT INTO villages (name, slug, tile_id, player_id)
-      VALUES ($name, $slug, $tile_id, $player_id)
-      RETURNING id;
-    `,
-    bind: {
-      $name: name,
-      $slug: `${name.toLowerCase().replaceAll(' ', '-')}-${tileId}`,
-      $tile_id: tileId,
-      $player_id: PLAYER_ID,
-    },
-    schema: z.number(),
-  })!;
-
-  return {
-    id: villageId,
-    tileId,
-  };
-};
-
 const getVillageTileId = (database: DbFacade, villageId: number) =>
   database.selectValue({
     sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
     bind: { $village_id: villageId },
-    schema: z.number(),
+    schema: tileIdSchema,
   })!;
 
 describe('event-controllers', () => {
@@ -78,12 +48,13 @@ describe('event-controllers', () => {
       id: 91_001,
       villageId,
     });
+
     insertEvents(database, [event]);
 
     const events = getVillageEvents(
       database,
       createControllerArgs<'/villages/:villageId/events'>({
-        path: { villageId: villageId },
+        path: { villageId },
       }),
     );
 
@@ -107,12 +78,13 @@ describe('event-controllers', () => {
       id: 91_002,
       villageId,
     });
+
     insertEvents(database, [event]);
 
     const events = getVillageEventsByType(
       database,
       createControllerArgs<'/villages/:villageId/events/:eventType'>({
-        path: { villageId: villageId, eventType: 'buildingLevelChange' },
+        path: { villageId, eventType: 'buildingLevelChange' },
       }),
     );
 
@@ -148,6 +120,7 @@ describe('event-controllers', () => {
         buildingId: buildingIdSchema,
       }),
     });
+
     const [activeField, scheduledField] = fields;
 
     insertEvents(database, [
@@ -159,6 +132,7 @@ describe('event-controllers', () => {
         level: activeField.level + 1,
       }),
     ]);
+
     insertScheduledBuildingUpgrade(database, {
       villageId,
       buildingId: scheduledField.buildingId,
@@ -212,7 +186,7 @@ describe('event-controllers', () => {
       }),
     });
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       scheduled: 0,
       promoted: 1,
     });
@@ -297,6 +271,7 @@ describe('event-controllers', () => {
       buildingFieldId: scheduledVillageField.fieldId,
       level: scheduledVillageField.level + 1,
     });
+
     insertScheduledBuildingUpgrade(database, {
       villageId,
       buildingId: scheduledResourceField.buildingId,
@@ -352,7 +327,7 @@ describe('event-controllers', () => {
       }),
     });
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       promotedResource: 1,
       queuedVillage: 1,
     });
@@ -360,6 +335,7 @@ describe('event-controllers', () => {
 
   test('getVillageEventsByType should return outgoing and incoming resource transfer events', async () => {
     using database = await prepareTestDatabase();
+
     database.exec({ sql: 'DELETE FROM events;' });
 
     const sourceVillage = database.selectObject({
@@ -373,11 +349,12 @@ describe('event-controllers', () => {
       bind: { $player_id: PLAYER_ID },
       schema: z.strictObject({
         id: z.number(),
-        tileId: z.number(),
+        tileId: tileIdSchema,
       }),
     })!;
-    const targetVillage = createPlayerVillage(database, 'Target Village');
-    const unrelatedVillage = createPlayerVillage(
+
+    const targetVillage = createTestVillage(database, 'Target Village');
+    const unrelatedVillage = createTestVillage(
       database,
       'Unrelated Target Village',
     );
@@ -391,8 +368,8 @@ describe('event-controllers', () => {
           ('resourceTransfer', $unrelated_starts_at, 100, $target_village_id, $unrelated_meta);
       `,
       bind: {
-        $outgoing_starts_at: 1_000,
-        $incoming_starts_at: 2_000,
+        $outgoing_starts_at: 1000,
+        $incoming_starts_at: 2000,
         $unrelated_starts_at: 500,
         $source_village_id: sourceVillage.id,
         $target_village_id: targetVillage.id,
@@ -453,6 +430,7 @@ describe('event-controllers', () => {
     const villageId = 1;
     const tileId = getVillageTileId(database, villageId);
     const now = 1_000_000;
+
     vi.useFakeTimers();
     vi.setSystemTime(now);
 
@@ -524,6 +502,7 @@ describe('event-controllers', () => {
 
     // 50% completion at startsAt + 50000
     const now = startsAt + 50_000;
+
     vi.useFakeTimers();
     vi.setSystemTime(now);
 
@@ -599,6 +578,7 @@ describe('event-controllers', () => {
 
     // 99% completion at startsAt + 99000
     const now = startsAt + 99_000;
+
     vi.useFakeTimers();
     vi.setSystemTime(now);
 
@@ -756,14 +736,14 @@ describe('event-controllers', () => {
     insertEvents(database, [
       createBuildingDestructionEventMock({
         startsAt: now,
-        duration: 10000,
+        duration: 10_000,
         villageId,
         buildingFieldId: 26,
         previousLevel: 10,
       }),
       createBuildingLevelChangeEventMock({
         startsAt: now,
-        duration: 10000,
+        duration: 10_000,
         villageId,
         buildingFieldId: 15,
         previousLevel: 1,
@@ -771,7 +751,7 @@ describe('event-controllers', () => {
       }),
       createBuildingLevelChangeEventMock({
         startsAt: now,
-        duration: 10000,
+        duration: 10_000,
         villageId: otherVillageId,
         buildingFieldId: 26,
         previousLevel: 5,
@@ -848,7 +828,7 @@ describe('event-controllers', () => {
     insertEvents(database, [
       createBuildingLevelChangeEventMock({
         startsAt: now,
-        duration: 10000,
+        duration: 10_000,
         villageId,
         buildingFieldId: 26,
         previousLevel: 8,

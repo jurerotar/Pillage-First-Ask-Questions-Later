@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { createLoyaltyIncreaseEventMock } from '@pillage-first/mocks/event';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { selectTileLoyaltyQuery } from '../../../queries/loyalty-queries';
-import { loyaltyIncreaseResolver } from '../../events/resolvers/loyalty-resolvers';
+import { createEvents } from '../../../utils/create-event';
+import { loyaltyIncreaseResolver } from '../../events/resolvers/loyalty-increase-resolver';
 import { getTileLoyalty } from '../loyalty-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
@@ -28,7 +30,12 @@ describe('loyalty-controllers', () => {
 
   test('should return current loyalty if tile is in loyalties table', async () => {
     using database = await prepareTestDatabase();
-    const tileId = 2;
+
+    const tileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE id = 2;',
+      schema: tileIdSchema,
+    })!;
+
     const loyaltyValue = 75;
 
     database.exec({
@@ -53,12 +60,13 @@ describe('loyalty-controllers', () => {
     const tileId1 = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
       bind: { $village_id: villageId1 },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
+
     const tileId2 = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
       bind: { $village_id: villageId2 },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     // Ensure we have a residence in both villages
@@ -70,6 +78,7 @@ describe('loyalty-controllers', () => {
       `,
       bind: { $level: 1, $village_id: villageId1 },
     });
+
     database.exec({
       sql: `
         INSERT OR REPLACE INTO building_fields (village_id, field_id, building_id, level)
@@ -84,7 +93,7 @@ describe('loyalty-controllers', () => {
     });
 
     // Resolve (Global increase for all villages and oases)
-    loyaltyIncreaseResolver(
+    loyaltyIncreaseResolver.resolve(
       database,
       createLoyaltyIncreaseEventMock({
         id: 1,
@@ -93,6 +102,7 @@ describe('loyalty-controllers', () => {
         resolvesAt: Date.now(),
         startsAt: Date.now() - 1000,
       }),
+      createEvents,
     );
 
     const loyalty1 = database.selectValues({
@@ -100,6 +110,7 @@ describe('loyalty-controllers', () => {
       bind: { $tile_id: tileId1 },
       schema: z.number(),
     });
+
     const loyalty2 = database.selectValues({
       sql: selectTileLoyaltyQuery,
       bind: { $tile_id: tileId2 },

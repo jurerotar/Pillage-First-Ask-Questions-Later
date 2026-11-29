@@ -1,13 +1,15 @@
 import { z } from 'zod';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { buildingIdSchema } from '../models/building';
 import { effectIdSchema } from '../models/effect';
 import {
   catapultTargetsSchema,
+  culturePointsCelebrationTypeSchema,
   gameEventTypeSchema,
   heroOasisAnimalActionSchema,
   scoutingTargetSchema,
 } from '../models/game-event';
-import { resourceBundleSchema } from '../models/resource';
+import { resourceBundleSchema, resourcesSchema } from '../models/resource';
 import { troopSchema } from '../models/troop';
 import { unitIdSchema } from '../models/unit';
 
@@ -25,11 +27,11 @@ export const baseEventDtoSchema = z
 
 const optionalTimingSchema = {
   startsAt: z.number().optional(),
-  duration: z.number().optional(),
+  duration: z.number().nonnegative().optional(),
 };
 
 const villageEventSchema = {
-  villageId: z.number(),
+  villageId: z.int().positive(),
   ...optionalTimingSchema,
 };
 
@@ -40,40 +42,33 @@ const globalEventSchema = {
 
 const buildingEventSchema = {
   ...villageEventSchema,
-  buildingFieldId: z.number(),
+  buildingFieldId: z.int().positive(),
   buildingId: buildingIdSchema,
-  level: z.number(),
-  previousLevel: z.number(),
+  level: z.int().nonnegative(),
+  previousLevel: z.int().nonnegative(),
 };
 
 const troopMovementEventSchema = {
   ...villageEventSchema,
   troops: z.array(troopSchema),
-  originTileId: z.number(),
-  targetTileId: z.number(),
+  originTileId: tileIdSchema,
+  targetTileId: tileIdSchema,
   scoutingTarget: scoutingTargetSchema.optional(),
   catapultTargets: catapultTargetsSchema.optional(),
   heroOasisAnimalAction: heroOasisAnimalActionSchema.optional(),
 };
 
-const resourcesSchema = z.strictObject({
-  wood: z.number(),
-  clay: z.number(),
-  iron: z.number(),
-  wheat: z.number(),
-});
-
 const merchantMovementEventSchema = {
   ...villageEventSchema,
-  originTileId: z.number(),
-  targetTileId: z.number(),
-  targetVillageId: z.number(),
+  originTileId: tileIdSchema,
+  targetTileId: tileIdSchema,
+  targetVillageId: z.int().positive(),
   resources: resourcesSchema,
 };
 
 const resourceTransferEventSchema = {
   ...merchantMovementEventSchema,
-  merchantAmount: z.number(),
+  merchantAmount: z.int().positive(),
   repeatRemaining: z.number().int().min(0).max(4),
   repeatResources: resourcesSchema,
 };
@@ -118,8 +113,8 @@ export const createEventDtoSchema = z
     z.strictObject({
       type: z.literal('troopTraining'),
       ...villageEventSchema,
-      batchId: z.string(),
-      amount: z.number(),
+      batchId: z.string().min(1),
+      amount: z.int().positive(),
       unitId: unitIdSchema,
       durationEffectId: troopTrainingDurationEffectIdSchema,
       buildingId: buildingIdSchema,
@@ -133,27 +128,29 @@ export const createEventDtoSchema = z
       type: z.literal('unitImprovement'),
       ...villageEventSchema,
       unitId: unitIdSchema,
-      level: z.number(),
+      level: z.int().positive().max(20),
     }),
     z.strictObject({
       type: z.literal('animalCageProduction'),
       ...villageEventSchema,
-      cageAmount: z.number(),
+      batchId: z.string().min(1),
+      amount: z.int().positive(),
     }),
     z.strictObject({
       type: z.literal('trapperCageProduction'),
       ...villageEventSchema,
-      cageAmount: z.number(),
+      batchId: z.string().min(1),
+      amount: z.int().positive(),
     }),
     z.strictObject({
       type: z.literal('huntersLodgeHunt'),
       ...villageEventSchema,
-      huntingPartyLevel: z.number(),
+      huntingPartyLevel: z.int().positive(),
     }),
     z.strictObject({
       type: z.literal('gatherersHutGatheringTrip'),
       ...villageEventSchema,
-      troops: z.array(troopSchema),
+      troops: z.array(troopSchema).min(1),
     }),
     z.strictObject({
       type: gameEventTypeSchema.extract([
@@ -166,6 +163,7 @@ export const createEventDtoSchema = z
         'troopMovementAdventure',
       ]),
       ...troopMovementEventSchema,
+      troops: z.array(troopSchema).min(1),
     }),
     z.strictObject({
       type: z.literal('troopMovementReturn'),
@@ -178,12 +176,13 @@ export const createEventDtoSchema = z
       ...villageEventSchema,
     }),
     z.strictObject({
-      type: z.literal('heroHealthRegeneration'),
+      type: z.literal('loyaltyIncrease'),
       ...globalEventSchema,
     }),
     z.strictObject({
-      type: z.literal('loyaltyIncrease'),
-      ...globalEventSchema,
+      type: z.literal('culturePointsCelebration'),
+      ...villageEventSchema,
+      celebrationType: culturePointsCelebrationTypeSchema,
     }),
     z.strictObject({
       type: z.literal('resourceTransfer'),
@@ -191,8 +190,8 @@ export const createEventDtoSchema = z
     }),
     z.strictObject({
       type: z.literal('tradeRoute'),
-      ...merchantMovementEventSchema,
-      interval: z.number(),
+      ...villageEventSchema,
+      tradeRouteId: z.int().positive(),
     }),
   ])
   .meta({ id: 'CreateEventDto' });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { getArtifactsAroundVillage } from '../world-items-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
@@ -17,12 +17,12 @@ describe('world-items-controllers', () => {
     const artifacts = getArtifactsAroundVillage(
       database,
       createControllerArgs<'/villages/:villageId/artifacts'>({
-        path: { villageId: villageId },
+        path: { villageId },
       }),
     );
 
     expect(artifacts.length).toBeGreaterThan(0);
-    expect(artifacts).toEqual(
+    expect(artifacts).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
           amount: 1,

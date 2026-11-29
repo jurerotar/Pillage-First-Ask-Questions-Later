@@ -197,6 +197,12 @@ export const createBuildingQuest = (
 
 export const globalQuests: GlobalQuestDefinition[] = [
   ...createAdventureCountQuests(),
+  ...[1, 3, 5, 10, 15, 20, 30, 50, 75, 100].map(
+    (count): GlobalQuestDefinition => ({
+      id: `celebrationCount-${count}`,
+      scope: 'global',
+    }),
+  ),
   ...createQueuedTroopCountQuests(),
   ...createUnitKillCountQuests(),
   ...createKillCountQuests(),
@@ -361,7 +367,7 @@ export const newVillageQuestsFactory = (
   villageId: Village['id'],
   tribe: PlayableTribe,
   resourceFieldComposition: ResourceFieldComposition,
-): Omit<VillageQuest, 'collectedAt' | 'completedAt'>[] => {
+): (VillageQuestDefinition & { villageId: Village['id'] })[] => {
   const tribeToWallBuildingIdMap = new Map<PlayableTribe, Building['id']>([
     ['romans', 'ROMAN_WALL'],
     ['gauls', 'GAUL_WALL'],

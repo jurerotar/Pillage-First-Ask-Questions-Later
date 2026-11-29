@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { resourceSchema } from '@pillage-first/types/models/resource';
-import { oasisBonusTypeSchema } from '@pillage-first/types/models/tile';
+import {
+  oasisBonusTypeSchema,
+  tileIdSchema,
+} from '@pillage-first/types/models/tile';
 import { getOasesWithAnimals } from '../oasis-animal-finder-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
@@ -17,7 +20,7 @@ describe('oasis-animal-finder-controllers', () => {
 
     const villageTileIds = database.selectValues({
       sql: 'SELECT tile_id FROM villages ORDER BY id LIMIT 2;',
-      schema: z.number(),
+      schema: tileIdSchema,
     });
 
     database.exec({
@@ -125,9 +128,9 @@ describe('oasis-animal-finder-controllers', () => {
       }),
     );
 
-    expect(result.find((oasis) => oasis.tileId === tileId)?.animals).toEqual(
-      [],
-    );
+    expect(
+      result.find((oasis) => oasis.tileId === tileId)?.animals,
+    ).toStrictEqual([]);
   });
 
   test('getOasesWithAnimals should return oases with requested animals', async () => {
@@ -158,7 +161,7 @@ describe('oasis-animal-finder-controllers', () => {
     expect(lowThreshold.length).toBeGreaterThan(0);
     expect(highThreshold.length).toBeLessThanOrEqual(lowThreshold.length);
 
-    const first = lowThreshold[0];
+    const [first] = lowThreshold;
 
     expect(resourceSchema.safeParse(first.resource).success).toBe(true);
     expect(oasisBonusTypeSchema.safeParse(first.bonusType).success).toBe(true);

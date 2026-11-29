@@ -1,26 +1,93 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import {
+  prepareTestDatabase,
+  seedTestAdventureReports,
+} from '@pillage-first/api/testing';
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getHunterLodgeCatchableAnimals } from '@pillage-first/game-assets/utils/hunters-lodge';
 import {
   createBuildingLevelChangeEventMock,
+  createGatherersHutGatheringTripEventMock,
   createHuntersLodgeHuntEventMock,
 } from '@pillage-first/mocks/event';
 import type { Building } from '@pillage-first/types/models/building';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { selectGatheredResourceCountQuery } from '../../../../queries/quest-queries';
+import { createEvents } from '../../../../utils/create-event';
 import {
+  assessBattleQuestCompletion,
   assessCaptureAnimalCountByIdQuestCompletion,
   assessCaptureAnimalKindCountQuestCompletion,
-  assessGatheredResourceCountQuestCompletion,
 } from '../../../../utils/quests';
-import { insertGatheringExpeditionReport } from '../../../../utils/report';
-import { buildingLevelChangeResolver } from '../building-resolvers';
-import { huntersLodgeHuntResolver } from '../hunters-lodge-resolvers';
+import { insertReport } from '../../../../utils/report';
+import { buildingLevelChangeResolver } from '../building-level-change-resolver';
+import { gatherersHutGatheringTripResolver } from '../gatherers-hut-gathering-trip-resolver';
+import { huntersLodgeHuntResolver } from '../hunters-lodge-hunt-resolver';
 
-afterEach(() => vi.restoreAllMocks());
+test('completes overall and per-unit battle quests at their own casualty milestones', async () => {
+  using database = await prepareTestDatabase();
+
+  const otherPlayerId = database.selectValue({
+    sql: 'SELECT id FROM players WHERE id <> $player_id LIMIT 1;',
+    bind: { $player_id: PLAYER_ID },
+    schema: z.int(),
+  })!;
+
+  database.exec({
+    sql: "INSERT INTO quests (player_id, quest_id) VALUES ($player_id, 'killCount-10');",
+    bind: { $player_id: otherPlayerId },
+  });
+
+  const getCompletion = (questId: string, playerId = PLAYER_ID) =>
+    database.selectValue({
+      sql: `
+        SELECT completed_at FROM quests
+        WHERE player_id = $player_id AND quest_id = $quest_id AND village_id IS NULL;
+      `,
+      bind: { $player_id: playerId, $quest_id: questId },
+      schema: z.int().nullable(),
+    });
+
+  assessBattleQuestCompletion(database, 1, PLAYER_ID);
+
+  expect(getCompletion('killCount-10')).toBeNull();
+
+  database.exec({
+    sql: `
+      INSERT INTO enemy_casualty_totals (player_id, unit_id, amount)
+      SELECT $player_id, id, CASE unit WHEN 'PHALANX' THEN 6 ELSE 4 END
+      FROM unit_ids WHERE unit IN ('PHALANX', 'LEGIONNAIRE');
+    `,
+    bind: { $player_id: PLAYER_ID },
+  });
+
+  assessBattleQuestCompletion(database, 2, PLAYER_ID);
+
+  expect(getCompletion('killCount-10')).toBe(2);
+  expect(getCompletion('unitKillCount-PHALANX-10')).toBeNull();
+
+  database.exec({
+    sql: `
+      UPDATE enemy_casualty_totals SET amount = 10
+      WHERE player_id = $player_id AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'PHALANX');
+    `,
+    bind: { $player_id: PLAYER_ID },
+  });
+
+  assessBattleQuestCompletion(database, 3, PLAYER_ID);
+  assessBattleQuestCompletion(database, 4, PLAYER_ID);
+
+  expect(getCompletion('killCount-10')).toBe(2);
+  expect(getCompletion('unitKillCount-PHALANX-10')).toBe(3);
+  expect(getCompletion('unitKillCount-LEGIONNAIRE-10')).toBeNull();
+  expect(getCompletion('killCount-50')).toBeNull();
+  expect(getCompletion('killCount-10', otherPlayerId)).toBeNull();
+});
 
 const resolveHunt = (database: DbFacade, timestamp: number) =>
-  huntersLodgeHuntResolver(
+  huntersLodgeHuntResolver.resolve(
     database,
     createHuntersLodgeHuntEventMock({
       id: timestamp,
@@ -30,6 +97,7 @@ const resolveHunt = (database: DbFacade, timestamp: number) =>
       resolvesAt: timestamp,
       huntingPartyLevel: 5,
     }),
+    createEvents,
   );
 
 describe('quest completion on building level up', () => {
@@ -44,8 +112,8 @@ describe('quest completion on building level up', () => {
     // 1. Ensure the quest exists and is NOT completed
     database.exec({
       sql: `
-        INSERT OR IGNORE INTO quests (quest_id, village_id, completed_at)
-        VALUES ($quest_id, $village_id, NULL)
+        INSERT OR IGNORE INTO quests (player_id, quest_id, village_id, completed_at)
+        VALUES (1, $quest_id, $village_id, NULL)
       `,
       bind: {
         $quest_id: questId,
@@ -74,7 +142,7 @@ describe('quest completion on building level up', () => {
       previousLevel: 0,
     });
 
-    buildingLevelChangeResolver(database, mockEvent);
+    buildingLevelChangeResolver.resolve(database, mockEvent, createEvents);
 
     // 4. Check if quest is completed
     const finalQuest = database.selectValue({
@@ -125,8 +193,8 @@ describe('quest completion on building level up', () => {
     // 2. Ensure the "every" quest exists and is NOT completed
     database.exec({
       sql: `
-        INSERT OR IGNORE INTO quests (quest_id, village_id, completed_at)
-        VALUES ($quest_id, $village_id, NULL)
+        INSERT OR IGNORE INTO quests (player_id, quest_id, village_id, completed_at)
+        VALUES (1, $quest_id, $village_id, NULL)
       `,
       bind: {
         $quest_id: questId,
@@ -155,7 +223,7 @@ describe('quest completion on building level up', () => {
       previousLevel: 0,
     });
 
-    buildingLevelChangeResolver(database, mockEvent);
+    buildingLevelChangeResolver.resolve(database, mockEvent, createEvents);
 
     // 5. Check if quest is completed
     const finalQuest = database.selectValue({
@@ -172,7 +240,7 @@ describe('quest completion on building level up', () => {
     using database = await prepareTestDatabase();
     const timestamp = 3000;
     const animals = getHunterLodgeCatchableAnimals(5);
-    const random = vi.spyOn(Math, 'random');
+    using random = vi.spyOn(Math, 'random');
 
     for (const [index] of animals.entries()) {
       random.mockReturnValue((index + 0.5) / animals.length);
@@ -180,7 +248,7 @@ describe('quest completion on building level up', () => {
       database.exec({ sql: 'DELETE FROM reports;' });
     }
 
-    assessCaptureAnimalKindCountQuestCompletion(database, timestamp);
+    assessCaptureAnimalKindCountQuestCompletion(database, timestamp, PLAYER_ID);
 
     const completedQuest = database.selectValue({
       sql: `
@@ -199,110 +267,213 @@ describe('quest completion on building level up', () => {
     expect(completedQuest).toBe(timestamp);
   });
 
-  test.each(['deletion', 'retention'] as const)(
-    'should count lifetime catches after report %s',
+  test('should count lifetime catches after report deletion', async () => {
+    using database = await prepareTestDatabase();
+
+    database.exec({ sql: 'DELETE FROM reports;' });
+
+    const animals = getHunterLodgeCatchableAnimals(5);
+    using _random = vi
+      .spyOn(Math, 'random')
+      .mockReturnValue((animals.indexOf('TIGER') + 0.5) / animals.length);
+
+    // Seed the earlier catches, then exercise real hunts on both sides of the milestone.
+    database.exec({
+      sql: `
+        INSERT INTO hunting_capture_history (player_id, unit_id, amount)
+        SELECT $player_id, id, 48 FROM unit_ids WHERE unit = 'TIGER'
+        ON CONFLICT (player_id, unit_id) DO UPDATE SET amount = 48;
+      `,
+      bind: { $player_id: PLAYER_ID },
+    });
+
+    resolveHunt(database, 1);
+
+    const completion = () =>
+      database.selectValue({
+        sql: "SELECT completed_at FROM quests WHERE village_id IS NULL AND quest_id = 'captureAnimalCountById-TIGER-50';",
+        schema: z.number().nullable(),
+      });
+
+    expect(completion()).toBeNull();
+
+    database.exec({ sql: 'DELETE FROM reports;' });
+
+    expect(
+      database.selectValue({
+        sql: 'SELECT COUNT(*) FROM hunting_party_report_units;',
+        schema: z.number(),
+      }),
+    ).toBe(0);
+
+    resolveHunt(database, 3);
+
+    expect(completion()).toBe(3);
+
+    assessCaptureAnimalCountByIdQuestCompletion(
+      database,
+      'TIGER',
+      4,
+      PLAYER_ID,
+    );
+
+    expect(completion()).toBe(3);
+  });
+
+  test('should count lifetime catches after report retention', async () => {
+    using database = await prepareTestDatabase();
+
+    database.exec({ sql: 'DELETE FROM reports;' });
+
+    const animals = getHunterLodgeCatchableAnimals(5);
+    using _random = vi
+      .spyOn(Math, 'random')
+      .mockReturnValue((animals.indexOf('TIGER') + 0.5) / animals.length);
+
+    // Seed the earlier catches, then exercise real hunts on both sides of the milestone.
+    database.exec({
+      sql: `
+        INSERT INTO hunting_capture_history (player_id, unit_id, amount)
+        SELECT $player_id, id, 48 FROM unit_ids WHERE unit = 'TIGER'
+        ON CONFLICT (player_id, unit_id) DO UPDATE SET amount = 48;
+      `,
+      bind: { $player_id: PLAYER_ID },
+    });
+
+    resolveHunt(database, 1);
+
+    const completion = () =>
+      database.selectValue({
+        sql: "SELECT completed_at FROM quests WHERE village_id IS NULL AND quest_id = 'captureAnimalCountById-TIGER-50';",
+        schema: z.number().nullable(),
+      });
+
+    expect(completion()).toBeNull();
+
+    seedTestAdventureReports(database, 1, 999, 2, 0);
+
+    expect(
+      database.selectValue({
+        sql: 'SELECT COUNT(*) FROM hunting_party_report_units;',
+        schema: z.int(),
+      }),
+    ).toBe(1);
+
+    // This real insertion crosses the unchanged 1,000-report limit and prunes the hunt.
+    insertReport(database, {
+      villageId: 1,
+      timestamp: 2,
+      type: 'adventure',
+      outcome: 'heroAdventure',
+      tags: [],
+    });
+
+    expect(
+      database.selectValue({
+        sql: 'SELECT COUNT(*) FROM reports;',
+        schema: z.int(),
+      }),
+    ).toBe(1000);
+
+    expect(
+      database.selectValue({
+        sql: 'SELECT COUNT(*) FROM hunting_party_report_units;',
+        schema: z.number(),
+      }),
+    ).toBe(0);
+
+    resolveHunt(database, 3);
+
+    expect(completion()).toBe(3);
+
+    assessCaptureAnimalCountByIdQuestCompletion(
+      database,
+      'TIGER',
+      4,
+      PLAYER_ID,
+    );
+
+    expect(completion()).toBe(3);
+  });
+
+  test.each(['deletion', 'retention'])(
+    'should keep gathering progress after report %s',
     async (removal) => {
       using database = await prepareTestDatabase();
-      database.exec({ sql: 'DELETE FROM reports;' });
-      const animals = getHunterLodgeCatchableAnimals(5);
-      vi.spyOn(Math, 'random').mockReturnValue(
-        (animals.indexOf('TIGER') + 0.5) / animals.length,
-      );
 
-      for (let catchCount = 0; catchCount < 49; catchCount += 1) {
-        resolveHunt(database, 1);
-      }
-      const completion = () =>
+      const villageId = 1;
+
+      const tileId = database.selectValue({
+        sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
+        bind: { $village_id: villageId },
+        schema: tileIdSchema,
+      })!;
+
+      const resolveExpedition = (resolvesAt: number, amount: number) =>
+        gatherersHutGatheringTripResolver.resolve(
+          database,
+          createGatherersHutGatheringTripEventMock({
+            villageId,
+            resolvesAt,
+            troops: [
+              { unitId: 'PHALANX', amount, tileId, sourceTileId: tileId },
+            ],
+          }),
+          createEvents,
+        );
+
+      const getProgress = () =>
         database.selectValue({
-          sql: "SELECT completed_at FROM quests WHERE village_id IS NULL AND quest_id = 'captureAnimalCountById-TIGER-50';",
+          sql: selectGatheredResourceCountQuery,
+          bind: { $player_id: PLAYER_ID },
+          schema: z.number(),
+        });
+
+      const getCompletion = () =>
+        database.selectValue({
+          sql: "SELECT completed_at FROM quests WHERE quest_id = 'gatheredResourceCount-100';",
           schema: z.number().nullable(),
         });
 
-      expect(completion()).toBeNull();
+      const getReportCount = () =>
+        database.selectValue({
+          sql: 'SELECT COUNT(*) FROM gathering_expedition_reports;',
+          schema: z.number(),
+        });
+
+      resolveExpedition(1, 24);
+
+      expect(getReportCount()).toBe(1);
+      expect(getProgress()).toBe(96);
+      expect(getCompletion()).toBeNull();
 
       if (removal === 'deletion') {
         database.exec({ sql: 'DELETE FROM reports;' });
       } else {
-        database.exec({
-          sql: `
-            INSERT INTO reports (village_id, timestamp, type_id, report_outcome_id)
-            SELECT 1, 2, type_id, report_outcome_id FROM reports LIMIT 1;
-          `,
-        });
-        database.exec({
-          sql: `
-            WITH RECURSIVE filler(n) AS (
-              SELECT 1 UNION ALL SELECT n + 1 FROM filler WHERE n < 999
-            )
-            INSERT INTO reports (village_id, timestamp, type_id, report_outcome_id)
-            SELECT 1, 2, r.type_id, r.report_outcome_id
-            FROM filler CROSS JOIN (SELECT type_id, report_outcome_id FROM reports LIMIT 1) r;
-          `,
+        seedTestAdventureReports(database, villageId, 999, 2, 0);
+
+        insertReport(database, {
+          villageId,
+          timestamp: 3,
+          type: 'adventure',
+          outcome: 'heroAdventure',
+          tags: [],
         });
       }
 
-      expect(
-        database.selectValue({
-          sql: 'SELECT COUNT(*) FROM hunting_party_report_units;',
-          schema: z.number(),
-        }),
-      ).toBe(0);
+      expect(getReportCount()).toBe(0);
+      expect(getProgress()).toBe(96);
 
-      resolveHunt(database, 3);
+      database.exec({
+        sql: "INSERT INTO report_generation_settings (player_id, filter) VALUES ($player_id, 'gatheringExpedition');",
+        bind: { $player_id: PLAYER_ID },
+      });
 
-      expect(completion()).toBe(3);
+      resolveExpedition(4, 1);
 
-      assessCaptureAnimalCountByIdQuestCompletion(database, 'TIGER', 4);
-
-      expect(completion()).toBe(3);
+      expect(getReportCount()).toBe(0);
+      expect(getProgress()).toBe(100);
+      expect(getCompletion()).toBe(4);
     },
   );
-
-  test('should complete gathered resource quest from total gathered loot', async () => {
-    using database = await prepareTestDatabase();
-    const villageId = 1;
-    const timestamp = 4000;
-    const village = database.selectObject({
-      sql: `
-        SELECT v.tile_id, p.tribe_id
-        FROM villages v
-        JOIN players p ON p.id = v.player_id
-        WHERE v.id = $village_id;
-      `,
-      bind: { $village_id: villageId },
-      schema: z.strictObject({
-        tile_id: z.number(),
-        tribe_id: z.number(),
-      }),
-    })!;
-
-    insertGatheringExpeditionReport(database, {
-      villageId,
-      timestamp,
-      villageTileId: village.tile_id,
-      tribeId: village.tribe_id,
-      loot: [25, 25, 25, 25],
-      units: [
-        {
-          unitId: 'PHALANX',
-          amount: 25,
-        },
-      ],
-    });
-
-    assessGatheredResourceCountQuestCompletion(database, timestamp);
-
-    const completedQuest = database.selectValue({
-      sql: `
-        SELECT completed_at
-        FROM quests
-        WHERE
-          village_id IS NULL
-          AND quest_id = 'gatheredResourceCount-100';
-      `,
-      schema: z.number().nullable(),
-    });
-
-    expect(completedQuest).toBe(timestamp);
-  });
 });

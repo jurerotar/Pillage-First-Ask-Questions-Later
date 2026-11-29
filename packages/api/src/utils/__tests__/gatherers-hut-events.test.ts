@@ -1,51 +1,21 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import {
+  prepareTestDatabase,
+  setTestBuildingLevel,
+  setTestDeveloperSetting,
+  setTestIdleTroops,
+} from '@pillage-first/api/testing';
 import {
   calculateGatherersHutPartySize,
   GATHERERS_HUT_RESOURCES_PER_UNIT,
 } from '@pillage-first/game-assets/utils/gatherers-hut';
 import { createGatherersHutGatheringTripEventMock } from '@pillage-first/mocks/event';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
+import type { Troop } from '@pillage-first/types/models/troop';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { createEvents } from '../create-event';
-import {
-  getEventDuration,
-  runEventCreationSideEffects,
-  validateEventCreationPrerequisites,
-} from '../events';
-
-const setDevFlag = (database: DbFacade, column: string, value: number) => {
-  database.exec({
-    sql: `UPDATE developer_settings SET ${column} = $value`,
-    bind: { $value: value },
-  });
-};
-
-const setGatherersHutLevel = (
-  database: DbFacade,
-  villageId: number,
-  level: number,
-) => {
-  database.exec({
-    sql: `
-      INSERT INTO
-        building_fields (village_id, field_id, building_id, level)
-      SELECT
-        $village_id, 20, id, $level
-      FROM
-        building_ids
-      WHERE
-        building = 'GATHERERS_HUT'
-      ON CONFLICT(village_id, field_id) DO UPDATE SET
-        building_id = EXCLUDED.building_id,
-        level = EXCLUDED.level;
-    `,
-    bind: {
-      $village_id: villageId,
-      $level: level,
-    },
-  });
-};
+import { getCreationRules, insertTestEvents } from './event-resolver-helpers';
 
 const getVillageTileId = (database: DbFacade, villageId: number): number => {
   return database.selectValue({
@@ -53,43 +23,8 @@ const getVillageTileId = (database: DbFacade, villageId: number): number => {
     bind: {
       $village_id: villageId,
     },
-    schema: z.number(),
+    schema: tileIdSchema,
   })!;
-};
-
-const setIdleTroops = (
-  database: DbFacade,
-  unitId: string,
-  amount: number,
-  tileId: number,
-) => {
-  database.exec({
-    sql: `
-      DELETE FROM troops
-      WHERE
-        unit_id = (SELECT id FROM unit_ids WHERE unit = $unit_id)
-        AND tile_id = $tile_id
-        AND source_tile_id = $tile_id;
-    `,
-    bind: {
-      $unit_id: unitId,
-      $tile_id: tileId,
-    },
-  });
-
-  database.exec({
-    sql: `
-      INSERT INTO troops (unit_id, amount, tile_id, source_tile_id)
-      SELECT id, $amount, $tile_id, $tile_id
-      FROM unit_ids
-      WHERE unit = $unit_id;
-    `,
-    bind: {
-      $unit_id: unitId,
-      $amount: amount,
-      $tile_id: tileId,
-    },
-  });
 };
 
 describe('gatherers hut events', () => {
@@ -100,6 +35,7 @@ describe('gatherers hut events', () => {
       14, 17, 19, 23, 27, 32, 38, 46, 55, 67, 81, 98, 120, 147, 180, 220, 271,
       334, 412, 508,
     ];
+
     const generatedPartySizes = Array.from({ length: 20 }, (_, index) =>
       calculateGatherersHutPartySize(index + 1),
     );
@@ -119,7 +55,7 @@ describe('gatherers hut events', () => {
     const villageTileId = getVillageTileId(database, villageId);
 
     expect(() =>
-      validateEventCreationPrerequisites(
+      getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
@@ -132,7 +68,7 @@ describe('gatherers hut events', () => {
             },
           ],
         }),
-      ),
+      ).validate(Date.now()),
     ).toThrow("Gatherer's Hut does not exist");
   });
 
@@ -141,11 +77,11 @@ describe('gatherers hut events', () => {
     const villageId = 1;
     const villageTileId = getVillageTileId(database, villageId);
 
-    setGatherersHutLevel(database, villageId, 1);
-    setIdleTroops(database, 'PHALANX', 15, villageTileId);
+    setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
+    setTestIdleTroops(database, 'PHALANX', 15, villageTileId);
 
     expect(() =>
-      validateEventCreationPrerequisites(
+      getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
@@ -158,7 +94,7 @@ describe('gatherers hut events', () => {
             },
           ],
         }),
-      ),
+      ).validate(Date.now()),
     ).toThrow("Gatherer's Hut party size exceeded");
   });
 
@@ -167,10 +103,10 @@ describe('gatherers hut events', () => {
     const villageId = 1;
     const villageTileId = getVillageTileId(database, villageId);
 
-    setGatherersHutLevel(database, villageId, 1);
+    setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
 
     expect(() =>
-      validateEventCreationPrerequisites(
+      getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
@@ -183,7 +119,7 @@ describe('gatherers hut events', () => {
             },
           ],
         }),
-      ),
+      ).validate(Date.now()),
     ).toThrow('Gathering trips can only include idle home troops');
   });
 
@@ -192,11 +128,11 @@ describe('gatherers hut events', () => {
     const villageId = 1;
     const villageTileId = getVillageTileId(database, villageId);
 
-    setGatherersHutLevel(database, villageId, 1);
-    setIdleTroops(database, 'LEGIONNAIRE', 1, villageTileId);
+    setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
+    setTestIdleTroops(database, 'LEGIONNAIRE', 1, villageTileId);
 
     expect(() =>
-      validateEventCreationPrerequisites(
+      getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
@@ -209,7 +145,7 @@ describe('gatherers hut events', () => {
             },
           ],
         }),
-      ),
+      ).validate(Date.now()),
     ).toThrow("Gathering trips can only include troops from player's tribe");
   });
 
@@ -218,10 +154,10 @@ describe('gatherers hut events', () => {
     const villageId = 1;
     const villageTileId = getVillageTileId(database, villageId);
 
-    setGatherersHutLevel(database, villageId, 1);
+    setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
 
     expect(() =>
-      validateEventCreationPrerequisites(
+      getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
@@ -234,7 +170,7 @@ describe('gatherers hut events', () => {
             },
           ],
         }),
-      ),
+      ).validate(Date.now()),
     ).toThrow('Gathering trips can only include regular troops');
   });
 
@@ -243,11 +179,11 @@ describe('gatherers hut events', () => {
     const villageId = 1;
     const villageTileId = getVillageTileId(database, villageId);
 
-    setGatherersHutLevel(database, villageId, 1);
-    setIdleTroops(database, 'PHALANX', 1, villageTileId);
+    setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
+    setTestIdleTroops(database, 'PHALANX', 1, villageTileId);
 
     expect(() =>
-      validateEventCreationPrerequisites(
+      getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
@@ -260,7 +196,7 @@ describe('gatherers hut events', () => {
             },
           ],
         }),
-      ),
+      ).validate(Date.now()),
     ).toThrow('Not enough idle troops available');
   });
 
@@ -271,23 +207,32 @@ describe('gatherers hut events', () => {
 
       const villageId = 1;
       const tileId = getVillageTileId(database, villageId);
-      setGatherersHutLevel(database, villageId, 20);
-      setIdleTroops(
+
+      setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 20);
+      setTestIdleTroops(
         database,
         'PHALANX',
         availability === 'insufficient' ? 1 : 2,
         tileId,
       );
-      setIdleTroops(database, 'SWORDSMAN', 1, tileId);
+
+      setTestIdleTroops(database, 'SWORDSMAN', 1, tileId);
+
       if (availability === 'missing') {
         database.exec({
-          sql: `DELETE FROM troops WHERE tile_id = $tile_id AND source_tile_id = $tile_id
-              AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'SWORDSMAN')`,
+          sql: `
+            DELETE FROM troops
+            WHERE
+              tile_id = $tile_id
+              AND source_tile_id = $tile_id
+              AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'SWORDSMAN')
+          `,
           bind: { $tile_id: tileId },
         });
       }
+
       const validate = () =>
-        validateEventCreationPrerequisites(
+        getCreationRules(
           database,
           createGatherersHutGatheringTripEventMock({
             villageId,
@@ -302,7 +247,8 @@ describe('gatherers hut events', () => {
               },
             ],
           }),
-        );
+        ).validate(Date.now());
+
       if (availability === 'available') {
         expect(validate).not.toThrow();
       } else {
@@ -316,37 +262,32 @@ describe('gatherers hut events', () => {
     const villageId = 1;
     const villageTileId = getVillageTileId(database, villageId);
 
-    setGatherersHutLevel(database, villageId, 1);
-    setIdleTroops(database, 'PHALANX', 10, villageTileId);
+    setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
+    setTestIdleTroops(database, 'PHALANX', 10, villageTileId);
+
+    const troops = [
+      {
+        unitId: 'PHALANX',
+        amount: 1,
+        tileId: villageTileId,
+        sourceTileId: villageTileId,
+      },
+    ] satisfies Troop[];
 
     createEvents<'gatherersHutGatheringTrip'>(database, {
       type: 'gatherersHutGatheringTrip',
       villageId,
-      troops: [
-        {
-          unitId: 'PHALANX',
-          amount: 1,
-          tileId: villageTileId,
-          sourceTileId: villageTileId,
-        },
-      ],
+      troops,
     });
 
     expect(() =>
-      validateEventCreationPrerequisites(
+      getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
-          troops: [
-            {
-              unitId: 'PHALANX',
-              amount: 1,
-              tileId: villageTileId,
-              sourceTileId: villageTileId,
-            },
-          ],
+          troops,
         }),
-      ),
+      ).validate(Date.now()),
     ).toThrow("Gatherer's Hut is busy");
   });
 
@@ -355,9 +296,9 @@ describe('gatherers hut events', () => {
     const villageId = 1;
     const villageTileId = getVillageTileId(database, villageId);
 
-    setIdleTroops(database, 'PHALANX', 10, villageTileId);
+    setTestIdleTroops(database, 'PHALANX', 10, villageTileId);
 
-    runEventCreationSideEffects(database, [
+    insertTestEvents(database, [
       createGatherersHutGatheringTripEventMock({
         villageId,
         troops: [
@@ -398,7 +339,7 @@ describe('gatherers hut events', () => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
 
-    const duration = getEventDuration(
+    const duration = getCreationRules(
       database,
       createGatherersHutGatheringTripEventMock({
         villageId,
@@ -412,7 +353,7 @@ describe('gatherers hut events', () => {
           },
         ],
       }),
-    );
+    ).duration(Date.now());
 
     expect(duration).toBeGreaterThanOrEqual(48 * 60_000);
     expect(duration).toBeLessThanOrEqual(72 * 60_000);
@@ -444,8 +385,8 @@ describe('gatherers hut events', () => {
       troops: event.troops,
     });
 
-    expect(getEventDuration(database, retriedEvent)).toBe(
-      getEventDuration(database, event),
+    expect(getCreationRules(database, retriedEvent).duration(Date.now())).toBe(
+      getCreationRules(database, event).duration(Date.now()),
     );
   });
 
@@ -454,10 +395,10 @@ describe('gatherers hut events', () => {
     const villageId = 1;
     const villageTileId = getVillageTileId(database, villageId);
 
-    setDevFlag(database, 'is_instant_unit_travel_enabled', 1);
+    setTestDeveloperSetting(database, 'is_instant_unit_travel_enabled', 1);
 
     expect(
-      getEventDuration(
+      getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
@@ -470,7 +411,7 @@ describe('gatherers hut events', () => {
             },
           ],
         }),
-      ),
+      ).duration(Date.now()),
     ).toBe(0);
   });
 });

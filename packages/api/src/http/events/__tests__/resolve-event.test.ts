@@ -1,38 +1,43 @@
 import { expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { createTrapperCageProductionEventMock } from '@pillage-first/mocks/event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { insertEvents } from '../../../utils/events';
+import { createEvents } from '../../../utils/create-event';
+import { insertEvents } from '../../../utils/insert-events';
 import * as notifications from '../../../worker/notification-port';
 import { resolveEvent } from '../resolve-event';
-import { trapperCageProductionResolver } from '../resolvers/trapper-resolvers';
+import { trapperCageProductionResolver } from '../resolvers/trapper-cage-production-resolver';
 
-vi.mock('../resolvers/trapper-resolvers', () => ({
-  trapperCageProductionResolver: vi.fn(),
+vi.mock('../resolvers/trapper-cage-production-resolver', () => ({
+  trapperCageProductionResolver: { resolve: vi.fn() },
 }));
 
 const setup = (database: DbFacade) => {
   database.exec({ sql: 'DELETE FROM events;' });
+
   const event = createTrapperCageProductionEventMock({
     id: 0,
     startsAt: 1000,
     duration: 1000,
     villageId: 1,
-    cageAmount: 4,
+    amount: 4,
   });
+
   insertEvents(database, [event]);
   event.id = database.selectValue({
     sql: 'SELECT id FROM events;',
     schema: z.number(),
   })!;
-  const resolver = vi.mocked(trapperCageProductionResolver);
 
-  resolver
-    .mockReset()
-    .mockReturnValue({ affectedVillageIds: [1], affectedTileIds: [] });
+  const resolver = vi.mocked(trapperCageProductionResolver.resolve);
 
-  const notify = vi.fn();
+  resolver.mockReset().mockReturnValue({
+    affectedVillageIds: [1],
+    affectedTileIds: [],
+  });
+
+  const notify = vi.fn<NonNullable<Parameters<typeof resolveEvent>[2]>>();
 
   return { event, resolver, notify };
 };
@@ -40,6 +45,7 @@ const setup = (database: DbFacade) => {
 test('does not call a resolver for a missing event', async () => {
   using database = await prepareTestDatabase();
   const { notify, resolver } = setup(database);
+
   resolveEvent(database, -1, notify);
 
   expect(resolver).not.toHaveBeenCalled();
@@ -48,6 +54,7 @@ test('does not call a resolver for a missing event', async () => {
 test('does not notify for a missing event', async () => {
   using database = await prepareTestDatabase();
   const { notify } = setup(database);
+
   resolveEvent(database, -1, notify);
 
   expect(notify).not.toHaveBeenCalled();
@@ -56,14 +63,20 @@ test('does not notify for a missing event', async () => {
 test('passes the typed event to its resolver', async () => {
   using database = await prepareTestDatabase();
   const { event, notify, resolver } = setup(database);
+
   resolveEvent(database, event.id, notify);
 
-  expect(resolver).toHaveBeenCalledExactlyOnceWith(database, event);
+  expect(resolver).toHaveBeenCalledExactlyOnceWith(
+    database,
+    event,
+    createEvents,
+  );
 });
 
 test('removes a resolved event from the queue', async () => {
   using database = await prepareTestDatabase();
   const { event, notify } = setup(database);
+
   resolveEvent(database, event.id, notify);
 
   expect(
@@ -77,19 +90,22 @@ test('removes a resolved event from the queue', async () => {
 test('does not resolve the same event twice', async () => {
   using database = await prepareTestDatabase();
   const { event, notify, resolver } = setup(database);
+
   resolveEvent(database, event.id, notify);
   resolveEvent(database, event.id, notify);
 
-  expect(resolver).toHaveBeenCalledOnce();
+  expect(resolver).toHaveBeenCalledTimes(1);
 });
 
 test('publishes the resolver affected villages and tiles on success', async () => {
   using database = await prepareTestDatabase();
   const { resolver, event, notify } = setup(database);
+
   resolver.mockReturnValue({
     affectedVillageIds: [1, 2],
     affectedTileIds: [3],
   });
+
   resolveEvent(database, event.id, notify);
 
   expect(notify).toHaveBeenCalledExactlyOnceWith({
@@ -105,7 +121,8 @@ test('uses the worker notification port when no notifier is supplied', async () 
   const { event } = setup(database);
   using post = vi
     .spyOn(notifications, 'postWorkerMessage')
-    .mockImplementation(() => {});
+    .mockReturnValue(undefined);
+
   resolveEvent(database, event.id);
 
   expect(post).toHaveBeenCalledExactlyOnceWith({
@@ -121,7 +138,8 @@ test('uses the supplied notifier instead of the worker port', async () => {
   const { event, notify } = setup(database);
   using post = vi
     .spyOn(notifications, 'postWorkerMessage')
-    .mockImplementation(() => {});
+    .mockReturnValue(undefined);
+
   resolveEvent(database, event.id, notify);
 
   expect(post).not.toHaveBeenCalled();
@@ -130,6 +148,7 @@ test('uses the supplied notifier instead of the worker port', async () => {
 test('publishes an error notification when the resolver fails', async () => {
   using database = await prepareTestDatabase();
   const { resolver, event, notify } = setup(database);
+
   resolver.mockImplementation(() => {
     throw new Error('Resolver failed');
   });
@@ -147,6 +166,7 @@ test('rethrows the original resolver error', async () => {
   using database = await prepareTestDatabase();
   const { resolver, event, notify } = setup(database);
   const error = new Error('Resolver failed');
+
   resolver.mockImplementation(() => {
     throw error;
   });

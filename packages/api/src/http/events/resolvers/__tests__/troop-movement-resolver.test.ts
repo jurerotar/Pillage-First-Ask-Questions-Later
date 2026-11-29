@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import {
   createGameEventMock,
   createTroopMovementAdventureEventMock,
@@ -18,12 +18,14 @@ import {
   reportTypeSchema,
 } from '@pillage-first/types/models/report';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   insertEffectQuery,
   selectWheatProductionEffectIdQuery,
 } from '../../../../queries/effect-queries';
+import { createEvents } from '../../../../utils/create-event';
 import { removeTroops } from '../../../../utils/troops';
 import { calculateResourceSiteResourcesAt } from '../../../../utils/village';
 import {
@@ -32,28 +34,24 @@ import {
 } from '../../../../utils/zod/event-schemas';
 import { createControllerArgs } from '../../../controllers/__tests__/utils/controller-args';
 import { getReport } from '../../../controllers/report-controllers';
-import {
-  adventureMovementResolver,
-  attackMovementResolver,
-  findNewVillageMovementResolver,
-  oasisOccupationMovementResolver,
-  raidMovementResolver,
-  reinforcementMovementResolver,
-  relocationMovementResolver,
-  returnMovementResolver,
-} from '../troop-movement-resolver';
+import { adventureMovementResolver } from '../troop-movement-adventure-resolver';
+import { attackMovementResolver } from '../troop-movement-attack-resolver';
+import { findNewVillageMovementResolver } from '../troop-movement-find-new-village-resolver';
+import { oasisOccupationMovementResolver } from '../troop-movement-oasis-occupation-resolver';
+import { raidMovementResolver } from '../troop-movement-raid-resolver';
+import { reinforcementMovementResolver } from '../troop-movement-reinforcements-resolver';
+import { relocationMovementResolver } from '../troop-movement-relocation-resolver';
+import { returnMovementResolver } from '../troop-movement-return-resolver';
 
-const mockRandom = (rolls: number[]): void => {
-  const remainingRolls = [...rolls];
+const mockRandom = (rolls: number[]) => {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0);
 
-  vi.spyOn(Math, 'random').mockImplementation(() => {
-    return remainingRolls.shift() ?? 0;
-  });
+  for (const roll of rolls) {
+    random.mockReturnValueOnce(roll);
+  }
+
+  return random;
 };
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const getTroopWheatProductionEffectValue = (
   database: DbFacade,
@@ -107,17 +105,17 @@ const getTileIdByCoordinates = (
   database.selectValue({
     sql: 'SELECT id FROM tiles WHERE x = $x AND y = $y;',
     bind: { $x: coordinates.x, $y: coordinates.y },
-    schema: z.number(),
+    schema: tileIdSchema,
   })!;
 
 const getVillageTileId = (database: DbFacade, villageId: number) =>
   database.selectValue({
     sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
     bind: { $village_id: villageId },
-    schema: z.number(),
+    schema: tileIdSchema,
   })!;
 
-describe(oasisOccupationMovementResolver, () => {
+describe('oasis occupation movement', () => {
   test('should occupy oasis and send troops back', async () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
@@ -126,16 +124,17 @@ describe(oasisOccupationMovementResolver, () => {
       sql: 'SELECT tile_id FROM oasis WHERE village_id IS NULL LIMIT 1;',
       schema: z.number(),
     })!;
+
     const resolvesAt = Date.now();
 
-    oasisOccupationMovementResolver(
+    oasisOccupationMovementResolver.resolve(
       database,
       createGameEventMock('troopMovementOasisOccupation', {
         villageId,
         originTileId,
         targetTileId,
-        startsAt: resolvesAt - 1_000,
-        duration: 1_000,
+        startsAt: resolvesAt - 1000,
+        duration: 1000,
         resolvesAt,
         troops: [
           {
@@ -146,6 +145,7 @@ describe(oasisOccupationMovementResolver, () => {
           },
         ],
       }),
+      createEvents,
     );
 
     const occupyingVillageId = database.selectValue({
@@ -167,8 +167,8 @@ describe(oasisOccupationMovementResolver, () => {
         LIMIT 1;
       `,
       schema: z.strictObject({
-        origin_tile_id: z.number(),
-        target_tile_id: z.number(),
+        origin_tile_id: tileIdSchema,
+        target_tile_id: tileIdSchema,
         original_movement_type: z.string(),
       }),
     })!;
@@ -182,7 +182,7 @@ describe(oasisOccupationMovementResolver, () => {
   });
 });
 
-describe(adventureMovementResolver, () => {
+describe('adventure movement', () => {
   test('should handle hero surviving adventure', async () => {
     using database = await prepareTestDatabase();
 
@@ -205,13 +205,6 @@ describe(adventureMovementResolver, () => {
       bind: { $hero_id: heroId },
     });
 
-    const regenerationEventCountBefore = database.selectValue({
-      sql: "SELECT COUNT(*) FROM events WHERE type = 'heroHealthRegeneration';",
-      schema: z.number(),
-    });
-
-    expect(regenerationEventCountBefore).toBe(0);
-
     const mockEvent = createTroopMovementAdventureEventMock({
       id: 1,
       startsAt: 1000,
@@ -222,9 +215,9 @@ describe(adventureMovementResolver, () => {
       troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
     });
 
-    mockRandom([0.1, 0.7, 0.75]);
+    using _random = mockRandom([0.1, 0.7, 0.75]);
 
-    adventureMovementResolver(database, mockEvent);
+    adventureMovementResolver.resolve(database, mockEvent, createEvents);
 
     const hero = database.selectObject({
       sql: 'SELECT health, experience FROM heroes WHERE id = $hero_id;',
@@ -278,7 +271,7 @@ describe(adventureMovementResolver, () => {
       }),
     })!;
 
-    expect(report).toEqual({
+    expect(report).toStrictEqual({
       village_id: villageId,
       timestamp: mockEvent.resolvesAt,
       report_type: 'adventure',
@@ -303,6 +296,7 @@ describe(adventureMovementResolver, () => {
       sql: "SELECT id, type, starts_at, duration, resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn';",
       schema: baseEventRowSchema,
     })!;
+
     const returnEvent = mapEventRowToTypedEvent(
       returnEventRow,
     ) as GameEvent<'troopMovementReturn'>;
@@ -321,18 +315,59 @@ describe(adventureMovementResolver, () => {
 
     expect(quest).toBe(1500);
 
-    const regenerationEvent = database.selectObject({
-      sql: "SELECT type, starts_at AS startsAt FROM events WHERE type = 'heroHealthRegeneration' LIMIT 1;",
-      schema: z.strictObject({
-        type: z.string(),
-        startsAt: z.number(),
-      }),
+    const nextRegenerationAt = database.selectValue({
+      sql: 'SELECT next_health_regeneration_at FROM heroes WHERE id = $hero_id;',
+      bind: { $hero_id: heroId },
+      schema: z.number().nullable(),
+    });
+
+    expect(nextRegenerationAt).toBe(mockEvent.resolvesAt + 8_640_000);
+  });
+
+  test('applies healing due at the adventure deadline before damage', async () => {
+    using database = await prepareTestDatabase();
+
+    const villageId = 1;
+    const heroId = database.selectValue({
+      sql: 'SELECT id FROM heroes WHERE player_id = (SELECT player_id FROM villages WHERE id = $village_id);',
+      bind: { $village_id: villageId },
+      schema: z.number(),
     })!;
 
-    expect(regenerationEvent).toStrictEqual({
-      type: 'heroHealthRegeneration',
-      startsAt: mockEvent.resolvesAt,
+    database.exec({
+      sql: 'UPDATE heroes SET health = 5, damage_reduction = 0, next_health_regeneration_at = 1500 WHERE id = $hero_id;',
+      bind: { $hero_id: heroId },
     });
+
+    const originTileId = getVillageTileId(database, villageId);
+    const adventure = createTroopMovementAdventureEventMock({
+      startsAt: 1000,
+      duration: 500,
+      villageId,
+      originTileId,
+      targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
+      troops: [
+        {
+          unitId: 'HERO',
+          amount: 1,
+          tileId: originTileId,
+          sourceTileId: originTileId,
+        },
+      ],
+    });
+
+    adventureMovementResolver.resolve(database, adventure, createEvents);
+
+    expect(
+      database.selectObject({
+        sql: 'SELECT health, next_health_regeneration_at FROM heroes WHERE id = $hero_id;',
+        bind: { $hero_id: heroId },
+        schema: z.strictObject({
+          health: z.number(),
+          next_health_regeneration_at: z.number(),
+        }),
+      }),
+    ).toEqual({ health: 1, next_health_regeneration_at: 8_641_500 });
   });
 
   test('should handle hero death during adventure', async () => {
@@ -366,7 +401,7 @@ describe(adventureMovementResolver, () => {
       troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
     });
 
-    adventureMovementResolver(database, mockEvent);
+    adventureMovementResolver.resolve(database, mockEvent, createEvents);
 
     const hero = database.selectObject({
       sql: 'SELECT health, experience FROM heroes WHERE id = $hero_id;',
@@ -410,7 +445,7 @@ describe(adventureMovementResolver, () => {
       }),
     });
 
-    expect(report).toEqual({
+    expect(report).toStrictEqual({
       adventure_id: 6,
       item_id: null,
       item_amount: null,
@@ -431,6 +466,7 @@ describe(adventureMovementResolver, () => {
       sql: "SELECT id, type, starts_at, duration, resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn';",
       schema: baseEventRowSchema,
     });
+
     const returnEvent = returnEventRow
       ? (mapEventRowToTypedEvent(
           returnEventRow,
@@ -439,12 +475,13 @@ describe(adventureMovementResolver, () => {
 
     expect(returnEvent).toBeUndefined();
 
-    const regenerationEvent = database.selectValue({
-      sql: "SELECT type FROM events WHERE type = 'heroHealthRegeneration' LIMIT 1;",
-      schema: z.string(),
+    const nextRegenerationAt = database.selectValue({
+      sql: 'SELECT next_health_regeneration_at FROM heroes WHERE id = $hero_id;',
+      bind: { $hero_id: heroId },
+      schema: z.number().nullable(),
     });
 
-    expect(regenerationEvent).toBeUndefined();
+    expect(nextRegenerationAt).toBeNull();
 
     // Check if hero effects were removed
     const effectsCount = database.selectValue({
@@ -457,7 +494,7 @@ describe(adventureMovementResolver, () => {
   });
 });
 
-describe(relocationMovementResolver, () => {
+describe('relocation movement', () => {
   test('should update hero village_id and hero effects tile_id upon relocation', async () => {
     using database = await prepareTestDatabase();
 
@@ -483,13 +520,13 @@ describe(relocationMovementResolver, () => {
           unitId: 'HERO',
           amount: 1,
           tileId: sourceTileId,
-          sourceTileId: sourceTileId,
+          sourceTileId,
         },
       ],
     });
 
     removeTroops(database, mockEvent.troops);
-    relocationMovementResolver(database, mockEvent);
+    relocationMovementResolver.resolve(database, mockEvent, createEvents);
 
     // Verify hero village_id update
     const heroVillageId = database.selectValue({
@@ -539,8 +576,8 @@ describe(relocationMovementResolver, () => {
         timestamp: z.int(),
         report_type: reportTypeSchema,
         report_outcome: reportOutcomeSchema,
-        origin_tile_id: z.int(),
-        target_tile_id: z.int(),
+        origin_tile_id: tileIdSchema,
+        target_tile_id: tileIdSchema,
         movement_type: z.string(),
         unit_id: unitIdSchema,
         amount: z.int(),
@@ -570,7 +607,7 @@ describe(relocationMovementResolver, () => {
     const sourceTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
       bind: { $village_id: sourceVillageId },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const targetVillageTileId = database.selectValue({
@@ -590,6 +627,7 @@ describe(relocationMovementResolver, () => {
       database,
       sourceVillageId,
     );
+
     const targetEffectBefore = getTroopWheatProductionEffectValue(
       database,
       targetVillageId,
@@ -607,12 +645,12 @@ describe(relocationMovementResolver, () => {
           unitId: 'LEGIONNAIRE',
           amount: troopWheatConsumption,
           tileId: sourceTileId,
-          sourceTileId: sourceTileId,
+          sourceTileId,
         },
       ],
     });
 
-    relocationMovementResolver(database, mockEvent);
+    relocationMovementResolver.resolve(database, mockEvent, createEvents);
 
     expect(getTroopWheatProductionEffectValue(database, sourceVillageId)).toBe(
       sourceEffectBefore - troopWheatConsumption,
@@ -623,7 +661,7 @@ describe(relocationMovementResolver, () => {
   });
 });
 
-describe(reinforcementMovementResolver, () => {
+describe('reinforcement movement', () => {
   test('should keep hero effects on origin village when hero is sent as reinforcement', async () => {
     using database = await prepareTestDatabase();
 
@@ -633,7 +671,7 @@ describe(reinforcementMovementResolver, () => {
     const sourceTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
       bind: { $village_id: sourceVillageId },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const targetVillageTileId = database.selectValue({
@@ -676,12 +714,12 @@ describe(reinforcementMovementResolver, () => {
           unitId: 'HERO',
           amount: 1,
           tileId: sourceTileId,
-          sourceTileId: sourceTileId,
+          sourceTileId,
         },
       ],
     });
 
-    reinforcementMovementResolver(database, mockEvent);
+    reinforcementMovementResolver.resolve(database, mockEvent, createEvents);
 
     const sourceHeroEffectAfterTileIds = database.selectValues({
       sql: "SELECT tile_id FROM effects WHERE source_id = (SELECT id FROM effect_source_ids WHERE source = 'hero') AND tile_id = (SELECT tile_id FROM villages WHERE id = $village_id);",
@@ -717,8 +755,8 @@ describe(reinforcementMovementResolver, () => {
         report_type: reportTypeSchema,
         report_outcome: reportOutcomeSchema,
         movement_type: z.string(),
-        origin_tile_id: z.int(),
-        target_tile_id: z.int(),
+        origin_tile_id: tileIdSchema,
+        target_tile_id: tileIdSchema,
         unit_id: unitIdSchema,
         amount: z.int(),
       }),
@@ -744,7 +782,7 @@ describe(reinforcementMovementResolver, () => {
     const sourceTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
       bind: { $village_id: sourceVillageId },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const targetVillageTileId = database.selectValue({
@@ -774,12 +812,12 @@ describe(reinforcementMovementResolver, () => {
           unitId: 'HERO',
           amount: 1,
           tileId: sourceTileId,
-          sourceTileId: sourceTileId,
+          sourceTileId,
         },
       ],
     });
 
-    reinforcementMovementResolver(database, mockEvent);
+    reinforcementMovementResolver.resolve(database, mockEvent, createEvents);
 
     const heroVillageId = database.selectValue({
       sql: 'SELECT village_id FROM heroes WHERE player_id = $player_id;',
@@ -817,7 +855,7 @@ describe(reinforcementMovementResolver, () => {
     const sourceTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
       bind: { $village_id: sourceVillageId },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const targetVillageTileId = database.selectValue({
@@ -837,6 +875,7 @@ describe(reinforcementMovementResolver, () => {
       database,
       sourceVillageId,
     );
+
     const targetEffectBefore = getTroopWheatProductionEffectValue(
       database,
       targetVillageId,
@@ -854,12 +893,12 @@ describe(reinforcementMovementResolver, () => {
           unitId: 'LEGIONNAIRE',
           amount: troopWheatConsumption,
           tileId: sourceTileId,
-          sourceTileId: sourceTileId,
+          sourceTileId,
         },
       ],
     });
 
-    reinforcementMovementResolver(database, mockEvent);
+    reinforcementMovementResolver.resolve(database, mockEvent, createEvents);
 
     expect(getTroopWheatProductionEffectValue(database, sourceVillageId)).toBe(
       sourceEffectBefore - troopWheatConsumption,
@@ -879,7 +918,7 @@ describe(reinforcementMovementResolver, () => {
     const sourceTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
       bind: { $village_id: sourceVillageId },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const targetOasisTileId = database.selectValue({
@@ -902,6 +941,7 @@ describe(reinforcementMovementResolver, () => {
       database,
       sourceVillageId,
     );
+
     const owningVillageEffectBefore = getTroopWheatProductionEffectValue(
       database,
       owningVillageId,
@@ -919,12 +959,12 @@ describe(reinforcementMovementResolver, () => {
           unitId: 'LEGIONNAIRE',
           amount: troopWheatConsumption,
           tileId: sourceTileId,
-          sourceTileId: sourceTileId,
+          sourceTileId,
         },
       ],
     });
 
-    reinforcementMovementResolver(database, mockEvent);
+    reinforcementMovementResolver.resolve(database, mockEvent, createEvents);
 
     const reinforcedAmount = database.selectValue({
       sql: `
@@ -952,7 +992,7 @@ describe(reinforcementMovementResolver, () => {
   });
 });
 
-describe(findNewVillageMovementResolver, () => {
+describe('find new village movement', () => {
   test('charges settler upkeep until founding and preserves other troop upkeep', async () => {
     using database = await prepareTestDatabase();
     const sourceTileId = getVillageTileId(database, 1);
@@ -965,6 +1005,7 @@ describe(findNewVillageMovementResolver, () => {
       `,
       schema: z.number(),
     })!;
+
     const startsAt = 1_000_000;
     const hour = 3_600_000;
     const resolvesAt = startsAt + hour;
@@ -981,6 +1022,7 @@ describe(findNewVillageMovementResolver, () => {
         );
       `,
     });
+
     for (const [source, value] of [
       ['building', 100],
       ['troops', 10],
@@ -998,6 +1040,7 @@ describe(findNewVillageMovementResolver, () => {
         },
       });
     }
+
     database.exec({
       sql: `
         UPDATE resource_sites
@@ -1007,7 +1050,7 @@ describe(findNewVillageMovementResolver, () => {
       bind: { $tile_id: sourceTileId, $starts_at: startsAt },
     });
 
-    findNewVillageMovementResolver(
+    findNewVillageMovementResolver.resolve(
       database,
       createTroopMovementFindNewVillageEventMock({
         villageId: 1,
@@ -1025,6 +1068,7 @@ describe(findNewVillageMovementResolver, () => {
           },
         ],
       }),
+      createEvents,
     );
 
     // The elapsed hour consumes 10 wheat; subsequent hours consume only the remaining 7.
@@ -1081,7 +1125,7 @@ describe(findNewVillageMovementResolver, () => {
       troops: [],
     });
 
-    findNewVillageMovementResolver(database, mockEvent);
+    findNewVillageMovementResolver.resolve(database, mockEvent, createEvents);
 
     // Verify village creation
     const newVillage = database.selectObject({
@@ -1091,7 +1135,7 @@ describe(findNewVillageMovementResolver, () => {
         id: z.number(),
         name: z.string(),
         slug: z.string(),
-        tile_id: z.number(),
+        tile_id: tileIdSchema,
       }),
     })!;
 
@@ -1115,8 +1159,8 @@ describe(findNewVillageMovementResolver, () => {
         timestamp: z.number(),
         report_type: reportTypeSchema,
         report_outcome: reportOutcomeSchema,
-        origin_tile_id: z.number(),
-        target_tile_id: z.number(),
+        origin_tile_id: tileIdSchema,
+        target_tile_id: tileIdSchema,
       }),
     })!;
 
@@ -1147,6 +1191,7 @@ describe(findNewVillageMovementResolver, () => {
         level: z.number(),
       }),
     });
+
     // buildingFieldsFactory 'player' size creates 18 resource fields + Rally Point (39) + Main Building (38) + Wall (40) = 21 fields
     expect(buildingFields).toHaveLength(21);
 
@@ -1160,10 +1205,7 @@ describe(findNewVillageMovementResolver, () => {
       sql: 'SELECT wood, clay, iron, wheat, updated_at FROM resource_sites WHERE tile_id = $tile_id;',
       bind: { $tile_id: targetTile.id },
       schema: z.strictObject({
-        wood: z.number(),
-        clay: z.number(),
-        iron: z.number(),
-        wheat: z.number(),
+        ...resourcesSchema.shape,
         updated_at: z.number(),
       }),
     })!;
@@ -1218,8 +1260,10 @@ describe(findNewVillageMovementResolver, () => {
       bind: { $villageId: newVillage.id },
       schema: effectSchema,
     });
+
     // Main Building level 1 (2) + Rally Point level 1 (1) = 3
     expect(buildingWheatEffects.length).toBeGreaterThan(0);
+
     // Find the one with source_specifier 0 (base effect)
     const baseBuildingEffect = buildingWheatEffects.find(
       (e) => e.sourceSpecifier === 0,
@@ -1262,12 +1306,13 @@ describe(findNewVillageMovementResolver, () => {
       sql: "SELECT e.value FROM effects e JOIN effect_ids ei ON e.effect_id = ei.id WHERE e.tile_id = (SELECT tile_id FROM villages WHERE id = 1) AND e.source_id = (SELECT id FROM effect_source_ids WHERE source = 'troops') AND ei.effect = 'wheatProduction';",
       schema: z.number(),
     });
+
     // Assuming initial value was 3 (for 3 settlers)
     expect(sourceTroopWheatEffects[0]).toBe(0);
   });
 });
 
-describe(attackMovementResolver, () => {
+describe('attack movement', () => {
   test('should create a return event starting at the attack resolution time', async () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
@@ -1284,12 +1329,13 @@ describe(attackMovementResolver, () => {
       targetTileId: getTileIdByCoordinates(database, { x: 0, y: 1 }),
     });
 
-    attackMovementResolver(database, mockEvent);
+    attackMovementResolver.resolve(database, mockEvent, createEvents);
 
     const returnEventRow = database.selectObject({
       sql: "SELECT id, type, starts_at, duration, (starts_at + duration) AS resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn' LIMIT 1;",
       schema: baseEventRowSchema,
     })!;
+
     const returnEvent = mapEventRowToTypedEvent(
       returnEventRow,
     ) as GameEvent<'troopMovementReturn'>;
@@ -1307,10 +1353,10 @@ describe(attackMovementResolver, () => {
     const target = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE id != $village_id LIMIT 1;',
       bind: { $village_id: villageId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
-    const resolvesAt = 5_500;
+    const resolvesAt = 5500;
 
     database.exec({
       sql: `
@@ -1336,7 +1382,7 @@ describe(attackMovementResolver, () => {
 
     const mockEvent = createTroopMovementAttackEventMock({
       id: 4,
-      startsAt: 5_000,
+      startsAt: 5000,
       duration: 500,
       villageId,
       originTileId,
@@ -1351,7 +1397,7 @@ describe(attackMovementResolver, () => {
       ],
     });
 
-    attackMovementResolver(database, mockEvent);
+    attackMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({
       sql: 'SELECT wood, clay, iron, wheat FROM resource_sites WHERE tile_id = $tile_id;',
@@ -1381,7 +1427,6 @@ describe(attackMovementResolver, () => {
           br.loot_clay,
           br.loot_iron,
           br.loot_wheat,
-          br.can_attacker_see_full_report,
           ui.unit AS attacker_unit_id,
           bru.amount_before,
           bru.amount_after
@@ -1404,14 +1449,13 @@ describe(attackMovementResolver, () => {
         timestamp: z.number(),
         report_type: reportTypeSchema,
         report_outcome: reportOutcomeSchema,
-        origin_tile_id: z.number(),
-        target_tile_id: z.number(),
+        origin_tile_id: tileIdSchema,
+        target_tile_id: tileIdSchema,
         is_raid: z.number(),
-        loot_wood: z.number(),
-        loot_clay: z.number(),
-        loot_iron: z.number(),
-        loot_wheat: z.number(),
-        can_attacker_see_full_report: z.number(),
+        loot_wood: resourcesSchema.shape.wood,
+        loot_clay: resourcesSchema.shape.clay,
+        loot_iron: resourcesSchema.shape.iron,
+        loot_wheat: resourcesSchema.shape.wheat,
         attacker_unit_id: unitIdSchema,
         amount_before: z.number(),
         amount_after: z.number(),
@@ -1431,7 +1475,6 @@ describe(attackMovementResolver, () => {
       loot_clay: 100,
       loot_iron: 100,
       loot_wheat: 100,
-      can_attacker_see_full_report: 1,
       attacker_unit_id: 'LEGIONNAIRE',
       amount_before: 10,
       amount_after: 10,
@@ -1455,6 +1498,8 @@ describe(attackMovementResolver, () => {
       amountAfter: 10,
       amountHospitalized: 0,
       amountImprisoned: 0,
+      amountBandaged: 0,
+      amountConsumed: 0,
     });
     expect(fullReport.battle.defender.village.tileId).toBe(target.tile_id);
 
@@ -1462,6 +1507,7 @@ describe(attackMovementResolver, () => {
       sql: "SELECT id, type, starts_at, duration, (starts_at + duration) AS resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn' LIMIT 1;",
       schema: baseEventRowSchema,
     })!;
+
     const returnEvent = mapEventRowToTypedEvent(
       returnEventRow,
     ) as GameEvent<'troopMovementReturn'>;
@@ -1478,7 +1524,7 @@ describe(attackMovementResolver, () => {
       },
     });
 
-    returnMovementResolver(database, returnEvent);
+    returnMovementResolver.resolve(database, returnEvent, createEvents);
 
     const originResources = database.selectObject({
       sql: 'SELECT wood, clay, iron, wheat FROM resource_sites WHERE tile_id = $tile_id;',
@@ -1501,10 +1547,10 @@ describe(attackMovementResolver, () => {
     const target = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE id != $village_id LIMIT 1;',
       bind: { $village_id: villageId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
-    const resolvesAt = 5_500;
+    const resolvesAt = 5500;
 
     database.exec({
       sql: `
@@ -1546,7 +1592,7 @@ describe(attackMovementResolver, () => {
 
     const mockEvent = createTroopMovementAttackEventMock({
       id: 6,
-      startsAt: 5_000,
+      startsAt: 5000,
       duration: 500,
       villageId,
       originTileId,
@@ -1561,7 +1607,7 @@ describe(attackMovementResolver, () => {
       ],
     });
 
-    attackMovementResolver(database, mockEvent);
+    attackMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({
       sql: 'SELECT wood, clay, iron, wheat FROM resource_sites WHERE tile_id = $tile_id;',
@@ -1589,10 +1635,10 @@ describe(attackMovementResolver, () => {
         LIMIT 1;
       `,
       schema: z.strictObject({
-        loot_wood: z.number(),
-        loot_clay: z.number(),
-        loot_iron: z.number(),
-        loot_wheat: z.number(),
+        loot_wood: resourcesSchema.shape.wood,
+        loot_clay: resourcesSchema.shape.clay,
+        loot_iron: resourcesSchema.shape.iron,
+        loot_wheat: resourcesSchema.shape.wheat,
       }),
     })!;
 
@@ -1607,6 +1653,7 @@ describe(attackMovementResolver, () => {
       sql: "SELECT id, type, starts_at, duration, (starts_at + duration) AS resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn' LIMIT 1;",
       schema: baseEventRowSchema,
     })!;
+
     const returnEvent = mapEventRowToTypedEvent(
       returnEventRow,
     ) as GameEvent<'troopMovementReturn'>;
@@ -1615,7 +1662,7 @@ describe(attackMovementResolver, () => {
   });
 });
 
-describe(raidMovementResolver, () => {
+describe('raid movement', () => {
   test('should create a return event starting at the raid resolution time', async () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
@@ -1632,12 +1679,13 @@ describe(raidMovementResolver, () => {
       targetTileId: getTileIdByCoordinates(database, { x: 0, y: 1 }),
     });
 
-    raidMovementResolver(database, mockEvent);
+    raidMovementResolver.resolve(database, mockEvent, createEvents);
 
     const returnEventRow = database.selectObject({
       sql: "SELECT id, type, starts_at, duration, (starts_at + duration) AS resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn' LIMIT 1;",
       schema: baseEventRowSchema,
     })!;
+
     const returnEvent = mapEventRowToTypedEvent(
       returnEventRow,
     ) as GameEvent<'troopMovementReturn'>;
@@ -1676,7 +1724,7 @@ describe(raidMovementResolver, () => {
       schema: z.number(),
     })!;
 
-    const resolvesAt = 7_500;
+    const resolvesAt = 7500;
 
     database.exec({
       sql: `
@@ -1692,7 +1740,7 @@ describe(raidMovementResolver, () => {
 
     const mockEvent = createTroopMovementRaidEventMock({
       id: 5,
-      startsAt: 7_000,
+      startsAt: 7000,
       duration: 500,
       villageId,
       originTileId,
@@ -1707,7 +1755,7 @@ describe(raidMovementResolver, () => {
       ],
     });
 
-    raidMovementResolver(database, mockEvent);
+    raidMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({
       sql: 'SELECT wood, clay, iron, wheat FROM resource_sites WHERE tile_id = $tile_id;',
@@ -1737,12 +1785,12 @@ describe(raidMovementResolver, () => {
         LIMIT 1;
       `,
       schema: z.strictObject({
-        target_tile_id: z.number(),
+        target_tile_id: tileIdSchema,
         is_raid: z.number(),
-        loot_wood: z.number(),
-        loot_clay: z.number(),
-        loot_iron: z.number(),
-        loot_wheat: z.number(),
+        loot_wood: resourcesSchema.shape.wood,
+        loot_clay: resourcesSchema.shape.clay,
+        loot_iron: resourcesSchema.shape.iron,
+        loot_wheat: resourcesSchema.shape.wheat,
       }),
     })!;
 
@@ -1759,6 +1807,7 @@ describe(raidMovementResolver, () => {
       sql: "SELECT id, type, starts_at, duration, (starts_at + duration) AS resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn' LIMIT 1;",
       schema: baseEventRowSchema,
     })!;
+
     const returnEvent = mapEventRowToTypedEvent(
       returnEventRow,
     ) as GameEvent<'troopMovementReturn'>;
@@ -1833,7 +1882,7 @@ describe(raidMovementResolver, () => {
       },
     });
 
-    returnMovementResolver(database, returnEvent);
+    returnMovementResolver.resolve(database, returnEvent, createEvents);
 
     const originResources = database.selectObject({
       sql: 'SELECT wood, clay, iron, wheat FROM resource_sites WHERE tile_id = $tile_id;',
@@ -1864,7 +1913,7 @@ describe(raidMovementResolver, () => {
       schema: z.number(),
     })!;
 
-    const resolvesAt = 7_500;
+    const resolvesAt = 7500;
 
     database.exec({
       sql: `
@@ -1918,7 +1967,7 @@ describe(raidMovementResolver, () => {
 
     const mockEvent = createTroopMovementRaidEventMock({
       id: 7,
-      startsAt: 7_000,
+      startsAt: 7000,
       duration: 500,
       villageId,
       originTileId,
@@ -1933,7 +1982,7 @@ describe(raidMovementResolver, () => {
       ],
     });
 
-    raidMovementResolver(database, mockEvent);
+    raidMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({
       sql: 'SELECT wood, clay, iron, wheat FROM resource_sites WHERE tile_id = $tile_id;',
@@ -1952,6 +2001,7 @@ describe(raidMovementResolver, () => {
       sql: "SELECT id, type, starts_at, duration, (starts_at + duration) AS resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn' LIMIT 1;",
       schema: baseEventRowSchema,
     })!;
+
     const returnEvent = mapEventRowToTypedEvent(
       returnEventRow,
     ) as GameEvent<'troopMovementReturn'>;
@@ -1974,7 +2024,7 @@ describe(raidMovementResolver, () => {
       schema: z.number(),
     })!;
 
-    const resolvesAt = 7_500;
+    const resolvesAt = 7500;
 
     database.exec({
       sql: `
@@ -2041,7 +2091,7 @@ describe(raidMovementResolver, () => {
 
     const mockEvent = createTroopMovementRaidEventMock({
       id: 8,
-      startsAt: 7_000,
+      startsAt: 7000,
       duration: 500,
       villageId,
       originTileId,
@@ -2056,7 +2106,7 @@ describe(raidMovementResolver, () => {
       ],
     });
 
-    raidMovementResolver(database, mockEvent);
+    raidMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({
       sql: 'SELECT wood, clay, iron, wheat FROM resource_sites WHERE tile_id = $tile_id;',
@@ -2075,6 +2125,7 @@ describe(raidMovementResolver, () => {
       sql: "SELECT id, type, starts_at, duration, (starts_at + duration) AS resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn' LIMIT 1;",
       schema: baseEventRowSchema,
     })!;
+
     const returnEvent = mapEventRowToTypedEvent(
       returnEventRow,
     ) as GameEvent<'troopMovementReturn'>;

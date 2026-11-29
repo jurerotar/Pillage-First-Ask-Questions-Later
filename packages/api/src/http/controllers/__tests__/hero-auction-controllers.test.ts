@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { silverItem } from '@pillage-first/game-assets/items';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import {
@@ -30,8 +30,8 @@ describe('hero-auction-controllers', () => {
 
     const listings = getHeroAuctionBuyListings(
       database,
-      createControllerArgs<'/players/:playerId/hero/auctions/buy'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero/auctions/buy'>({
+        context: { playerId },
       }),
     );
 
@@ -43,7 +43,7 @@ describe('hero-auction-controllers', () => {
     );
   });
 
-  test('buyHeroAuctionListing should exchange silver for item and replace listing', async () => {
+  test('buyHeroAuctionListing should exchange silver for item and replenish listings after buying the highest ID', async () => {
     using database = await prepareTestDatabase();
     const heroId = getHeroId(database);
 
@@ -62,18 +62,16 @@ describe('hero-auction-controllers', () => {
 
     const [listing] = getHeroAuctionBuyListings(
       database,
-      createControllerArgs<'/players/:playerId/hero/auctions/buy'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero/auctions/buy'>({
+        context: { playerId },
       }),
-    );
+    ).toSorted((a, b) => b.id - a.id);
 
     buyHeroAuctionListing(
       database,
-      createControllerArgs<
-        '/players/:playerId/hero/auctions/buy/:listingId',
-        'post'
-      >({
-        path: { playerId, listingId: listing.id },
+      createControllerArgs<'/me/hero/auctions/buy/:listingId', 'post'>({
+        context: { playerId },
+        path: { listingId: listing.id },
       }),
     );
 
@@ -109,27 +107,34 @@ describe('hero-auction-controllers', () => {
       schema: z.number(),
     })!;
 
-    const listingStillExists = database.selectValue({
-      sql: `
-        SELECT COUNT(*)
-        FROM
-          hero_auction_buy_listings
-        WHERE
-          id = $id;
-      `,
-      bind: { $id: listing.id },
-      schema: z.number(),
-    })!;
-
     const activeListingAmount = database.selectValue({
       sql: 'SELECT COUNT(*) FROM hero_auction_buy_listings;',
       schema: z.number(),
     })!;
 
+    const history = getHeroAuctionHistory(
+      database,
+      createControllerArgs<'/me/hero/auctions/history'>({
+        context: { playerId },
+      }),
+    );
+
     expect(boughtItemAmount).toBe(listing.amount);
-    expect(silverAmount).toBe(1000000 - listing.price);
-    expect(listingStillExists).toBe(0);
+    expect(silverAmount).toBe(1_000_000 - listing.price);
     expect(activeListingAmount).toBe(100);
+    expect(
+      history.map(({ type, itemId, amount, price }) => ({
+        type,
+        itemId,
+        amount,
+        price,
+      })),
+    ).toContainEqual({
+      type: 'buy',
+      itemId: listing.itemId,
+      amount: listing.amount,
+      price: listing.price,
+    });
   });
 
   test('sellHeroAuctionItem should sell immediately for silver', async () => {
@@ -152,8 +157,8 @@ describe('hero-auction-controllers', () => {
 
     sellHeroAuctionItem(
       database,
-      createControllerArgs<'/players/:playerId/hero/auctions/sell', 'post'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero/auctions/sell', 'post'>({
+        context: { playerId },
         body: { itemId, amount: 2, mode: 'instant' },
       }),
     );
@@ -198,8 +203,8 @@ describe('hero-auction-controllers', () => {
 
     const history = getHeroAuctionHistory(
       database,
-      createControllerArgs<'/players/:playerId/hero/auctions/history'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero/auctions/history'>({
+        context: { playerId },
       }),
     );
 
@@ -236,8 +241,8 @@ describe('hero-auction-controllers', () => {
 
     sellHeroAuctionItem(
       database,
-      createControllerArgs<'/players/:playerId/hero/auctions/sell', 'post'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero/auctions/sell', 'post'>({
+        context: { playerId },
         body: { itemId, amount: 2, mode: 'auction' },
       }),
     );
@@ -298,8 +303,8 @@ describe('hero-auction-controllers', () => {
 
     const pendingListings = getHeroAuctionSellListings(
       database,
-      createControllerArgs<'/players/:playerId/hero/auctions/sell'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero/auctions/sell'>({
+        context: { playerId },
       }),
     );
 
@@ -321,8 +326,8 @@ describe('hero-auction-controllers', () => {
 
     const history = getHeroAuctionHistory(
       database,
-      createControllerArgs<'/players/:playerId/hero/auctions/history'>({
-        path: { playerId },
+      createControllerArgs<'/me/hero/auctions/history'>({
+        context: { playerId },
       }),
     );
 

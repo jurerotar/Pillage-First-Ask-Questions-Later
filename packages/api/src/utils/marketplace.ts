@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { merchantsMap } from '@pillage-first/game-assets/merchants';
 import type { Resources } from '@pillage-first/types/models/resource';
 import { speedSchema } from '@pillage-first/types/models/server';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import type { Village } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
@@ -20,27 +21,29 @@ import { apiEffectSchema } from './zod/effect-schemas';
 
 const marketplaceVillageSchema = z.strictObject({
   id: z.number(),
-  tileId: z.number(),
+  tileId: tileIdSchema,
   playerId: z.number(),
   tribe: tribeSchema,
 });
 
-const marketplaceVillageMerchantStatsSchema = marketplaceVillageSchema.extend({
+const marketplaceVillageMerchantStatsSchema = z.strictObject({
+  ...marketplaceVillageSchema.shape,
   marketplaceLevel: z.number(),
   usedMerchantAmount: z.number(),
   effectsJson: z.string(),
 });
 
-const marketplaceVillageWithTargetSchema = marketplaceVillageSchema.extend({
+const marketplaceVillageWithTargetSchema = z.strictObject({
+  ...marketplaceVillageSchema.shape,
   targetVillageId: z.number().nullable(),
-  targetVillageTileId: z.number().nullable(),
+  targetVillageTileId: tileIdSchema.nullable(),
 });
 
-const marketplaceVillageMerchantStatsWithTargetSchema =
-  marketplaceVillageMerchantStatsSchema.extend({
-    targetVillageId: z.number().nullable(),
-    targetVillageTileId: z.number().nullable(),
-  });
+const marketplaceVillageMerchantStatsWithTargetSchema = z.strictObject({
+  ...marketplaceVillageMerchantStatsSchema.shape,
+  targetVillageId: z.number().nullable(),
+  targetVillageTileId: tileIdSchema.nullable(),
+});
 
 const getTargetVillageFromRow = (row: {
   targetVillageId: number | null;
@@ -54,6 +57,14 @@ const getTargetVillageFromRow = (row: {
     id: row.targetVillageId,
     tileId: row.targetVillageTileId!,
   };
+};
+
+const getMerchantCapacityFromStatsRow = (
+  row: z.infer<typeof marketplaceVillageMerchantStatsSchema>,
+) => {
+  const effects = z.array(apiEffectSchema).parse(JSON.parse(row.effectsJson));
+
+  return calculateComputedEffect('merchantCapacity', effects, row.tileId).total;
 };
 
 const getVillageMerchantStatsFromRow = (
@@ -76,14 +87,6 @@ const getVillageMerchantStatsFromRow = (
     marketplaceLevel: row.marketplaceLevel,
     usedMerchantAmount: row.usedMerchantAmount,
   };
-};
-
-const getMerchantCapacityFromStatsRow = (
-  row: z.infer<typeof marketplaceVillageMerchantStatsSchema>,
-) => {
-  const effects = z.array(apiEffectSchema).parse(JSON.parse(row.effectsJson));
-
-  return calculateComputedEffect('merchantCapacity', effects, row.tileId).total;
 };
 
 export const getMarketplaceVillage = (
@@ -135,15 +138,15 @@ export const getMarketplaceVillageWithTargetByTileId = (
   };
 };
 
+export const getTotalResourceAmount = (resources: Resources) => {
+  return resources.wood + resources.clay + resources.iron + resources.wheat;
+};
+
 export const getMerchantAmount = (
   resources: Resources,
   merchantCapacity: number,
 ) => {
   return Math.ceil(getTotalResourceAmount(resources) / merchantCapacity);
-};
-
-export const getTotalResourceAmount = (resources: Resources) => {
-  return resources.wood + resources.clay + resources.iron + resources.wheat;
 };
 
 export const getMerchantMovementDurationByVillageId = (
@@ -163,7 +166,7 @@ export const getMerchantMovementDurationByVillageId = (
       speed: speedSchema,
     }),
   })!;
-  const merchantSpeed = merchantsMap.get(tribe)!.merchantSpeed;
+  const { merchantSpeed } = merchantsMap.get(tribe)!;
 
   const distance = calculateDistanceBetweenTiles(
     originTileId,

@@ -1,10 +1,6 @@
 import ApiWorker from '@pillage-first/api?worker&url';
 import type { Server } from '@pillage-first/types/models/server';
-import {
-  deserializeError,
-  OutdatedAppVersionError,
-  OutdatedDatabaseSchemaError,
-} from '@pillage-first/utils/errors';
+import { deserializeError } from '@pillage-first/utils/errors';
 import {
   isDatabaseInitializationErrorNotificationMessageEvent,
   isDatabaseInitializationSuccessNotificationMessageEvent,
@@ -112,19 +108,7 @@ const createWorkerWithReadySignal = (
         port1.close();
         worker.terminate();
 
-        const deserializedError = deserializeError(error);
-
-        if (deserializedError.name === OutdatedAppVersionError.name) {
-          reject(new OutdatedAppVersionError());
-          return;
-        }
-
-        if (deserializedError.name === OutdatedDatabaseSchemaError.name) {
-          reject(new OutdatedDatabaseSchemaError());
-          return;
-        }
-
-        reject(deserializedError);
+        reject(deserializeError(error));
       }
     };
 
@@ -139,12 +123,13 @@ const createWorkerWithReadySignal = (
   });
 };
 
-export const getApiWorkerHandle = (
+export const getApiWorkerHandle = async (
   serverSlug: Server['slug'],
 ): Promise<ApiWorkerHandle> => {
   const existingHandle = apiWorkerHandles.get(serverSlug);
 
-  if (existingHandle) {
+  // Just check whether the handle exists, parent will await it
+  if (existingHandle !== undefined) {
     return existingHandle;
   }
 

@@ -3,10 +3,10 @@ import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/u
 import type { Troop } from '@pillage-first/types/models/troop';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { troopAmountSchema } from '../http/controllers/schemas/player-schemas';
+import type { CreateEvents } from '../http/events/resolver';
 import { updateWheatProductionByTroopsAndTileIdEffectQuery } from '../queries/effect-queries';
 import { selectTroopAmountQuery } from '../queries/player-queries';
 import { selectVillageIdByTileIdQuery } from '../queries/village-queries';
-import { createEvents } from './create-event';
 import { addTroops, removeTroops } from './troops';
 import { updateResourceSiteResourcesAt } from './village';
 
@@ -59,7 +59,7 @@ const toTroops = ({
 
 const assertTroopsAvailable = (database: DbFacade, troops: Troop[]) => {
   if (troops.length === 1) {
-    const troop = troops[0]!;
+    const [troop] = troops;
     const availableAmount = database.selectValue({
       sql: selectTroopAmountQuery,
       bind: {
@@ -76,6 +76,7 @@ const assertTroopsAvailable = (database: DbFacade, troops: Troop[]) => {
     return;
   }
 
+  // The UNIQUE troop key guarantees at most one match per aggregated request.
   const hasUnavailableTroops = database.selectValue({
     sql: `
       WITH requested_troops AS (
@@ -85,10 +86,13 @@ const assertTroopsAvailable = (database: DbFacade, troops: Troop[]) => {
           json_extract(troop.value, '$.sourceTileId') AS source_tile_id,
           SUM(json_extract(troop.value, '$.amount')) AS amount
         FROM
-          json_each($troops) AS troop
+          jsonb_each($troops) AS troop
           JOIN unit_ids
             ON unit_ids.unit = json_extract(troop.value, '$.unitId')
-        GROUP BY unit_ids.id, tile_id, source_tile_id
+        GROUP BY
+          unit_ids.id,
+          tile_id,
+          source_tile_id
       )
       SELECT EXISTS (
         SELECT 1
@@ -98,12 +102,8 @@ const assertTroopsAvailable = (database: DbFacade, troops: Troop[]) => {
             ON troops.unit_id = requested_troops.unit_id
             AND troops.tile_id = requested_troops.tile_id
             AND troops.source_tile_id = requested_troops.source_tile_id
-        GROUP BY
-          requested_troops.unit_id,
-          requested_troops.tile_id,
-          requested_troops.source_tile_id,
-          requested_troops.amount
-        HAVING COALESCE(SUM(troops.amount), 0) < requested_troops.amount
+        WHERE
+          COALESCE(troops.amount, 0) < requested_troops.amount
       );
     `,
     bind: { $troops: JSON.stringify(troops) },
@@ -140,6 +140,7 @@ export const moveStationedTroops = (
 };
 
 export const returnStationedTroops = (
+  createEvents: CreateEvents,
   database: DbFacade,
   originTileId: number,
   targetTileId: number,
@@ -160,9 +161,9 @@ export const returnStationedTroops = (
     sql: selectVillageIdByTileIdQuery,
     bind: { $tile_id: targetTileId },
     schema: z.number().nullable(),
-  });
+  })!;
 
-  if (eventVillageId == null) {
+  if (eventVillageId === null) {
     throw new Error('Target village not found');
   }
 

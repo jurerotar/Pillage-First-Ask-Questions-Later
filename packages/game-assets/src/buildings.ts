@@ -1166,9 +1166,11 @@ export const buildings: Building[] = [
       },
       {
         id: 2,
-        type: 'building',
-        buildingId: 'GRANARY',
-        level: 20,
+        type: 'or',
+        requirements: [
+          { id: 1, type: 'building', buildingId: 'GRANARY', level: 20 },
+          { id: 2, type: 'building', buildingId: 'GREAT_GRANARY', level: 20 },
+        ],
       },
       {
         id: 3,
@@ -1320,15 +1322,19 @@ export const buildings: Building[] = [
       },
       {
         id: 2,
-        type: 'building',
-        buildingId: 'WAREHOUSE',
-        level: 1,
+        type: 'or',
+        requirements: [
+          { id: 1, type: 'building', buildingId: 'WAREHOUSE', level: 1 },
+          { id: 2, type: 'building', buildingId: 'GREAT_WAREHOUSE', level: 1 },
+        ],
       },
       {
         id: 3,
-        type: 'building',
-        buildingId: 'GRANARY',
-        level: 1,
+        type: 'or',
+        requirements: [
+          { id: 1, type: 'building', buildingId: 'GRANARY', level: 1 },
+          { id: 2, type: 'building', buildingId: 'GREAT_GRANARY', level: 1 },
+        ],
       },
       {
         id: 4,
@@ -1492,7 +1498,7 @@ export const buildings: Building[] = [
         level: 1,
       },
     ],
-    baseBuildingCost: [1400, 1330, 1200, 400],
+    baseBuildingCost: [180, 130, 150, 80],
     buildingCostCoefficient: 1.28,
     maxLevel: 20,
     buildingDurationBase: 1.16,
@@ -1551,15 +1557,19 @@ export const buildings: Building[] = [
       },
       {
         id: 3,
-        type: 'building',
-        buildingId: 'WAREHOUSE',
-        level: 3,
+        type: 'or',
+        requirements: [
+          { id: 1, type: 'building', buildingId: 'WAREHOUSE', level: 3 },
+          { id: 2, type: 'building', buildingId: 'GREAT_WAREHOUSE', level: 3 },
+        ],
       },
       {
         id: 4,
-        type: 'building',
-        buildingId: 'GRANARY',
-        level: 3,
+        type: 'or',
+        requirements: [
+          { id: 1, type: 'building', buildingId: 'GRANARY', level: 3 },
+          { id: 2, type: 'building', buildingId: 'GREAT_GRANARY', level: 3 },
+        ],
       },
     ],
     baseBuildingCost: [230, 190, 80, 60],
@@ -1602,6 +1612,29 @@ export const buildings: Building[] = [
     buildingDurationReduction: 1775,
   },
   {
+    id: 'STONEMASON',
+    category: 'infrastructure',
+    populationCoefficient: 2,
+    culturePointsCoefficient: 1,
+    effects: () => [
+      {
+        effectId: 'buildingDurability',
+        valuesPerLevel: Array.from(
+          { length: 21 },
+          (_, level) => 1 + level / 20,
+        ),
+        type: 'bonus',
+      },
+    ],
+    buildingRequirements: [{ id: 1, type: 'amount', amount: 1 }],
+    baseBuildingCost: [250, 300, 150, 100],
+    buildingCostCoefficient: 1.28,
+    maxLevel: 20,
+    buildingDurationBase: 1.16,
+    buildingDurationModifier: 4200,
+    buildingDurationReduction: 1875,
+  },
+  {
     id: 'GREAT_GRANARY',
     category: 'infrastructure',
     populationCoefficient: 1,
@@ -1621,9 +1654,11 @@ export const buildings: Building[] = [
       },
       {
         id: 3,
-        type: 'building',
-        buildingId: 'GRANARY',
-        level: 20,
+        type: 'or',
+        requirements: [
+          { id: 1, type: 'building', buildingId: 'GRANARY', level: 20 },
+          { id: 2, type: 'building', buildingId: 'GREAT_GRANARY', level: 20 },
+        ],
       },
     ],
     baseBuildingCost: [400, 500, 350, 100],
@@ -1653,9 +1688,11 @@ export const buildings: Building[] = [
       },
       {
         id: 3,
-        type: 'building',
-        buildingId: 'WAREHOUSE',
-        level: 20,
+        type: 'or',
+        requirements: [
+          { id: 1, type: 'building', buildingId: 'WAREHOUSE', level: 20 },
+          { id: 2, type: 'building', buildingId: 'GREAT_WAREHOUSE', level: 20 },
+        ],
       },
     ],
     baseBuildingCost: [650, 800, 450, 200],

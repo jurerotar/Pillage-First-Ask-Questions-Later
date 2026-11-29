@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import {
   createAnimalCageProductionEventMock,
@@ -15,7 +15,9 @@ import {
   createUnitImprovementEventMock,
   createUnitResearchEventMock,
 } from '@pillage-first/mocks/event';
-import { insertEvents } from '../../../utils/events';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { calculatePlayerCulturePointsProduction } from '../../../utils/culture-points';
+import { insertEvents } from '../../../utils/insert-events';
 import {
   cancelScheduling,
   resetSchedulerForTesting,
@@ -23,6 +25,7 @@ import {
 } from '../../events/scheduler/scheduler';
 import { createSchedulerDataSource } from '../../events/scheduler/scheduler-data-source';
 import {
+  adjustCulturePoints,
   adjustVillageLoyalty,
   incrementHeroAdventurePoints,
   levelUpHero,
@@ -35,6 +38,43 @@ import { createControllerArgs } from './utils/controller-args';
 describe('developer-tools-controllers', () => {
   const playerId = PLAYER_ID;
 
+  test('culture-point adjustments settle accrued points and apply each signed amount', async () => {
+    using database = await prepareTestDatabase();
+
+    const start = database.selectValue({
+      sql: 'SELECT culture_points_updated_at FROM culture_points WHERE player_id = $player_id;',
+      bind: { $player_id: playerId },
+      schema: z.number(),
+    })!;
+
+    const now = start + 86_400_000;
+    using _clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+
+    let expected = 500 + calculatePlayerCulturePointsProduction(database);
+
+    for (const amount of [1_000, 10_000, -1_000, -10_000]) {
+      adjustCulturePoints(
+        database,
+        createControllerArgs<'/developer/me/culture-points', 'patch'>({
+          body: { amount },
+        }),
+      );
+
+      expected += amount;
+
+      expect(
+        database.selectObject({
+          sql: 'SELECT culture_points AS points, culture_points_updated_at AS updatedAt FROM culture_points WHERE player_id = $player_id;',
+          bind: { $player_id: playerId },
+          schema: z.strictObject({
+            points: z.number(),
+            updatedAt: z.number(),
+          }),
+        }),
+      ).toStrictEqual({ points: expected, updatedAt: now });
+    }
+  });
+
   describe(adjustVillageLoyalty, () => {
     test('should create the first loyaltyIncrease event when loyalty is adjusted', async () => {
       vi.useFakeTimers();
@@ -44,7 +84,7 @@ describe('developer-tools-controllers', () => {
         using database = await prepareTestDatabase();
         const tileId = database.selectValue({
           sql: 'SELECT tile_id FROM villages WHERE id = 1',
-          schema: z.number(),
+          schema: tileIdSchema,
         })!;
 
         const eventCountBefore = database.selectValue({
@@ -56,10 +96,7 @@ describe('developer-tools-controllers', () => {
 
         adjustVillageLoyalty(
           database,
-          createControllerArgs<
-            '/developer-settings/:tileId/adjustLoyalty',
-            'patch'
-          >({
+          createControllerArgs<'/developer/tiles/:tileId/loyalty', 'patch'>({
             path: { tileId },
             body: { amount: -10 },
           }),
@@ -186,13 +223,13 @@ describe('developer-tools-controllers', () => {
           startsAt: now + 2000,
           duration: 6000,
           villageId: 1,
-          cageAmount: 3,
+          amount: 3,
         }),
         createTrapperCageProductionEventMock({
           startsAt: now + 3000,
           duration: 7000,
           villageId: 1,
-          cageAmount: 4,
+          amount: 4,
         }),
       ]);
 
@@ -366,7 +403,7 @@ describe('developer-tools-controllers', () => {
           bind: { $player_id: playerId },
           schema: z.strictObject({
             id: z.number(),
-            tileId: z.number(),
+            tileId: tileIdSchema,
           }),
         })!;
 
@@ -385,8 +422,8 @@ describe('developer-tools-controllers', () => {
 
         startHeroAdventure(
           database,
-          createControllerArgs<'/players/:playerId/hero/adventures', 'post'>({
-            path: { playerId },
+          createControllerArgs<'/me/hero/adventures', 'post'>({
+            context: { playerId },
           }),
         );
 
@@ -440,8 +477,8 @@ describe('developer-tools-controllers', () => {
           `,
           schema: z.strictObject({
             amount: z.number(),
-            tileId: z.number(),
-            sourceTileId: z.number(),
+            tileId: tileIdSchema,
+            sourceTileId: tileIdSchema,
           }),
         });
 
@@ -472,12 +509,10 @@ describe('developer-tools-controllers', () => {
 
       spawnHeroItem(
         database,
-        createControllerArgs<'/developer-settings/:heroId/spawn-item', 'patch'>(
-          {
-            path: { heroId },
-            body: { itemId: 1, amount: 1 },
-          },
-        ),
+        createControllerArgs<'/developer/heroes/:heroId/spawn-item', 'patch'>({
+          path: { heroId },
+          body: { itemId: 1, amount: 1 },
+        }),
       );
 
       const inventory = database.selectObjects({
@@ -491,12 +526,10 @@ describe('developer-tools-controllers', () => {
       // Spawn again
       spawnHeroItem(
         database,
-        createControllerArgs<'/developer-settings/:heroId/spawn-item', 'patch'>(
-          {
-            path: { heroId },
-            body: { itemId: 1, amount: 1 },
-          },
-        ),
+        createControllerArgs<'/developer/heroes/:heroId/spawn-item', 'patch'>({
+          path: { heroId },
+          body: { itemId: 1, amount: 1 },
+        }),
       );
 
       const inventoryUpdated = database.selectObjects({
@@ -545,7 +578,7 @@ describe('developer-tools-controllers', () => {
       incrementHeroAdventurePoints(
         database,
         createControllerArgs<
-          '/developer-settings/:heroId/increment-adventure-points',
+          '/developer/heroes/:heroId/increment-adventure-points',
           'patch'
         >({
           path: { heroId },
@@ -577,11 +610,12 @@ describe('developer-tools-controllers', () => {
         bind: { $player_id: playerId },
         schema: z.strictObject({ id: z.number(), experience: z.number() }),
       })!;
+
       const heroId = hero.id;
 
       levelUpHero(
         database,
-        createControllerArgs<'/developer-settings/:heroId/level-up', 'patch'>({
+        createControllerArgs<'/developer/heroes/:heroId/level-up', 'patch'>({
           path: { heroId },
         }),
       );
@@ -598,7 +632,7 @@ describe('developer-tools-controllers', () => {
       // Level up again
       levelUpHero(
         database,
-        createControllerArgs<'/developer-settings/:heroId/level-up', 'patch'>({
+        createControllerArgs<'/developer/heroes/:heroId/level-up', 'patch'>({
           path: { heroId },
         }),
       );

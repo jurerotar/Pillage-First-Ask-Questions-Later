@@ -8,10 +8,10 @@ import {
 } from './scheduler-signal';
 
 export type SchedulerDataSource = {
-  getPastEventIds(now: number): GameEvent['id'][];
-  getNextEvent(now: number): Pick<GameEvent, 'id' | 'resolvesAt'> | null;
-  resolveEvent(id: GameEvent['id']): void;
-  resolveEvents(ids: Iterable<GameEvent['id']>): void;
+  getPastEventIds: (now: number) => GameEvent['id'][];
+  getNextEvent: (now: number) => Pick<GameEvent, 'id' | 'resolvesAt'> | null;
+  resolveEvent: (id: GameEvent['id']) => void;
+  resolveEvents: (ids: Iterable<GameEvent['id']>) => void;
 };
 
 let scheduledTimeout: ReturnType<typeof globalThis.setTimeout> | null = null;
@@ -52,6 +52,35 @@ export const cancelScheduling = (): void => {
   clearKickCallback();
 };
 
+function* pendingEventIds(
+  dataSource: SchedulerDataSource,
+  firstBatch: GameEvent['id'][],
+): Generator<GameEvent['id']> {
+  let pastEventIds = firstBatch;
+
+  while (pastEventIds.length > 0) {
+    for (const id of pastEventIds) {
+      if (shutdownController.signal.aborted) {
+        return;
+      }
+
+      yield id;
+
+      if (takeNeedsRescan()) {
+        break;
+      }
+    }
+
+    if (shutdownController.signal.aborted) {
+      return;
+    }
+
+    // The resolver consumes this iterator inside its transaction, so this read
+    // can see follow-ups inserted by events that have not been committed yet.
+    pastEventIds = dataSource.getPastEventIds(Date.now());
+  }
+}
+
 export const scheduleNextEvent = (dataSource: SchedulerDataSource): void => {
   // If we've been canceled, bail out immediately.
   if (shutdownController.signal.aborted) {
@@ -69,36 +98,11 @@ export const scheduleNextEvent = (dataSource: SchedulerDataSource): void => {
 
   schedulingInProgress = true;
   try {
-    while (true) {
-      // If cancellation happened while we were looping, stop.
-      if (shutdownController.signal.aborted) {
-        break;
-      }
+    takeNeedsRescan();
+    const pastEventIds = dataSource.getPastEventIds(Date.now());
 
-      // If someone requested a rescan before we started, consume-request and continue.
-      takeNeedsRescan();
-
-      const pastEventIds = dataSource.getPastEventIds(Date.now());
-
-      if (pastEventIds.length === 0) {
-        break;
-      }
-
-      function* pendingEventIds(): Generator<GameEvent['id']> {
-        for (const id of pastEventIds) {
-          if (shutdownController.signal.aborted) {
-            break;
-          }
-
-          yield id;
-
-          if (takeNeedsRescan()) {
-            break;
-          }
-        }
-      }
-
-      dataSource.resolveEvents(pendingEventIds());
+    if (pastEventIds.length > 0) {
+      dataSource.resolveEvents(pendingEventIds(dataSource, pastEventIds));
     }
 
     if (shutdownController.signal.aborted) {
@@ -139,10 +143,6 @@ export const scheduleNextEvent = (dataSource: SchedulerDataSource): void => {
   }
 };
 
-export const initScheduler = (dataSource: SchedulerDataSource): void => {
-  registerKickCallback(() => kickSchedulerNow(dataSource));
-};
-
 export const kickSchedulerNow = (dataSource: SchedulerDataSource): void => {
   // Always mark so scheduleNextEvent loop knows something changed.
   markNeedsRescan();
@@ -171,4 +171,8 @@ export const kickSchedulerNow = (dataSource: SchedulerDataSource): void => {
     // scheduleNextEvent has internal guards for schedulingInProgress
     scheduleNextEvent(dataSource);
   }, 0);
+};
+
+export const initScheduler = (dataSource: SchedulerDataSource): void => {
+  registerKickCallback(() => kickSchedulerNow(dataSource));
 };

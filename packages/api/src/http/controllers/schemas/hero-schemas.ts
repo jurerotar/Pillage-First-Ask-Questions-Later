@@ -1,11 +1,15 @@
 import { z } from 'zod';
+import { baseHeroAuctionListingDtoSchema } from '@pillage-first/types/dtos/hero';
 import { heroResourceToProduceSchema } from '@pillage-first/types/models/hero';
 import { heroLoadoutSlotSchema } from '@pillage-first/types/models/hero-loadout';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 
 export const getHeroSchema = z
   .strictObject({
     id: z.number(),
     health: z.number(),
+    next_health_regeneration_at: z.number().nullable(),
+    world_speed: z.number(),
     experience: z.number(),
     attack_power: z.number(),
     resource_production: z.number(),
@@ -19,7 +23,10 @@ export const getHeroSchema = z
     village_id: z.number(),
     natarian_attack_bonus: z.number(),
     resource_to_produce: heroResourceToProduceSchema,
-    is_home: z.number(),
+    home_tile_id: tileIdSchema,
+    stationed_tile_id: tileIdSchema.nullable(),
+    movement_type: z.enum(['adventure', 'travel']).nullable(),
+    movement_ends_at: z.number().nullable(),
   })
   .meta({ id: 'GetHeroRow' });
 
@@ -38,33 +45,29 @@ export const getHeroInventorySchema = z
   })
   .meta({ id: 'GetHeroInventoryRow' });
 
+const baseHeroAuctionListingRowSchema = z.strictObject({
+  ...baseHeroAuctionListingDtoSchema.omit({ itemId: true }).shape,
+  item_id: baseHeroAuctionListingDtoSchema.shape.itemId,
+});
+
 export const getHeroAuctionBuyListingSchema = z
   .strictObject({
-    id: z.number(),
-    item_id: z.number(),
-    amount: z.number().int().positive(),
-    price: z.number().int().positive(),
+    ...baseHeroAuctionListingRowSchema.shape,
     expires_at: z.number(),
   })
   .meta({ id: 'GetHeroAuctionBuyListingRow' });
 
 export const getHeroAuctionSellListingSchema = z
   .strictObject({
-    id: z.number(),
-    item_id: z.number(),
-    amount: z.number().int().positive(),
-    price: z.number().int().positive(),
+    ...baseHeroAuctionListingRowSchema.shape,
     sells_at: z.number(),
   })
   .meta({ id: 'GetHeroAuctionSellListingRow' });
 
 export const getHeroAuctionHistoryEntrySchema = z
   .strictObject({
-    id: z.number(),
+    ...baseHeroAuctionListingRowSchema.shape,
     type: z.enum(['buy', 'sell']),
-    item_id: z.number(),
-    amount: z.number().int().positive(),
-    price: z.number().int().positive(),
     completed_at: z.number(),
   })
   .meta({ id: 'GetHeroAuctionHistoryEntryRow' });

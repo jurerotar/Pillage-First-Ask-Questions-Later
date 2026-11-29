@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { calculateBuildingCostForLevel } from '@pillage-first/game-assets/utils/buildings';
 import {
   createBuildingConstructionEventMock,
@@ -11,8 +11,10 @@ import {
   buildingIdSchema,
 } from '@pillage-first/types/models/building';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { createBuildingPlaceholder } from '../building-placeholder';
-import { insertEvents } from '../events';
+import * as notificationPort from '../../worker/notification-port';
+import { createBuildingPlaceholder } from '../buildings';
+import { createEvents } from '../create-event';
+import { insertEvents } from '../insert-events';
 import {
   insertScheduledBuildingUpgrade,
   promoteNextScheduledBuildingUpgrade,
@@ -63,10 +65,149 @@ const expectAtMostOneActiveConstructionPerLane = (
     }),
   });
 
-  expect(violations).toEqual([]);
+  expect(violations).toStrictEqual([]);
 };
 
 describe('scheduled building upgrades', () => {
+  test.each([
+    ['GREAT_WAREHOUSE', 'WAREHOUSE'],
+    ['GREAT_GRANARY', 'GRANARY'],
+  ] as const)(
+    'reports unmet %s alternatives as one OR group',
+    async (buildingId, regularBuildingId) => {
+      using database = await prepareTestDatabase();
+      using postWorkerMessage = vi.spyOn(notificationPort, 'postWorkerMessage');
+      const villageId = 1;
+      const buildingFieldId = 37;
+
+      database.exec({
+        sql: `
+          UPDATE building_fields SET level = 10
+          WHERE village_id = $village_id
+            AND building_id = (SELECT id FROM building_ids WHERE building = 'MAIN_BUILDING');
+        `,
+        bind: { $village_id: villageId },
+      });
+      createBuildingPlaceholder(
+        database,
+        villageId,
+        buildingFieldId,
+        buildingId,
+      );
+      insertScheduledBuildingUpgrade(database, {
+        villageId,
+        buildingId,
+        buildingFieldId,
+        level: 1,
+      });
+
+      promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
+
+      const reasonDetail = {
+        type: 'missing-requirements',
+        unmetRequirements: [
+          {
+            type: 'or',
+            requirements: [
+              {
+                buildingId: regularBuildingId,
+                requiredLevel: 20,
+                currentLevel: null,
+              },
+              { buildingId, requiredLevel: 20, currentLevel: null },
+            ],
+          },
+        ],
+      };
+      const persistedDetail = database.selectValue({
+        sql: `
+          SELECT reason_detail_json
+          FROM scheduled_construction_cancellation_reports
+          WHERE village_id = $village_id AND field_id = $field_id;
+        `,
+        bind: { $village_id: villageId, $field_id: buildingFieldId },
+        schema: z.string(),
+      });
+
+      expect(JSON.parse(persistedDetail!)).toStrictEqual(reasonDetail);
+      expect(postWorkerMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventKey: 'scheduled-building-construction:cancelled',
+          reasonDetail,
+        }),
+      );
+    },
+  );
+
+  test('uses a JSON-safe unlimited amount in cancellation reports and notifications', async () => {
+    using database = await prepareTestDatabase();
+    using postWorkerMessage = vi.spyOn(notificationPort, 'postWorkerMessage');
+    const villageId = 1;
+    const buildingFieldId = 38;
+
+    database.exec({
+      sql: `
+        DELETE FROM effects
+        WHERE tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
+          AND source_specifier IN (36, 37, $field_id);
+      `,
+      bind: { $village_id: villageId, $field_id: buildingFieldId },
+    });
+
+    database.exec({
+      sql: `
+        DELETE FROM building_fields
+        WHERE village_id = $village_id AND field_id IN (36, 37, $field_id);
+      `,
+      bind: { $village_id: villageId, $field_id: buildingFieldId },
+    });
+
+    createBuildingPlaceholder(database, villageId, 36, 'MAIN_BUILDING');
+    createBuildingPlaceholder(database, villageId, 37, 'GRANARY');
+    database.exec({
+      sql: `
+        UPDATE building_fields
+        SET level = 1
+        WHERE village_id = $village_id
+          AND field_id IN (36, 37);
+      `,
+      bind: { $village_id: villageId },
+    });
+
+    createBuildingPlaceholder(database, villageId, buildingFieldId, 'GRANARY');
+    insertScheduledBuildingUpgrade(database, {
+      villageId,
+      buildingId: 'GRANARY',
+      buildingFieldId,
+      level: 1,
+    });
+
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
+
+    const reasonDetail = {
+      type: 'missing-requirements',
+      unmetRequirements: [{ type: 'amount', amount: null }],
+    };
+
+    const persistedDetail = database.selectValue({
+      sql: `
+        SELECT reason_detail_json
+        FROM scheduled_construction_cancellation_reports
+        WHERE village_id = $village_id AND field_id = $field_id;
+      `,
+      bind: { $village_id: villageId, $field_id: buildingFieldId },
+      schema: z.string(),
+    });
+
+    expect(JSON.parse(persistedDetail!)).toStrictEqual(reasonDetail);
+    expect(postWorkerMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventKey: 'scheduled-building-construction:cancelled',
+        reasonDetail,
+      }),
+    );
+  });
+
   test('starts only the first queued upgrade for a non-Roman village', async () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
@@ -88,12 +229,16 @@ describe('scheduled building upgrades', () => {
     });
 
     database.execMulti({
-      sql: `UPDATE players
-        SET tribe_id = (SELECT id FROM tribe_ids WHERE tribe = 'gauls')
-        WHERE id = (SELECT player_id FROM villages WHERE id = $village_id);
+      sql: `
+        UPDATE players
+        SET
+          tribe_id = (SELECT id FROM tribe_ids WHERE tribe = 'gauls')
+        WHERE
+          id = (SELECT player_id FROM villages WHERE id = $village_id);
       `,
       bind: { $village_id: villageId },
     });
+
     database.exec({
       sql: `
         INSERT INTO scheduled_building_upgrades
@@ -104,16 +249,16 @@ describe('scheduled building upgrades', () => {
       `,
       bind: {
         $village_id: villageId,
-        $building_1: fields[0].buildingId as Building['id'],
+        $building_1: fields[0].buildingId,
         $field_1: fields[0].fieldId,
         $level_1: fields[0].level + 1,
-        $building_2: fields[1].buildingId as Building['id'],
+        $building_2: fields[1].buildingId,
         $field_2: fields[1].fieldId,
         $level_2: fields[1].level + 1,
       },
     });
 
-    promoteNextScheduledBuildingUpgrade(database, villageId);
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
 
     const counts = database.selectObject({
       sql: `
@@ -127,7 +272,7 @@ describe('scheduled building upgrades', () => {
       schema: z.strictObject({ active: z.number(), scheduled: z.number() }),
     });
 
-    expect(counts).toEqual({ active: 1, scheduled: 1 });
+    expect(counts).toStrictEqual({ active: 1, scheduled: 1 });
 
     const firstActiveField = database.selectValue({
       sql: `
@@ -148,7 +293,8 @@ describe('scheduled building upgrades', () => {
       `,
       bind: { $village_id: villageId },
     });
-    promoteNextScheduledBuildingUpgrade(database, villageId);
+
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
 
     const promoted = database.selectObject({
       sql: `
@@ -163,7 +309,10 @@ describe('scheduled building upgrades', () => {
       schema: z.strictObject({ fieldId: z.number(), scheduled: z.number() }),
     });
 
-    expect(promoted).toEqual({ fieldId: fields[1].fieldId, scheduled: 0 });
+    expect(promoted).toStrictEqual({
+      fieldId: fields[1].fieldId,
+      scheduled: 0,
+    });
   });
 
   test('does not promote a scheduled upgrade while a new building is constructing', async () => {
@@ -193,6 +342,7 @@ describe('scheduled building upgrades', () => {
         buildingFieldId: 25,
       }),
     ]);
+
     database.exec({
       sql: `
         INSERT INTO scheduled_building_upgrades
@@ -205,14 +355,14 @@ describe('scheduled building upgrades', () => {
         );
       `,
       bind: {
-        $building_id: field.buildingId as Building['id'],
+        $building_id: field.buildingId,
         $village_id: villageId,
         $field_id: field.fieldId,
         $level: field.level + 1,
       },
     });
 
-    promoteNextScheduledBuildingUpgrade(database, villageId);
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
 
     const counts = database.selectObject({
       sql: `
@@ -227,7 +377,7 @@ describe('scheduled building upgrades', () => {
       schema: z.strictObject({ active: z.number(), scheduled: z.number() }),
     });
 
-    expect(counts).toEqual({ active: 1, scheduled: 1 });
+    expect(counts).toStrictEqual({ active: 1, scheduled: 1 });
   });
 
   test('queue-full stops without deleting or trying later scheduled upgrades', async () => {
@@ -257,6 +407,7 @@ describe('scheduled building upgrades', () => {
         buildingFieldId: 25,
       }),
     ]);
+
     for (const field of fields) {
       insertScheduledBuildingUpgrade(database, {
         villageId,
@@ -266,7 +417,7 @@ describe('scheduled building upgrades', () => {
       });
     }
 
-    promoteNextScheduledBuildingUpgrade(database, villageId);
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
 
     const result = database.selectObject({
       sql: `
@@ -290,7 +441,7 @@ describe('scheduled building upgrades', () => {
       }),
     });
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       promoted: 0,
       scheduled: 2,
       scheduledFieldIds: fields.map(({ fieldId }) => fieldId).join(','),
@@ -300,6 +451,7 @@ describe('scheduled building upgrades', () => {
   test('promotes only the next queued upgrade for Romans', async () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
+
     database.execMulti({
       sql: `
         UPDATE players
@@ -308,6 +460,7 @@ describe('scheduled building upgrades', () => {
       `,
       bind: { $village_id: villageId },
     });
+
     const fields = database.selectObjects({
       sql: `
         SELECT bf.field_id AS fieldId, bf.level, bi.building AS buildingId
@@ -324,19 +477,20 @@ describe('scheduled building upgrades', () => {
         buildingId: buildingIdSchema,
       }),
     });
+
     const resourceField = fields.find(({ fieldId }) => fieldId <= 18)!;
     const villageField = fields.find(({ fieldId }) => fieldId > 18)!;
 
     for (const field of [resourceField, villageField]) {
       insertScheduledBuildingUpgrade(database, {
         villageId,
-        buildingId: field.buildingId as Building['id'],
+        buildingId: field.buildingId,
         buildingFieldId: field.fieldId,
         level: field.level + 1,
       });
     }
 
-    promoteNextScheduledBuildingUpgrade(database, villageId);
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
 
     const result = database.selectObject({
       sql: `
@@ -356,7 +510,7 @@ describe('scheduled building upgrades', () => {
       }),
     });
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       fieldId: resourceField.fieldId,
       scheduled: 1,
     });
@@ -394,6 +548,7 @@ describe('scheduled building upgrades', () => {
         buildingId: buildingIdSchema,
       }),
     })!;
+
     const villageFields = database.selectObjects({
       sql: `
         SELECT bf.field_id AS fieldId, bf.level, bi.building AS buildingId
@@ -412,6 +567,7 @@ describe('scheduled building upgrades', () => {
         buildingId: buildingIdSchema,
       }),
     });
+
     const [activeVillageField, queuedVillageField] = villageFields;
 
     insertEvents(database, [
@@ -423,12 +579,14 @@ describe('scheduled building upgrades', () => {
         level: activeVillageField.level + 1,
       }),
     ]);
+
     insertScheduledBuildingUpgrade(database, {
       villageId,
       buildingId: queuedVillageField.buildingId,
       buildingFieldId: queuedVillageField.fieldId,
       level: queuedVillageField.level + 1,
     });
+
     insertScheduledBuildingUpgrade(database, {
       villageId,
       buildingId: resourceField.buildingId,
@@ -437,6 +595,7 @@ describe('scheduled building upgrades', () => {
     });
 
     promoteNextScheduledBuildingUpgrade(
+      createEvents,
       database,
       villageId,
       undefined,
@@ -470,7 +629,7 @@ describe('scheduled building upgrades', () => {
       }),
     });
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       promotedResource: 1,
       queuedVillage: 1,
     });
@@ -494,6 +653,7 @@ describe('scheduled building upgrades', () => {
         buildingId: buildingIdSchema,
       }),
     })!;
+
     database.exec({
       sql: `
         UPDATE resource_sites
@@ -502,6 +662,7 @@ describe('scheduled building upgrades', () => {
       `,
       bind: { $village_id: villageId },
     });
+
     for (const level of [field.level + 1, field.level + 2]) {
       insertScheduledBuildingUpgrade(database, {
         villageId,
@@ -511,7 +672,7 @@ describe('scheduled building upgrades', () => {
       });
     }
 
-    promoteNextScheduledBuildingUpgrade(database, villageId);
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
 
     expect(
       database.selectValue({
@@ -544,7 +705,7 @@ describe('scheduled building upgrades', () => {
           buildingId: buildingIdSchema,
         }),
       }),
-    ).toEqual({
+    ).toStrictEqual({
       level: field.level + 1,
       fieldId: field.fieldId,
       buildingId: field.buildingId,
@@ -576,7 +737,7 @@ describe('scheduled building upgrades', () => {
           reason: z.literal('missing-resources'),
         }),
       }),
-    ).toEqual({
+    ).toStrictEqual({
       reportType: 'scheduledConstructionCancellation',
       reportOutcome: 'scheduledConstructionCancelled',
       fieldId: field.fieldId,
@@ -605,6 +766,7 @@ describe('scheduled building upgrades', () => {
         buildingId: buildingIdSchema,
       }),
     });
+
     const [invalidField, validField] = fields;
 
     const invalidLevel = invalidField.level + 5;
@@ -639,12 +801,14 @@ describe('scheduled building upgrades', () => {
       buildingFieldId: invalidField.fieldId,
       level: invalidLevel,
     });
+
     insertScheduledBuildingUpgrade(database, {
       villageId,
       buildingId: invalidField.buildingId,
       buildingFieldId: invalidField.fieldId,
       level: invalidLevel + 1,
     });
+
     insertScheduledBuildingUpgrade(database, {
       villageId,
       buildingId: validField.buildingId,
@@ -652,7 +816,7 @@ describe('scheduled building upgrades', () => {
       level: validLevel,
     });
 
-    promoteNextScheduledBuildingUpgrade(database, villageId);
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
 
     const promoted = database.selectObject({
       sql: `
@@ -670,7 +834,7 @@ describe('scheduled building upgrades', () => {
       }),
     });
 
-    expect(promoted).toEqual({
+    expect(promoted).toStrictEqual({
       fieldId: validField.fieldId,
       scheduled: 0,
     });
@@ -695,6 +859,7 @@ describe('scheduled building upgrades', () => {
         buildingId: buildingIdSchema,
       }),
     });
+
     database.exec({
       sql: `
         UPDATE resource_sites
@@ -703,6 +868,7 @@ describe('scheduled building upgrades', () => {
       `,
       bind: { $village_id: villageId },
     });
+
     for (const field of fields) {
       insertScheduledBuildingUpgrade(database, {
         villageId,
@@ -712,7 +878,7 @@ describe('scheduled building upgrades', () => {
       });
     }
 
-    promoteNextScheduledBuildingUpgrade(database, villageId);
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
 
     const counts = database.selectObject({
       sql: `
@@ -732,7 +898,7 @@ describe('scheduled building upgrades', () => {
       }),
     });
 
-    expect(counts).toEqual({
+    expect(counts).toStrictEqual({
       promoted: 0,
       scheduled: 0,
     });
@@ -759,6 +925,7 @@ describe('scheduled building upgrades', () => {
         buildingId: buildingIdSchema,
       }),
     })!;
+
     const validLevel = validField.level + 1;
     const validCost = calculateBuildingCostForLevel(
       validField.buildingId,
@@ -766,11 +933,14 @@ describe('scheduled building upgrades', () => {
     );
 
     database.execMulti({
-      sql: `DELETE FROM effects
-        WHERE tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
+      sql: `
+        DELETE FROM effects
+        WHERE
+          tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
           AND source_specifier = $placeholder_field_id;
         DELETE FROM building_fields
-        WHERE village_id = $village_id
+        WHERE
+          village_id = $village_id
           AND field_id = $placeholder_field_id;
       `,
       bind: {
@@ -778,6 +948,7 @@ describe('scheduled building upgrades', () => {
         $placeholder_field_id: placeholderFieldId,
       },
     });
+
     database.exec({
       sql: `
         UPDATE resource_sites
@@ -796,18 +967,21 @@ describe('scheduled building upgrades', () => {
         $wheat: validCost[3],
       },
     });
+
     createBuildingPlaceholder(
       database,
       villageId,
       placeholderFieldId,
       placeholderBuildingId,
     );
+
     insertScheduledBuildingUpgrade(database, {
       villageId,
       buildingId: placeholderBuildingId,
       buildingFieldId: placeholderFieldId,
       level: 1,
     });
+
     insertScheduledBuildingUpgrade(database, {
       villageId,
       buildingId: validField.buildingId,
@@ -815,7 +989,7 @@ describe('scheduled building upgrades', () => {
       level: validLevel,
     });
 
-    promoteNextScheduledBuildingUpgrade(database, villageId);
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
 
     const result = database.selectObject({
       sql: `
@@ -847,7 +1021,7 @@ describe('scheduled building upgrades', () => {
       }),
     });
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       placeholderFields: 0,
       placeholderEffects: 0,
       promotedFieldId: validField.fieldId,
@@ -860,11 +1034,14 @@ describe('scheduled building upgrades', () => {
     const buildingFieldId = 25;
 
     database.execMulti({
-      sql: `DELETE FROM effects
-        WHERE tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
+      sql: `
+        DELETE FROM effects
+        WHERE
+          tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
           AND source_specifier = $field_id;
         DELETE FROM building_fields
-        WHERE village_id = $village_id
+        WHERE
+          village_id = $village_id
           AND field_id = $field_id;
       `,
       bind: {
@@ -872,6 +1049,7 @@ describe('scheduled building upgrades', () => {
         $field_id: buildingFieldId,
       },
     });
+
     createBuildingPlaceholder(database, villageId, buildingFieldId, 'BARRACKS');
     insertScheduledBuildingUpgrade(database, {
       villageId,
@@ -880,7 +1058,7 @@ describe('scheduled building upgrades', () => {
       level: 1,
     });
 
-    promoteNextScheduledBuildingUpgrade(database, villageId);
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
 
     const result = database.selectObject({
       sql: `
@@ -908,7 +1086,7 @@ describe('scheduled building upgrades', () => {
       }),
     });
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       active: 0,
       scheduled: 0,
       placeholderFields: 0,
@@ -921,21 +1099,27 @@ describe('scheduled building upgrades', () => {
     const buildingFieldId = 25;
 
     database.execMulti({
-      sql: `DELETE FROM effects
-        WHERE tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
+      sql: `
+        DELETE FROM effects
+        WHERE
+          tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
           AND source_specifier = $field_id;
         DELETE FROM building_fields
-        WHERE village_id = $village_id
+        WHERE
+          village_id = $village_id
           AND field_id = $field_id;
         UPDATE developer_settings
-        SET is_free_building_construction_enabled = 1;
+        SET
+          is_free_building_construction_enabled = 1;
       `,
       bind: {
         $village_id: villageId,
         $field_id: buildingFieldId,
       },
     });
+
     createBuildingPlaceholder(database, villageId, buildingFieldId, 'GRANARY');
+
     for (const level of [1, 2]) {
       insertScheduledBuildingUpgrade(database, {
         villageId,
@@ -945,7 +1129,7 @@ describe('scheduled building upgrades', () => {
       });
     }
 
-    promoteNextScheduledBuildingUpgrade(database, villageId);
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
 
     const result = database.selectObject({
       sql: `
@@ -976,7 +1160,7 @@ describe('scheduled building upgrades', () => {
       }),
     });
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       fieldId: buildingFieldId,
       buildingId: 'GRANARY',
       previousLevel: 0,
@@ -1006,6 +1190,7 @@ describe('scheduled building upgrades', () => {
           buildingId: buildingIdSchema,
         }),
       })!;
+
       database.exec({
         sql: `
           UPDATE effects
@@ -1020,6 +1205,7 @@ describe('scheduled building upgrades', () => {
           $village_id: villageId,
         },
       });
+
       insertScheduledBuildingUpgrade(database, {
         villageId,
         buildingId: field.buildingId,
@@ -1027,7 +1213,7 @@ describe('scheduled building upgrades', () => {
         level: field.level + 1,
       });
 
-      promoteNextScheduledBuildingUpgrade(database, villageId);
+      promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
 
       const counts = database.selectObject({
         sql: `
@@ -1045,7 +1231,7 @@ describe('scheduled building upgrades', () => {
         }),
       });
 
-      expect(counts).toEqual({ active: 1, scheduled: 0 });
+      expect(counts).toStrictEqual({ active: 1, scheduled: 0 });
     },
   );
 
@@ -1068,6 +1254,7 @@ describe('scheduled building upgrades', () => {
         buildingId: buildingIdSchema,
       }),
     })!;
+
     insertScheduledBuildingUpgrade(database, {
       villageId,
       buildingId: field.buildingId,
@@ -1076,6 +1263,7 @@ describe('scheduled building upgrades', () => {
     });
 
     promoteNextScheduledBuildingUpgrade(
+      createEvents,
       database,
       villageId,
       predecessorResolvesAt,

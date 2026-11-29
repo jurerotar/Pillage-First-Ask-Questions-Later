@@ -3,8 +3,10 @@ import type {
   ScheduledBuildingConstructionCancellationReason,
   ScheduledBuildingConstructionCancelledNotificationEvent,
 } from '@pillage-first/types/api-events';
-import type { Building } from '@pillage-first/types/models/building';
-import { buildingIdSchema } from '@pillage-first/types/models/building';
+import {
+  type Building,
+  buildingIdSchema,
+} from '@pillage-first/types/models/building';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
 import type {
   ScheduledConstructionCancellationReasonDetail,
@@ -13,6 +15,7 @@ import type {
 import type { Village } from '@pillage-first/types/models/village';
 import { BuildingConstructionQueueFullError } from '@pillage-first/utils/errors';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import type { CreateEvents } from '../http/events/resolver';
 import {
   deleteScheduledBuildingUpgradeByIdQuery,
   deleteScheduledBuildingUpgradeChainQuery,
@@ -22,13 +25,12 @@ import {
   selectScheduledBuildingUpgradesQuery,
 } from '../queries/scheduled-building-upgrades-queries';
 import { postWorkerMessage } from '../worker/notification-port';
-import { removeBuildingPlaceholder } from './building-placeholder';
 import {
   assertBuildingConstructionRequirementsAreMet,
   assessBuildingConstructionRequirements,
-} from './building-requirements';
-import { createEvents } from './create-event';
-import { getEventCost } from './events';
+  getBuildingLevelChangeCost,
+  removeBuildingPlaceholder,
+} from './buildings';
 import { insertScheduledConstructionCancellationReport } from './report';
 import { calculateResourceSiteResourcesAt, getVillageTileId } from './village';
 
@@ -170,15 +172,14 @@ const getMissingResourcesCancellationDetail = (
   ScheduledConstructionCancellationReasonDetail,
   { type: 'missing-resources' }
 > => {
-  const [woodCost, clayCost, ironCost, wheatCost] = getEventCost(database, {
-    type: 'buildingLevelChange',
-    villageId: scheduledUpgrade.villageId,
-    buildingId: scheduledUpgrade.buildingId,
-    buildingFieldId: scheduledUpgrade.buildingFieldId,
-    previousLevel: scheduledUpgrade.level - 1,
-    level: scheduledUpgrade.level,
-    startsAt: timestamp,
-  } as unknown as Parameters<typeof getEventCost>[1]);
+  const [woodCost, clayCost, ironCost, wheatCost] = getBuildingLevelChangeCost(
+    database,
+    {
+      buildingId: scheduledUpgrade.buildingId,
+      previousLevel: scheduledUpgrade.level - 1,
+      level: scheduledUpgrade.level,
+    },
+  );
 
   const { currentWood, currentClay, currentIron, currentWheat } =
     calculateResourceSiteResourcesAt(
@@ -207,10 +208,14 @@ const getMissingRequirementsCancellationDetail = (
 > => {
   const currentLevels = database.selectObjects({
     sql: `
-      SELECT bi.building AS buildingId, MAX(bf.level) AS level
-      FROM building_fields bf
-      JOIN building_ids bi ON bi.id = bf.building_id
-      WHERE bf.village_id = $village_id
+      SELECT
+        bi.building AS buildingId,
+        MAX(bf.level) AS level
+      FROM
+        building_fields bf
+        JOIN building_ids bi ON bi.id = bf.building_id
+      WHERE
+        bf.village_id = $village_id
       GROUP BY bi.building;
     `,
     bind: { $village_id: scheduledUpgrade.villageId },
@@ -244,6 +249,20 @@ const getMissingRequirementsCancellationDetail = (
       continue;
     }
 
+    if (requirement.type === 'or') {
+      unmetRequirements.push({
+        type: 'or',
+        requirements: requirement.requirements.map((alternative) => ({
+          buildingId: alternative.buildingId,
+          requiredLevel: alternative.level,
+          currentLevel:
+            currentLevelByBuildingId.get(alternative.buildingId) ?? null,
+        })),
+      });
+
+      continue;
+    }
+
     if (requirement.type === 'building') {
       unmetRequirements.push({
         type: 'building',
@@ -252,6 +271,7 @@ const getMissingRequirementsCancellationDetail = (
         currentLevel:
           currentLevelByBuildingId.get(requirement.buildingId) ?? null,
       });
+
       continue;
     }
 
@@ -260,12 +280,16 @@ const getMissingRequirementsCancellationDetail = (
         type: 'tribe',
         tribe: requirement.tribe,
       });
+
       continue;
     }
 
     unmetRequirements.push({
       type: 'amount',
-      amount: requirement.amount,
+      amount:
+        requirement.amount === Number.POSITIVE_INFINITY
+          ? null
+          : requirement.amount,
     });
   }
 
@@ -293,6 +317,7 @@ const getScheduledConstructionCancellationReasonDetail = (
 };
 
 export const promoteNextScheduledBuildingUpgrade = (
+  createEvents: CreateEvents,
   database: DbFacade,
   villageId: Village['id'],
   startsAt?: number,

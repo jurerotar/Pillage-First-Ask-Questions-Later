@@ -1,15 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { createUnitImprovementEventMock } from '@pillage-first/mocks/event';
 import {
   reportOutcomeSchema,
   reportTypeSchema,
 } from '@pillage-first/types/models/report';
 import { type Unit, unitIdSchema } from '@pillage-first/types/models/unit';
-import { unitImprovementResolver } from '../unit-improvement-resolvers';
+import { createEvents } from '../../../../utils/create-event';
+import { unitImprovementResolver } from '../unit-improvement-resolver';
 
-describe(unitImprovementResolver, () => {
+describe('unit improvement', () => {
   test('only improves the unit for the village owner', async () => {
     using database = await prepareTestDatabase();
 
@@ -17,25 +18,30 @@ describe(unitImprovementResolver, () => {
       sql: 'SELECT player_id FROM villages WHERE id = 1;',
       schema: z.number(),
     })!;
+
     const other = database.selectValue({
       sql: 'SELECT id FROM players WHERE id != $owner LIMIT 1;',
       bind: { $owner: owner },
       schema: z.number(),
     })!;
+
     for (const playerId of [owner, other]) {
       database.exec({
         sql: "INSERT OR REPLACE INTO unit_improvements (player_id, unit_id, level) VALUES ($player, (SELECT id FROM unit_ids WHERE unit = 'LEGIONNAIRE'), 0);",
         bind: { $player: playerId },
       });
     }
-    unitImprovementResolver(
+
+    unitImprovementResolver.resolve(
       database,
       createUnitImprovementEventMock({
         villageId: 1,
         unitId: 'LEGIONNAIRE',
         level: 2,
       }),
+      createEvents,
     );
+
     for (const playerId of [owner, other]) {
       expect(
         database.selectValue({
@@ -46,6 +52,7 @@ describe(unitImprovementResolver, () => {
       ).toBe(playerId === owner ? 2 : 0);
     }
   });
+
   test('should increase unit improvement level', async () => {
     using database = await prepareTestDatabase();
     const unitId: Unit['id'] = 'LEGIONNAIRE';
@@ -73,7 +80,11 @@ describe(unitImprovementResolver, () => {
       level: 1,
     });
 
-    unitImprovementResolver(database, { ...mockEvent, id: 999 });
+    unitImprovementResolver.resolve(
+      database,
+      { ...mockEvent, id: 999 },
+      createEvents,
+    );
 
     const improvement = database.selectValue({
       sql: 'SELECT level FROM unit_improvements WHERE unit_id = (SELECT id FROM unit_ids WHERE unit = $unit_id);',

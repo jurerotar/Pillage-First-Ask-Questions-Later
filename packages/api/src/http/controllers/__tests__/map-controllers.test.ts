@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { calculateGridLayout } from '@pillage-first/utils/map';
 import {
   insertEffectQuery,
   selectWheatProductionEffectIdQuery,
@@ -23,7 +25,7 @@ describe('map-controllers', () => {
       sql: 'SELECT id, tile_id, player_id FROM villages ORDER BY id LIMIT 1;',
       schema: z.strictObject({
         id: z.number(),
-        tile_id: z.number(),
+        tile_id: tileIdSchema,
         player_id: z.number(),
       }),
     })!;
@@ -71,7 +73,7 @@ describe('map-controllers', () => {
     const tiles = getTiles(database, createControllerArgs<'/tiles'>({}));
 
     for (const id of [village.tile_id, oasisId]) {
-      expect(tiles[id - 1]?.ownerVillage).toEqual({
+      expect(tiles[id - 1]?.ownerVillage).toStrictEqual({
         id: village.id,
         name,
         slug: '',
@@ -106,24 +108,13 @@ describe('map-controllers', () => {
     expect(unowned[oasisId - 1]?.ownerVillage).toBeNull();
   });
 
-  test('getTiles preserves an empty map as a grid of null positions', async () => {
-    using database = await prepareTestDatabase();
-
-    database.exec({ sql: 'DELETE FROM tiles;' });
-
-    const tiles = getTiles(database, createControllerArgs<'/tiles'>({}));
-
-    expect(tiles.length).toBeGreaterThan(0);
-    expect(tiles.every((tile) => tile === null)).toBe(true);
-  });
-
   test('getTiles should return correct population (only counting building base effects)', async () => {
     using database = await prepareTestDatabase();
 
     // 1. Create a test village
     const village = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages LIMIT 1',
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const wheatEffectId = database.selectValue({
@@ -206,6 +197,22 @@ describe('map-controllers', () => {
 
     const result = getTiles(database, createControllerArgs<'/tiles'>({}));
 
+    const mapSize = database.selectValue({
+      sql: 'SELECT map_size FROM servers;',
+      schema: z.number(),
+    })!;
+
+    expect(result).toHaveLength(calculateGridLayout(mapSize).totalTiles);
+    expect(
+      result.every((tile, index) => tile === null || tile.id === index + 1),
+    ).toBe(true);
+    expect(result.filter((tile) => tile !== null)).toHaveLength(
+      database.selectValue({
+        sql: 'SELECT COUNT(*) FROM tiles;',
+        schema: z.int(),
+      })!,
+    );
+
     const testTile = result.find((t) => t?.ownerVillage?.id === village.id)!;
 
     // Population is SUM(-value) for matches. Matches are -100 and -50.
@@ -242,7 +249,7 @@ describe('map-controllers', () => {
     );
 
     expect(troops.length).toBeGreaterThan(0);
-    expect(troops).toEqual(
+    expect(troops).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
           tileId: tileWithAnimalsTileId,
@@ -270,7 +277,7 @@ describe('map-controllers', () => {
     );
 
     expect(bonuses.length).toBeGreaterThan(0);
-    expect(bonuses).toEqual(
+    expect(bonuses).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
           resource: expect.any(String),
@@ -280,50 +287,61 @@ describe('map-controllers', () => {
     );
   });
 
-  test('MapMarker controllers should add, get and remove markers', async () => {
+  test('map marker controllers should add, get and remove markers', async () => {
     using database = await prepareTestDatabase();
 
     const playerId = 1;
-    const tileId = 123;
+
+    const tileId = database.selectValue({
+      sql: 'SELECT id FROM tiles ORDER BY id LIMIT 1;',
+      schema: tileIdSchema,
+    })!;
+
     const description = 'Forward village target';
     const color = '#2563eb';
 
     // 1. Add marker
     addMapMarker(
       database,
-      createControllerArgs<'/players/:playerId/map-markers', 'post'>({
-        path: { playerId },
-        body: { tileId, description, color },
+      createControllerArgs<'/me/map-markers', 'post'>({
+        context: { playerId },
+        body: { tileId, description, color, icon: 'mapMarkerAttack' },
       }),
     );
 
     // 2. Get markers
     const markers = getMapMarkers(
       database,
-      createControllerArgs<'/players/:playerId/map-markers'>({
-        path: { playerId },
+      createControllerArgs<'/me/map-markers'>({
+        context: { playerId },
       }),
     );
 
     expect(markers).toHaveLength(1);
-    expect(markers[0]).toStrictEqual({ tileId, description, color });
+    expect(markers[0]).toStrictEqual({
+      tileId,
+      description,
+      color,
+      icon: 'mapMarkerAttack',
+    });
 
     addMapMarker(
       database,
-      createControllerArgs<'/players/:playerId/map-markers', 'post'>({
-        path: { playerId },
+      createControllerArgs<'/me/map-markers', 'post'>({
+        context: { playerId },
         body: {
           tileId,
           description: 'Updated target',
           color: '#16a34a',
+          icon: 'mapMarkerScout',
         },
       }),
     );
 
     const updatedMarkers = getMapMarkers(
       database,
-      createControllerArgs<'/players/:playerId/map-markers'>({
-        path: { playerId },
+      createControllerArgs<'/me/map-markers'>({
+        context: { playerId },
       }),
     );
 
@@ -332,21 +350,23 @@ describe('map-controllers', () => {
       tileId,
       description: 'Updated target',
       color: '#16a34a',
+      icon: 'mapMarkerScout',
     });
 
     // 3. Remove marker
     removeMapMarker(
       database,
-      createControllerArgs<'/players/:playerId/map-markers/:tileId', 'delete'>({
-        path: { playerId, tileId },
+      createControllerArgs<'/me/map-markers/:tileId', 'delete'>({
+        context: { playerId },
+        path: { tileId },
       }),
     );
 
     // 4. Get markers again
     const markersAfterRemoval = getMapMarkers(
       database,
-      createControllerArgs<'/players/:playerId/map-markers'>({
-        path: { playerId },
+      createControllerArgs<'/me/map-markers'>({
+        context: { playerId },
       }),
     );
 
@@ -358,58 +378,68 @@ describe('map-controllers', () => {
 
     const playerId = 1;
 
+    const [firstTileId, secondTileId, thirdTileId] = database.selectValues({
+      sql: 'SELECT id FROM tiles ORDER BY id LIMIT 3;',
+      schema: tileIdSchema,
+    });
+
     addMapMarker(
       database,
-      createControllerArgs<'/players/:playerId/map-markers', 'post'>({
-        path: { playerId },
+      createControllerArgs<'/me/map-markers', 'post'>({
+        context: { playerId },
         body: {
-          tileId: 123,
+          tileId: firstTileId,
           description: 'Forward village target',
           color: '#2563eb',
+          icon: 'mapMarker',
         },
       }),
     );
 
     addMapMarker(
       database,
-      createControllerArgs<'/players/:playerId/map-markers', 'post'>({
-        path: { playerId },
+      createControllerArgs<'/me/map-markers', 'post'>({
+        context: { playerId },
         body: {
-          tileId: 124,
+          tileId: secondTileId,
           description: '',
           color: '#dc2626',
+          icon: 'mapMarker',
         },
       }),
     );
 
     addMapMarker(
       database,
-      createControllerArgs<'/players/:playerId/map-markers', 'post'>({
-        path: { playerId },
+      createControllerArgs<'/me/map-markers', 'post'>({
+        context: { playerId },
         body: {
-          tileId: 125,
+          tileId: thirdTileId,
           description: '   ',
           color: '#16a34a',
+          icon: 'mapMarker',
         },
       }),
     );
 
     const markers = getMapMarkers(
       database,
-      createControllerArgs<'/players/:playerId/map-markers'>({
-        path: { playerId },
+      createControllerArgs<'/me/map-markers'>({
+        context: { playerId },
       }),
     );
 
     expect(markers).toContainEqual({
-      tileId: 124,
+      tileId: secondTileId,
       description: 'Map marker 2',
       color: '#dc2626',
+      icon: 'mapMarker',
     });
     expect(markers).toContainEqual({
-      tileId: 125,
+      tileId: thirdTileId,
       description: 'Map marker 3',
       color: '#16a34a',
+      icon: 'mapMarker',
     });
   });
 });

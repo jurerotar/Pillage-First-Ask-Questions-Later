@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getReputationLevel } from '@pillage-first/utils/reputation';
 import { getReputations } from '../reputation-controllers';
@@ -12,8 +12,8 @@ describe('reputation-controllers', () => {
 
     const reputations = getReputations(
       database,
-      createControllerArgs<'/players/:playerId/reputations'>({
-        path: { playerId: PLAYER_ID },
+      createControllerArgs<'/me/reputations'>({
+        context: { playerId: PLAYER_ID },
       }),
     );
 
@@ -22,9 +22,7 @@ describe('reputation-controllers', () => {
         SELECT fi.faction, fr.reputation
         FROM faction_reputation fr
         JOIN faction_ids fi ON fi.id = fr.target_faction_id
-        WHERE fr.source_faction_id = (
-          SELECT faction_id FROM players WHERE id = $player_id
-        );
+        WHERE fr.player_id = $player_id;
       `,
       bind: { $player_id: PLAYER_ID },
       schema: z.strictObject({

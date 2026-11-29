@@ -134,16 +134,7 @@ export const createTradeRouteEventMock = (
   overrides: Partial<GameEvent<'tradeRoute'>> = {},
 ): GameEvent<'tradeRoute'> => {
   return createGameEventMock('tradeRoute', {
-    originTileId: 1,
-    targetTileId: 2,
-    targetVillageId: 2,
-    resources: {
-      wood: 100,
-      clay: 50,
-      iron: 25,
-      wheat: 10,
-    },
-    interval: 6 * 60 * 60 * 1000,
+    tradeRouteId: 1,
     ...overrides,
   });
 };
@@ -152,15 +143,6 @@ export const createHeroRevivalEventMock = (
   overrides: Partial<GameEvent<'heroRevival'>> = {},
 ): GameEvent<'heroRevival'> => {
   return createGameEventMock('heroRevival', {
-    ...overrides,
-  });
-};
-
-export const createHeroHealthRegenerationEventMock = (
-  overrides: Partial<GameEvent<'heroHealthRegeneration'>> = {},
-): GameEvent<'heroHealthRegeneration'> => {
-  return createGameEventMock('heroHealthRegeneration', {
-    villageId: null,
     ...overrides,
   });
 };
@@ -210,7 +192,8 @@ export const createTrapperCageProductionEventMock = (
   overrides: Partial<GameEvent<'trapperCageProduction'>> = {},
 ): GameEvent<'trapperCageProduction'> => {
   return createGameEventMock('trapperCageProduction', {
-    cageAmount: 1,
+    batchId: globalThis.crypto.randomUUID(),
+    amount: 1,
     ...overrides,
   });
 };
@@ -219,7 +202,8 @@ export const createAnimalCageProductionEventMock = (
   overrides: Partial<GameEvent<'animalCageProduction'>> = {},
 ): GameEvent<'animalCageProduction'> => {
   return createGameEventMock('animalCageProduction', {
-    cageAmount: 1,
+    batchId: globalThis.crypto.randomUUID(),
+    amount: 1,
     ...overrides,
   });
 };

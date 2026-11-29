@@ -20,6 +20,7 @@ import {
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { useQuests } from 'app/(game)/(village-slug)/hooks/use-quests';
+import { InformationPopover } from 'app/(game)/components/information-popover';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { Pagination } from 'app/components/ui/pagination';
@@ -39,6 +40,10 @@ const QuestReward = ({ reward }: QuestRewardProps) => {
   }
 
   // TODO: Add hero items reward
+  if (reward.type === 'culture-points') {
+    return <span>{reward.amount} CP</span>;
+  }
+
   return null;
 };
 
@@ -132,16 +137,42 @@ const QuestListItem = ({
   const { t } = useTranslation();
   const isCollectable = isQuestCollectable(quest);
   const isDone = isCollectable || questGroup.allCollected;
-  const { title, description } = getQuestTexts(quest.id, t);
+  const { title, description, count: target } = getQuestTexts(quest.id, t);
 
   const rewards = getQuestRewards(quest.id);
 
   return (
-    <div className="border rounded-xs p-2 shadow-xs">
-      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-2">
-        <div className="flex flex-col gap-2 w-full md:w-4/6">
-          <div className="flex items-center gap-1.5">
+    <div className="relative border rounded-xs p-2 shadow-xs">
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 w-full">
+          <div className="flex items-center gap-1.5 pr-10">
             <Text className="font-semibold">{title}</Text>
+            <InformationPopover
+              ariaLabel={t('Quest rewards')}
+              className="top-2! right-2!"
+              contentClassName="w-96"
+            >
+              <ul className="mt-2 flex max-h-80 flex-col gap-3 overflow-y-auto">
+                {questGroup.quests.map((levelQuest) => (
+                  <li
+                    className="flex flex-col gap-1"
+                    key={levelQuest.id}
+                  >
+                    <Text className="font-medium">
+                      {getQuestTexts(levelQuest.id, t).title}
+                    </Text>
+                    <div className="flex flex-wrap gap-2">
+                      {getQuestRewards(levelQuest.id).map((reward) => (
+                        <QuestReward
+                          key={reward.type}
+                          reward={reward}
+                        />
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </InformationPopover>
             {isDone && (
               <LuCheck
                 aria-label={t('Quest completed')}
@@ -150,6 +181,12 @@ const QuestListItem = ({
             )}
           </div>
           <Text>{description}</Text>
+          <Text className="text-muted-foreground text-sm">
+            {t('Progress')}{' '}
+            <span className="inline-block font-semibold tabular-nums">
+              {isDone ? target : Math.min(quest.progress, target)}/{target}
+            </span>
+          </Text>
           <QuestProgressMeter
             label={t('Quest progress')}
             stages={getQuestProgressStages(questGroup.quests)}
@@ -170,6 +207,7 @@ const QuestListItem = ({
 
         {isCollectable && (
           <Button
+            className="self-end"
             variant="default"
             onClick={() => onComplete(quest.id)}
             type="button"
@@ -193,7 +231,7 @@ export const QuestList = ({ quests }: QuestListProps) => {
   const questGroupsToShow = useMemo(() => {
     const grouped = groupQuestsById(quests);
 
-    const sortedGroups = grouped.sort((a, b) => {
+    const sortedGroups = grouped.toSorted((a, b) => {
       // Group with collectable quests should come first
       if (a.hasCollectible && !b.hasCollectible) {
         return -1;

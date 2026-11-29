@@ -74,6 +74,8 @@
 }
 
 @theme inline {
+  --color-resource-bar-green-border: #506d00;
+  --color-resource-bar-red-border: #a60000;
   --default-transition-duration: 300ms;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -106,6 +108,14 @@
   --color-warning: var(--warning);
   --color-success: var(--success);
   --color-link: oklch(0.6432 0.2313 142.62);
+}
+
+@utility bg-resource-bar-green {
+  background-image: linear-gradient(#c7e94f, #c7e94f 40%, #506d00);
+}
+
+@utility bg-resource-bar-red {
+  background-image: linear-gradient(#ff9696, #ff9696 40%, #a60000);
 }
 
 @layer utilities {
@@ -163,15 +173,6 @@
     }
   }
 
-  @keyframes api-provider-splash-content-fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
   .animate-api-provider-splash {
     animation: api-provider-splash 700ms ease-out 350ms both;
   }
@@ -184,15 +185,10 @@
     animation: api-provider-splash-progress 1.4s ease-in-out infinite;
   }
 
-  .api-provider-splash-content {
-    animation: api-provider-splash-content-fade-in 450ms ease-out 120ms both;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .animate-api-provider-splash,
     .animate-api-provider-splash-logo,
-    .animate-api-provider-splash-progress,
-    .api-provider-splash-content {
+    .animate-api-provider-splash-progress {
       animation: none;
     }
   }

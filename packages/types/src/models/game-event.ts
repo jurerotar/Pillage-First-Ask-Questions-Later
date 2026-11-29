@@ -45,11 +45,13 @@ type UnitImprovementEvent = {
 };
 
 type AnimalCageProductionEvent = {
-  cageAmount: number;
+  batchId: string;
+  amount: number;
 };
 
 type TrapperCageProductionEvent = {
-  cageAmount: number;
+  batchId: string;
+  amount: number;
 };
 
 type HuntersLodgeHuntEvent = {
@@ -90,8 +92,18 @@ type BaseMerchantMovementEvent = BaseMerchantRouteEvent & {
   repeatResources: Resources;
 };
 
-type TradeRouteEvent = BaseMerchantRouteEvent & {
-  interval: number;
+type TradeRouteEvent = {
+  tradeRouteId: number;
+};
+
+export const culturePointsCelebrationTypeSchema = z.enum(['small', 'large']);
+
+export type CulturePointsCelebrationType = z.infer<
+  typeof culturePointsCelebrationTypeSchema
+>;
+
+type CulturePointsCelebrationEvent = {
+  celebrationType: CulturePointsCelebrationType;
 };
 
 export type TroopMovementEventType = Extract<
@@ -153,10 +165,21 @@ export const gameEventTypeSchema = z.enum([
   'huntersLodgeHunt',
   'gatherersHutGatheringTrip',
   'heroRevival',
-  'heroHealthRegeneration',
   'loyaltyIncrease',
+  'culturePointsCelebration',
   'resourceTransfer',
   'tradeRoute',
+]);
+
+export const troopMovementTypeSchema = gameEventTypeSchema.extract([
+  'troopMovementReinforcements',
+  'troopMovementRelocation',
+  'troopMovementReturn',
+  'troopMovementFindNewVillage',
+  'troopMovementAttack',
+  'troopMovementRaid',
+  'troopMovementOasisOccupation',
+  'troopMovementAdventure',
 ]);
 
 export type GameEventType = z.infer<typeof gameEventTypeSchema>;
@@ -181,8 +204,8 @@ export type GameEventTypeToEventArgsMap<T extends GameEventType> = {
   troopMovementOasisOccupation: BaseTroopMovementEvent & VillageGameEvent;
   troopMovementAdventure: BaseTroopMovementEvent & VillageGameEvent;
   heroRevival: VillageGameEvent;
-  heroHealthRegeneration: GlobalGameEvent;
   loyaltyIncrease: GlobalGameEvent;
+  culturePointsCelebration: CulturePointsCelebrationEvent & VillageGameEvent;
   resourceTransfer: BaseMerchantMovementEvent & VillageGameEvent;
   tradeRoute: TradeRouteEvent & VillageGameEvent;
 }[T];
@@ -211,3 +234,6 @@ type TypedGameEvent<T extends GameEventType> = Omit<
 
 export type GameEvent<T extends GameEventType | undefined = undefined> =
   T extends GameEventType ? TypedGameEvent<T> : BaseGameEvent;
+
+export type NewGameEvent<T extends GameEventType | undefined = undefined> =
+  T extends GameEventType ? Omit<GameEvent<T>, 'id'> : Omit<GameEvent, 'id'>;

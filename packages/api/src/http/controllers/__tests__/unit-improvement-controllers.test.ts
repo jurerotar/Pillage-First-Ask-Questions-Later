@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getUnitImprovements } from '../unit-improvement-controllers';
 import { createControllerArgs } from './utils/controller-args';
@@ -21,8 +21,8 @@ describe('unit-improvement-controllers', () => {
 
     const improvements = getUnitImprovements(
       database,
-      createControllerArgs<'/players/:playerId/unit-improvements'>({
-        path: { playerId },
+      createControllerArgs<'/me/unit-improvements'>({
+        context: { playerId },
       }),
     );
 

@@ -3,6 +3,8 @@ import { coordinatesSchema } from '@pillage-first/types/models/coordinates';
 import { playerSchema } from '@pillage-first/types/models/player';
 import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
 
+export const tileIdSchema = z.int().positive().meta({ id: 'TileId' });
+
 const tileVillageSchema = z
   .strictObject({
     id: z.number(),
@@ -25,7 +27,7 @@ export const oasisBonusTypeSchema = z
 
 export const baseTileSchema = z
   .strictObject({
-    id: z.number(),
+    id: tileIdSchema,
     coordinates: coordinatesSchema,
     type: tileTypeSchema,
     owner: playerSchema.nullable(),
@@ -33,8 +35,9 @@ export const baseTileSchema = z
   })
   .meta({ id: 'BaseTile' });
 
-const baseOccupiableTileSchema = baseTileSchema
-  .extend({
+const baseOccupiableTileSchema = z
+  .strictObject({
+    ...baseTileSchema.shape,
     type: z.literal('free'),
     attributes: z.strictObject({
       resourceFieldComposition: resourceFieldCompositionSchema,
@@ -42,22 +45,25 @@ const baseOccupiableTileSchema = baseTileSchema
   })
   .meta({ id: 'BaseOccupiableTile' });
 
-const occupiedOccupiableTileSchema = baseOccupiableTileSchema
-  .extend({
+const occupiedOccupiableTileSchema = z
+  .strictObject({
+    ...baseOccupiableTileSchema.shape,
     owner: playerSchema,
     ownerVillage: tileVillageSchema,
   })
   .meta({ id: 'OccupiedOccupiableTile' });
 
-const unoccupiedOccupiableTileSchema = baseOccupiableTileSchema
-  .extend({
+const unoccupiedOccupiableTileSchema = z
+  .strictObject({
+    ...baseOccupiableTileSchema.shape,
     owner: z.literal(null),
     ownerVillage: z.literal(null),
   })
   .meta({ id: 'UnoccupiedOccupiableTile' });
 
-const baseOasisTileSchema = baseTileSchema
-  .extend({
+const baseOasisTileSchema = z
+  .strictObject({
+    ...baseTileSchema.shape,
     type: z.literal('oasis'),
     attributes: z.strictObject({
       oasisGraphics: z.number(),
@@ -66,15 +72,17 @@ const baseOasisTileSchema = baseTileSchema
   })
   .meta({ id: 'BaseOasisTile' });
 
-const occupiedOasisTileSchema = baseOasisTileSchema
-  .extend({
+const occupiedOasisTileSchema = z
+  .strictObject({
+    ...baseOasisTileSchema.shape,
     owner: playerSchema,
     ownerVillage: tileVillageSchema,
   })
   .meta({ id: 'OccupiedOasisTile' });
 
-const unoccupiedOasisTileSchema = baseOasisTileSchema
-  .extend({
+const unoccupiedOasisTileSchema = z
+  .strictObject({
+    ...baseOasisTileSchema.shape,
     owner: z.literal(null),
     ownerVillage: z.literal(null),
   })

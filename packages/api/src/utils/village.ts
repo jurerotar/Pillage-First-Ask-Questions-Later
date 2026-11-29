@@ -1,11 +1,18 @@
 import { z } from 'zod';
-import { resourcesSchema } from '@pillage-first/types/models/resource';
+import {
+  type Resources,
+  resourcesSchema,
+} from '@pillage-first/types/models/resource';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { calculateCurrentAmount } from '@pillage-first/utils/game/calculate-current-resources';
 import { selectResourceSiteResourcesRelevantEffectsByTileIdQuery } from '../queries/effect-queries';
-import { updateResourceSiteResourcesByTileIdToValuesQuery } from '../queries/village-queries';
-import { apiEffectSchema } from './zod/effect-schemas';
+import {
+  selectPlayerIdByVillageIdQuery,
+  updateResourceSiteResourcesByTileIdToValuesQuery,
+} from '../queries/village-queries';
+import { apiEffectsJsonSchema } from './zod/effect-schemas';
 
 export const demolishBuilding = (
   database: DbFacade,
@@ -48,6 +55,7 @@ export const demolishBuilding = (
 };
 
 type CalculateResourceSiteResourcesAtReturn = {
+  hourlyProduction: Resources;
   currentWood: number;
   currentIron: number;
   currentClay: number;
@@ -66,16 +74,10 @@ type CalculateResourceSiteResourcesAtReturn = {
   previousUpdatedAt: number;
 };
 
-const villageTileIdSchema = z.number();
-
-const resourceSiteStateSchema = resourcesSchema.extend({
+const resourceSiteStateSchema = z.strictObject({
+  ...resourcesSchema.shape,
   last_updated_at: z.number(),
 });
-
-const resourceSiteEffectsSchema = z
-  .string()
-  .transform((value) => JSON.parse(value))
-  .pipe(z.array(apiEffectSchema));
 
 export const getVillageTileId = (
   database: DbFacade,
@@ -84,7 +86,17 @@ export const getVillageTileId = (
   database.selectValue({
     sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
     bind: { $village_id: villageId },
-    schema: villageTileIdSchema,
+    schema: tileIdSchema,
+  })!;
+
+export const getVillagePlayerId = (
+  database: DbFacade,
+  villageId: number,
+): number =>
+  database.selectValue({
+    sql: selectPlayerIdByVillageIdQuery,
+    bind: { $village_id: villageId },
+    schema: z.number(),
   })!;
 
 export const calculateResourceSiteResourcesAt = (
@@ -97,7 +109,7 @@ export const calculateResourceSiteResourcesAt = (
     bind: {
       $tile_id: tileId,
     },
-    schema: resourceSiteEffectsSchema,
+    schema: apiEffectsJsonSchema,
   })!;
 
   const { total: warehouseCapacity } = calculateComputedEffect(
@@ -190,6 +202,12 @@ export const calculateResourceSiteResourcesAt = (
   });
 
   return {
+    hourlyProduction: {
+      wood: woodProduction,
+      clay: clayProduction,
+      iron: ironProduction,
+      wheat: wheatProduction,
+    },
     currentWood,
     currentIron,
     currentClay,

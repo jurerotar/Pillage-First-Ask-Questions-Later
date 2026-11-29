@@ -4,6 +4,10 @@ import type {
 } from '@pillage-first/types/models/building';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
 import type { Effect } from '@pillage-first/types/models/effect';
+import {
+  mapResourceBundle,
+  type ResourceBundle,
+} from '@pillage-first/types/models/resource';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { Village } from '@pillage-first/types/models/village';
 import { buildingMap } from '../buildings';
@@ -48,11 +52,12 @@ export const calculateTotalPopulationForLevel = (
 export const calculateBuildingCostForLevel = (
   buildingId: Building['id'],
   level: number,
-): number[] => {
+): ResourceBundle => {
   const { buildingCostCoefficient, baseBuildingCost } =
     getBuildingDefinition(buildingId);
 
-  return baseBuildingCost.map(
+  return mapResourceBundle(
+    baseBuildingCost,
     (resource) =>
       Math.ceil((resource * buildingCostCoefficient ** (level - 1)) / 5) * 5,
   );
@@ -69,6 +74,27 @@ export const calculateTotalCulturePointsForLevel = (
   }
 
   return Math.round(culturePointsCoefficient * 1.2 ** level);
+};
+
+export const calculateBuildingDurationForLevel = (
+  buildingId: Building['id'],
+  level: number,
+): number => {
+  const {
+    buildingDurationBase,
+    buildingDurationModifier,
+    buildingDurationReduction,
+  } = getBuildingDefinition(buildingId);
+
+  return (
+    Math.ceil(
+      (buildingDurationModifier * buildingDurationBase ** (level - 1) -
+        buildingDurationReduction) /
+        5,
+    ) *
+    5 *
+    1000
+  );
 };
 
 type GetBuildingDataForLevelReturn = {
@@ -216,27 +242,6 @@ export const calculateBuildingCancellationRefundForLevel = (
 //
 //   return Math.round((5 * populationCoefficient + level - 1) / 10);
 // };
-
-export const calculateBuildingDurationForLevel = (
-  buildingId: Building['id'],
-  level: number,
-): number => {
-  const {
-    buildingDurationBase,
-    buildingDurationModifier,
-    buildingDurationReduction,
-  } = getBuildingDefinition(buildingId);
-
-  return (
-    Math.ceil(
-      (buildingDurationModifier * buildingDurationBase ** (level - 1) -
-        buildingDurationReduction) /
-        5,
-    ) *
-    5 *
-    1000
-  );
-};
 
 export const calculateBuildingDestructionDuration = (
   levelDifference: number,

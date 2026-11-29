@@ -1,15 +1,15 @@
 import { z } from 'zod';
-import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import {
+  type ReportDto,
+  type ReportListingDto,
+  reportDtoSchema,
   reportFilterNameByScope,
   reportListingDtoSchema,
   reportScopeSchema,
 } from '@pillage-first/types/dtos/report';
 import { buildingIdSchema } from '@pillage-first/types/models/building';
-import {
-  reportSchema,
-  reportTagSchema,
-} from '@pillage-first/types/models/report';
+import { reportTagSchema } from '@pillage-first/types/models/report';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import {
@@ -17,8 +17,8 @@ import {
   deleteReportTagsQuery,
   insertReportTagsQuery,
   selectAdventureReportQuery,
-  selectBattleReportDamagedBuildingsQuery,
   selectBattleReportQuery,
+  selectBattleReportSiegeResultsQuery,
   selectGatheringExpeditionReportQuery,
   selectHuntingPartyReportQuery,
   selectMovementReportQuery,
@@ -26,9 +26,11 @@ import {
   selectReportTypeQuery,
   selectScheduledConstructionCancellationReportQuery,
   selectScoutingReportQuery,
+  selectTileReportListingsQuery,
   selectTradeReportQuery,
   selectUnitImprovementReportQuery,
   selectUnitResearchReportQuery,
+  selectUnreadReportCountQuery,
   selectVillageFoundedReportQuery,
 } from '../../queries/report-queries';
 import { createController } from '../controller';
@@ -48,8 +50,8 @@ import {
 } from './mappers/report-mapper';
 import {
   adventureReportRowSchema,
-  battleReportDamagedBuildingRowSchema,
   battleReportRowSchema,
+  battleReportSiegeResultRowSchema,
   gatheringExpeditionReportRowSchema,
   getReportListingsRowSchema,
   getReportTypeRowSchema,
@@ -60,6 +62,7 @@ import {
   tradeReportRowSchema,
   unitImprovementReportRowSchema,
   unitResearchReportRowSchema,
+  unreadReportCountSchema,
   villageFoundedReportRowSchema,
 } from './schemas/report-schemas';
 
@@ -72,13 +75,13 @@ export const getReports = createController('/reports', {
     }),
   },
   response: z.array(reportListingDtoSchema),
-})(({ database, query }) => {
+})(({ database, context: { playerId }, query }): ReportListingDto[] => {
   const scope = query.scope ?? 'global';
 
   const rows = database.selectObjects({
     sql: selectReportListingsQuery,
     bind: {
-      $player_id: PLAYER_ID,
+      $player_id: playerId,
       $village_id: query.villageId ?? null,
       $scope: scope,
       $filter_name: reportFilterNameByScope[scope],
@@ -89,6 +92,44 @@ export const getReports = createController('/reports', {
   return rows.map(mapReportListingRowToDto);
 });
 
+export const getUnreadReportCount = createController('/reports/unread-count', {
+  summary: 'Get the count of reports matching the unread report filters',
+  response: unreadReportCountSchema,
+})(({ database, context: { playerId } }) => {
+  return database.selectValue({
+    sql: selectUnreadReportCountQuery,
+    bind: {
+      $player_id: playerId,
+      $village_id: null,
+      $scope: 'unread',
+      $filter_name: reportFilterNameByScope.unread,
+    },
+    schema: unreadReportCountSchema,
+  })!;
+});
+
+export const getTileReports = createController('/tiles/:tileId/reports', {
+  summary: 'Get the latest player battle and scouting reports targeting a tile',
+  requestParams: {
+    path: z.strictObject({ tileId: z.coerce.number().pipe(tileIdSchema) }),
+  },
+  response: z.array(reportListingDtoSchema),
+})(
+  ({
+    database,
+    context: { playerId },
+    path: { tileId },
+  }): ReportListingDto[] => {
+    const rows = database.selectObjects({
+      sql: selectTileReportListingsQuery,
+      bind: { $tile_id: tileId, $player_id: playerId },
+      schema: getReportListingsRowSchema,
+    });
+
+    return rows.map(mapReportListingRowToDto);
+  },
+);
+
 export const getReport = createController('/reports/:reportId', {
   summary: 'Get report by id',
   requestParams: {
@@ -96,8 +137,8 @@ export const getReport = createController('/reports/:reportId', {
       reportId: z.coerce.number(),
     }),
   },
-  response: reportSchema.nullable(),
-})(({ database, path: { reportId } }) => {
+  response: reportDtoSchema.nullable(),
+})(({ database, path: { reportId } }): ReportDto | null => {
   const reportInfo = database.selectObject({
     sql: selectReportTypeQuery,
     bind: { $report_id: reportId },
@@ -125,13 +166,13 @@ export const getReport = createController('/reports/:reportId', {
       schema: battleReportRowSchema,
     });
 
-    const damagedBuildings = database.selectObjects({
-      sql: selectBattleReportDamagedBuildingsQuery,
+    const siegeResults = database.selectObjects({
+      sql: selectBattleReportSiegeResultsQuery,
       bind,
-      schema: battleReportDamagedBuildingRowSchema,
+      schema: battleReportSiegeResultRowSchema,
     });
 
-    return mapBattleReportRowToDto(rows, damagedBuildings);
+    return mapBattleReportRowToDto(rows, siegeResults);
   }
 
   if (reportInfo.type === 'adventure') {
@@ -218,7 +259,7 @@ export const getReport = createController('/reports/:reportId', {
       bind: { $id: row.scouting_id },
       schema: z.strictObject({
         role: z.enum(['defender', 'reinforcement']),
-        tileId: z.int(),
+        tileId: tileIdSchema,
         unitId: unitIdSchema,
         amount: z.int(),
         tribe: tribeSchema,

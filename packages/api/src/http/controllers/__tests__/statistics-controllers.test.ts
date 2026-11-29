@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import {
   insertEffectQuery,
   selectWheatProductionEffectIdQuery,
@@ -26,10 +27,11 @@ describe('statistics-controllers', () => {
       bind: { $player_id: playerId },
       schema: z.number(),
     })!;
+
     const tileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
       bind: { $village_id: villageId },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const wheatEffectId = database.selectValue({
@@ -91,6 +93,7 @@ describe('statistics-controllers', () => {
     );
 
     const testPlayer = result.find((p) => p.id === playerId)!;
+
     // population = SUM(-value) for matches. Only -200 matches.
     // -(-200) = 200
     expect(testPlayer.totalPopulation).toBe(200);
@@ -103,10 +106,11 @@ describe('statistics-controllers', () => {
       sql: 'SELECT id FROM villages LIMIT 1',
       schema: z.number(),
     })!;
+
     const tileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
       bind: { $village_id: villageId },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const wheatEffectId = database.selectValue({

@@ -74,9 +74,7 @@ type BuildingCardProps = {
 
 const unfinishedBuildings = new Set<Building['id']>([
   'HORSE_DRINKING_TROUGH',
-  'RESIDENCE',
   'RALLY_POINT',
-  'TOWN_HALL',
   'EMBASSY',
   'COMMAND_CENTER',
   'MARKETPLACE',
@@ -131,6 +129,12 @@ export const BuildingOverview = () => {
     buildingId,
     actualLevel,
   );
+  const buildingName = t(`BUILDINGS.${building.id}.NAME`);
+
+  const buildingHeading =
+    buildingInstanceNumber !== undefined && buildingInstanceNumber > 1
+      ? `${buildingInstanceNumber}. ${buildingName}`
+      : buildingName;
 
   return (
     <section className="flex flex-col gap-2">
@@ -139,10 +143,7 @@ export const BuildingOverview = () => {
           as="h2"
           className="inline-flex"
         >
-          {buildingInstanceNumber !== undefined &&
-            buildingInstanceNumber > 1 &&
-            `${buildingInstanceNumber}. `}
-          {t(`BUILDINGS.${building.id}.NAME`)}
+          {buildingHeading}
         </Text>
       </div>
       {(isUpgrading || isDowngrading) && (
@@ -286,6 +287,7 @@ const BuildingScheduledConstructionConfirmationDialog = ({
 };
 
 const increasingPercentageBuildingEffects = new Set<Effect['id']>([
+  'buildingDurability',
   'merchantCapacity',
   'unitSpeedAfter20Fields',
   'woodProduction',
@@ -328,22 +330,24 @@ const BuildingBenefit = ({ effect, isMaxLevel }: BuildingBenefitProps) => {
       />
       <span>
         {!isMaxLevel && effect.currentLevelValue !== effect.nextLevelValue && (
-          <>
+          <span>
             {formattingFn(
               Math.abs(effect.currentLevelValue * effectModifier),
               isIncreasing,
             )}
             <span className="mx-0.5">&rarr;</span>
-          </>
+          </span>
         )}
-        {formattingFn(
-          Math.abs(
-            isMaxLevel
-              ? effect.currentLevelValue * effectModifier
-              : effect.nextLevelValue * effectModifier,
-          ),
-          isIncreasing,
-        )}
+        <span>
+          {formattingFn(
+            Math.abs(
+              isMaxLevel
+                ? effect.currentLevelValue * effectModifier
+                : effect.nextLevelValue * effectModifier,
+            ),
+            isIncreasing,
+          )}
+        </span>
       </span>
     </span>
   );
@@ -432,18 +436,13 @@ export const BuildingBenefits = () => {
             })}
           />
           <span>
-            {!isMaxLevel && (
-              <>
-                {population}
-                {population !== nextLevelPopulation && (
-                  <>
-                    <span className="mx-0.5">&rarr;</span>
-                    {nextLevelPopulation}
-                  </>
-                )}
-              </>
+            <span>{population}</span>
+            {!isMaxLevel && population !== nextLevelPopulation && (
+              <span>
+                <span className="mx-0.5">&rarr;</span>
+                <span>{nextLevelPopulation}</span>
+              </span>
             )}
-            {isMaxLevel && population}
           </span>
         </span>
         <span className="flex gap-2">
@@ -455,18 +454,13 @@ export const BuildingBenefits = () => {
             })}
           />
           <span>
-            {!isMaxLevel && (
-              <>
-                {culturePoints}
-                {culturePoints !== nextLevelCulturePoints && (
-                  <>
-                    <span className="mx-0.5">&rarr;</span>
-                    {nextLevelCulturePoints}
-                  </>
-                )}
-              </>
+            <span>{culturePoints}</span>
+            {!isMaxLevel && culturePoints !== nextLevelCulturePoints && (
+              <span>
+                <span className="mx-0.5">&rarr;</span>
+                <span>{nextLevelCulturePoints}</span>
+              </span>
             )}
-            {isMaxLevel && culturePoints}
           </span>
         </span>
         {effectsToShow.map((effect) => (
@@ -507,7 +501,7 @@ export const BuildingRequirements = () => {
       return instanceAlreadyExists;
     }
 
-    return ['building', 'amount'].includes(type);
+    return ['building', 'amount', 'or'].includes(type);
   });
 
   return (
@@ -517,8 +511,35 @@ export const BuildingRequirements = () => {
         {requirementsToDisplay.map(
           (assessedRequirement: AssessedBuildingRequirement, index) => (
             <Fragment key={assessedRequirement.id}>
-              <li className="whitespace-nowrap">
+              <li
+                className={clsx(
+                  assessedRequirement.type !== 'or' && 'whitespace-nowrap',
+                )}
+              >
                 <Text>
+                  {assessedRequirement.type === 'or' &&
+                    assessedRequirement.requirements.map(
+                      (alternative, index) => (
+                        <Fragment key={alternative.id}>
+                          {index > 0 && <> {t('or')} </>}
+                          <span className="inline-block whitespace-nowrap">
+                            <VillageBuildingLink
+                              buildingId={alternative.buildingId}
+                            />{' '}
+                            <span
+                              className={clsx(
+                                !assessedRequirement.fulfilled &&
+                                  'text-destructive',
+                              )}
+                            >
+                              {t('level {{level}}', {
+                                level: alternative.level,
+                              })}
+                            </span>
+                          </span>
+                        </Fragment>
+                      ),
+                    )}
                   {assessedRequirement.type === 'amount' &&
                     instanceAlreadyExists && (
                       <>

@@ -10,6 +10,7 @@ import {
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';
+import { Button } from 'app/components/ui/button';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
 import { useFilteredReports } from './hooks/use-filtered-reports';
 
@@ -28,6 +29,10 @@ const ReportsPage = ({ params }: Route.ComponentProps) => {
     handlePageChange,
     navigateToTab,
   } = useFilteredReports();
+
+  const unreadReportIds = reports
+    .filter(({ isRead }) => !isRead)
+    .map(({ id }) => id);
 
   const title = `${t('Reports')} | Pillage First! - ${serverSlug} - ${villageSlug}`;
 
@@ -76,6 +81,21 @@ const ReportsPage = ({ params }: Route.ComponentProps) => {
                     updateReports={updateReports}
                     deleteReports={deleteReports}
                     handlePageChange={handlePageChange}
+                    footerActions={
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={unreadReportIds.length === 0}
+                        onClick={() =>
+                          updateReports({
+                            reportIds: unreadReportIds,
+                            tags: { read: true },
+                          })
+                        }
+                      >
+                        {t('Mark all as read')}
+                      </Button>
+                    }
                   />
                 </SectionContent>
               </Section>

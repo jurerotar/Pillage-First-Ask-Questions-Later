@@ -1,9 +1,12 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { resourceSchema } from '@pillage-first/types/models/resource';
-import { oasisBonusTypeSchema } from '@pillage-first/types/models/tile';
+import {
+  oasisBonusTypeSchema,
+  tileIdSchema,
+} from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
@@ -27,8 +30,325 @@ import {
 } from '../player-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
+const getTroopSnapshot = (database: DbFacade) =>
+  database.selectValue({
+    sql: `
+      SELECT json_group_array(json_array(tile_id, source_tile_id, unit_id, amount))
+      FROM (SELECT tile_id, source_tile_id, unit_id, amount FROM troops ORDER BY tile_id, source_tile_id, unit_id);
+    `,
+    schema: z.string(),
+  });
+
 describe('player-controllers', () => {
   const playerId = PLAYER_ID;
+
+  test('allows incoming relocation between villages of the same non-human player', async () => {
+    using database = await prepareTestDatabase();
+
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
+      bind: { $player_id: playerId },
+      schema: tileIdSchema,
+    })!;
+
+    const source = database.selectObject({
+      sql: 'SELECT tile_id, player_id FROM villages WHERE player_id != $player_id LIMIT 1',
+      bind: { $player_id: playerId },
+      schema: z.object({ tile_id: tileIdSchema, player_id: z.number() }),
+    })!;
+
+    database.exec({
+      sql: 'UPDATE villages SET player_id = $owner WHERE tile_id = $tile_id',
+      bind: { $owner: source.player_id, $tile_id: targetTileId },
+    });
+
+    database.exec({
+      sql: `
+        INSERT INTO troops (tile_id, source_tile_id, unit_id, amount)
+        VALUES ($target, $source, (SELECT id FROM unit_ids WHERE unit = 'LEGIONNAIRE'), 5)
+        ON CONFLICT(tile_id, source_tile_id, unit_id) DO UPDATE SET amount = 5
+      `,
+      bind: { $target: targetTileId, $source: source.tile_id },
+    });
+
+    const stationed = getStationedTroopsByTile(
+      database,
+      createControllerArgs<'/tiles/:tileId/stationed-troops'>({
+        path: { tileId: targetTileId },
+      }),
+    );
+
+    expect(
+      stationed.find((t) => t.sourceTileId === source.tile_id)?.canRelocate,
+    ).toBe(true);
+
+    const sent = getSentReinforcementsByTile(
+      database,
+      createControllerArgs<'/tiles/:tileId/sent-reinforcements'>({
+        path: { tileId: source.tile_id },
+      }),
+    );
+
+    expect(
+      sent.find((entry) => entry.village.tileId === targetTileId)?.canRelocate,
+    ).toBe(true);
+
+    relocateReinforcements(
+      database,
+      createControllerArgs<'/tiles/:tileId/relocate-reinforcements', 'post'>({
+        path: { tileId: targetTileId },
+        body: {
+          sourceTileId: source.tile_id,
+          troops: [{ unitId: 'LEGIONNAIRE', amount: 2 }],
+        },
+      }),
+    );
+
+    expect(
+      database.selectValue({
+        sql: `
+          SELECT amount
+          FROM troops
+          WHERE
+            tile_id = $target
+            AND source_tile_id = $source
+            AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'LEGIONNAIRE')
+        `,
+        bind: { $target: targetTileId, $source: source.tile_id },
+        schema: z.number(),
+      }),
+    ).toBe(3);
+  });
+
+  test('allows outgoing relocation between villages of the same non-human player', async () => {
+    using database = await prepareTestDatabase();
+
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
+      bind: { $player_id: playerId },
+      schema: tileIdSchema,
+    })!;
+
+    const source = database.selectObject({
+      sql: 'SELECT tile_id, player_id FROM villages WHERE player_id != $player_id LIMIT 1',
+      bind: { $player_id: playerId },
+      schema: z.object({ tile_id: tileIdSchema, player_id: z.number() }),
+    })!;
+
+    database.exec({
+      sql: 'UPDATE villages SET player_id = $owner WHERE tile_id = $tile_id',
+      bind: { $owner: source.player_id, $tile_id: targetTileId },
+    });
+
+    database.exec({
+      sql: `
+        INSERT INTO troops (tile_id, source_tile_id, unit_id, amount)
+        VALUES ($target, $source, (SELECT id FROM unit_ids WHERE unit = 'LEGIONNAIRE'), 5)
+        ON CONFLICT(tile_id, source_tile_id, unit_id) DO UPDATE SET amount = 5
+      `,
+      bind: { $target: targetTileId, $source: source.tile_id },
+    });
+
+    const stationed = getStationedTroopsByTile(
+      database,
+      createControllerArgs<'/tiles/:tileId/stationed-troops'>({
+        path: { tileId: targetTileId },
+      }),
+    );
+
+    expect(
+      stationed.find((t) => t.sourceTileId === source.tile_id)?.canRelocate,
+    ).toBe(true);
+
+    const sent = getSentReinforcementsByTile(
+      database,
+      createControllerArgs<'/tiles/:tileId/sent-reinforcements'>({
+        path: { tileId: source.tile_id },
+      }),
+    );
+
+    expect(
+      sent.find((entry) => entry.village.tileId === targetTileId)?.canRelocate,
+    ).toBe(true);
+
+    relocateSentReinforcements(
+      database,
+      createControllerArgs<
+        '/tiles/:tileId/relocate-sent-reinforcements',
+        'post'
+      >({
+        path: { tileId: source.tile_id },
+        body: {
+          stationedTileId: targetTileId,
+          troops: [{ unitId: 'LEGIONNAIRE', amount: 2 }],
+        },
+      }),
+    );
+
+    expect(
+      database.selectValue({
+        sql: `
+          SELECT amount
+          FROM troops
+          WHERE
+            tile_id = $target
+            AND source_tile_id = $source
+            AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'LEGIONNAIRE')
+        `,
+        bind: { $target: targetTileId, $source: source.tile_id },
+        schema: z.number(),
+      }),
+    ).toBe(3);
+  });
+
+  test('rejects incoming relocation involving another player without changing troops', async () => {
+    using database = await prepareTestDatabase();
+
+    const ownTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
+      bind: { $player_id: playerId },
+      schema: tileIdSchema,
+    })!;
+
+    const otherTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE player_id != $player_id LIMIT 1',
+      bind: { $player_id: playerId },
+      schema: tileIdSchema,
+    })!;
+
+    expect(otherTileId).toBeTypeOf('number');
+
+    const tileId = ownTileId;
+
+    const sourceTileId = otherTileId;
+
+    database.exec({
+      sql: `
+        INSERT INTO troops (tile_id, source_tile_id, unit_id, amount)
+        VALUES ($tile_id, $source_tile_id,
+          (SELECT id FROM unit_ids WHERE unit = 'LEGIONNAIRE'), 5)
+        ON CONFLICT(tile_id, source_tile_id, unit_id) DO UPDATE SET amount = 5
+      `,
+      bind: { $tile_id: tileId, $source_tile_id: sourceTileId },
+    });
+
+    const stationed = getStationedTroopsByTile(
+      database,
+      createControllerArgs<'/tiles/:tileId/stationed-troops'>({
+        path: { tileId },
+      }),
+    );
+
+    expect(
+      stationed.find((t) => t.sourceTileId === sourceTileId)?.canRelocate,
+    ).toBe(false);
+
+    const sent = getSentReinforcementsByTile(
+      database,
+      createControllerArgs<'/tiles/:tileId/sent-reinforcements'>({
+        path: { tileId: sourceTileId },
+      }),
+    );
+
+    expect(
+      sent.find((entry) => entry.village.tileId === tileId)?.canRelocate,
+    ).toBe(false);
+
+    const before = getTroopSnapshot(database);
+
+    expect(() => {
+      relocateReinforcements(
+        database,
+        createControllerArgs<'/tiles/:tileId/relocate-reinforcements', 'post'>({
+          path: { tileId: ownTileId },
+          body: {
+            sourceTileId: otherTileId,
+            troops: [{ unitId: 'LEGIONNAIRE', amount: 2 }],
+          },
+        }),
+      );
+    }).toThrow(
+      'Reinforcements can only be relocated between villages of the same player',
+    );
+
+    expect(getTroopSnapshot(database)).toEqual(before);
+  });
+
+  test('rejects outgoing relocation involving another player without changing troops', async () => {
+    using database = await prepareTestDatabase();
+
+    const ownTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
+      bind: { $player_id: playerId },
+      schema: tileIdSchema,
+    })!;
+
+    const otherTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE player_id != $player_id LIMIT 1',
+      bind: { $player_id: playerId },
+      schema: tileIdSchema,
+    })!;
+
+    expect(otherTileId).toBeTypeOf('number');
+
+    const tileId = otherTileId;
+
+    const sourceTileId = ownTileId;
+
+    database.exec({
+      sql: `
+        INSERT INTO troops (tile_id, source_tile_id, unit_id, amount)
+        VALUES ($tile_id, $source_tile_id,
+          (SELECT id FROM unit_ids WHERE unit = 'LEGIONNAIRE'), 5)
+        ON CONFLICT(tile_id, source_tile_id, unit_id) DO UPDATE SET amount = 5
+      `,
+      bind: { $tile_id: tileId, $source_tile_id: sourceTileId },
+    });
+
+    const stationed = getStationedTroopsByTile(
+      database,
+      createControllerArgs<'/tiles/:tileId/stationed-troops'>({
+        path: { tileId },
+      }),
+    );
+
+    expect(
+      stationed.find((t) => t.sourceTileId === sourceTileId)?.canRelocate,
+    ).toBe(false);
+
+    const sent = getSentReinforcementsByTile(
+      database,
+      createControllerArgs<'/tiles/:tileId/sent-reinforcements'>({
+        path: { tileId: sourceTileId },
+      }),
+    );
+
+    expect(
+      sent.find((entry) => entry.village.tileId === tileId)?.canRelocate,
+    ).toBe(false);
+
+    const before = getTroopSnapshot(database);
+
+    expect(() => {
+      relocateSentReinforcements(
+        database,
+        createControllerArgs<
+          '/tiles/:tileId/relocate-sent-reinforcements',
+          'post'
+        >({
+          path: { tileId: ownTileId },
+          body: {
+            stationedTileId: otherTileId,
+            troops: [{ unitId: 'LEGIONNAIRE', amount: 2 }],
+          },
+        }),
+      );
+    }).toThrow(
+      'Reinforcements can only be relocated between villages of the same player',
+    );
+
+    expect(getTroopSnapshot(database)).toEqual(before);
+  });
 
   const getTroopWheatProductionEffectValue = (
     database: DbFacade,
@@ -81,7 +401,7 @@ describe('player-controllers', () => {
         $tile_id: database.selectValue({
           sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
           bind: { $village_id: villageId },
-          schema: z.number(),
+          schema: tileIdSchema,
         })!,
         $source_specifier: null,
       },
@@ -91,7 +411,7 @@ describe('player-controllers', () => {
   test('getMe should return current player details', async () => {
     using database = await prepareTestDatabase();
 
-    const player = getMe(database, createControllerArgs<'/players/me'>({}));
+    const player = getMe(database, createControllerArgs<'/me'>({}));
 
     expect(player).toMatchObject({ id: playerId });
   });
@@ -101,8 +421,8 @@ describe('player-controllers', () => {
 
     const result = getPlayerVillageListing(
       database,
-      createControllerArgs<'/players/:playerId/villages'>({
-        path: { playerId },
+      createControllerArgs<'/me/villages'>({
+        context: { playerId },
       }),
     );
 
@@ -125,7 +445,7 @@ describe('player-controllers', () => {
       bind: { $player_id: playerId },
       schema: z.strictObject({
         id: z.number(),
-        tile_id: z.number(),
+        tile_id: tileIdSchema,
         player_id: z.number(),
       }),
     })!;
@@ -176,7 +496,7 @@ describe('player-controllers', () => {
 
     const result = getPlayerVillagesWithPopulation(
       database,
-      createControllerArgs<'/players/:playerId/villages-with-population'>({
+      createControllerArgs<'/players/:playerId/villages'>({
         path: { playerId: village.player_id },
       }),
     );
@@ -200,7 +520,7 @@ describe('player-controllers', () => {
       bind: { $player_id: playerId },
       schema: z.strictObject({
         id: z.number(),
-        tile_id: z.number(),
+        tile_id: tileIdSchema,
       }),
     })!;
 
@@ -225,7 +545,7 @@ describe('player-controllers', () => {
         LIMIT 2
       `,
       schema: z.strictObject({
-        tile_id: z.number(),
+        tile_id: tileIdSchema,
         resource: resourceSchema,
         bonus_type: oasisBonusTypeSchema,
       }),
@@ -251,7 +571,7 @@ describe('player-controllers', () => {
 
     const result = getPlayerVillagesWithPopulation(
       database,
-      createControllerArgs<'/players/:playerId/villages-with-population'>({
+      createControllerArgs<'/players/:playerId/villages'>({
         path: { playerId },
       }),
     );
@@ -277,7 +597,7 @@ describe('player-controllers', () => {
     const village = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const troops = getStationedTroopsByTile(
@@ -288,7 +608,7 @@ describe('player-controllers', () => {
     );
 
     expect(troops.length).toBeGreaterThan(0);
-    expect(troops).toEqual(
+    expect(troops).toStrictEqual(
       expect.arrayContaining([
         expect.objectContaining({
           tileId: village.tile_id,
@@ -305,13 +625,13 @@ describe('player-controllers', () => {
     const village = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const otherTileId = database.selectValue({
       sql: 'SELECT id FROM tiles WHERE id != $tile_id LIMIT 1;',
       bind: { $tile_id: village.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const foreignSourceTileId = database.selectValue({
@@ -322,7 +642,7 @@ describe('player-controllers', () => {
         LIMIT 1;
       `,
       bind: { $tile_id: village.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     database.exec({
@@ -447,7 +767,7 @@ describe('player-controllers', () => {
       }),
     );
 
-    expect(legionnaireResult).toEqual({
+    expect(legionnaireResult).toStrictEqual({
       atHome: 3,
       inTransit: 6,
       stationedAway: 4,
@@ -460,7 +780,7 @@ describe('player-controllers', () => {
       }),
     );
 
-    expect(praetorianResult).toEqual({
+    expect(praetorianResult).toStrictEqual({
       atHome: 0,
       inTransit: 2,
       stationedAway: 8,
@@ -544,7 +864,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const targetTileId = database.selectValue({
@@ -557,7 +877,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $source_tile_id: sourceVillage.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     database.selectValue({
@@ -597,11 +917,25 @@ describe('player-controllers', () => {
 
     expect(result).toHaveLength(1);
     expect(result[0].village.tileId).toBe(targetTileId);
+    expect(result[0].canRelocate).toBe(true);
+    expect(result[0].troops.every((troop) => troop.canRelocate)).toBe(true);
+
+    const stationed = getStationedTroopsByTile(
+      database,
+      createControllerArgs<'/tiles/:tileId/stationed-troops'>({
+        path: { tileId: targetTileId },
+      }),
+    );
+
+    expect(
+      stationed
+        .filter((troop) => troop.sourceTileId === sourceVillage.tile_id)
+        .every((troop) => troop.canRelocate),
+    ).toBe(true);
     expect(result[0].troops).toHaveLength(2);
-    expect(result[0].troops.map(({ unitId }) => unitId).sort()).toEqual([
-      'LEGIONNAIRE',
-      'PRAETORIAN',
-    ]);
+    expect(
+      result[0].troops.map(({ unitId }) => unitId).toSorted(),
+    ).toStrictEqual(['LEGIONNAIRE', 'PRAETORIAN']);
   });
 
   test('renameVillage should rename a village', async () => {
@@ -616,7 +950,7 @@ describe('player-controllers', () => {
     renameVillage(
       database,
       createControllerArgs<'/villages/:villageId', 'patch'>({
-        path: { villageId: villageId },
+        path: { villageId },
         body: { name: 'New Village Name' },
       }),
     );
@@ -642,7 +976,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -655,7 +989,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $target_tile_id: targetVillage.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const sourceVillageId = database.selectValue({
@@ -767,7 +1101,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -780,7 +1114,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $target_tile_id: targetVillage.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     database.selectValue({
@@ -876,7 +1210,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -983,7 +1317,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -996,7 +1330,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $target_tile_id: targetVillage.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const sourceVillageId = database.selectValue({
@@ -1050,6 +1384,7 @@ describe('player-controllers', () => {
       database,
       targetVillage.id,
     );
+
     const sourceTroopWheatEffectBefore = getTroopWheatProductionEffectValue(
       database,
       sourceVillageId,
@@ -1101,8 +1436,8 @@ describe('player-controllers', () => {
         type: z.string(),
         unit_id: unitIdSchema,
         amount: z.number(),
-        origin_tile_id: z.number(),
-        target_tile_id: z.number(),
+        origin_tile_id: tileIdSchema,
+        target_tile_id: tileIdSchema,
         original_movement_type: z.string(),
       }),
     })!;
@@ -1137,7 +1472,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -1150,7 +1485,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $target_tile_id: targetVillage.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     database.selectValue({
@@ -1261,7 +1596,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -1274,7 +1609,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $target_tile_id: targetVillage.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     database.selectValue({
@@ -1334,7 +1669,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -1347,7 +1682,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $target_tile_id: targetVillage.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     database.exec({
@@ -1429,7 +1764,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -1442,7 +1777,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $target_tile_id: targetVillage.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const sourceVillageId = database.selectValue({
@@ -1551,7 +1886,9 @@ describe('player-controllers', () => {
       }),
     })!;
 
-    expect(remainingTroops).toEqual([{ unit_id: 'LEGIONNAIRE', amount: 4 }]);
+    expect(remainingTroops).toStrictEqual([
+      { unit_id: 'LEGIONNAIRE', amount: 4 },
+    ]);
     expect(returnEvent.troop_count).toBe(1);
     expect(returnEvent.unit_id).toBe('LEGIONNAIRE');
     expect(returnEvent.amount).toBe(3);
@@ -1575,7 +1912,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const stationedTileId = database.selectValue({
@@ -1588,7 +1925,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $source_tile_id: sourceVillage.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const stationedVillageId = database.selectValue({
@@ -1642,6 +1979,7 @@ describe('player-controllers', () => {
       database,
       sourceVillage.id,
     );
+
     const stationedTroopWheatEffectBefore = getTroopWheatProductionEffectValue(
       database,
       stationedVillageId,
@@ -1695,8 +2033,8 @@ describe('player-controllers', () => {
         type: z.string(),
         unit_id: unitIdSchema,
         amount: z.number(),
-        origin_tile_id: z.number(),
-        target_tile_id: z.number(),
+        origin_tile_id: tileIdSchema,
+        target_tile_id: tileIdSchema,
         original_movement_type: z.string(),
       }),
     })!;
@@ -1730,7 +2068,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const stationedTileId = database.selectValue({
@@ -1824,7 +2162,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const stationedTileId = database.selectValue({
@@ -1837,7 +2175,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $source_tile_id: sourceVillage.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const targetTileId = database.selectValue({
@@ -1853,7 +2191,7 @@ describe('player-controllers', () => {
         $source_tile_id: sourceVillage.tile_id,
         $stationed_tile_id: stationedTileId,
       },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     database.exec({
@@ -1955,7 +2293,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const stationedTileId = database.selectValue({
@@ -2011,6 +2349,30 @@ describe('player-controllers', () => {
         }),
       ),
     ).toThrow('Relocations cannot be sent to oases');
+
+    const sent = getSentReinforcementsByTile(
+      database,
+      createControllerArgs<'/tiles/:tileId/sent-reinforcements'>({
+        path: { tileId: sourceVillage.tile_id },
+      }),
+    );
+
+    expect(
+      sent.find((entry) => entry.village.tileId === stationedTileId)
+        ?.canRelocate,
+    ).toBe(false);
+
+    const stationed = getStationedTroopsByTile(
+      database,
+      createControllerArgs<'/tiles/:tileId/stationed-troops'>({
+        path: { tileId: stationedTileId },
+      }),
+    );
+
+    expect(
+      stationed.find((troop) => troop.sourceTileId === sourceVillage.tile_id)
+        ?.canRelocate,
+    ).toBe(false);
   });
 
   test('relocateReinforcements should relocate hero and update hero effects village', async () => {
@@ -2025,7 +2387,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -2038,7 +2400,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $target_tile_id: targetVillage.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const sourceVillageId = database.selectValue({
@@ -2178,7 +2540,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: z.number() }),
+      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
     })!;
 
     const stationedTileId = database.selectValue({
@@ -2191,7 +2553,7 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $source_tile_id: sourceVillage.tile_id },
-      schema: z.number(),
+      schema: tileIdSchema,
     })!;
 
     const stationedVillageId = database.selectValue({

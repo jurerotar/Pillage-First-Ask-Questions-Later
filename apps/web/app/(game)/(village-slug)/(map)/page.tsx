@@ -74,19 +74,19 @@ const MapPageContents = () => {
     isOpen: isTileModalOpened,
     openModal,
     closeModal: closeTileModal,
-    modalArgs,
+    data,
   } = useDialog<Tile>();
   const {
     isOpen: isSendTroopsModalOpen,
     openModal: openSendTroopsModal,
     closeModal: closeSendTroopsModal,
-    modalArgs: sendTroopsModalArgs,
+    data: sendTroopsModalData,
   } = useDialog<MapSendTroopsAction>();
   const {
     isOpen: isSendResourcesModalOpen,
     openModal: openSendResourcesModal,
     closeModal: closeSendResourcesModal,
-    modalArgs: sendResourcesModalArgs,
+    data: sendResourcesModalData,
   } = useDialog<MapSendResourcesAction>();
   const { map } = useMap();
   const { height, width } = useWindowSize();
@@ -222,6 +222,18 @@ const MapPageContents = () => {
     };
   }, [mapGrid]);
 
+  const syncRulers = useCallback(
+    (scrollX: number, scrollY: number) => {
+      bottomMapRuler?.element?.scrollTo({
+        left: scrollX,
+      });
+      leftMapRuler?.element?.scrollTo({
+        top: scrollY,
+      });
+    },
+    [bottomMapRuler, leftMapRuler],
+  );
+
   useWindowEvent('mousemove', ({ clientX, clientY }) => {
     const node = mapGrid?.element;
 
@@ -272,6 +284,16 @@ const MapPageContents = () => {
       syncRulers(nextScroll.x, nextScroll.y);
     });
   });
+
+  const updateCurrentCenterTile = useCallback(
+    (scrollX: number, scrollY: number) => {
+      currentCenterTile.current.x =
+        (scrollX + width / 2) / tileSize - gridSize / 2;
+      currentCenterTile.current.y =
+        gridSize / 2 - (scrollY + mapHeight / 2) / tileSize;
+    },
+    [tileSize, gridSize, width, mapHeight],
+  );
 
   useWindowEvent('mouseup', () => {
     const node = mapGrid?.element;
@@ -324,28 +346,6 @@ const MapPageContents = () => {
       });
     },
     [bottomMapRuler, leftMapRuler, mapGrid],
-  );
-
-  const syncRulers = useCallback(
-    (scrollX: number, scrollY: number) => {
-      bottomMapRuler?.element?.scrollTo({
-        left: scrollX,
-      });
-      leftMapRuler?.element?.scrollTo({
-        top: scrollY,
-      });
-    },
-    [bottomMapRuler, leftMapRuler],
-  );
-
-  const updateCurrentCenterTile = useCallback(
-    (scrollX: number, scrollY: number) => {
-      currentCenterTile.current.x =
-        (scrollX + width / 2) / tileSize - gridSize / 2;
-      currentCenterTile.current.y =
-        gridSize / 2 - (scrollY + mapHeight / 2) / tileSize;
-    },
-    [tileSize, gridSize, width, mapHeight],
   );
 
   const onScroll = useCallback(
@@ -422,10 +422,12 @@ const MapPageContents = () => {
       >
         <Suspense fallback={null}>
           <TileDialog
-            createMapMarker={createMapMarker}
+            createMapMarker={(marker) => {
+              createMapMarker(marker, { onSuccess: closeTileModal });
+            }}
             deleteMapMarker={deleteMapMarker}
             mapMarkersByTileId={mapMarkersByTileId}
-            tile={modalArgs.current!}
+            tile={data!}
             onAttackOrRaid={(tile) => {
               const isOasis = tile.type === 'oasis';
               const isTargetUnoccupiedOasis =
@@ -473,12 +475,12 @@ const MapPageContents = () => {
         </Suspense>
       </Dialog>
       <MapSendTroopsModal
-        action={sendTroopsModalArgs.current}
+        action={sendTroopsModalData}
         isOpen={isSendTroopsModalOpen}
         onClose={closeSendTroopsModal}
       />
       <MapSendResourcesModal
-        action={sendResourcesModalArgs.current}
+        action={sendResourcesModalData}
         isOpen={isSendResourcesModalOpen}
         onClose={closeSendResourcesModal}
       />

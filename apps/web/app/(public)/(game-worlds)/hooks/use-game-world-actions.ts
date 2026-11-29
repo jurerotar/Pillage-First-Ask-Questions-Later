@@ -1,10 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { Server } from '@pillage-first/types/models/server';
-import {
-  isFileSystemLockError,
-  retryWhenFileSystemLocked,
-} from '@pillage-first/utils/opfs-lock-retry';
+import { isFileSystemLockError } from '@pillage-first/utils/opfs-lock-retry';
 import type {
   ImportGameWorldWorkerPayload,
   ImportGameWorldWorkerResponse,
@@ -113,17 +110,11 @@ export const exportGameWorldDatabase = async (
   const url = new URL(ExportServerWorker, import.meta.url);
   url.searchParams.set('server-slug', server.slug);
 
-  const result = await retryWhenFileSystemLocked(async () => {
-    const workerResult = await workerFactory<void, ExportServerWorkerReturn>(
-      url,
-    );
+  const result = await workerFactory<ExportServerWorkerReturn>(url);
 
-    if (!workerResult.resolved) {
-      throw new Error(workerResult.error);
-    }
-
-    return workerResult;
-  });
+  if (!result.resolved) {
+    throw new Error(result.error);
+  }
 
   return result.databaseBuffer;
 };
@@ -135,10 +126,11 @@ const importGameWorldDatabase = async (
     databaseBuffer,
   };
 
-  const result = await workerFactory<
-    ImportGameWorldWorkerPayload,
-    ImportGameWorldWorkerResponse
-  >(ImportGameWorldWorker, payload, [payload.databaseBuffer]);
+  const result = await workerFactory<ImportGameWorldWorkerResponse>(
+    ImportGameWorldWorker,
+    payload,
+    [payload.databaseBuffer],
+  );
 
   if (!result.resolved) {
     throw new Error(result.error || 'Failed to import game world.');
@@ -152,11 +144,7 @@ const deleteServerData = async (
   server: Server,
 ): Promise<Server[] | null> => {
   try {
-    await retryWhenFileSystemLocked(async () => {
-      await rootHandle.removeEntry(server.slug, {
-        recursive: true,
-      });
-    });
+    await rootHandle.removeEntry(server.slug, { recursive: true });
   } catch (error) {
     if (isFileSystemLockError(error)) {
       toast.error("Server couldn't be deleted", {
@@ -189,7 +177,7 @@ export const useGameWorldActions = () => {
     },
   });
 
-  const { mutateAsync: exportGameWorld, isPending: isExportGameWorldPending } =
+  const { mutate: exportGameWorld, isPending: isExportGameWorldPending } =
     useMutation<void, Error, { server: Server }>({
       mutationFn: async ({ server }) => {
         const databaseBuffer = await exportGameWorldDatabase(server);
@@ -226,36 +214,34 @@ export const useGameWorldActions = () => {
       },
     });
 
-  const {
-    mutateAsync: duplicateGameWorld,
-    isPending: isDuplicateGameWorldPending,
-  } = useMutation<Server, Error, { server: Server }>({
-    mutationFn: async ({ server }) => {
-      const databaseBuffer = await exportGameWorldDatabase(server);
+  const { mutate: duplicateGameWorld, isPending: isDuplicateGameWorldPending } =
+    useMutation<Server, Error, { server: Server }>({
+      mutationFn: async ({ server }) => {
+        const databaseBuffer = await exportGameWorldDatabase(server);
 
-      return importGameWorldDatabase(databaseBuffer);
-    },
-    onSuccess: async (duplicatedServer, _vars, _onMutateResult, context) => {
-      addAvailableServer(duplicatedServer);
-      pushGameWorldDuplicated(duplicatedServer);
-      await invalidateQueries(context, [[availableServerCacheKey]]);
-      toast.success('Game world duplicated');
-    },
-    onError: (error) => {
-      let description = error.message;
+        return importGameWorldDatabase(databaseBuffer);
+      },
+      onSuccess: async (duplicatedServer, _vars, _onMutateResult, context) => {
+        addAvailableServer(duplicatedServer);
+        pushGameWorldDuplicated(duplicatedServer);
+        await invalidateQueries(context, [[availableServerCacheKey]]);
+        toast.success('Game world duplicated');
+      },
+      onError: (error) => {
+        let description = error.message;
 
-      if (isFileSystemLockError(error)) {
-        description =
-          "The game world can only be duplicated if there's no current open instance of it.";
-      }
+        if (isFileSystemLockError(error)) {
+          description =
+            "The game world can only be duplicated if there's no current open instance of it.";
+        }
 
-      toast.error('Failed to duplicate game world', {
-        description,
-      });
-    },
-  });
+        toast.error('Failed to duplicate game world', {
+          description,
+        });
+      },
+    });
 
-  const { mutateAsync: deleteGameWorldData } = useMutation<
+  const { mutate: deleteGameWorldData } = useMutation<
     Server[] | null,
     Error,
     { server: Server }
@@ -279,7 +265,7 @@ export const useGameWorldActions = () => {
     },
   });
 
-  const { mutateAsync: deleteGameWorld, isPending: isDeleteGameWorldPending } =
+  const { mutate: deleteGameWorld, isPending: isDeleteGameWorldPending } =
     useMutation<Server[] | null, Error, { server: Server }>({
       mutationFn: async ({ server }) => {
         const rootHandle = await getRootHandle();

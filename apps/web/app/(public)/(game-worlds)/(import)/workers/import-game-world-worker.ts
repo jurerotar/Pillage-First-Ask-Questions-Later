@@ -1,13 +1,9 @@
-import type {
-  OpfsSAHPoolDatabase,
-  SAHPoolUtil,
-  Sqlite3Static,
-} from '@sqlite.org/sqlite-wasm';
+import type { OpfsSAHPoolDatabase, SAHPoolUtil } from '@sqlite.org/sqlite-wasm';
 import {
   type Server,
   serverDbSchema,
 } from '@pillage-first/types/models/server';
-import { retryWhenFileSystemLocked } from '@pillage-first/utils/opfs-lock-retry';
+import type { OpfsSahPoolOptions } from '@pillage-first/utils/facades/database';
 
 export type ImportGameWorldWorkerPayload = {
   databaseBuffer: ArrayBuffer;
@@ -23,7 +19,6 @@ export type ImportGameWorldWorkerResponse =
       error: string;
     };
 
-let sqlite3: Sqlite3Static | null = null;
 let opfsSahPool: SAHPoolUtil | null = null;
 let database: OpfsSAHPoolDatabase | null = null;
 
@@ -37,21 +32,17 @@ globalThis.addEventListener(
     const { databaseBuffer } = event.data;
 
     try {
-      sqlite3 ??= await sqlite3InitModule();
+      const sqlite3 = await sqlite3InitModule();
 
       const id = crypto.randomUUID();
       const slug = `s-${id.slice(0, 4)}`;
 
-      const opfsSahPoolOptions = {
+      const opfsSahPoolOptions: OpfsSahPoolOptions = {
         directory: `/pillage-first-ask-questions-later/${slug}`,
-        forceReinitIfPreviouslyFailed: true,
+        preserveOnInitFailure: true,
       };
 
-      const initializedSqlite3 = sqlite3;
-
-      opfsSahPool = await retryWhenFileSystemLocked(() =>
-        initializedSqlite3.installOpfsSAHPoolVfs(opfsSahPoolOptions),
-      );
+      opfsSahPool = await sqlite3.installOpfsSAHPoolVfs(opfsSahPoolOptions);
 
       const mainDbPath = `/${slug}.sqlite3`;
 
@@ -67,9 +58,7 @@ globalThis.addEventListener(
         },
       });
 
-      const serverRow = database.selectObject(
-        'SELECT id, version, name, slug, created_at, seed, map_size, speed, player_name, player_tribe FROM servers;',
-      );
+      const serverRow = database.selectObject('SELECT * FROM servers;');
 
       const server = serverDbSchema.parse(serverRow);
 
@@ -94,4 +83,5 @@ globalThis.addEventListener(
       globalThis.close();
     }
   },
+  { once: true },
 );

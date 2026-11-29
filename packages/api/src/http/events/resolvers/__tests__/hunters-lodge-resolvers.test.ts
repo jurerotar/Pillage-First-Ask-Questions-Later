@@ -1,11 +1,15 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/db';
+import {
+  prepareTestDatabase,
+  setTestBuildingLevel,
+} from '@pillage-first/api/testing';
 import { getHunterLodgeCatchableAnimals } from '@pillage-first/game-assets/utils/hunters-lodge';
 import {
   reportOutcomeSchema,
   reportTypeSchema,
 } from '@pillage-first/types/models/report';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { createEvents } from '../../../../utils/create-event';
 import { resolveEvent } from '../../resolve-event';
@@ -15,27 +19,11 @@ describe('hunters lodge resolvers', () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
     const now = 1_000_000;
+
     vi.useFakeTimers();
     vi.setSystemTime(now);
 
-    database.exec({
-      sql: `
-        INSERT INTO
-          building_fields (village_id, field_id, building_id, level)
-        SELECT
-          $village_id, 20, id, 1
-        FROM
-          building_ids
-        WHERE
-          building = 'HUNTERS_LODGE'
-        ON CONFLICT(village_id, field_id) DO UPDATE SET
-          building_id = EXCLUDED.building_id,
-          level = EXCLUDED.level;
-      `,
-      bind: {
-        $village_id: villageId,
-      },
-    });
+    setTestBuildingLevel(database, villageId, 'HUNTERS_LODGE', 1, 20);
 
     database.exec({
       sql: `
@@ -106,24 +94,7 @@ describe('hunters lodge resolvers', () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
 
-    database.exec({
-      sql: `
-        INSERT INTO
-          building_fields (village_id, field_id, building_id, level)
-        SELECT
-          $village_id, 20, id, 1
-        FROM
-          building_ids
-        WHERE
-          building = 'HUNTERS_LODGE'
-        ON CONFLICT(village_id, field_id) DO UPDATE SET
-          building_id = EXCLUDED.building_id,
-          level = EXCLUDED.level;
-      `,
-      bind: {
-        $village_id: villageId,
-      },
-    });
+    setTestBuildingLevel(database, villageId, 'HUNTERS_LODGE', 1, 20);
 
     createEvents<'huntersLodgeHunt'>(database, {
       type: 'huntersLodgeHunt',
@@ -201,7 +172,7 @@ describe('hunters lodge resolvers', () => {
       schema: z.strictObject({
         unitId: unitIdSchema,
         amount: z.number(),
-        sourceTileId: z.number(),
+        sourceTileId: tileIdSchema,
       }),
     });
 
@@ -250,7 +221,7 @@ describe('hunters lodge resolvers', () => {
         timestamp: z.int(),
         report_type: reportTypeSchema,
         report_outcome: reportOutcomeSchema,
-        village_tile_id: z.int(),
+        village_tile_id: tileIdSchema,
         unit_id: unitIdSchema,
         amount: z.int(),
       }),
@@ -262,7 +233,7 @@ describe('hunters lodge resolvers', () => {
       report_outcome: 'huntingParty',
       village_tile_id: database.selectValue({
         sql: 'SELECT tile_id FROM villages WHERE id = 1;',
-        schema: z.int(),
+        schema: tileIdSchema,
       }),
       unit_id: caughtAnimals[0].unitId,
       amount: 1,

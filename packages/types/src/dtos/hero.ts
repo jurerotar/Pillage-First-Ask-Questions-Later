@@ -1,30 +1,10 @@
 import { z } from 'zod';
-import { heroResourceToProduceSchema } from '../models/hero';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { heroLoadoutSlotSchema } from '../models/hero-loadout';
 
-export const heroDtoSchema = z.strictObject({
-  id: z.number(),
-  stats: z.strictObject({
-    health: z.number(),
-    experience: z.number(),
-    attackPower: z.number(),
-    healthRegeneration: z.number(),
-    damageReduction: z.number(),
-    experienceModifier: z.number(),
-    speed: z.number(),
-    natarianAttackBonus: z.number(),
-    attackBonus: z.number(),
-    defenceBonus: z.number(),
-  }),
-  selectableAttributes: z.strictObject({
-    attackPower: z.number(),
-    resourceProduction: z.number(),
-    attackBonus: z.number(),
-    defenceBonus: z.number(),
-  }),
-  villageId: z.number(),
-  resourceToProduce: heroResourceToProduceSchema,
-  isHeroHome: z.boolean(),
+export const heroProductionUpdateDtoSchema = z.strictObject({
+  tileId: tileIdSchema,
+  villageSlug: z.string(),
 });
 
 export const heroLoadoutEntryDtoSchema = z.strictObject({
@@ -38,27 +18,25 @@ export const heroInventoryEntryDtoSchema = z.strictObject({
   amount: z.number(),
 });
 
-export const heroAuctionBuyListingDtoSchema = z.strictObject({
+export const baseHeroAuctionListingDtoSchema = z.strictObject({
   id: z.number(),
   itemId: z.number(),
   amount: z.number().int().positive(),
   price: z.number().int().positive(),
+});
+
+export const heroAuctionBuyListingDtoSchema = z.strictObject({
+  ...baseHeroAuctionListingDtoSchema.shape,
   expiresAt: z.number(),
 });
 
 export const heroAuctionSellListingDtoSchema = z.strictObject({
-  id: z.number(),
-  itemId: z.number(),
-  amount: z.number().int().positive(),
-  price: z.number().int().positive(),
+  ...baseHeroAuctionListingDtoSchema.shape,
   sellsAt: z.number(),
 });
 
 export const heroAuctionHistoryEntryDtoSchema = z.strictObject({
-  id: z.number(),
+  ...baseHeroAuctionListingDtoSchema.shape,
   type: z.enum(['buy', 'sell']),
-  itemId: z.number(),
-  amount: z.number().int().positive(),
-  price: z.number().int().positive(),
   completedAt: z.number(),
 });
