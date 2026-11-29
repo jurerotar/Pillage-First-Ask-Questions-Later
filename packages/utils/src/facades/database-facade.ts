@@ -193,9 +193,22 @@ export const createDbFacade = (
         bind,
         execute: (statement) => {
           const rows: ReturnType<OpfsSAHPoolDatabase['selectObjects']> = [];
-          while (statement.step()) {
-            rows.push(statement.get({}));
+
+          if (!statement.step()) {
+            return rows;
           }
+
+          const columnNames = statement.getColumnNames();
+          const rowValues: SqlValue[] = [];
+          do {
+            statement.get(rowValues);
+            const row: Record<string, SqlValue> = {};
+            for (let index = 0; index < columnNames.length; index += 1) {
+              row[columnNames[index]] = rowValues[index];
+            }
+            rows.push(row);
+          } while (statement.step());
+
           return rows;
         },
       });
