@@ -21,11 +21,20 @@ type CachedStatement = {
   exposed: boolean;
 };
 
+const arraySchemas = new WeakMap<z.core.$ZodType, z.ZodArray>();
+
 const parseArray = <T extends z.core.$ZodType>(
   schema: T,
   values: unknown[],
 ): z.core.output<T>[] => {
-  return z.array(schema).parse(values);
+  let arraySchema = arraySchemas.get(schema) as z.ZodArray<T> | undefined;
+
+  if (!arraySchema) {
+    arraySchema = z.array(schema);
+    arraySchemas.set(schema, arraySchema);
+  }
+
+  return arraySchema.parse(values);
 };
 
 const clearBindingsAfterExecution = (statement: PreparedStatement): void => {
