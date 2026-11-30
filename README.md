@@ -40,8 +40,7 @@ Play in your browser without an account or download.
 
 # Make the world your own
 
-Choose your tribe, game speed, and difficulty when you create a world. Your progress is saved in your browser,
-and you can export your save to back it up or import it on another device.
+Choose your tribe, game speed, and difficulty when you create a world. The game world is completely yours, forever.
 
 [Remember: pillage first, ask questions later! ⚔️🔥](https://pillagefirst.com/game-worlds/create)
 
