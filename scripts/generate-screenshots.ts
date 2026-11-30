@@ -26,7 +26,17 @@ const timestamp = new Date()
   .slice(0, 14); // YYYYMMDDHHMMSS
 
 const saveScreenshot = async (page: Page, name: string) => {
-  const screenshot = sharp(await page.screenshot({ type: 'png' }));
+  const screenshot = sharp(
+    await page.screenshot({
+      type: 'png',
+      style: `
+        li:has(> [aria-label="Developer tools"]),
+        li:has(> [aria-label="Report a bug"]) {
+          display: none !important;
+        }
+      `,
+    }),
+  );
 
   for (const width of [240, 480, 720]) {
     await screenshot
@@ -205,7 +215,7 @@ const generateScreenshots = async () => {
   if (existsSync(readmePath)) {
     let readmeContent = readFileSync(readmePath, 'utf8');
     readmeContent = readmeContent.replaceAll(
-      /\/landing\/image-([1-3])-(light|dark)-\d{14}-(240|480|720)\.avif/gu,
+      /\/landing\/image-([1-5])-(light|dark)-\d{14}-(240|480|720)\.avif/gu,
       `/landing/image-$1-$2-${timestamp}-$3.avif`,
     );
 

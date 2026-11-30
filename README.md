@@ -1,5 +1,10 @@
 <p align="center">
-  <a href="https://pillagefirst.com"><img src="./.github/pillage-first-logo.svg" width="35%" alt="Pillage First! (Ask Questions Later) logo"></a>
+  <a href="https://pillagefirst.com">
+    <picture>
+      <source media="(min-width: 768px)" srcset="./.github/assets/landing/readme-logo-desktop.svg">
+      <img src="./.github/pillage-first-logo.svg" width="100%" alt="Pillage First! (Ask Questions Later) logo">
+    </picture>
+  </a>
 </p>
 
 [**Pillage First! (Ask Questions Later)**](https://pillagefirst.com) is an open-source, single-player browser strategy game inspired by
@@ -17,28 +22,21 @@ Play in your browser without an account or download.
     <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-3-dark-20261125220816-240.avif">
     <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-3-light-20261125220816-720.avif">
     <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-3-light-20261125220816-480.avif">
-    <img src="/.github/assets/landing/image-3-light-20261125220816-240.avif" width="24%" alt="Map view">
+    <img src="/.github/assets/landing/image-3-light-20261125220816-240.avif" width="33%" alt="Map view">
   </picture><picture>
     <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-1-dark-20261125220816-720.avif">
     <source media="(prefers-color-scheme: dark) and (min-width: 768px)" srcset="/.github/assets/landing/image-1-dark-20261125220816-480.avif">
     <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-1-dark-20261125220816-240.avif">
     <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-1-light-20261125220816-720.avif">
     <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-1-light-20261125220816-480.avif">
-    <img src="/.github/assets/landing/image-1-light-20261125220816-240.avif" width="24%" alt="Resources view">
+    <img src="/.github/assets/landing/image-1-light-20261125220816-240.avif" width="33%" alt="Resources view">
   </picture><picture>
     <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-4-dark-20261125220816-720.avif">
     <source media="(prefers-color-scheme: dark) and (min-width: 768px)" srcset="/.github/assets/landing/image-4-dark-20261125220816-480.avif">
     <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-4-dark-20261125220816-240.avif">
     <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-4-light-20261125220816-720.avif">
     <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-4-light-20261125220816-480.avif">
-    <img src="/.github/assets/landing/image-4-light-20261125220816-240.avif" width="24%" alt="Village view">
-  </picture><picture>
-    <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-2-dark-20261125220816-720.avif">
-    <source media="(prefers-color-scheme: dark) and (min-width: 768px)" srcset="/.github/assets/landing/image-2-dark-20261125220816-480.avif">
-    <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-2-dark-20261125220816-240.avif">
-    <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-2-light-20261125220816-720.avif">
-    <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-2-light-20261125220816-480.avif">
-    <img src="/.github/assets/landing/image-2-light-20261125220816-240.avif" width="24%" alt="Building view">
+    <img src="/.github/assets/landing/image-4-light-20261125220816-240.avif" width="33%" alt="Village view">
   </picture>
 </p>
 
