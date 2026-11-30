@@ -1,4 +1,18 @@
-# Pillage First! (Ask Questions Later)
+<p align="center">
+  <img src="./.github/pillage-first-logo.svg" width="50%" alt="Pillage First! (Ask Questions Later) logo">
+</p>
+
+**Pillage First! (Ask Questions Later)** is an open-source, single-player browser strategy game inspired by
+Travian Legends and Travian Kingdoms.
+
+Build villages, manage resources, train troops, go on adventures, and wage war in persistent, offline-first worlds.
+Play in your browser without an account or download.
+
+Remember: pillage first, ask questions later! ⚔️🔥
+
+[![Join our Discord server](https://img.shields.io/discord/1282804642807283842?style=flat&logo=discord&logoColor=white&label=Join%20our%20Discord%20server&labelColor=%235865F2)](https://discord.gg/Ep7NKVXUZA)
+[![License](https://img.shields.io/github/license/jurerotar/Pillage-First-Ask-Questions-Later)](./LICENSE.md)
+[![GitHub stars](https://img.shields.io/github/stars/jurerotar/Pillage-First-Ask-Questions-Later)](https://github.com/jurerotar/Pillage-First-Ask-Questions-Later/stargazers)
 
 <p align="center">
   <picture>
@@ -29,48 +43,20 @@
   </picture>
 </p>
 
-**Pillage First! (Ask Questions Later)** is an **open-source**, **single-player**, **strategy game** inspired by
-Travian.
-
-**Build villages**, **manage resources**, **train troops**, **start adventures** and **wage war** in **persistent**, **offline-first** game
-worlds. It requires no account or download.
-
-Game mechanics are inspired by both Travian Legends and Travian Kingdoms. It's built to be as **light-weight as
-possible**, providing you a **great experience even on older devices**. It iterates on the original design, introduces **new
-features** and **improves on the existing ones**!
-
-Remember: pillage first, ask questions later! ⚔️🔥
-
-<a href="https://discord.gg/Ep7NKVXUZA" target="_parent">
-  <img alt="Join our Discord server" src="https://img.shields.io/discord/1282804642807283842?style=flat&logo=discord&logoColor=white&label=Join%20our%20Discord%20server&labelColor=%235865F2">
-</a>
-
-<a href="./LICENSE.md" target="_parent">
-  <img alt="GitHub License" src="https://img.shields.io/github/license/jurerotar/Pillage-First-Ask-Questions-Later">
-</a>
-
-<a href="https://github.com/jurerotar/Pillage-First-Ask-Questions-Later/stargazers" target="_parent">
-  <img alt="GitHub Repo stars" src="https://img.shields.io/github/stars/jurerotar/Pillage-First-Ask-Questions-Later">
-</a>
-
-### Important links
-
-- [pillagefirst.com](https://pillagefirst.com) - Stable build
-- [pillagefirst.com/frequently-asked-questions](https://pillagefirst.com/frequently-asked-questions) - Frequently asked questions
-- [pillagefirst.com/get-involved](https://pillagefirst.com/get-involved) - Get involved with the project
+<p align="center">
+  <a href="https://pillagefirst.com">
+    <img src="https://img.shields.io/badge/Play%20now-2e7d32?style=for-the-badge" height="44" alt="Play now">
+  </a>
+</p>
 
 # Motivation
 
 I've always been a huge fan of Travian and similar browser-based strategy games. The slow, methodical village-building,
 resource management, and real-time progression made those games incredibly special.
 
-Sadly, Travian requires a massive time (and gold!) investment to remain competitive. Not being able to commit either of
-these, I set out to create a similar, but **less commitment-hungry experience**, with more **quality-of-life features** and **customizability** to make
-your experience better!
-
-**Pillage First!** is my attempt to recreate that experience as a **single-player Travian alternative**, with the same
-core mechanics, but modernized, **offline-friendly**, and **fully open source**, with no game mechanics to incentivize
-spending real-world money. Just the classic gameplay loop, reimagined for solo play.
+Staying competitive in Travian took more time (and gold!) than I could commit. I built **Pillage First!** to keep
+the parts I love in a game I could play at my own pace, with more room to customize the experience and no mechanics
+that encourage spending real money.
 
 # Contributing
 

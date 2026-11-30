@@ -2,27 +2,13 @@
 
 ## 1. Introduction
 
-This document provides an overview of the architecture used in **Pillage First, Ask Questions Later** game. It covers
-some implementation details, notes important files and caveats.
-Please refer to [contribution guide](../CONTRIBUTING.md) for the list of technologies and project structure used.
-
-### 1.1 Important caveats
-
-For all of its history, Travian has always been an online-exclusive game. Since most of our users know it only as such,
-one of the most common requests we receive from the users is for this project to eventually add a multiplayer component.
-Turning this into an online app isn't our goal right now, but we've tried to structure things so a future contributor
-could do it with as little extra work as possible.
-
-Because of this, this application was constructed to behave as a typical client-server app, even though everything here
-takes place only on client's device.
+This guide explains how **Pillage First, Ask Questions Later** stores game worlds, runs database migrations, and
+sends requests between the frontend and the game worker. For local setup and the repository layout, see the
+[contribution guide](../CONTRIBUTING.md).
 
 ## 2. App architecture
 
-The app consists of 3 separate logic layers:
-
-- SQLite WASM persisted database
-- API worker
-- Frontend
+The game UI sends requests through a typed API client to a browser worker, which reads and writes game state in SQLite WASM.
 
 ### SQLite WASM persisted database
 
@@ -35,27 +21,7 @@ All table schemas are defined in SQL files with `STRICT` mode enabled. This ensu
 all columns, providing better data integrity. Schemas often include foreign key constraints to maintain relational
 integrity.
 
-Example schema (`villages-schema.sql`):
-
-```sql
-CREATE TABLE villages
-(
-  id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL,
-  slug TEXT,
-  tile_id INTEGER NOT NULL,
-  player_id INTEGER NOT NULL,
-
-  UNIQUE (tile_id),
-
-  FOREIGN KEY (tile_id) REFERENCES tiles (id)
-    ON DELETE CASCADE
-    ON UPDATE CASCADE,
-  FOREIGN KEY (player_id) REFERENCES players (id)
-    ON DELETE CASCADE
-    ON UPDATE CASCADE
-) STRICT;
-```
+See the [village schema](../packages/api/src/db/schemas/villages-schema.sql) for an example.
 
 #### Seeders
 
@@ -66,185 +32,57 @@ starting player information).
 Seeders use the `database` facade to execute `INSERT` statements, often in batches (using `batchInsert` utility) for
 better performance when dealing with large amounts of data like map tiles.
 
-Example seeder (`server-seeder.ts`):
+See the [server seeder](../packages/api/src/db/seeders/server-seeder.ts) for an example.
 
-```ts
-export const serverSeeder = (database: DbFacade, server: Server): void => {
-  const { id, version, name, slug, createdAt, seed, configuration, playerConfiguration } = server;
-  const { speed, mapSize } = configuration;
-  const { name: playerName, tribe } = playerConfiguration;
+#### Index creation during seeding
 
-  database.exec({
-    sql: `
-      INSERT INTO
-        servers
-      (id, version, name, slug, created_at, seed, speed, map_size, player_name, player_tribe)
-      VALUES
-        ($id, $version, $name, $slug, $created_at, $seed, $speed, $map_size, $player_name, $player_tribe);
-    `,
-    bind: {
-      $id: id,
-      $version: version,
-      $name: name,
-      $slug: slug,
-      $created_at: createdAt,
-      $seed: seed,
-      $speed: speed,
-      $map_size: mapSize,
-      $player_name: playerName,
-      $player_tribe: tribe,
-    },
-  });
-};
-```
+Some indexes are defined in separate SQL files and created after their tables are populated. This speeds up seeding by
+avoiding index updates for each inserted row.
 
-#### Post-seeding indexes
+#### Queries and validation
 
-While most indexes are defined directly within the schema files, some indexes are defined in separate SQL files and are
-executed only *after* seeding is complete. This is done to improve seeding performance; inserting thousands of rows into
-a table that already has multiple indexes is significantly slower than inserting them into a table without indexes and
-creating the indexes afterwards.
+We use vanilla SQL because the alternatives we tried often resulted in poorer performance and more code.
+The [database adapter](../packages/utils/src/facades/database-facade.ts) uses Zod schemas to validate the shape
+and types of query results at runtime.
 
-We use handwritten (no ORM) SQL queries. Reason for this is that due to us having no control over which device this app
-is being run on, we have to limit any unnecessary wrappers.
+#### Database migrations
 
-### API worker
+Each world stores its database version in SQLite’s `PRAGMA user_version`. When a world opens, the
+[database worker](../packages/api/src/worker/database.ts) checks that the saved version is supported and calls
+[`upgradeDb`](../packages/api/src/db/migrations/upgrade-db.ts). It runs the applicable schema and data migrations
+in order. [`migrateTo`](../packages/api/src/db/migrations/migrate-db.ts) records each migration’s version after it succeeds.
 
-API worker is a worker that implements a RESTful-like API. Its purpose is to act as a typical RESTful API; receiving
-requests and sending responses.
-It only exists in the offline version of the application, and it's meant to lessen the architectural differences gap an
-offline-first and online app.
-During runtime, API worker listens to worker messages sent by the frontend, parses out the `pathname` and `method`,
-invokes a `controller` and then returns a response using `worker.postMessage`.
+When changing the schema, update the [database setup used by new worlds](../packages/api/src/db/migrations/migrate.ts)
+and add an upgrade step for existing worlds.
 
-#### Controllers
+### Local API contract
 
-Controllers are the core logic handlers for API requests. Each controller is responsible for a specific endpoint or a
-group of related endpoints. They interact with the database, perform business logic, and return data that follows a
-predefined schema.
+The game frontend sends requests to a browser worker. Each route has an HTTP-style method and path.
+Controllers declare their request parameters, request body, and success response using Zod schemas.
+The worker matches incoming requests by method and path, parses the path and query parameters and body, and calls
+the controller with the parsed input and the database facade.
 
-Controllers are created using the `createController` utility, which provides access to the `database` facade and other
-utilities.
+- [`controller.ts`](../packages/api/src/http/controller.ts) defines the controller contract.
+- [`server-controllers.ts`](../packages/api/src/http/controllers/server-controllers.ts) shows how `GET /server` declares its response schema.
+- [`api-routes.ts`](../packages/api/src/http/api-routes.ts) registers controllers, and
+  [`route-matcher.ts`](../packages/api/src/http/route-matcher.ts) matches and parses requests.
 
-Example controller (`server-controllers.ts`):
+`npm run generate-api-route-types` generates TypeScript declarations from the route registry and controller definitions.
+The frontend's [typed API client](<../apps/web/app/(game)/providers/utils/typed-api-client.ts>) uses these declarations
+to infer request and response types for each route. To add a route, follow the
+[controller registration instructions](../packages/api/README.md#registering-new-controllers).
 
-```ts
-export const getServer = createController('/server')(({ database }) => {
-  return database.selectObject({
-    sql: `
-      SELECT
-        id, version, name, slug, created_at, seed, speed, map_size, player_name, player_tribe
-      FROM
-        servers;
-    `,
-    schema: serverDbSchema,
-  })!;
-});
-```
+### Worker transport
 
-API worker defines a set of "endpoints", which look like this:
+1. [`ApiProvider`](<../apps/web/app/(game)/providers/api-provider.tsx>) gives the game UI a typed client backed by the
+   [worker fetcher](<../apps/web/app/(game)/providers/utils/worker-fetch.ts>).
+2. The fetcher creates a `MessageChannel` for each request and sends the URL, method, and body to the worker with one
+   of the channel's ports.
+3. The [API worker](../packages/api/src/worker/api-worker.ts) dispatches the request to the controller and replies on the
+   transferred port with either `{ data }` or a serialized controller error. The fetcher rejects on controller errors
+   or when no reply arrives within 10 seconds.
 
-```ts
-const serverRoutes = [
-  {
-    method: 'GET',
-    path: '/server',
-    controller: getServer,
-  },
-];
-```
-
-These endpoints mimic traditional RESTful API endpoints. Each of these endpoints invokes a `controller` function.
-Controllers may receive arguments through pathname, search params or body.
-
-### Frontend
-
-Frontend is built with React and TypeScript. UI components were generated with ShadCN. State management and data
-fetching is
-handled with `@tanstack/react-query`. It's built with async in mind, loading states are handled out of the box.
-
-Frontend hooks, responsible for fetching data, require a special `fetcher` function. A fetcher is a function that allows
-the frontend to connect to a specified data source. In a typical client-server app,
-this fetcher function would simply be browser's native `fetch`. In an offline version, fetcher looks somewhat like this:
-
-```ts
-export type Fetcher = ReturnType<typeof createWorkerFetcher>;
-
-export const createWorkerFetcher = (worker: Worker) => {
-  return async <TData, TBody = unknown>(
-    url: string,
-    args?: ApiWorkerMessage<TBody>,
-  ): Promise<{ data: TData }> => {
-    const { port1, port2 } = new MessageChannel();
-
-    return new Promise((resolve) => {
-      port1.addEventListener('message', ({ data }) => {
-        port1.close();
-        resolve(data);
-      });
-      port1.start();
-
-      const message: PostMessage = {
-        url,
-        method: args?.method ?? 'GET',
-        body: args?.body ?? null,
-        params: args?.params ?? null,
-      };
-
-      worker.postMessage(message, [port2]);
-    });
-  };
-};
-```
-
-This fetcher function follows the specification of the native `fetch` function. By making sure we're following the
-specification as close as possible, we're able to connect to different data providers (api-worker in offline version and
-an actual backend in potential online version), without having to do a large rewrite.
-
-**Relevant files**:
-
-- https://github.com/jurerotar/Pillage-First-Ask-Questions-Later/blob/master/app/(game)/providers/api-provider.tsx
-- https://github.com/jurerotar/Pillage-First-Ask-Questions-Later/blob/master/app/(game)/utils/worker-fetch.ts
-
-#### How it all works together
-
-In the offline version of the app, there is no server. Everything happens exclusively on your device.
-But, to allow the same codebase to work with an online version with minimal required changes, we can't just simply
-manipulate data on the frontend.
-
-For this reason, we implemented the API worker.
-
-When a user opens a game world, the app spawns a new worker and runs the API worker script on it. The purpose of this
-worker is to act as an RESTful API. It exposes required REST API endpoints, queries and writes to the database, posts
-responses through message ports, acts as a WebSocket server,.... It essentially provides a service you'd typically
-expect from a fully-fledged
-backend. This allows the frontend to be truly headless, making it integratable by both offline and online versions of
-the app. Frontend
-manipulates data only through this worker and no other data is persisted otherwise.
-
-This design does complicate the codebase for the offline-version of the application, but it's the only way to allow the
-headless nature of the frontend. By simply changing the fetcher function, you are able to connect the frontend to a
-different data
-source (e.g. actual backend for an online app), without having to touch rest of the frontend.
-
-### Important files
-
-- [`api-worker.ts`](/packages/api/src/worker/api-worker.ts)
-- [`api-routes.ts`](/packages/api/src/http/api-routes.ts)
-- [`api-provider.tsx`](/apps/web/app/(game)/providers/api-provider.tsx)
-
-### How would a multiplayer integration look like?
-
-Frontend expects a RESTful API and a WebSocket server. The list of expected routes is found in `src/http/api-routes.ts`.
-Request parameters and responses are defined in the composed OpenAPI contract under `src/contracts/paths`. To integrate
-your own backend, you need to implement the API routes (e.g.,
-fetching game state,
-interacting with events) and WebSocket support. Once these routes are live, provide a `fetcher` function in the
-`api-provider.tsx`. This
-function is typically a `fetch` function that connects the frontend to the backend. After this, the app will be fully
-connected to the
-backend
-for multiplayer functionality.
-
-Optionally, you can remove the `/packages/api` package from your fork, as it will no longer be needed when connecting to
-a real backend.
+The worker sends asynchronous notifications through a separate
+[notification port](../packages/api/src/worker/notification-port.ts) established during worker initialization.
+When a game event resolves successfully, `ApiProvider` uses the notification to invalidate the affected React Query
+cache entries.
