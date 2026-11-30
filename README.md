@@ -2,7 +2,7 @@
   <a href="https://pillagefirst.com">
     <picture>
       <source media="(min-width: 768px)" srcset="./.github/assets/landing/readme-logo-desktop.svg">
-      <img src="./.github/pillage-first-logo.svg" width="80%" alt="Pillage First! (Ask Questions Later) logo">
+      <img src="./.github/pillage-first-logo.svg" width="70%" alt="Pillage First! (Ask Questions Later) logo">
     </picture>
   </a>
 </p>
