@@ -4,6 +4,7 @@ import type { BuildingField as BuildingFieldType } from '@pillage-first/types/mo
 import { EmptyBuildingField } from 'app/(game)/(village-slug)/(village)/components/empty-building-field';
 import { OccupiedBuildingField } from 'app/(game)/(village-slug)/(village)/components/occupied-building-field';
 import buildingFieldStyles from './building-field.module.scss';
+import { getResourceFieldGraphic } from './resource-map-graphic';
 
 type BuildingFieldProps = {
   buildingField: BuildingFieldType | null;
@@ -12,6 +13,16 @@ type BuildingFieldProps = {
 
 export const BuildingField = memo(
   ({ buildingField, buildingFieldId }: BuildingFieldProps) => {
+    const graphic = buildingField && getResourceFieldGraphic(buildingField);
+    if (buildingField && graphic) {
+      return (
+        <OccupiedBuildingField
+          buildingField={buildingField}
+          graphic={graphic}
+        />
+      );
+    }
+
     const positioningStyles =
       buildingFieldStyles[`building-field--${buildingFieldId}`];
 
