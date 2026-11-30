@@ -10,8 +10,6 @@ Play in your browser without an account or download.
 
 Remember: pillage first, ask questions later! ⚔️🔥
 
-[https://pillagefirst.com](https://pillagefirst.com)
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-3-dark-20261125220816-720.avif">
@@ -44,6 +42,8 @@ Remember: pillage first, ask questions later! ⚔️🔥
 [![Join our Discord server](https://img.shields.io/discord/1282804642807283842?style=flat&logo=discord&logoColor=white&label=Join%20our%20Discord%20server&labelColor=%235865F2)](https://discord.gg/Ep7NKVXUZA)
 [![License](https://img.shields.io/github/license/jurerotar/Pillage-First-Ask-Questions-Later)](./LICENSE.md)
 [![GitHub stars](https://img.shields.io/github/stars/jurerotar/Pillage-First-Ask-Questions-Later)](https://github.com/jurerotar/Pillage-First-Ask-Questions-Later/stargazers)
+
+[https://pillagefirst.com](https://pillagefirst.com)
 
 # Motivation
 
