@@ -13,8 +13,6 @@ Travian.
 Build villages, manage resources, train troops, go on adventures, and wage war in persistent, offline-first worlds.
 Play in your browser without an account or download.
 
-[Remember: pillage first, ask questions later! ⚔️🔥](https://pillagefirst.com/game-worlds/create)
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-3-dark-20261125220816-720.avif">
@@ -39,6 +37,13 @@ Play in your browser without an account or download.
     <img src="/.github/assets/landing/image-4-light-20261125220816-240.avif" width="32%" alt="Village view">
   </picture>
 </p>
+
+# Make the world your own
+
+Choose your tribe, game speed, and difficulty when you create a world. Your progress is saved in your browser,
+and you can export your save to back it up or import it on another device.
+
+[Remember: pillage first, ask questions later! ⚔️🔥](https://pillagefirst.com/game-worlds/create)
 
 # Motivation
 
