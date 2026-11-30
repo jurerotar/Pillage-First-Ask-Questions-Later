@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="./.github/pillage-first-logo.svg" width="35%" alt="Pillage First! (Ask Questions Later) logo">
+  <a href="https://pillagefirst.com"><img src="./.github/pillage-first-logo.svg" width="35%" alt="Pillage First! (Ask Questions Later) logo"></a>
 </p>
 
-**Pillage First! (Ask Questions Later)** is an open-source, single-player browser strategy game inspired by
+[**Pillage First! (Ask Questions Later)**](https://pillagefirst.com) is an open-source, single-player browser strategy game inspired by
 Travian Legends and Travian Kingdoms.
 
 Build villages, manage resources, train troops, go on adventures, and wage war in persistent, offline-first worlds.
 Play in your browser without an account or download.
 
-Remember: pillage first, ask questions later! ⚔️🔥
+[Remember: pillage first, ask questions later! ⚔️🔥](https://pillagefirst.com/game-worlds/create)
 
 <p align="center">
   <picture>
@@ -42,11 +42,10 @@ Remember: pillage first, ask questions later! ⚔️🔥
   </picture>
 </p>
 
-[![Join our Discord server](https://img.shields.io/discord/1282804642807283842?style=flat&logo=discord&logoColor=white&label=Join%20our%20Discord%20server&labelColor=%235865F2)](https://discord.gg/Ep7NKVXUZA)
-[![License](https://img.shields.io/github/license/jurerotar/Pillage-First-Ask-Questions-Later)](./LICENSE.md)
-[![GitHub stars](https://img.shields.io/github/stars/jurerotar/Pillage-First-Ask-Questions-Later)](https://github.com/jurerotar/Pillage-First-Ask-Questions-Later/stargazers)
-
-[https://pillagefirst.com](https://pillagefirst.com)
+<p align="center">
+  <a href="https://pillagefirst.com"><img src="./.github/assets/play-now.svg" alt="pillagefirst.com — Play now"></a>
+  <a href="https://discord.gg/Ep7NKVXUZA"><img src="https://img.shields.io/discord/1282804642807283842?style=flat&amp;logo=discord&amp;logoColor=white&amp;label=Join%20our%20Discord%20server&amp;labelColor=%235865F2" alt="Join our Discord server"></a>
+</p>
 
 # Motivation
 
@@ -78,3 +77,9 @@ We want to thank our [ever-increasing list of contributors](./CONTRIBUTORS.md).
 This project is licensed under the GNU Affero General Public License v3.0.
 
 See the [LICENSE.md](/LICENSE.md) or https://gnu.org/licenses/agpl-3.0 for details.
+
+# Useful links
+
+- [Join our Discord server](https://discord.gg/Ep7NKVXUZA)
+- [FAQ](https://pillagefirst.com/frequently-asked-questions)
+- [Get involved](https://pillagefirst.com/get-involved)
