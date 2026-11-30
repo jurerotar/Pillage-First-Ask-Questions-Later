@@ -15,26 +15,26 @@ Play in your browser without an account or download.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-3-dark-20261130220919-720.avif">
-    <source media="(prefers-color-scheme: dark) and (min-width: 768px)" srcset="/.github/assets/landing/image-3-dark-20261130220919-480.avif">
-    <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-3-dark-20261130220919-240.avif">
-    <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-3-light-20261130220919-720.avif">
-    <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-3-light-20261130220919-480.avif">
-    <img src="/.github/assets/landing/image-3-light-20261130220919-240.avif" width="32%" alt="Map view">
+    <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-3-dark-20261130221249-720.avif">
+    <source media="(prefers-color-scheme: dark) and (min-width: 768px)" srcset="/.github/assets/landing/image-3-dark-20261130221249-480.avif">
+    <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-3-dark-20261130221249-240.avif">
+    <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-3-light-20261130221249-720.avif">
+    <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-3-light-20261130221249-480.avif">
+    <img src="/.github/assets/landing/image-3-light-20261130221249-240.avif" width="32%" alt="Map view">
   </picture><picture>
-    <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-1-dark-20261130220919-720.avif">
-    <source media="(prefers-color-scheme: dark) and (min-width: 768px)" srcset="/.github/assets/landing/image-1-dark-20261130220919-480.avif">
-    <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-1-dark-20261130220919-240.avif">
-    <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-1-light-20261130220919-720.avif">
-    <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-1-light-20261130220919-480.avif">
-    <img src="/.github/assets/landing/image-1-light-20261130220919-240.avif" width="32%" alt="Resources view">
+    <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-1-dark-20261130221249-720.avif">
+    <source media="(prefers-color-scheme: dark) and (min-width: 768px)" srcset="/.github/assets/landing/image-1-dark-20261130221249-480.avif">
+    <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-1-dark-20261130221249-240.avif">
+    <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-1-light-20261130221249-720.avif">
+    <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-1-light-20261130221249-480.avif">
+    <img src="/.github/assets/landing/image-1-light-20261130221249-240.avif" width="32%" alt="Resources view">
   </picture><picture>
-    <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-4-dark-20261130220919-720.avif">
-    <source media="(prefers-color-scheme: dark) and (min-width: 768px)" srcset="/.github/assets/landing/image-4-dark-20261130220919-480.avif">
-    <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-4-dark-20261130220919-240.avif">
-    <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-4-light-20261130220919-720.avif">
-    <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-4-light-20261130220919-480.avif">
-    <img src="/.github/assets/landing/image-4-light-20261130220919-240.avif" width="32%" alt="Village view">
+    <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-4-dark-20261130221249-720.avif">
+    <source media="(prefers-color-scheme: dark) and (min-width: 768px)" srcset="/.github/assets/landing/image-4-dark-20261130221249-480.avif">
+    <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-4-dark-20261130221249-240.avif">
+    <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-4-light-20261130221249-720.avif">
+    <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-4-light-20261130221249-480.avif">
+    <img src="/.github/assets/landing/image-4-light-20261130221249-240.avif" width="32%" alt="Village view">
   </picture>
 </p>
 
