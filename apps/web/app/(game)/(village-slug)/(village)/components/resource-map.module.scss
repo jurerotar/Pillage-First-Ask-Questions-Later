@@ -1,0 +1,46 @@
+.map {
+  width: 100%;
+  flex: none;
+  isolation: isolate;
+}
+
+.artwork,
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.artwork {
+  object-fit: contain;
+}
+
+.overlay {
+  overflow: visible;
+}
+
+.link {
+  outline: none;
+
+  path {
+    pointer-events: fill;
+    cursor: pointer;
+    stroke-width: 3px;
+    stroke-linejoin: round;
+  }
+
+  @media (hover: hover) {
+    &:hover path {
+      fill: rgb(224 226 230 / 24%);
+      stroke: rgb(224 226 230 / 85%);
+    }
+  }
+
+  &:focus-visible path {
+    stroke: var(--color-ring);
+  }
+}
+
