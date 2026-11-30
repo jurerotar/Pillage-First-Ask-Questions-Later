@@ -11,6 +11,14 @@ Database code lives in `src/db`. The API worker opens and closes the database th
 
 These entry points can be imported independently of the API worker entry point.
 
+### SQL extraction
+
+Run these optional commands from the repository root. They write their output to `node_modules/@pillage-first/dev`.
+
+- `npm run extract-sql-schema` writes `schema.sql` and `db.sqlite3` for inspecting table definitions and indexes.
+- `npm run extract-sql-usage` writes application queries to `statements.sql` for investigating query performance and index usage.
+- `npm run extract-sql-seeder-usage` writes game world seeding statements to `seeder-statements.sql` for investigating seeding performance.
+
 ## Registering new controllers
 
 1. Create a controller using `createController` in `src/http/controllers`.

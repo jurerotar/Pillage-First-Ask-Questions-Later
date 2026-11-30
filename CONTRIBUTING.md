@@ -2,11 +2,14 @@
 
 Thanks for considering contributing to **Pillage First, Ask Questions Later**!
 
-Please read the following guidelines before making a contribution.
+## Feature proposals and fixes
 
-In case you have any questions, feel free
-to [open a GitHub issue](https://github.com/jurerotar/Pillage-First-Ask-Questions-Later/issues/new/choose), or post your
-question to the [Discord server](https://discord.gg/Ep7NKVXUZA).
+Before starting work on a feature, agree on the proposed change with a maintainer in a
+[GitHub issue](https://github.com/jurerotar/Pillage-First-Ask-Questions-Later/issues/new/choose) or on
+[Discord](https://discord.gg/Ep7NKVXUZA). Link to that discussion in your pull request. Agreeing on features up front
+reduces the review workload for maintainers.
+
+You can open a pull request directly for fixes, including bug fixes and typos.
 
 ### License Agreement
 
@@ -15,18 +18,21 @@ that your contributions will be licensed under the terms of the project license.
 
 See the [LICENSE.md](/LICENSE.md) or https://gnu.org/licenses/agpl-3.0 for details.
 
-## 1. Installation
+## 1. Quickstart
 
-**Pillage First, Ask Questions Later** requires [Node.js version 24.22.1 (LTS)](https://nodejs.org/en/download) or
-newer.
+Use [Node.js](https://nodejs.org/en/download) `24.22.1` or newer and npm `12.0.1`.
 
-1. Fork the project
-2. Clone the forked project
-3. Run `npm install` at the root of the repository
-4. Run `npm run inject-graphics` at the root of the repository
-5. (Optional) Run `npm run extract-sql-schema`, which generates `schema.sql` and `db.sqlite3` files inside
-   `node_modules/@pillage-first/dev` with all table definitions and indexes. Useful for giving context to AI when building
-   queries.
+Fork and clone the repository, then run these commands from the root of your clone.
+
+```sh
+npm ci
+npm run inject-graphics
+npx lefthook install
+npm run dev --workspace=@pillage-first/web
+```
+
+Open [http://localhost:5173](http://localhost:5173). The graphics setup command copies assets from
+`@pillage-first/graphics` into `apps/web/public`.
 
 ## 2. Repository
 
@@ -54,83 +60,34 @@ The project follows a **colocation** principle, meaning files related to a featu
 utilities) are kept close to each other within the same directory. This approach improves maintainability and makes it
 easier to find and modify related code.
 
-### 2.1 Useful scripts
+For database inspection, see the [SQL extraction scripts](./packages/api/README.md#sql-extraction).
 
-- `npm run inject-graphics` - app graphics are stored in `@pillage-first/graphics` npm package. This command takes the
-  graphic contents of `@pillage-first/graphics` and injects it to `apps/web/public`. This is required for graphics to be
-  displayed correctly.
-- `npm run extract-sql-schema` - generates `schema.sql` and `db.sqlite3` inside `node_modules/@pillage-first/dev` with all
-  table definitions and indexes. Useful for giving context to AI when building queries.
-- `npm run extract-sql-usage` - generates a `.sql` file inside `node_modules/@pillage-first/dev` with every SQL
-  statement the app currently uses. Useful for debugging performance & checking indexing.
-- `npm run extract-sql-seeder-usage` - generates a `.sql` file inside `node_modules/@pillage-first/dev` with every SQL
-  statement the app currently uses to seed the game world. Useful for debugging seeding performance.
-
-## 3. Technology Stack
-
-- **Repository:** [Turborepo](https://turborepo.com)
-- **Frontend:** [React](https://react.dev) + [TypeScript](https://www.typescriptlang.org/)
-- **State Management:** [React Query](https://tanstack.com/query/latest)
-- **UI Framework:** [Tailwind CSS](https://tailwindcss.com)
-- **Routing:** [React Router v7 - framework mode](https://reactrouter.com)
-- **Build System:** [Vite](https://vitejs.dev)
-- **Format and lint:** [Biome.js](https://biomejs.dev)
-- **Localization:**
-  [i18next](https://www.i18next.com) + [react-i18next](https://react.i18next.com) + [i18next-cli](https://github.com/i18next/i18next-cli)
-- **Unit testing:** [Vitest](https://vitest.dev)
-- **Deployment:** Netlify ([Master Deploy](https://pillagefirst.com)
-- **Version Control:** GitHub ([Repository](https://github.com/jurerotar/Pillage-First-Ask-Questions-Later))
-
-## 4. Contributing
+## 3. Contributing
 
 Before starting, please read through the [architecture documentation](./docs/ARCHITECTURE.md) to gain an understanding
 on how the app works.
 
-Due to an increase in drive-by, AI-generated pull requests, please discuss and agree on your proposed contribution
-before opening a pull request by either opening an issue or discussing your proposed changes in the Discord server. Pull
-requests that were not agreed upon in advance will be automatically closed.
-
-Run `turbo run dev` at the root of the repository to start a development server, and the app will be available on
-`http://localhost:5173`. A link to it will also be posted to your terminal.
-
 Begin your work from the `master` branch. Implement your changes, then create a pull request against the upstream
 repository's `master` branch. Pull requests cannot be merged until all required checks are passing.
 
-## 5. Git Hooks
+## 4. Before opening a PR
 
-We use git hooks to enforce consistent code standards and checks. Currently, 3 hooks are used:
+Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages. The pre-commit hook runs Biome on
+staged files and extracts and stages localization updates when you change web TypeScript files. The pre-push hook
+checks linting and formatting. See [`lefthook.yml`](./lefthook.yml) for the hook configuration.
 
-`commit-msg`: Commit messages are validated with `commitlint`. We use
-the [default configuration](https://github.com/conventional-changelog/commitlint/tree/master/%40commitlint/config-conventional),
-without the body length check.
+To regenerate localization files manually, run `npm run localize --workspace=@pillage-first/web`. Review and commit
+the resulting locale changes.
 
-`pre-commit`: Format and localization-extraction script are run.
+Run these checks from the repository root before opening a PR. The first command generates the API route types used by
+the checks.
 
-`pre-push`: Lint and format is validated before push.
+```sh
+npm run generate-api-route-types
+npx turbo run type-check lint:check format:check test
+npx --workspace="@pillage-first/web" i18next-cli extract --ci --dry-run
+```
 
-These hooks are managed via `lefthook`. After installing dependencies, run `npx lefthook install` from the repository
-root to install them. You can find the configuration in [`lefthook.yml`](./lefthook.yml).
+For the full set of CI checks, see the [GitHub Actions workflow](./.github/workflows/ci.yml).
 
-## 6. Localization
-
-Inline localizations are added automatically with `i18next-cli` module. This script is run during `pre-commit`.
-
-## 7 GitHub Actions
-
-GitHub Actions are used for CI/CD automation. We check linting, formatting, test status, localization status and
-TypeScript compiler errors.
-
-Please refer to the `.github/workflows/` directory for details on each action.
-
-You may run these checks locally.
-
-- lint - `turbo run lint` or `turbo run lint:check`
-- format - `turbo run format` or `turbo run format:check`
-- typecheck - `turbo run type-check`
-- test - `turbo run test`
-- i18n check - `npx --workspace="@pillage-first/web" i18next-cli extract --ci`
-
-## 8. Deployment & CI/CD
-
-The project is hosted on **Netlify**, with environments for `master` branch and additional
-builds per branch and PRs. Posting a pull-request will automatically create a new live deployment.
+If a Netlify deploy preview is available, use it to verify changes that affect the web app.
