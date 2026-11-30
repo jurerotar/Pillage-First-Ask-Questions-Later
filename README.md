@@ -3,7 +3,7 @@
 </p>
 
 [**Pillage First! (Ask Questions Later)**](https://pillagefirst.com) is an open-source, single-player browser strategy game inspired by
-Travian Legends and Travian Kingdoms.
+Travian.
 
 Build villages, manage resources, train troops, go on adventures, and wage war in persistent, offline-first worlds.
 Play in your browser without an account or download.
@@ -42,11 +42,6 @@ Play in your browser without an account or download.
   </picture>
 </p>
 
-<p align="center">
-  <a href="https://pillagefirst.com"><img src="./.github/assets/play-now.svg" alt="pillagefirst.com — Play now"></a>
-  <a href="https://discord.gg/Ep7NKVXUZA"><img src="https://img.shields.io/discord/1282804642807283842?style=flat&amp;logo=discord&amp;logoColor=white&amp;label=Join%20our%20Discord%20server&amp;labelColor=%235865F2" alt="Join our Discord server"></a>
-</p>
-
 # Motivation
 
 I've always been a huge fan of Travian and similar browser-based strategy games. The slow, methodical village-building,
@@ -79,6 +74,8 @@ This project is licensed under the GNU Affero General Public License v3.0.
 See the [LICENSE.md](/LICENSE.md) or https://gnu.org/licenses/agpl-3.0 for details.
 
 # Useful links
+
+Check out these links to learn more about Pillage First!:
 
 - [Join our Discord server](https://discord.gg/Ep7NKVXUZA)
 - [FAQ](https://pillagefirst.com/frequently-asked-questions)
