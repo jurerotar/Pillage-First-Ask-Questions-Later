@@ -2,7 +2,7 @@
   <a href="https://pillagefirst.com">
     <picture>
       <source media="(min-width: 768px)" srcset="./.github/assets/landing/readme-logo-desktop.svg">
-      <img src="./.github/pillage-first-logo.svg" width="100%" alt="Pillage First! (Ask Questions Later) logo">
+      <img src="./.github/pillage-first-logo.svg" width="80%" alt="Pillage First! (Ask Questions Later) logo">
     </picture>
   </a>
 </p>
@@ -22,21 +22,21 @@ Play in your browser without an account or download.
     <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-3-dark-20261125220816-240.avif">
     <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-3-light-20261125220816-720.avif">
     <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-3-light-20261125220816-480.avif">
-    <img src="/.github/assets/landing/image-3-light-20261125220816-240.avif" width="33%" alt="Map view">
+    <img src="/.github/assets/landing/image-3-light-20261125220816-240.avif" width="32%" alt="Map view">
   </picture><picture>
     <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-1-dark-20261125220816-720.avif">
     <source media="(prefers-color-scheme: dark) and (min-width: 768px)" srcset="/.github/assets/landing/image-1-dark-20261125220816-480.avif">
     <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-1-dark-20261125220816-240.avif">
     <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-1-light-20261125220816-720.avif">
     <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-1-light-20261125220816-480.avif">
-    <img src="/.github/assets/landing/image-1-light-20261125220816-240.avif" width="33%" alt="Resources view">
+    <img src="/.github/assets/landing/image-1-light-20261125220816-240.avif" width="32%" alt="Resources view">
   </picture><picture>
     <source media="(prefers-color-scheme: dark) and (min-width: 1200px)" srcset="/.github/assets/landing/image-4-dark-20261125220816-720.avif">
     <source media="(prefers-color-scheme: dark) and (min-width: 768px)" srcset="/.github/assets/landing/image-4-dark-20261125220816-480.avif">
     <source media="(prefers-color-scheme: dark)" srcset="/.github/assets/landing/image-4-dark-20261125220816-240.avif">
     <source media="(min-width: 1200px)" srcset="/.github/assets/landing/image-4-light-20261125220816-720.avif">
     <source media="(min-width: 768px)" srcset="/.github/assets/landing/image-4-light-20261125220816-480.avif">
-    <img src="/.github/assets/landing/image-4-light-20261125220816-240.avif" width="33%" alt="Village view">
+    <img src="/.github/assets/landing/image-4-light-20261125220816-240.avif" width="32%" alt="Village view">
   </picture>
 </p>
 
