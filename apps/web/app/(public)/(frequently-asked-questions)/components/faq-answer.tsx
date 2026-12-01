@@ -20,22 +20,19 @@ export const FaqAnswer = ({ children }: { children: ReactNode }) => {
   const buttonClassName =
     'cursor-pointer font-medium text-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 rounded-sm';
 
-  const renderPreview = (text: ReactNode, expanded = false) => (
-    <>
-      <span hidden={expanded}>{text} </span>
-      <span className="whitespace-nowrap">
-        <span hidden={expanded}>… </span>
-        <button
-          type="button"
-          className={buttonClassName}
-          aria-controls={id}
-          aria-expanded={expanded}
-          onClick={toggleExpanded}
-        >
-          {expanded ? t('Show less') : t('Show more')}
-        </button>
-      </span>
-    </>
+  const renderPreviewControls = (expanded: boolean) => (
+    <span className="whitespace-nowrap">
+      <span hidden={expanded}>… </span>
+      <button
+        type="button"
+        className={buttonClassName}
+        aria-controls={id}
+        aria-expanded={expanded}
+        onClick={toggleExpanded}
+      >
+        {expanded ? t('Show less') : t('Show more')}
+      </button>
+    </span>
   );
 
   return (
@@ -56,7 +53,10 @@ export const FaqAnswer = ({ children }: { children: ReactNode }) => {
         {children}
       </div>
       <div className={clsx(!isTruncated && 'hidden')}>
-        {renderPreview(previewText, isExpanded)}
+        <span hidden={isExpanded}>
+          {previewText === null ? '' : `${previewText} `}
+        </span>
+        {renderPreviewControls(isExpanded)}
       </div>
       <div
         ref={measurementRef}
@@ -64,7 +64,10 @@ export const FaqAnswer = ({ children }: { children: ReactNode }) => {
         inert
         className="absolute inset-x-0 top-0 invisible pointer-events-none"
       >
-        {renderPreview(<span ref={measurementTextRef} />)}
+        <span>
+          <span ref={measurementTextRef} />{' '}
+        </span>
+        {renderPreviewControls(false)}
       </div>
     </div>
   );
