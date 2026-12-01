@@ -186,6 +186,11 @@ export const BattleParticipantTable = ({
   const { loot, totalCarryCapacity } = report.battle.outcome;
   const { troops, player, village } = participant;
 
+  const visibleUnits = useMemo(
+    () => troops.units.filter((unit) => unit.amountBefore !== null),
+    [troops.units],
+  );
+
   const {
     troopsBefore,
     troopsAfter,
@@ -193,7 +198,7 @@ export const BattleParticipantTable = ({
     troopsHospitalized,
     troopsImprisoned,
   } = useMemo(() => {
-    const units = troops.units ?? [];
+    const units = visibleUnits;
     const troopsBefore = sortTroops(
       troops.tribe,
       units.map(({ unitId, amountBefore }) => ({
@@ -241,13 +246,13 @@ export const BattleParticipantTable = ({
       troopsHospitalized,
       troopsImprisoned,
     };
-  }, [troops]);
+  }, [troops.tribe, visibleUnits]);
 
   let totalLosses = 0;
   let totalHospitalized = 0;
   let totalImprisoned = 0;
 
-  for (const unit of troops.units ?? []) {
+  for (const unit of visibleUnits) {
     totalLosses += calculateBattleUnitCasualties(unit);
     totalHospitalized +=
       (unit.amountHospitalized ?? 0) + (unit.amountBandaged ?? 0);
@@ -255,7 +260,7 @@ export const BattleParticipantTable = ({
   }
 
   const isSimulatorReport = 'playerRole' in report;
-  const canSeeTroopDetails = troops.units !== null;
+  const canSeeTroopDetails = troops.units[0]?.amountBefore !== null;
   const canSeeImprisonedTroops = canSeeTroopDetails && totalImprisoned > 0;
 
   return (

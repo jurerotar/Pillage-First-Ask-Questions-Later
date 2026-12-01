@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { seedTestAdventureReports } from '@pillage-first/api/testing';
+import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
 import type { BattleSiegeResult } from '@pillage-first/types/models/battle';
+import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   createCombatOutcomeReport,
@@ -27,6 +29,17 @@ import {
   updateReports,
 } from '../report-controllers';
 import { createControllerArgs } from './utils/controller-args';
+
+const expectedHiddenUnits = (tribe: Tribe) =>
+  getUnitsByTribeWithHero(tribe).map(({ id }) => ({
+    unitId: id,
+    amountBefore: null,
+    amountAfter: null,
+    amountHospitalized: null,
+    amountImprisoned: null,
+    amountBandaged: null,
+    amountConsumed: null,
+  }));
 
 describe('report-controllers', () => {
   test('lists only player battle and scouting reports targeting the tile, independent of report filters', async () => {
@@ -1260,9 +1273,15 @@ describe('battle combat outcome reports', () => {
             : [],
       );
       expect(report.battle.defender.troops.units).toEqual(
-        canSeeDefenders ? input.defender.units : null,
+        canSeeDefenders
+          ? input.defender.units
+          : expectedHiddenUnits(report.battle.defender.troops.tribe),
       );
-      expect(report.battle.attacker.troops.units).not.toBeNull();
+      expect(
+        report.battle.attacker.troops.units.every(
+          ({ amountBefore }) => amountBefore !== null,
+        ),
+      ).toBe(true);
 
       for (const participant of [
         report.battle.attacker,
@@ -1281,7 +1300,7 @@ describe('battle combat outcome reports', () => {
           isOwn ? original.hero : null,
         );
 
-        if (participant.troops.units !== null) {
+        if (participant.troops.units[0]?.amountBefore !== null) {
           expect(participant.troops.units).toHaveLength(original.units.length);
 
           for (const [index, unit] of participant.troops.units.entries()) {
@@ -1295,6 +1314,10 @@ describe('battle combat outcome reports', () => {
                 : null,
             });
           }
+        } else {
+          expect(participant.troops.units).toStrictEqual(
+            expectedHiddenUnits(participant.troops.tribe),
+          );
         }
       }
 
@@ -1411,7 +1434,7 @@ describe('battle combat outcome reports', () => {
                 amountBandaged: null,
               },
             ]
-          : null,
+          : expectedHiddenUnits(report.battle.defender.troops.tribe),
       );
       expect(report.battle.defender.reinforcements).toHaveLength(
         visible ? 1 : 0,
