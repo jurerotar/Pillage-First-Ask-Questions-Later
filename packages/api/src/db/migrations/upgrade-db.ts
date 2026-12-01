@@ -1063,6 +1063,13 @@ export const upgradeDb = (
           ALTER TABLE villages ADD COLUMN celebration_type TEXT CHECK (celebration_type IN ('small', 'large'));
           ALTER TABLE villages ADD COLUMN celebration_ends_at INTEGER
             CHECK ((celebration_type IS NULL) = (celebration_ends_at IS NULL));
+
+          DELETE FROM effects
+          WHERE source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
+            AND effect_id IN (
+              SELECT id FROM effect_ids
+              WHERE effect IN ('defence', 'defenceBonus', 'infantryDefence', 'cavalryDefence')
+            );
         `,
       });
 
