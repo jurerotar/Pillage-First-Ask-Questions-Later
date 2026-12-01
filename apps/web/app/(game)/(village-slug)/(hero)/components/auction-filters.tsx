@@ -102,6 +102,7 @@ export const AuctionFilters = ({
         <PopoverContent
           align="start"
           className="w-72 p-3"
+          disableAnchorTracking
         >
           <div className="grid gap-1">
             <AuctionFilterCheckbox

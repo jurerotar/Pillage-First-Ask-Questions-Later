@@ -25,13 +25,14 @@ export const PopoverTrigger = (
 export const PopoverContent = ({
   className,
   align = 'center',
+  disableAnchorTracking,
   sideOffset = 4,
   side,
   ...props
 }: ComponentProps<typeof PopoverPrimitive.Popup> &
   Pick<
     ComponentProps<typeof PopoverPrimitive.Positioner>,
-    'align' | 'side' | 'sideOffset'
+    'align' | 'disableAnchorTracking' | 'side' | 'sideOffset'
   >) => {
   return (
     <PopoverPrimitive.Portal>
@@ -39,6 +40,7 @@ export const PopoverContent = ({
         align={align}
         side={side}
         collisionPadding={0}
+        disableAnchorTracking={disableAnchorTracking}
         sideOffset={sideOffset}
         className="z-50"
       >
