@@ -1,22 +1,7 @@
 import { z } from 'zod';
 import { compiledApiRoutes } from './api-routes';
-import {
-  type Controller,
-  type ControllerOperationConfig,
-  getJsonRequestBodySchema,
-} from './controller';
+import { type Controller, getJsonRequestBodySchema } from './controller';
 import { createRequestContext, type RequestContext } from './request-context';
-
-const routesByMethodCache = new Map<string, typeof compiledApiRoutes>();
-const routeCandidatesCache = new Map<
-  string,
-  Map<string, typeof compiledApiRoutes>
->();
-
-type RouteRequestParamsConfig = Record<string, unknown> & {
-  requestParams?: ControllerOperationConfig['requestParams'];
-  requestBody?: ControllerOperationConfig['requestBody'];
-};
 
 const getFirstPathSegment = (path: string) => {
   const startIndex = path.startsWith('/') ? 1 : 0;
@@ -27,52 +12,52 @@ const getFirstPathSegment = (path: string) => {
     : path.slice(startIndex, endIndex);
 };
 
-const isRouteCandidateForFirstSegment = (
-  routePath: string,
-  firstSegment: string,
-) => {
-  const routeFirstSegment = getFirstPathSegment(routePath);
+const routesByMethod = new Map(
+  Array.from(
+    Map.groupBy(compiledApiRoutes, (route) => route.method),
+    ([method, routes]) => {
+      const candidates = routes.map(({ path, matcher, controller }) => {
+        const segment = getFirstPathSegment(path);
+        const { requestParams, requestBody } = controller.operation;
 
-  return (
-    routeFirstSegment.startsWith(':') ||
-    routeFirstSegment.startsWith('*') ||
-    routeFirstSegment === firstSegment
-  );
-};
+        return {
+          firstSegment:
+            segment.startsWith(':') || segment.startsWith('*')
+              ? undefined
+              : segment,
+          matcher,
+          controller,
+          pathSchema: requestParams?.path,
+          querySchema: requestParams?.query,
+          bodySchema: getJsonRequestBodySchema(requestBody),
+        };
+      });
+      const byFirstSegment = Map.groupBy(
+        candidates,
+        (route) => route.firstSegment,
+      );
+      const fallback = byFirstSegment.get(undefined);
 
-const getRoutesForMethod = (method: string) => {
-  const normalizedMethod = method.toUpperCase();
-  let cached = routesByMethodCache.get(normalizedMethod);
+      if (fallback) {
+        // Include dynamic-first routes in each bucket in registration order.
+        for (const segment of byFirstSegment.keys()) {
+          if (segment !== undefined) {
+            byFirstSegment.set(
+              segment,
+              candidates.filter(
+                (route) =>
+                  route.firstSegment === undefined ||
+                  route.firstSegment === segment,
+              ),
+            );
+          }
+        }
+      }
 
-  if (!cached) {
-    cached = compiledApiRoutes.filter((r) => r.method === normalizedMethod);
-    routesByMethodCache.set(normalizedMethod, cached);
-  }
-
-  return cached;
-};
-
-const getRouteCandidates = (method: string, path: string) => {
-  const routesForMethod = getRoutesForMethod(method);
-  const firstSegment = getFirstPathSegment(path);
-  let candidatesByFirstSegment = routeCandidatesCache.get(method);
-
-  if (!candidatesByFirstSegment) {
-    candidatesByFirstSegment = new Map();
-    routeCandidatesCache.set(method, candidatesByFirstSegment);
-  }
-
-  let candidates = candidatesByFirstSegment.get(firstSegment);
-
-  if (!candidates) {
-    candidates = routesForMethod.filter((route) =>
-      isRouteCandidateForFirstSegment(route.path, firstSegment),
-    );
-    candidatesByFirstSegment.set(firstSegment, candidates);
-  }
-
-  return candidates;
-};
+      return [method, { byFirstSegment, fallback }] as const;
+    },
+  ),
+);
 
 export const matchRoute = (
   url: string,
@@ -81,18 +66,14 @@ export const matchRoute = (
   context: RequestContext = createRequestContext(),
 ) => {
   const queryIndex = url.indexOf('?');
-  const urlPath = queryIndex === -1 ? url : url.slice(0, queryIndex);
-  const queryString = queryIndex === -1 ? undefined : url.slice(queryIndex + 1);
+  const path = queryIndex === -1 ? url : url.slice(0, queryIndex);
   const normalizedMethod = method.toUpperCase();
+  const routes = routesByMethod.get(normalizedMethod);
+  const routeCandidates =
+    routes?.byFirstSegment.get(getFirstPathSegment(path)) ?? routes?.fallback;
 
-  const path = urlPath;
-
-  const routeCandidates = getRouteCandidates(normalizedMethod, path);
-
-  for (const route of routeCandidates) {
-    const result = route.matcher(path) as
-      | false
-      | { path: string; params: Record<string, string> };
+  for (const route of routeCandidates ?? []) {
+    const result = route.matcher(path);
 
     if (!result) {
       continue;
@@ -100,9 +81,8 @@ export const matchRoute = (
 
     const { params: rawPathParams } = result;
 
-    const routeConfig = route.controller.operation as RouteRequestParamsConfig;
-
-    const requestParams = routeConfig?.requestParams;
+    const queryString =
+      queryIndex === -1 ? undefined : url.slice(queryIndex + 1);
     const rawQuery: Record<string, string | string[]> = {};
     if (queryString) {
       for (const [key, value] of new URLSearchParams(queryString)) {
@@ -117,16 +97,17 @@ export const matchRoute = (
       }
     }
 
-    const pathParams = requestParams?.path
-      ? z.parse(requestParams.path, rawPathParams)
+    const pathParams = route.pathSchema
+      ? z.parse(route.pathSchema, rawPathParams)
       : rawPathParams;
 
-    const queryParams = requestParams?.query
-      ? z.parse(requestParams.query, rawQuery)
+    const queryParams = route.querySchema
+      ? z.parse(route.querySchema, rawQuery)
       : rawQuery;
 
-    const bodySchema = getJsonRequestBodySchema(routeConfig?.requestBody);
-    const parsedBody = bodySchema ? z.parse(bodySchema, body) : body;
+    const parsedBody = route.bodySchema
+      ? z.parse(route.bodySchema, body)
+      : body;
 
     return {
       context,
