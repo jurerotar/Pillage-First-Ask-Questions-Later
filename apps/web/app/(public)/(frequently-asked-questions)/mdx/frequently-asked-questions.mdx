@@ -3,8 +3,171 @@ import { CopySectionLinkButton } from '../../components/copy-section-link-button
 
 # Frequently asked questions
 
+## Getting started
+
+<section id="account-and-internet-connection" className="scroll-mt-4">
+  ### Do I need an account or an internet connection to play?<CopySectionLinkButton sectionId="account-and-internet-connection" sectionType="question" />
+
+  <FaqAnswer>
+
+  You can play without an account. Open the game while connected so your browser can load and cache its files. Once the
+  game is cached, you can play and use local saves offline. You'll need a connection to get updates, use game world
+  share links, or submit an in-game bug report.
+  </FaqAnswer>
+</section>
+
+<section id="first-game-world-settings" className="scroll-mt-4">
+  ### What settings should I choose for my first game world?<CopySectionLinkButton sectionId="first-game-world-settings" sectionType="question" />
+
+  <FaqAnswer>
+
+  The defaults on the [Create game world](/game-worlds/create) page are a good starting point. You'll play as the
+  **Gauls** on a **100x100 map** at **1x speed**. If you'd like training and construction to finish sooner, try **2x**.
+  The seed guides world generation, including the map layout. You can use the generated seed for your first world.
+  </FaqAnswer>
+</section>
+
+<section id="change-game-world-settings" className="scroll-mt-4">
+  ### Can I change my world’s speed, map size, or tribe after creating it?<CopySectionLinkButton sectionId="change-game-world-settings" sectionType="question" />
+
+  <FaqAnswer>
+
+  Speed, map size, and tribe are fixed when you create a world. To try different settings,
+  [create a new world](/game-worlds/create). You can keep playing your original world from the
+  [Game worlds](/game-worlds) page.
+  </FaqAnswer>
+</section>
+
+<section id="first-steps-in-your-village" className="scroll-mt-4">
+  ### What should I do first in my starting village?<CopySectionLinkButton sectionId="first-steps-in-your-village" sectionType="question" />
+
+  <FaqAnswer>
+
+  1. **Upgrade your resource fields.** Start with a few low-level fields to increase production and fund later upgrades.
+  2. **Send your hero on an adventure.** Open the hero screen and select **Start adventure** while your first upgrades run.
+  3. **Train your first troops.** Upgrade your Main Building to level 3 and build a Rally Point to unlock the Barracks.
+     Once the Barracks is built, use it to train your first infantry.
+  </FaqAnswer>
+</section>
+
+<section id="mobile-application" className="scroll-mt-4">
+  ### Are there plans to build a mobile application as well?<CopySectionLinkButton sectionId="mobile-application" sectionType="question" />
+
+  <FaqAnswer>
+
+  No. The app is already fully responsive and is play-tested in both desktop and mobile environments. It is also
+  installable as a progressive web app (PWA) to simplify accessing the app from your devices' home screen.
+  </FaqAnswer>
+</section>
+
+## Gameplay
+
+<section id="highest-supporter-game-world-speed" className="scroll-mt-4">
+  ### What game world speeds are available?<CopySectionLinkButton sectionId="highest-supporter-game-world-speed" sectionType="question" />
+
+  <FaqAnswer>
+
+  You can choose **1x, 2x, 3x, 5x, or 10x** when creating a game world. Higher speeds can put more load on your device
+  because it runs the simulation locally. If you notice lag at higher speeds, try a slower world.
+  </FaqAnswer>
+</section>
+
+<section id="game-continues-after-closing-app" className="scroll-mt-4">
+  <span id="how-game-continues-running-when-closed" className="block scroll-mt-4" aria-hidden="true" />
+
+  ### What happens to my game world when I close the app?<CopySectionLinkButton sectionId="game-continues-after-closing-app" sectionType="question" />
+
+  <FaqAnswer>
+
+  When you reopen a world, the game catches up on the time that passed. It resolves scheduled events such as troop
+  training, construction, and raids in the order they would have happened.
+  </FaqAnswer>
+</section>
+
+<section id="pause-game-world-and-npc-attacks" className="scroll-mt-4">
+  ### Can I pause my game world or turn off NPC attacks while I'm away?<CopySectionLinkButton sectionId="pause-game-world-and-npc-attacks" sectionType="question" />
+
+  <FaqAnswer>
+
+  Both options are planned. For now, the world catches up on the time you were away whenever you reopen it.
+  </FaqAnswer>
+</section>
+
+<section id="in-game-wiki" className="scroll-mt-4">
+  ### Is there an in-game Wiki available?<CopySectionLinkButton sectionId="in-game-wiki" sectionType="question" />
+
+  <FaqAnswer>
+
+  Not yet, but I can (officially?) confirm there's one in the making!
+
+  It's going to include units (cost, attack and defence upgrade tables and durations), buildings (cost, upgrade
+  durations), hero (exp tables and revive cost) and some general advice and tips.
+  </FaqAnswer>
+</section>
+
+## Saves and compatibility
+
+<section id="game-world-storage" className="scroll-mt-4">
+  ### Where is my game world saved?<CopySectionLinkButton sectionId="game-world-storage" sectionType="question" />
+
+  <FaqAnswer>
+
+  Your game world is saved locally in the browser profile where you created or imported it. Another browser,
+  profile, or device has its own saves. Clearing this site's data can remove your worlds, so
+  [export a backup](#back-up-or-transfer-game-world) if you want to keep them.
+  </FaqAnswer>
+</section>
+
+<section id="back-up-or-transfer-game-world" className="scroll-mt-4">
+  ### How do I back up my world or move it to another device?<CopySectionLinkButton sectionId="back-up-or-transfer-game-world" sectionType="question" />
+
+  <FaqAnswer>
+
+  Close any open instance of the world. In [Game worlds](/game-worlds), open the world's menu and choose
+  **Export game world** to download a `.sqlite3` backup. Open [Import game world](/game-worlds/import) in the browser
+  or device where you want to play and select that file.
+
+  You can also choose **Share game world** to create a link and QR code. Anyone with the link can import a copy for
+  24 hours after the upload finishes. Each copy progresses independently.
+  </FaqAnswer>
+</section>
+
+<section id="game-world-stability-between-releases" className="scroll-mt-4">
+  ### Are game worlds stable between new releases?<CopySectionLinkButton sectionId="game-world-stability-between-releases" sectionType="question" />
+
+  <FaqAnswer>
+
+  **Most releases are compatible with existing game worlds.** Releases that introduce breaking changes are clearly marked
+  under [Latest updates](/latest-updates).
+  <br />
+  * **Until full release** - Until the full release of the game, we'll do our best to keep game worlds compatible
+  between releases, but in case this isn't possible, we will not go out of our way to do so. Doing this would slow down
+  development. This means game worlds should be expected to break eventually and should only be used for testing the
+  game out.
+
+  * **After full release** - After the game is officially released, I will commit to keeping game worlds stable between
+  releases. This means that with each a game change, I'll also provide a script to migrate old game states to new ones.
+  This process should be completely transparent to users.
+  </FaqAnswer>
+</section>
+
+<section id="updating-game-worlds-to-latest-version" className="scroll-mt-4">
+  ### How do game worlds update to the latest version of the app?<CopySectionLinkButton sectionId="updating-game-worlds-to-latest-version" sectionType="question" />
+
+  <FaqAnswer>
+
+  New versions of the app often bring new features or reworks of the existing ones and introduce breaking changes as a
+  result. This makes older game world incompatible with latest app version. Game worlds automatically update to the
+  latest version of the app each time they're opened. While in development, we have a policy of only supporting game
+  worlds that aren't more than 20 releases older than the latest release. This many releases usually happen over the
+  course of a month or so.
+  </FaqAnswer>
+</section>
+
+## About the project
+
 <section id="project-roadmap" className="scroll-mt-4">
-  ## Is there a project roadmap available?<CopySectionLinkButton sectionId="project-roadmap" sectionType="question" />
+  ### Is there a project roadmap available?<CopySectionLinkButton sectionId="project-roadmap" sectionType="question" />
 
   <FaqAnswer>
 
@@ -13,7 +176,6 @@ import { CopySectionLinkButton } from '../../components/copy-section-link-button
   <br />
   **That being said, here's the general plan for upcoming development**:
 
-  - Combat mechanics
   - Hero inventory & auction system
   - NPC behavior (attacking, trading, sending reinforcements, ...)
   - Various accessibility features (time skip, vacation mode)
@@ -23,7 +185,7 @@ import { CopySectionLinkButton } from '../../components/copy-section-link-button
   - Game world creation and management (exporting, importing, duplicating)
   - Village building mechanics
   - Unit training
-  - Troop movements (reinforcements and relocations)
+  - Troop movements (attacks, raids, reinforcements, and relocations)
   - Establishing new villages
   - Transferring resources between villages
   - Hero adventures and management
@@ -33,7 +195,7 @@ import { CopySectionLinkButton } from '../../components/copy-section-link-button
 </section>
 
 <section id="differences-between-travian-and-pillage-first" className="scroll-mt-4">
-  ## Are there differences between Travian and Pillage First!?<CopySectionLinkButton sectionId="differences-between-travian-and-pillage-first" sectionType="question" />
+  ### Are there differences between Travian and Pillage First!?<CopySectionLinkButton sectionId="differences-between-travian-and-pillage-first" sectionType="question" />
 
   <FaqAnswer>
 
@@ -59,107 +221,8 @@ import { CopySectionLinkButton } from '../../components/copy-section-link-button
   </FaqAnswer>
 </section>
 
-<section id="multiplayer" className="scroll-mt-4">
-  ## Can this project be converted to multiplayer?<CopySectionLinkButton sectionId="multiplayer" sectionType="question" />
-
-  <FaqAnswer>
-
-  **Yes!** This project was actually rebuilt from the ground up to make it as compatible as possible with a potential
-  backend integration.
-
-  That being said, the current goal is to keep this repository as a **standalone, offline-first app focused on
-  single-player gameplay**.
-  <br />
-  One of the hopes for the future of this project is that someone might eventually fork the project, restructure it, and
-  connect it to a backend, enabling a multiplayer experience. Most of the frontend can be completely reused, making the
-  transition easier than starting from scratch.
-  <br />
-  **If you're passionate about backend development and want to help bring multiplayer to life, feel free to reach out!**
-  </FaqAnswer>
-</section>
-
-<section id="how-game-continues-running-when-closed" className="scroll-mt-4">
-  ## How does the game continue running if the app is closed?<CopySectionLinkButton sectionId="how-game-continues-running-when-closed" sectionType="question" />
-
-  <FaqAnswer>
-
-  In a nutshell, whenever you open a game world, we simulate every event that would have taken place, had the app been
-  open all this time. These events would happen at some time in the past, but since app can't run without the browser
-  being open, we resolve these events now. This means you can be attacked while offline, since this attack would also
-  have happened if you were online.
-  <br />
-  The major downside is that we can't know which events have happened until we actually open the game world and simulate
-  the timeline. This means we can't let the player know if they're under attack, because the only way for us to know
-  whether an attack has been triggered is to actually open the game.
-  </FaqAnswer>
-</section>
-
-<section id="why-not-stick-with-original" className="scroll-mt-4">
-  ## Why not stick with the original?<CopySectionLinkButton sectionId="why-not-stick-with-original" sectionType="question" />
-
-  <FaqAnswer>
-
-  While I love Travian, I (and many more like me) just don't have the time to commit to it anymore. Pulling
-  all-nighters, finding duals from across the world and making sure account is covered 24/7 was fun in middle school,
-  but it's not something I want to (or even can?) engage in now. I want to be able to take a break, whenever life gets
-  in the way, and for the game to respect that.
-  <br />
-  I want this game to be a **more accessible, customizable and time-friendly version of Travian**.
-  </FaqAnswer>
-</section>
-
-<section id="copyright-violations" className="scroll-mt-4">
-  ## Is this project in danger of being taken down due to copyright violations?<CopySectionLinkButton sectionId="copyright-violations" sectionType="question" />
-
-  <FaqAnswer>
-
-  We've made a lot of effort to differentiate this game from Travian. Even though Pillage First! is inspired by Travian,
-  we've made (and plan for more) **fundamental gameplay, technological & design differences** between games.
-  <br />
-  **Codebase has been written completely from scratch**. We're not using Travian codebase as a reference or any other
-  reason in any stage of development.
-  <br />
-  Art is completely handmade. We don't use or allow any Travian assets. Furthermore, we don't use and don't allow
-  AI-transformed Travian assets to be used in this project.
-  <br />
-  We also include legal notices on the page to explicitly differentiate this project from Travian.
-  </FaqAnswer>
-</section>
-
-<section id="game-continues-after-closing-app" className="scroll-mt-4">
-  ## Does the game continue even if I close the app?<CopySectionLinkButton sectionId="game-continues-after-closing-app" sectionType="question" />
-
-  <FaqAnswer>
-
-  **Yes!** You're free to close the app at any time and the game will pick off right next time you open it again! Units
-  will continue to be trained, buildings will continue to be constructed and troops will continue to raid exactly as
-  they would if you kept the app running.
-  </FaqAnswer>
-</section>
-
-<section id="game-world-stability-between-releases" className="scroll-mt-4">
-  ## Are game worlds stable between new releases?<CopySectionLinkButton sectionId="game-world-stability-between-releases" sectionType="question" />
-
-  <FaqAnswer>
-
-  **Sometimes, but most often not**. Despite this project being developed in my free-time only, we still have a
-  relatively high update cadence. Typically, we push out 3-5 (mostly minor) updates per week. Most of these updates are
-  completely safe and don't affect the underlying data structures that the app requires, but not always. Sometimes, even
-  minor changes break the game world, either completely, or partially.
-  <br />
-  * **Until full release** - Until the full release of the game, we'll do our best to keep game worlds compatible
-  between releases, but in case this isn't possible, we will not go out of our way to do so. Doing this would slow down
-  development. This means game worlds should be expected to break eventually and should only be used for testing the
-  game out.
-
-  * **After full release** - After the game is officially released, I will commit to keeping game worlds stable between
-  releases. This means that with each a game change, I'll also provide a script to migrate old game states to new ones.
-  This process should be completely transparent to users.
-  </FaqAnswer>
-</section>
-
 <section id="why-single-player" className="scroll-mt-4">
-  ## Why single-player?<CopySectionLinkButton sectionId="why-single-player" sectionType="question" />
+  ### Why single-player?<CopySectionLinkButton sectionId="why-single-player" sectionType="question" />
 
   <FaqAnswer>
 
@@ -188,44 +251,59 @@ import { CopySectionLinkButton } from '../../components/copy-section-link-button
   </FaqAnswer>
 </section>
 
-<section id="in-game-wiki" className="scroll-mt-4">
-  ## Is there an in-game Wiki available?<CopySectionLinkButton sectionId="in-game-wiki" sectionType="question" />
+<section id="multiplayer" className="scroll-mt-4">
+  ### Can this project be converted to multiplayer?<CopySectionLinkButton sectionId="multiplayer" sectionType="question" />
 
   <FaqAnswer>
 
-  Not yet, but I can (officially?) confirm there's one in the making!
+  **Yes!** This project was actually rebuilt from the ground up to make it as compatible as possible with a potential
+  backend integration.
 
-  It's going to include units (cost, attack and defence upgrade tables and durations), buildings (cost, upgrade
-  durations), hero (exp tables and revive cost) and some general advice and tips.
+  That being said, the current goal is to keep this repository as a **standalone, offline-first app focused on
+  single-player gameplay**.
+  <br />
+  One of the hopes for the future of this project is that someone might eventually fork the project, restructure it, and
+  connect it to a backend, enabling a multiplayer experience. Most of the frontend can be completely reused, making the
+  transition easier than starting from scratch.
+  <br />
+  **If you're passionate about backend development and want to help bring multiplayer to life, feel free to reach out!**
   </FaqAnswer>
 </section>
 
-<section id="highest-supporter-game-world-speed" className="scroll-mt-4">
-  ## Is 10x the highest supporter game world speed?<CopySectionLinkButton sectionId="highest-supporter-game-world-speed" sectionType="question" />
+<section id="why-not-stick-with-original" className="scroll-mt-4">
+  ### Why not stick with the original?<CopySectionLinkButton sectionId="why-not-stick-with-original" sectionType="question" />
 
   <FaqAnswer>
 
-  Yes. This might get revised upwards in the future. The limiting factor here is players' own devices. Since the app
-  runs 100% on your device, we can't really guarantee good performance. Higher speed game worlds require more device
-  resources, and maxing these out could cause lag, excessive battery drain and other issues.
-
-  A 10x speed appears stable even on lower-end devices, which is why this speed was determined to be the higher limit
-  for now.
+  While I love Travian, I (and many more like me) just don't have the time to commit to it anymore. Pulling
+  all-nighters, finding duals from across the world and making sure account is covered 24/7 was fun in middle school,
+  but it's not something I want to (or even can?) engage in now. I want to be able to take a break, whenever life gets
+  in the way, and for the game to respect that.
+  <br />
+  I want this game to be a **more accessible, customizable and time-friendly version of Travian**.
   </FaqAnswer>
 </section>
 
-<section id="mobile-application" className="scroll-mt-4">
-  ## Are there plans to build a mobile application as well?<CopySectionLinkButton sectionId="mobile-application" sectionType="question" />
+<section id="copyright-violations" className="scroll-mt-4">
+  ### Is this project in danger of being taken down due to copyright violations?<CopySectionLinkButton sectionId="copyright-violations" sectionType="question" />
 
   <FaqAnswer>
 
-  No. The app is already fully responsive and is play-tested in both desktop and mobile environments. It is also
-  installable as a progressive web app (PWA) to simplify accessing the app from your devices' home screen.
+  We've made a lot of effort to differentiate this game from Travian. Even though Pillage First! is inspired by Travian,
+  we've made (and plan for more) **fundamental gameplay, technological & design differences** between games.
+  <br />
+  **Codebase has been written completely from scratch**. We're not using Travian codebase as a reference or any other
+  reason in any stage of development.
+  <br />
+  Art is completely handmade. We don't use or allow any Travian assets. Furthermore, we don't use and don't allow
+  AI-transformed Travian assets to be used in this project.
+  <br />
+  We also include legal notices on the page to explicitly differentiate this project from Travian.
   </FaqAnswer>
 </section>
 
 <section id="pay-to-win-elements" className="scroll-mt-4">
-  ## Are there any pay-to-win elements in the game?<CopySectionLinkButton sectionId="pay-to-win-elements" sectionType="question" />
+  ### Are there any pay-to-win elements in the game?<CopySectionLinkButton sectionId="pay-to-win-elements" sectionType="question" />
 
   <FaqAnswer>
 
@@ -235,7 +313,7 @@ import { CopySectionLinkButton } from '../../components/copy-section-link-button
 </section>
 
 <section id="development-funding" className="scroll-mt-4">
-  ## How is development funded?<CopySectionLinkButton sectionId="development-funding" sectionType="question" />
+  ### How is development funded?<CopySectionLinkButton sectionId="development-funding" sectionType="question" />
 
   <FaqAnswer>
 
@@ -245,15 +323,15 @@ import { CopySectionLinkButton } from '../../components/copy-section-link-button
   </FaqAnswer>
 </section>
 
-<section id="updating-game-worlds-to-latest-version" className="scroll-mt-4">
-  ## Updating game worlds to latest version of the app<CopySectionLinkButton sectionId="updating-game-worlds-to-latest-version" sectionType="question" />
+<section id="report-bugs-or-suggest-features" className="scroll-mt-4">
+  ### Where can I report a bug or suggest a feature?<CopySectionLinkButton sectionId="report-bugs-or-suggest-features" sectionType="question" />
 
   <FaqAnswer>
 
-  New versions of the app often bring new features or reworks of the existing ones and introduce breaking changes as a
-  result. This makes older game world incompatible with latest app version. Game worlds automatically update to the
-  latest version of the app each time they're opened. While in development, we have a policy of only supporting game
-  worlds that aren't more than 20 releases older than the latest release. This many releases usually happen over the
-  course of a month or so.
+  Use **Report a bug** in the game and describe what you did, what you expected, and what happened. The in-game form
+  automatically includes your current game world and browser details. If you report a bug outside the game, include
+  your browser and the steps to reproduce it.
+
+  For feature ideas and feedback, head to [Get involved](/get-involved) for the Discord link and discussion channels.
   </FaqAnswer>
 </section>
