@@ -492,6 +492,17 @@ export const mapScoutingReportRowToDto = (
   defensiveStructures: { buildingId: string; level: number }[],
 ) => {
   const hideIntelligence = !row.successful;
+
+  const defenderUnits: Pick<(typeof units)[number], 'unitId' | 'amount'>[] = [];
+
+  if (!hideIntelligence) {
+    for (const { role, unitId, amount } of units) {
+      if (role === 'defender') {
+        defenderUnits.push({ unitId, amount });
+      }
+    }
+  }
+
   const reinforcementRows = units.filter(
     ({ role }) => role === 'reinforcement',
   );
@@ -535,9 +546,7 @@ export const mapScoutingReportRowToDto = (
       },
       defender: {
         tribe: row.defender_tribe,
-        units: units
-          .filter(({ role }) => role === 'defender')
-          .map(({ unitId, amount }) => ({ unitId, amount })),
+        units: defenderUnits,
         reinforcements: hideIntelligence ? [] : reinforcements,
       },
       resources:

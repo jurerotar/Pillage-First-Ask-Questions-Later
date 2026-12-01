@@ -1135,9 +1135,7 @@ describe('scouting intelligence reports', () => {
       expect(report.scouting.attacker.units).toStrictEqual(
         input.attacker.units,
       );
-      expect(report.scouting.defender.units).toStrictEqual(
-        input.defender.units,
-      );
+      expect(report.scouting.defender.units).toStrictEqual([]);
       expect(report.scouting.resources).toBeNull();
       expect(report.scouting.itemId).toBeNull();
       expect(report.scouting.itemAmount).toBeNull();
