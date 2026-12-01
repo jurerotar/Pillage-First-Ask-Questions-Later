@@ -72,6 +72,9 @@
     "./api-events": {
       "default": "./src/api-events.ts"
     },
+    "./api-request": {
+      "default": "./src/api-request.ts"
+    },
     "./models/bookmark": {
       "default": "./src/models/bookmark.ts"
     },

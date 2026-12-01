@@ -1,7 +1,7 @@
 import { z } from 'zod';
+import type { RequestContext } from '@pillage-first/types/api-request';
 import { compiledApiRoutes } from './api-routes';
 import { type Controller, getJsonRequestBodySchema } from './controller';
-import { createRequestContext, type RequestContext } from './request-context';
 
 const getFirstPathSegment = (path: string) => {
   const startIndex = path.startsWith('/') ? 1 : 0;
@@ -62,8 +62,8 @@ const routesByMethod = new Map(
 export const matchRoute = (
   url: string,
   method: string,
-  body?: unknown,
-  context: RequestContext = createRequestContext(),
+  body: unknown,
+  context: RequestContext,
 ) => {
   const queryIndex = url.indexOf('?');
   const path = queryIndex === -1 ? url : url.slice(0, queryIndex);

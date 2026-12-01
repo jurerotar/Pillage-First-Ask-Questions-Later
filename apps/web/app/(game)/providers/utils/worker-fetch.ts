@@ -1,9 +1,16 @@
+import type {
+  ApiWorkerRequest,
+  RequestContext,
+} from '@pillage-first/types/api-request';
 import { deserializeError } from '@pillage-first/utils/errors';
 import { isControllerMessageErrorNotificationMessageEvent } from 'app/(game)/providers/guards/api-notification-event-guards';
 
 export type Fetcher = ReturnType<typeof createWorkerFetcher>;
 
-export const createWorkerFetcher = (worker: Worker) => {
+export const createWorkerFetcher = (
+  worker: Worker,
+  context: RequestContext,
+) => {
   return async (
     url: string,
     init?: Omit<RequestInit, 'body'> & { body?: unknown },
@@ -47,7 +54,8 @@ export const createWorkerFetcher = (worker: Worker) => {
           method: init?.method ?? 'GET',
           body: init?.body ?? null,
           ...init,
-        },
+          context,
+        } satisfies ApiWorkerRequest,
         [port2],
       );
     });

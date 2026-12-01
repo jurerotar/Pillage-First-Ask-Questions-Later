@@ -1,6 +1,7 @@
 import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { debounce } from 'moderndash';
 import { type PropsWithChildren, useEffect, useMemo } from 'react';
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { EventApiNotificationEvent } from '@pillage-first/types/api-events';
 import type { Server } from '@pillage-first/types/models/server';
 import { useApiWorker } from 'app/(game)/hooks/use-api-worker';
@@ -97,7 +98,7 @@ export const ApiProvider = ({
   }, [queryClient, subscribeToApiWorkerNotifications, apiWorker]);
 
   const value: ApiContextReturn = useMemo(() => {
-    const fetcher = createWorkerFetcher(apiWorker);
+    const fetcher = createWorkerFetcher(apiWorker, { playerId: PLAYER_ID });
 
     return {
       apiWorker,
