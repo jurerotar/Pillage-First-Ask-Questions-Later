@@ -8,6 +8,56 @@ import type {
 } from '@pillage-first/types/models/effect';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 
+export const wallDefenceByTribe: Record<
+  Tribe,
+  {
+    flatDefencePerLevel: number;
+    bonusPerLevel: number;
+    bonusGrowth: 'linear' | 'compound';
+  }
+> = {
+  romans: {
+    flatDefencePerLevel: 10,
+    bonusPerLevel: 0.03,
+    bonusGrowth: 'compound',
+  },
+  teutons: {
+    flatDefencePerLevel: 6,
+    bonusPerLevel: 0.02,
+    bonusGrowth: 'compound',
+  },
+  gauls: {
+    flatDefencePerLevel: 8,
+    bonusPerLevel: 0.025,
+    bonusGrowth: 'compound',
+  },
+  egyptians: {
+    flatDefencePerLevel: 8,
+    bonusPerLevel: 0.025,
+    bonusGrowth: 'compound',
+  },
+  huns: {
+    flatDefencePerLevel: 6,
+    bonusPerLevel: 0.015,
+    bonusGrowth: 'compound',
+  },
+  spartans: {
+    flatDefencePerLevel: 10,
+    bonusPerLevel: 0.02,
+    bonusGrowth: 'compound',
+  },
+  nature: {
+    flatDefencePerLevel: 6,
+    bonusPerLevel: 0.01,
+    bonusGrowth: 'linear',
+  },
+  natars: {
+    flatDefencePerLevel: 10,
+    bonusPerLevel: 0.05,
+    bonusGrowth: 'linear',
+  },
+};
+
 const createResourceProductionEffect = (
   effectId: ResourceProductionEffectId,
 ): BuildingEffect => {
