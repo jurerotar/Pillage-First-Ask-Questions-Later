@@ -161,7 +161,7 @@ export const UnitTableUnitIcons = () => {
 
 type UnitTableRowProps = {
   label: ReactNode;
-  troops: TroopLike[];
+  troops: { unitId: TroopLike['unitId']; amount: number | '?' }[];
   textColor?: string;
 };
 
@@ -182,7 +182,7 @@ export const UnitTableRow = ({
             className="h-7 text-center border-r last:border-r-0 dark:border-border"
           >
             <Text className={clsx('text-sm', textColor)}>
-              {formatNumber(amount)}
+              {amount === '?' ? amount : formatNumber(amount)}
             </Text>
           </td>
         ))}

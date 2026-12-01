@@ -4,7 +4,7 @@ import { coordinatesSchema } from '../models/coordinates';
 import { troopMovementTypeSchema } from '../models/game-event';
 import { resourceBundleSchema } from '../models/resource';
 import { tribeSchema } from '../models/tribe';
-import { troopSchema } from '../models/troop';
+import { unitIdSchema } from '../models/unit';
 
 const villageTargetTroopMovementTypeSchema = troopMovementTypeSchema.exclude([
   'troopMovementAdventure',
@@ -36,7 +36,12 @@ const movementShape = {
   playerTribe: tribeSchema,
   startsAt: z.number(),
   resolvesAt: z.number(),
-  troops: z.array(troopSchema),
+  troops: z.array(
+    z.strictObject({
+      unitId: unitIdSchema,
+      amount: z.union([z.int().nonnegative(), z.literal('?')]),
+    }),
+  ),
 };
 
 const targetedMovementShape = {
@@ -58,16 +63,10 @@ export const troopMovementItemDtoSchema = z
         'troopMovementReinforcements',
         'troopMovementRelocation',
         'troopMovementFindNewVillage',
-      ]),
-    }),
-    z.strictObject({
-      ...targetedMovementShape,
-      type: troopMovementTypeSchema.extract([
         'troopMovementAttack',
         'troopMovementRaid',
         'troopMovementOasisOccupation',
       ]),
-      troops: z.array(troopSchema).nullable(),
     }),
     z.strictObject({
       ...targetedMovementShape,
