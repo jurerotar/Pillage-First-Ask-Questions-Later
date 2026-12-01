@@ -18,8 +18,15 @@ const mdxComponents: ComponentProps<typeof MDXProvider>['components'] = {
   h2: (props) => (
     <Text
       {...props}
-      className="group mb-4 !text-2xl"
+      className="mt-4 scroll-mt-4 border-b border-border pb-2 !text-2xl"
       as="h2"
+    />
+  ),
+  h3: (props) => (
+    <Text
+      {...props}
+      className="mb-2 scroll-mt-4"
+      as="h3"
     />
   ),
 };
@@ -36,7 +43,7 @@ const FrequentlyAskedQuestionsPage = () => {
     <PageContents>
       <PageMetadata
         title={title}
-        description="Find answers to frequently asked questions about the Pillage First! roadmap, game design, technical limitations, game world compatibility, multiplayer possibilities and more."
+        description="Learn how to get started with Pillage First!, choose game world settings, play offline, back up your saves, and follow the project's development."
         pathname={pathname}
       />
       <div className="flex flex-col gap-4 max-w-3xl px-2 lg:px-0 mx-auto">
