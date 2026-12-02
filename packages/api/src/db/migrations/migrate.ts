@@ -4,7 +4,6 @@ import type { DbFacade } from '@pillage-first/utils/facades/database';
 import createBuildingDataIndexes from '../indexes/building-data-indexes.sql?raw';
 import createEffectsIndexes from '../indexes/effects-indexes.sql?raw';
 import createOasisBonusesIndexes from '../indexes/oasis-indexes.sql?raw';
-import createPlayersIndexes from '../indexes/players-indexes.sql?raw';
 import createReportsIndexes from '../indexes/reports-indexes.sql?raw';
 import createTilesIndexes from '../indexes/tiles-indexes.sql?raw';
 import createTrapperCagesIndexes from '../indexes/trapper-cages-indexes.sql?raw';
@@ -247,7 +246,6 @@ export const migrateAndSeed = (
     // Players
     db.execMulti({ sql: createPlayersTable });
     playersSeeder(db, server);
-    db.execMulti({ sql: createPlayersIndexes });
     db.execMulti({ sql: createEnemyCasualtyTotalsTable });
     db.execMulti({ sql: createHuntingCaptureHistoryTable });
     db.execMulti({ sql: createGatheringResourceTotalsTable });
