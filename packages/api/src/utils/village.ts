@@ -12,7 +12,7 @@ import {
   selectPlayerIdByVillageIdQuery,
   updateResourceSiteResourcesByTileIdToValuesQuery,
 } from '../queries/village-queries';
-import { apiEffectsJsonSchema } from './zod/effect-schemas';
+import { resourceEffectsJsonSchema } from './zod/effect-schemas';
 
 export const demolishBuilding = (
   database: DbFacade,
@@ -109,7 +109,7 @@ export const calculateResourceSiteResourcesAt = (
     bind: {
       $tile_id: tileId,
     },
-    schema: apiEffectsJsonSchema,
+    schema: resourceEffectsJsonSchema,
   })!;
 
   const { total: warehouseCapacity } = calculateComputedEffect(

@@ -1,6 +1,6 @@
--- Covers tile-local reads and narrows building-effect updates to the field.
+-- Finds tile-local effects and narrows building-effect updates to the field.
 CREATE INDEX idx_effects_tile_effect_scope_spec
-  ON effects(tile_id, effect_id, scope_id, source_specifier, source_id, type_id, value);
+  ON effects(tile_id, effect_id, scope_id, source_specifier, source_id, type_id);
 
 -- Scope IDs 1 (global) and 3 (server) are fixed by effectAttributeIdsSeeder.
 CREATE INDEX idx_effects_nonlocal_scope_effect_tile
