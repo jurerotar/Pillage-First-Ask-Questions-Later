@@ -970,6 +970,7 @@ export const upgradeDb = (
           DROP INDEX IF EXISTS idx_effects_tile_effect_scope_spec;
           DROP INDEX IF EXISTS idx_building_fields_building_id_level;
           DROP INDEX IF EXISTS idx_troops_tile_unit;
+          DROP INDEX IF EXISTS idx_oasis_resource_bonus;
 
           CREATE INDEX IF NOT EXISTS idx_troops_tile_id ON troops(tile_id);
           CREATE INDEX idx_effects_tile_effect_scope_spec
