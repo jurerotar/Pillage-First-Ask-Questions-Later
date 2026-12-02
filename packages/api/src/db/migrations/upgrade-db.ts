@@ -1071,6 +1071,7 @@ export const upgradeDb = (
               WHERE effect IN ('defence', 'defenceBonus', 'infantryDefence', 'cavalryDefence')
             );
 
+          DROP INDEX IF EXISTS idx_effects_tile_id;
           DROP INDEX IF EXISTS idx_effects_resource_site_resources;
           CREATE INDEX IF NOT EXISTS idx_effects_nonlocal_scope_effect_tile
             ON effects(scope_id, effect_id, tile_id)
