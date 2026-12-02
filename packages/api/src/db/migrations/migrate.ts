@@ -2,7 +2,6 @@ import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { Server } from '@pillage-first/types/models/server';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import createBuildingDataIndexes from '../indexes/building-data-indexes.sql?raw';
-import createBuildingFieldsIndexes from '../indexes/building-fields-indexes.sql?raw';
 import createEffectsIndexes from '../indexes/effects-indexes.sql?raw';
 import createOasisBonusesIndexes from '../indexes/oasis-indexes.sql?raw';
 import createPlayersIndexes from '../indexes/players-indexes.sql?raw';
@@ -350,7 +349,6 @@ export const migrateAndSeed = (
     // Building fields
     db.execMulti({ sql: createBuildingFieldsTable });
     buildingFieldsSeeder(db, server);
-    db.execMulti({ sql: createBuildingFieldsIndexes });
 
     // Occupied oasis
     occupiedOasisSeeder(db, server);
