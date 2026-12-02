@@ -1054,11 +1054,11 @@ export const upgradeDb = (
 
   migrate('0.4.87', (db) => {
     db.transaction((tx) => {
+      const now = Date.now();
       tx.execMulti({
         sql: `
-          ALTER TABLE loyalties ADD COLUMN next_loyalty_increase_at INTEGER NOT NULL;
+          ALTER TABLE loyalties ADD COLUMN next_loyalty_increase_at INTEGER NOT NULL DEFAULT 0;
           DROP TRIGGER IF EXISTS loyalties_delete_capped_entries_after_update;
-          DELETE FROM events WHERE type = 'loyaltyIncrease';
 
           ALTER TABLE villages ADD COLUMN celebration_type TEXT CHECK (celebration_type IN ('small', 'large'));
           ALTER TABLE villages ADD COLUMN celebration_ends_at INTEGER
@@ -1070,7 +1070,26 @@ export const upgradeDb = (
               SELECT id FROM effect_ids
               WHERE effect IN ('defence', 'defenceBonus', 'infantryDefence', 'cavalryDefence')
             );
+
+          DROP INDEX IF EXISTS idx_effects_resource_site_resources;
+          CREATE INDEX IF NOT EXISTS idx_effects_nonlocal_scope_effect_tile
+            ON effects(scope_id, effect_id, tile_id)
+            WHERE scope_id IN (1, 3);
         `,
+      });
+
+      tx.exec({
+        sql: `
+          WITH loyalty_clock AS (
+            SELECT created_at, 3600000 / speed AS tick_interval FROM servers LIMIT 1
+          )
+          UPDATE loyalties SET next_loyalty_increase_at = COALESCE(
+            (SELECT MIN(resolves_at) FROM events WHERE type = 'loyaltyIncrease'),
+            (SELECT created_at + (MAX(0, $now - created_at) / tick_interval + 1) * tick_interval
+              FROM loyalty_clock)
+          );
+        `,
+        bind: { $now: now },
       });
 
       tx.exec({
@@ -1090,11 +1109,11 @@ export const upgradeDb = (
           FROM active_celebrations
           WHERE villages.id = active_celebrations.village_id AND active_celebrations.rank = 1;
         `,
-        bind: { $now: Date.now() },
+        bind: { $now: now },
       });
 
       tx.exec({
-        sql: "DELETE FROM events WHERE type = 'culturePointsCelebration';",
+        sql: "DELETE FROM events WHERE type IN ('culturePointsCelebration', 'loyaltyIncrease');",
       });
     });
   });

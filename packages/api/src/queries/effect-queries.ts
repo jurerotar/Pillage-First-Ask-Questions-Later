@@ -1,6 +1,6 @@
 // Keep tile lookups and nonlocal scope lookups separate so each can use its
 // own index. IS NOT also includes nonlocal effects with a NULL tile.
-const nonlocalScopes = `SELECT id FROM effect_scope_ids WHERE scope IN ('global', 'server')`;
+// Keep this predicate identical to the partial index definition.
 const villageTile = '(SELECT tile_id FROM villages WHERE id = $village_id)';
 
 const effectAttributes = `
@@ -33,7 +33,7 @@ export const selectAllRelevantEffectsQuery = `
     SELECT * FROM effects WHERE tile_id = $tile_id
     UNION ALL
     SELECT * FROM effects
-    WHERE scope_id IN (${nonlocalScopes}) AND tile_id IS NOT $tile_id
+    WHERE scope_id IN (1, 3) AND tile_id IS NOT $tile_id
   )
   ${effectJson}
   ${effectLookup};
@@ -52,7 +52,7 @@ export const selectResourceSiteResourcesRelevantEffectsByTileIdQuery = `
     WHERE tile_id = $tile_id AND effect_id IN (${resourceEffectIds})
     UNION ALL
     SELECT * FROM effects
-    WHERE scope_id IN (${nonlocalScopes}) AND tile_id IS NOT $tile_id
+    WHERE scope_id IN (1, 3) AND tile_id IS NOT $tile_id
       AND effect_id IN (${resourceEffectIds})
   )
   ${effectJson}
@@ -66,7 +66,7 @@ export const selectAllRelevantEffectsByIdQuery = `
       AND effect_id = (SELECT id FROM effect_ids WHERE effect = $effect_id)
     UNION ALL
     SELECT * FROM effects
-    WHERE scope_id IN (${nonlocalScopes}) AND tile_id IS NOT ${villageTile}
+    WHERE scope_id IN (1, 3) AND tile_id IS NOT ${villageTile}
       AND effect_id = (SELECT id FROM effect_ids WHERE effect = $effect_id)
   )
   ${effectJson}
@@ -84,11 +84,9 @@ export const selectUnitSpeedRelevantEffectsQuery = `
     WHERE e.tile_id = ${villageTile} AND e.effect_id = wanted.id
     UNION ALL
     SELECT e.*, wanted.effect_name
-    FROM effect_scope_ids scopes
-      CROSS JOIN wanted_effects wanted
+    FROM wanted_effects wanted
       CROSS JOIN effects e
-    WHERE scopes.scope IN ('global', 'server')
-      AND e.scope_id = scopes.id AND e.effect_id = wanted.id
+    WHERE e.scope_id IN (1, 3) AND e.effect_id = wanted.id
       AND e.tile_id IS NOT ${villageTile}
   )
   ${effectJson}
