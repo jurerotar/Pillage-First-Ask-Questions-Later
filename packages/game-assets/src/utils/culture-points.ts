@@ -1,12 +1,11 @@
 import type { Building } from '@pillage-first/types/models/building';
+import type { CulturePointsCelebrationType } from '@pillage-first/types/models/celebration';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
-import type { Server } from '@pillage-first/types/models/server';
+import type {
+  CulturePointsRequirementSpeed,
+  Server,
+} from '@pillage-first/types/models/server';
 import { calculateTotalCulturePointsForLevel } from './buildings';
-
-export type CulturePointsCelebrationType = 'small' | 'large';
-
-export type CulturePointsRequirementSpeed =
-  Server['configuration']['culturePointsRequirementSpeed'];
 
 const CULTURE_POINTS_REQUIREMENT_BASE = 2000;
 const CULTURE_POINTS_REQUIREMENT_GROWTH = 1.4;
@@ -17,10 +16,20 @@ export const CULTURE_POINTS_CELEBRATION_COSTS = {
   large: [29_700, 33_250, 32_000, 6700],
 } satisfies Record<CulturePointsCelebrationType, ResourceBundle>;
 
-export const CULTURE_POINTS_CELEBRATION_LIMITS = {
+const CULTURE_POINTS_CELEBRATION_LIMITS = {
   small: 500,
   large: 2000,
 } satisfies Record<CulturePointsCelebrationType, number>;
+
+export const calculateCulturePointsCelebrationReward = (
+  celebrationType: CulturePointsCelebrationType,
+  dailyProduction: number,
+): number => {
+  return Math.min(
+    dailyProduction,
+    CULTURE_POINTS_CELEBRATION_LIMITS[celebrationType],
+  );
+};
 
 const CULTURE_POINTS_CELEBRATION_BASE_DURATIONS = {
   small: 24 * 60 * 60 * 1000,

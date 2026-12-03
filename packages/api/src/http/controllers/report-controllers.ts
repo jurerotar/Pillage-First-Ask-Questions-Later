@@ -245,6 +245,20 @@ export const getReport = createController('/reports/:reportId', {
       schema: scoutingReportRowSchema,
     })!;
 
+    const attackerUnits = database.selectObjects({
+      sql: 'SELECT ui.unit AS unitId, srau.amount_before AS amountBefore, srau.amount_after AS amountAfter FROM scouting_report_attacker_units srau JOIN unit_ids ui ON ui.id = srau.unit_id WHERE srau.scouting_report_id = $id;',
+      bind: { $id: row.scouting_id },
+      schema: z.strictObject({
+        unitId: unitIdSchema,
+        amountBefore: z.int(),
+        amountAfter: z.int(),
+      }),
+    });
+
+    if (!row.successful) {
+      return mapScoutingReportRowToDto(row, attackerUnits, [], []);
+    }
+
     const units = database.selectObjects({
       sql: `SELECT sru.role, sru.tile_id AS tileId, ui.unit AS unitId, sru.amount,
         ti.tribe, p.name AS playerName, p.slug AS playerSlug,
@@ -268,16 +282,6 @@ export const getReport = createController('/reports/:reportId', {
         villageName: z.string(),
         x: z.int(),
         y: z.int(),
-      }),
-    });
-
-    const attackerUnits = database.selectObjects({
-      sql: 'SELECT ui.unit AS unitId, srau.amount_before AS amountBefore, srau.amount_after AS amountAfter FROM scouting_report_attacker_units srau JOIN unit_ids ui ON ui.id = srau.unit_id WHERE srau.scouting_report_id = $id;',
-      bind: { $id: row.scouting_id },
-      schema: z.strictObject({
-        unitId: unitIdSchema,
-        amountBefore: z.int(),
-        amountAfter: z.int(),
       }),
     });
 

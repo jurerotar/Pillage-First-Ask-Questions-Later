@@ -1,14 +1,14 @@
 {
   "$schema": "https://www.schemastore.org/package.json",
   "name": "pillage-first",
-  "version": "0.4.86",
+  "version": "0.4.87",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "author": "Jure Rotar <hello@jurerotar.com>",
   "repository": "github:jurerotar/Pillage-First-Ask-Questions-Later",
   "bugs": "https://github.com/jurerotar/Pillage-First-Ask-Questions-Later/issues",
-  "packageManager": "npm@12.0.1",
+  "packageManager": "npm@12.2.3",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -24,30 +24,30 @@
     "generate-screenshots": "node scripts/generate-screenshots.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
-    "@playwright/test": "1.65.1",
+    "@biomejs/biome": "2.6.10",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@playwright/test": "1.65.2",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
-    "lefthook": "2.2.2",
-    "oxlint": "1.94.0",
-    "oxlint-tsgolint": "7.0.2008",
-    "playwright": "1.65.1",
-    "sharp": "0.35.5",
+    "lefthook": "2.2.4",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "playwright": "1.65.2",
+    "sharp": "0.35.6",
     "turbo": "2.11.13",
     "typescript": "7.1.0-beta"
   },
   "overrides": {
     "vite-plugin-devtools-json": {
-      "vite": "8.3.8"
+      "vite": "8.4.1"
     },
     "vite-plugin-pwa": {
-      "vite": "8.3.8"
+      "vite": "8.4.1"
     },
     "typescript": "$typescript"
   },
   "engines": {
-    "node": ">=24.22.1"
+    "node": ">=26.14.0"
   },
   "commitlint": {
     "extends": [

@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { unitsMap } from '@pillage-first/game-assets/units';
+import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
 import {
   reportDtoSchema,
   reportListingDtoSchema,
@@ -320,22 +321,32 @@ export const mapBattleReportRowToDto = (
     participant: BattleType['attacker'],
     isAttacker = false,
   ) => {
-    const isOwn = ownsParticipant(participant);
+    if (ownsParticipant(participant)) {
+      return participant;
+    }
+
+    const { troops } = participant;
+
+    const units =
+      isAttacker || canSeeDefenders
+        ? troops.units.map((unit) => ({
+            ...unit,
+            amountHospitalized: null,
+            amountBandaged: null,
+          }))
+        : getUnitsByTribeWithHero(troops.tribe).map(({ id }) => ({
+            unitId: id,
+            amountBefore: null,
+            amountAfter: null,
+            amountHospitalized: null,
+            amountImprisoned: null,
+            amountBandaged: null,
+            amountConsumed: null,
+          }));
 
     return {
       ...participant,
-      troops: {
-        ...participant.troops,
-        units:
-          isOwn || isAttacker || canSeeDefenders
-            ? participant.troops.units.map((unit) => ({
-                ...unit,
-                amountHospitalized: isOwn ? unit.amountHospitalized : null,
-                amountBandaged: isOwn ? unit.amountBandaged : null,
-              }))
-            : null,
-        hero: isOwn ? participant.troops.hero : null,
-      },
+      troops: { ...troops, units, hero: null },
     };
   };
 
@@ -481,6 +492,17 @@ export const mapScoutingReportRowToDto = (
   defensiveStructures: { buildingId: string; level: number }[],
 ) => {
   const hideIntelligence = !row.successful;
+
+  const defenderUnits: Pick<(typeof units)[number], 'unitId' | 'amount'>[] = [];
+
+  if (!hideIntelligence) {
+    for (const { role, unitId, amount } of units) {
+      if (role === 'defender') {
+        defenderUnits.push({ unitId, amount });
+      }
+    }
+  }
+
   const reinforcementRows = units.filter(
     ({ role }) => role === 'reinforcement',
   );
@@ -524,9 +546,7 @@ export const mapScoutingReportRowToDto = (
       },
       defender: {
         tribe: row.defender_tribe,
-        units: units
-          .filter(({ role }) => role === 'defender')
-          .map(({ unitId, amount }) => ({ unitId, amount })),
+        units: defenderUnits,
         reinforcements: hideIntelligence ? [] : reinforcements,
       },
       resources:

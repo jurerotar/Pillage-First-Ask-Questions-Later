@@ -6,6 +6,9 @@ import {
 } from '@pillage-first/types/dtos/troop-movement';
 import type { TroopMovementEvent } from '@pillage-first/types/models/game-event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
+import { isOffensiveTroopMovementType } from '@pillage-first/utils/guards/event';
+import { selectAllRelevantEffectsByIdQuery } from '../../queries/effect-queries';
 import {
   deleteEventByIdQuery,
   selectEventByIdQuery,
@@ -13,9 +16,13 @@ import {
   selectTroopMovementStatsByTileIdQuery,
   selectTroopMovementsByTileIdQuery,
 } from '../../queries/event-queries';
-import { selectVillageIdByTileIdQuery } from '../../queries/village-queries';
+import {
+  selectPlayerVillageIdByTileIdQuery,
+  selectVillageIdByTileIdQuery,
+} from '../../queries/village-queries';
 import { createEvents } from '../../utils/create-event';
 import { validateTroopMovement as validateTroopMovementLogic } from '../../utils/troops';
+import { apiEffectsJsonSchema } from '../../utils/zod/effect-schemas';
 import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,
@@ -98,7 +105,42 @@ export const getVillageTroopMovements = createController(
     schema: getVillageTroopMovementsRowSchema,
   });
 
-  return rows.map((row) => mapTroopMovementRowToDto(row, playerId));
+  const hasIncomingAttacks = rows.some(
+    (row) =>
+      row.target_tile_id === tileId &&
+      row.player_id !== playerId &&
+      isOffensiveTroopMovementType(row.type),
+  );
+
+  let revealLimit = 0;
+
+  if (hasIncomingAttacks) {
+    const villageId = database.selectValue({
+      sql: selectPlayerVillageIdByTileIdQuery,
+      bind: { $tile_id: tileId, $player_id: playerId },
+      schema: z.int(),
+    })!;
+
+    const effectId = 'revealedIncomingTroopsAmount';
+
+    const effects = database.selectValue({
+      sql: selectAllRelevantEffectsByIdQuery,
+      bind: { $village_id: villageId, $effect_id: effectId },
+      schema: apiEffectsJsonSchema,
+    })!;
+
+    if (effects.length > 0) {
+      revealLimit = calculateComputedEffect(effectId, effects, tileId).total;
+    }
+  }
+
+  return rows.map((row) =>
+    mapTroopMovementRowToDto(
+      row,
+      playerId,
+      row.target_tile_id === tileId ? revealLimit : 0,
+    ),
+  );
 });
 
 export const getVillageTroopMovementStats = createController(

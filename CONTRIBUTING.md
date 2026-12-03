@@ -20,7 +20,7 @@ See the [LICENSE.md](/LICENSE.md) or https://gnu.org/licenses/agpl-3.0 for detai
 
 ## 1. Quickstart
 
-Use [Node.js](https://nodejs.org/en/download) `24.22.1` or newer and npm `12.0.1`.
+Use [Node.js](https://nodejs.org/en/download) `26.14.0` or newer and npm `12.2.3`.
 
 Fork and clone the repository, then run these commands from the root of your clone.
 

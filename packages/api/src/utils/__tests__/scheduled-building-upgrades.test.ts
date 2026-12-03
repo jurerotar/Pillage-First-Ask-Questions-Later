@@ -1,6 +1,11 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  prepareTestDatabase,
+  setTestBuildingLevel,
+  setTestDeveloperSetting,
+  setTestVillageResources,
+} from '@pillage-first/api/testing';
 import { calculateBuildingCostForLevel } from '@pillage-first/game-assets/utils/buildings';
 import {
   createBuildingConstructionEventMock,
@@ -10,7 +15,9 @@ import {
   type Building,
   buildingIdSchema,
 } from '@pillage-first/types/models/building';
+import { resourcesSchema } from '@pillage-first/types/models/resource';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { createSchedulerDataSource } from '../../http/events/scheduler/scheduler-data-source';
 import * as notificationPort from '../../worker/notification-port';
 import { createBuildingPlaceholder } from '../buildings';
 import { createEvents } from '../create-event';
@@ -18,7 +25,9 @@ import { insertEvents } from '../insert-events';
 import {
   insertScheduledBuildingUpgrade,
   promoteNextScheduledBuildingUpgrade,
+  selectScheduledBuildingUpgrades,
 } from '../scheduled-building-upgrades';
+import { getVillageTileId } from '../village';
 
 const expectAtMostOneActiveConstructionPerLane = (
   database: DbFacade,
@@ -76,6 +85,9 @@ describe('scheduled building upgrades', () => {
     'reports unmet %s alternatives as one OR group',
     async (buildingId, regularBuildingId) => {
       using database = await prepareTestDatabase();
+      using _enabled = vi
+        .spyOn(notificationPort, 'areWorkerNotificationsEnabled')
+        .mockReturnValue(true);
       using postWorkerMessage = vi.spyOn(notificationPort, 'postWorkerMessage');
       const villageId = 1;
       const buildingFieldId = 37;
@@ -141,6 +153,9 @@ describe('scheduled building upgrades', () => {
 
   test('uses a JSON-safe unlimited amount in cancellation reports and notifications', async () => {
     using database = await prepareTestDatabase();
+    using _enabled = vi
+      .spyOn(notificationPort, 'areWorkerNotificationsEnabled')
+      .mockReturnValue(true);
     using postWorkerMessage = vi.spyOn(notificationPort, 'postWorkerMessage');
     const villageId = 1;
     const buildingFieldId = 38;
@@ -635,8 +650,116 @@ describe('scheduled building upgrades', () => {
     });
   });
 
+  test('rolls back a failed Warehouse start and can retry the same queue', async () => {
+    using database = await prepareTestDatabase();
+    const villageId = 1;
+    const tileId = getVillageTileId(database, villageId);
+    const buildingFieldId = 37;
+    const resources = { wood: 500, clay: 500, iron: 500, wheat: 500 };
+    const completesAt = Date.now();
+    const mainBuilding = database.selectObject({
+      sql: `
+        SELECT bf.field_id AS fieldId, bf.level
+        FROM building_fields bf
+        JOIN building_ids bi ON bi.id = bf.building_id
+        WHERE bf.village_id = $village_id AND bi.building = 'MAIN_BUILDING';
+      `,
+      bind: { $village_id: villageId },
+      schema: z.strictObject({ fieldId: z.number(), level: z.number() }),
+    })!;
+
+    setTestBuildingLevel(database, villageId, 'WAREHOUSE', 1, buildingFieldId);
+    setTestVillageResources(database, tileId, resources, completesAt);
+    insertEvents(database, [
+      createBuildingLevelChangeEventMock({
+        villageId,
+        buildingFieldId: mainBuilding.fieldId,
+        previousLevel: mainBuilding.level,
+        level: mainBuilding.level + 1,
+        startsAt: completesAt - 1000,
+        duration: 1000,
+      }),
+    ]);
+
+    for (const level of [2, 3, 4]) {
+      insertScheduledBuildingUpgrade(database, {
+        villageId,
+        buildingId: 'WAREHOUSE',
+        buildingFieldId,
+        level,
+      });
+    }
+
+    const getBalance = () =>
+      database.selectObject({
+        sql: 'SELECT wood, clay, iron, wheat FROM resource_sites WHERE tile_id = $tile_id;',
+        bind: { $tile_id: tileId },
+        schema: resourcesSchema,
+      });
+    const getActiveConstruction = () =>
+      database.selectObject({
+        sql: `
+          SELECT id, json_extract(meta, '$.buildingId') AS buildingId,
+            json_extract(meta, '$.level') AS level
+          FROM events
+          WHERE village_id = $village_id AND type = 'buildingLevelChange';
+        `,
+        bind: { $village_id: villageId },
+        schema: z.strictObject({
+          id: z.number(),
+          buildingId: buildingIdSchema,
+          level: z.number(),
+        }),
+      });
+    const predecessor = getActiveConstruction()!;
+    const queue = selectScheduledBuildingUpgrades(database, villageId);
+    const scheduler = createSchedulerDataSource(database);
+    database.execMulti({
+      sql: `
+        CREATE TEMP TRIGGER fail_warehouse_start
+        BEFORE INSERT ON events
+        WHEN NEW.type = 'buildingLevelChange'
+          AND json_extract(NEW.meta, '$.buildingId') = 'WAREHOUSE'
+        BEGIN
+          SELECT RAISE(ABORT, 'simulated Warehouse event insertion failure');
+        END;
+      `,
+    });
+
+    expect(() => scheduler.resolveEvents([predecessor.id])).toThrow(
+      'simulated Warehouse event insertion failure',
+    );
+    expect(getBalance()).toStrictEqual(resources);
+    expect(selectScheduledBuildingUpgrades(database, villageId)).toStrictEqual(
+      queue,
+    );
+    expect(getActiveConstruction()).toStrictEqual(predecessor);
+
+    database.exec({ sql: 'DROP TRIGGER fail_warehouse_start;' });
+    scheduler.resolveEvents([predecessor.id]);
+
+    expect(getActiveConstruction()).toMatchObject({
+      buildingId: 'WAREHOUSE',
+      level: 2,
+    });
+    expect(selectScheduledBuildingUpgrades(database, villageId)).toStrictEqual(
+      queue.slice(1),
+    );
+    const [wood, clay, iron, wheat] = calculateBuildingCostForLevel(
+      'WAREHOUSE',
+      2,
+    );
+    expect(getBalance()).toStrictEqual({
+      wood: resources.wood - wood,
+      clay: resources.clay - clay,
+      iron: resources.iron - iron,
+      wheat: resources.wheat - wheat,
+    });
+  });
+
   test('removes an unaffordable upgrade and all dependent levels', async () => {
     using database = await prepareTestDatabase();
+    using postWorkerMessage = vi.spyOn(notificationPort, 'postWorkerMessage');
     const villageId = 1;
     const field = database.selectObject({
       sql: `
@@ -745,6 +868,7 @@ describe('scheduled building upgrades', () => {
       level: field.level + 1,
       reason: 'missing-resources',
     });
+    expect(postWorkerMessage).not.toHaveBeenCalled();
   });
 
   test('removes an invalid head candidate and promotes the next candidate', async () => {
@@ -932,21 +1056,29 @@ describe('scheduled building upgrades', () => {
       validLevel,
     );
 
-    database.execMulti({
+    const bind = {
+      $village_id: villageId,
+      $placeholder_field_id: placeholderFieldId,
+    };
+
+    database.exec({
       sql: `
         DELETE FROM effects
         WHERE
           tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
           AND source_specifier = $placeholder_field_id;
+      `,
+      bind,
+    });
+
+    database.exec({
+      sql: `
         DELETE FROM building_fields
         WHERE
           village_id = $village_id
           AND field_id = $placeholder_field_id;
       `,
-      bind: {
-        $village_id: villageId,
-        $placeholder_field_id: placeholderFieldId,
-      },
+      bind,
     });
 
     database.exec({
@@ -1033,21 +1165,26 @@ describe('scheduled building upgrades', () => {
     const villageId = 1;
     const buildingFieldId = 25;
 
-    database.execMulti({
+    const bind = { $village_id: villageId, $field_id: buildingFieldId };
+
+    database.exec({
       sql: `
         DELETE FROM effects
         WHERE
           tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
           AND source_specifier = $field_id;
+      `,
+      bind,
+    });
+
+    database.exec({
+      sql: `
         DELETE FROM building_fields
         WHERE
           village_id = $village_id
           AND field_id = $field_id;
       `,
-      bind: {
-        $village_id: villageId,
-        $field_id: buildingFieldId,
-      },
+      bind,
     });
 
     createBuildingPlaceholder(database, villageId, buildingFieldId, 'BARRACKS');
@@ -1098,25 +1235,33 @@ describe('scheduled building upgrades', () => {
     const villageId = 1;
     const buildingFieldId = 25;
 
-    database.execMulti({
+    const bind = { $village_id: villageId, $field_id: buildingFieldId };
+
+    database.exec({
       sql: `
         DELETE FROM effects
         WHERE
           tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
           AND source_specifier = $field_id;
+      `,
+      bind,
+    });
+
+    database.exec({
+      sql: `
         DELETE FROM building_fields
         WHERE
           village_id = $village_id
           AND field_id = $field_id;
-        UPDATE developer_settings
-        SET
-          is_free_building_construction_enabled = 1;
       `,
-      bind: {
-        $village_id: villageId,
-        $field_id: buildingFieldId,
-      },
+      bind,
     });
+
+    setTestDeveloperSetting(
+      database,
+      'is_free_building_construction_enabled',
+      1,
+    );
 
     createBuildingPlaceholder(database, villageId, buildingFieldId, 'GRANARY');
 

@@ -86,9 +86,7 @@ globalThis.addEventListener('message', async (event: MessageEvent) => {
       break;
     }
     case 'WORKER_MESSAGE': {
-      const { data, ports } = event;
-
-      const [port] = ports;
+      const [port] = event.ports;
       const { url, method, body } = data;
 
       try {
@@ -100,7 +98,7 @@ globalThis.addEventListener('message', async (event: MessageEvent) => {
           query,
           body: parsedBody,
           url: rawUrl,
-        } = matchRoute(url, method, body);
+        } = matchRoute(url, method, body, data.context);
 
         const result = controller(database, {
           context,

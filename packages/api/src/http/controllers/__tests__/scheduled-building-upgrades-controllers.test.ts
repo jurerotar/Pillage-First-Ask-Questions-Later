@@ -277,14 +277,23 @@ describe('scheduled building upgrade controllers', () => {
 
     insertActiveBuildingUpgrade(database, villageId, buildingFieldId);
 
-    database.execMulti({
-      sql: `DELETE FROM effects
+    const bind = { $village_id: villageId, $field_id: buildingFieldId };
+
+    database.exec({
+      sql: `
+        DELETE FROM effects
         WHERE tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
           AND source_specifier = $field_id;
+      `,
+      bind,
+    });
+
+    database.exec({
+      sql: `
         DELETE FROM building_fields
         WHERE village_id = $village_id AND field_id = $field_id;
       `,
-      bind: { $village_id: villageId, $field_id: buildingFieldId },
+      bind,
     });
 
     expect(() =>
@@ -360,14 +369,23 @@ describe('scheduled building upgrade controllers', () => {
     const villageId = 1;
     const buildingFieldId = 25;
 
-    database.execMulti({
-      sql: `DELETE FROM effects
+    const bind = { $village_id: villageId, $field_id: buildingFieldId };
+
+    database.exec({
+      sql: `
+        DELETE FROM effects
         WHERE tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
           AND source_specifier = $field_id;
+      `,
+      bind,
+    });
+
+    database.exec({
+      sql: `
         DELETE FROM building_fields
         WHERE village_id = $village_id AND field_id = $field_id;
       `,
-      bind: { $village_id: villageId, $field_id: buildingFieldId },
+      bind,
     });
 
     createBuildingPlaceholder(database, villageId, buildingFieldId, 'CRANNY');

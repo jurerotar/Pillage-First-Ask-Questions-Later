@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import {
   insertEffectQuery,
@@ -17,10 +18,7 @@ describe('statistics-controllers', () => {
   test('getPlayerRankings should return correct population (only counting building base effects)', async () => {
     using database = await prepareTestDatabase();
 
-    const playerId = database.selectValue({
-      sql: 'SELECT id FROM players LIMIT 1',
-      schema: z.number(),
-    })!;
+    const playerId = PLAYER_ID;
 
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages WHERE player_id = $player_id LIMIT 1',

@@ -1,10 +1,14 @@
 import { z } from 'zod';
+import { sortTroops } from '@pillage-first/game-assets/utils/troops';
+import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
 import {
+  type TroopMovementItemDto,
   troopMovementItemDtoSchema,
   troopMovementStatsItemDtoSchema,
 } from '@pillage-first/types/dtos/troop-movement';
 import { resourceBundleSchema } from '@pillage-first/types/models/resource';
-import { troopSchema } from '@pillage-first/types/models/troop';
+import { type Troop, troopSchema } from '@pillage-first/types/models/troop';
+import { isOffensiveTroopMovementType } from '@pillage-first/utils/guards/event';
 import type {
   getVillageTroopMovementStatsRowSchema,
   getVillageTroopMovementsRowSchema,
@@ -20,9 +24,32 @@ const troopMovementMetaSchema = z.object({
 export const mapTroopMovementRowToDto = (
   row: z.infer<typeof getVillageTroopMovementsRowSchema>,
   playerId: number,
+  revealLimit = 0,
 ) => {
   const isAdventure = row.type === 'troopMovementAdventure';
   const { troops, loot } = troopMovementMetaSchema.parse(JSON.parse(row.meta));
+
+  let displayTroops: TroopMovementItemDto['troops'];
+  if (row.player_id !== playerId && isOffensiveTroopMovementType(row.type)) {
+    let total = 0;
+    const presentUnitIds = new Set<Troop['unitId']>();
+
+    if (revealLimit > 0) {
+      for (const { unitId, amount } of troops) {
+        total += amount;
+        presentUnitIds.add(unitId);
+      }
+    }
+
+    const revealUnitTypes = revealLimit > 0 && total <= revealLimit;
+
+    displayTroops = getUnitsByTribeWithHero(row.player_tribe).map(({ id }) => ({
+      unitId: id,
+      amount: revealUnitTypes && !presentUnitIds.has(id) ? 0 : '?',
+    }));
+  } else {
+    displayTroops = sortTroops(row.player_tribe, troops);
+  }
 
   return troopMovementItemDtoSchema.parse({
     id: row.id,
@@ -38,13 +65,7 @@ export const mapTroopMovementRowToDto = (
     ...(row.type === 'troopMovementReturn' && row.player_id === playerId && loot
       ? { loot }
       : {}),
-    troops:
-      row.player_id !== playerId &&
-      (row.type === 'troopMovementAttack' ||
-        row.type === 'troopMovementRaid' ||
-        row.type === 'troopMovementOasisOccupation')
-        ? null
-        : troops,
+    troops: displayTroops,
     ...(isAdventure
       ? {}
       : {

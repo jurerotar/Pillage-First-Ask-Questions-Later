@@ -1,9 +1,31 @@
+import { wallDefenceByTribe } from '@pillage-first/game-assets/buildings';
 import type {
   BattleStatistics,
   BattleUnit,
 } from '@pillage-first/types/models/battle';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
+import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { Unit } from '@pillage-first/types/models/unit';
+
+// Building defence contributes equally against infantry and cavalry.
+export const getBuildingDefence = (
+  tribe: Tribe,
+  effectiveWallLevel: number,
+  residenceLevel: number,
+) => {
+  const { flatDefencePerLevel, bonusPerLevel, bonusGrowth } =
+    wallDefenceByTribe[tribe];
+  const multiplier =
+    bonusGrowth === 'linear'
+      ? 1 + bonusPerLevel * effectiveWallLevel
+      : (1 + bonusPerLevel) ** effectiveWallLevel;
+
+  return {
+    flatDefence:
+      flatDefencePerLevel * effectiveWallLevel + 2 * residenceLevel ** 2,
+    wallMultiplier: Math.round((multiplier + Number.EPSILON) * 100) / 100,
+  };
+};
 
 export const canAttackerSeeDefendingTroops = (
   attackingUnits: readonly BattleUnit[],

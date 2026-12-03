@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import {
-  CULTURE_POINTS_CELEBRATION_LIMITS,
-  type CulturePointsCelebrationType,
   calculateCulturePointsForBuildingField,
   calculateCulturePointsRequirementForVillageCount,
 } from '@pillage-first/game-assets/utils/culture-points';
@@ -149,26 +147,6 @@ export const addPlayerCulturePoints = (
       $player_id: playerId,
     },
   });
-};
-
-export const calculateCulturePointsCelebrationReward = (
-  database: DbFacade,
-  villageId: number,
-  celebrationType: CulturePointsCelebrationType,
-  playerProduction: number,
-): number => {
-  let production: number;
-
-  if (celebrationType === 'small') {
-    production = calculateVillageCulturePointsProduction(database, villageId);
-  } else {
-    production = playerProduction;
-  }
-
-  return Math.min(
-    production,
-    CULTURE_POINTS_CELEBRATION_LIMITS[celebrationType],
-  );
 };
 
 export const getPlayerCulturePointsRequirementContext = (

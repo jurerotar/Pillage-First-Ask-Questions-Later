@@ -93,13 +93,8 @@ export const selectVillageMerchantStatsByVillageIdQuery = `
           AND effect_id = ${merchantCapacityEffectId}
         UNION ALL
         SELECT * FROM effects
-        WHERE effect_id IN (SELECT id FROM effect_ids WHERE effect = 'merchantCapacity')
-          AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'global')
-          AND tile_id IS NOT v.tile_id
-        UNION ALL
-        SELECT * FROM effects
-        WHERE effect_id IN (SELECT id FROM effect_ids WHERE effect = 'merchantCapacity')
-          AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'server')
+        WHERE effect_id = ${merchantCapacityEffectId}
+          AND scope_id IN (1, 3)
           AND tile_id IS NOT v.tile_id
       )
       SELECT json_group_array(json_object(
@@ -153,13 +148,8 @@ export const selectVillageMerchantStatsByTileIdQuery = `
           AND effect_id = ${merchantCapacityEffectId}
         UNION ALL
         SELECT * FROM effects
-        WHERE effect_id IN (SELECT id FROM effect_ids WHERE effect = 'merchantCapacity')
-          AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'global')
-          AND tile_id IS NOT v.tile_id
-        UNION ALL
-        SELECT * FROM effects
-        WHERE effect_id IN (SELECT id FROM effect_ids WHERE effect = 'merchantCapacity')
-          AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'server')
+        WHERE effect_id = ${merchantCapacityEffectId}
+          AND scope_id IN (1, 3)
           AND tile_id IS NOT v.tile_id
       )
       SELECT json_group_array(json_object(
@@ -214,13 +204,8 @@ export const selectVillageMerchantStatsWithTargetByTileIdQuery = `
             AND effect_id = ${merchantCapacityEffectId}
           UNION ALL
           SELECT * FROM effects
-          WHERE effect_id IN (SELECT id FROM effect_ids WHERE effect = 'merchantCapacity')
-            AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'global')
-            AND tile_id IS NOT v.tile_id
-          UNION ALL
-          SELECT * FROM effects
-          WHERE effect_id IN (SELECT id FROM effect_ids WHERE effect = 'merchantCapacity')
-            AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'server')
+          WHERE effect_id = ${merchantCapacityEffectId}
+            AND scope_id IN (1, 3)
             AND tile_id IS NOT v.tile_id
         )
         SELECT json_group_array(json_object(

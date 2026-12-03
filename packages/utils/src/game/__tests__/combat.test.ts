@@ -7,7 +7,23 @@ import {
   calculateSurvivingCarryCapacity,
   canAttackerSeeDefendingTroops,
   distributeLoot,
+  getBuildingDefence,
 } from '../combat';
+
+describe(getBuildingDefence, () => {
+  test.each([
+    [10, 100, 1.34],
+    [20, 200, 1.81],
+  ])(
+    'calculates Roman wall defence at level %i',
+    (level, flatDefence, wallMultiplier) => {
+      expect(getBuildingDefence('romans', level, 0)).toStrictEqual({
+        flatDefence,
+        wallMultiplier,
+      });
+    },
+  );
+});
 
 describe(calculateBattleUnitLosses, () => {
   test('reports no casualties when all troops remain', () => {

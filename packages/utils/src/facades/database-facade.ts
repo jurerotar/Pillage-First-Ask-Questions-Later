@@ -1,5 +1,4 @@
 import type {
-  BindableValue,
   OpfsSAHPoolDatabase,
   Sqlite3Static,
   SqlValue,
@@ -16,61 +15,41 @@ export type OpfsSahPoolOptions = Parameters<
 >[0];
 
 type PreparedStatement = ReturnType<OpfsSAHPoolDatabase['prepare']>;
-type QueryBind = NonNullable<ExecQueryArgs['bind']>;
 
 type CachedStatement = {
   statement: PreparedStatement;
-  parameterIndexes: Map<string, number>;
   exposed: boolean;
 };
+
+const arraySchemas = new WeakMap<z.core.$ZodType, z.ZodArray>();
 
 const parseArray = <T extends z.core.$ZodType>(
   schema: T,
   values: unknown[],
 ): z.core.output<T>[] => {
-  return z.array(schema).parse(values);
+  let arraySchema = arraySchemas.get(schema) as z.ZodArray<T> | undefined;
+
+  if (!arraySchema) {
+    arraySchema = z.array(schema);
+    arraySchemas.set(schema, arraySchema);
+  }
+
+  return arraySchema.parse(values);
 };
 
 const clearBindingsAfterExecution = (statement: PreparedStatement): void => {
   const reset = statement.reset.bind(statement);
-  const stepReset = statement.stepReset.bind(statement);
 
   statement.reset = () => reset(true);
   statement.stepReset = () => {
     try {
-      return stepReset();
+      statement.step();
     } finally {
       reset(true);
     }
+
+    return statement;
   };
-};
-
-const bindStatement = (
-  { statement, parameterIndexes }: CachedStatement,
-  bind: QueryBind,
-): void => {
-  const values: BindableValue[] = [];
-
-  for (const name of Object.keys(bind) as (keyof QueryBind)[]) {
-    let index = parameterIndexes.get(name);
-
-    if (index === undefined) {
-      index = statement.getParamIndex(name);
-
-      if (!index) {
-        // Let SQLite report invalid parameter names using its normal binding path.
-        statement.bind(bind);
-        return;
-      }
-
-      parameterIndexes.set(name, index);
-    }
-
-    values[index - 1] = bind[name];
-  }
-
-  // Sparse entries skip omitted parameters, which were cleared at reset.
-  statement.bind(values.length > 0 ? values : bind);
 };
 
 export type DbFacade = {
@@ -127,7 +106,6 @@ export const createDbFacade = (
 
     const prepared: CachedStatement = {
       statement: database.prepare(sql),
-      parameterIndexes: new Map(),
       exposed: false,
     };
 
@@ -150,7 +128,7 @@ export const createDbFacade = (
 
     try {
       if (bind) {
-        bindStatement(cached, bind);
+        statement.bind(bind);
       }
       return execute(statement);
     } finally {
@@ -225,9 +203,22 @@ export const createDbFacade = (
         bind,
         execute: (statement) => {
           const rows: ReturnType<OpfsSAHPoolDatabase['selectObjects']> = [];
-          while (statement.step()) {
-            rows.push(statement.get({}));
+
+          if (!statement.step()) {
+            return rows;
           }
+
+          const columnNames = statement.getColumnNames();
+          const rowValues: SqlValue[] = [];
+          do {
+            statement.get(rowValues);
+            const row: Record<string, SqlValue> = {};
+            for (let index = 0; index < columnNames.length; index += 1) {
+              row[columnNames[index]] = rowValues[index];
+            }
+            rows.push(row);
+          } while (statement.step());
+
           return rows;
         },
       });

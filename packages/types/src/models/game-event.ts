@@ -17,10 +17,6 @@ type BaseGameEvent = {
   villageId: Village['id'] | null;
 };
 
-type GlobalGameEvent = Omit<BaseGameEvent, 'villageId'> & {
-  villageId: null;
-};
-
 type VillageGameEvent = Omit<BaseGameEvent, 'villageId'> & {
   villageId: Village['id'];
 };
@@ -96,16 +92,6 @@ type TradeRouteEvent = {
   tradeRouteId: number;
 };
 
-export const culturePointsCelebrationTypeSchema = z.enum(['small', 'large']);
-
-export type CulturePointsCelebrationType = z.infer<
-  typeof culturePointsCelebrationTypeSchema
->;
-
-type CulturePointsCelebrationEvent = {
-  celebrationType: CulturePointsCelebrationType;
-};
-
 export type TroopMovementEventType = Extract<
   GameEventType,
   | 'troopMovementReinforcements'
@@ -165,8 +151,6 @@ export const gameEventTypeSchema = z.enum([
   'huntersLodgeHunt',
   'gatherersHutGatheringTrip',
   'heroRevival',
-  'loyaltyIncrease',
-  'culturePointsCelebration',
   'resourceTransfer',
   'tradeRoute',
 ]);
@@ -204,8 +188,6 @@ export type GameEventTypeToEventArgsMap<T extends GameEventType> = {
   troopMovementOasisOccupation: BaseTroopMovementEvent & VillageGameEvent;
   troopMovementAdventure: BaseTroopMovementEvent & VillageGameEvent;
   heroRevival: VillageGameEvent;
-  loyaltyIncrease: GlobalGameEvent;
-  culturePointsCelebration: CulturePointsCelebrationEvent & VillageGameEvent;
   resourceTransfer: BaseMerchantMovementEvent & VillageGameEvent;
   tradeRoute: TradeRouteEvent & VillageGameEvent;
 }[T];

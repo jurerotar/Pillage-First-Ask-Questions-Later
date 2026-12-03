@@ -3,7 +3,6 @@ import { itemsMap } from '@pillage-first/game-assets/items';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { calculateCulturePointsRequirementForVillageCount } from '@pillage-first/game-assets/utils/culture-points';
 import { calculateHealthRegenerationInterval } from '@pillage-first/game-assets/utils/hero';
-import { serverDbSchema } from '@pillage-first/types/models/server';
 import { env } from '@pillage-first/utils/env';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { encodeAppVersionToDatabaseUserVersion } from '@pillage-first/utils/version';
@@ -22,9 +21,6 @@ import createBattleReportsTable from '../schemas/battle-reports-schema.sql?raw';
 import createCulturePointsTable from '../schemas/culture-points-schema.sql?raw';
 import createFactionReputationTable from '../schemas/faction-reputation-schema.sql?raw';
 import createFiltersTable from '../schemas/filters-schema.sql?raw';
-import createHeroAuctionBuyListingsTable from '../schemas/hero-auction-buy-listings-schema.sql?raw';
-import createHeroAuctionHistoryTable from '../schemas/hero-auction-history-schema.sql?raw';
-import createHeroAuctionSellListingsTable from '../schemas/hero-auction-sell-listings-schema.sql?raw';
 import createEnemyCasualtyTotalsTable from '../schemas/history-tables/enemy-casualty-totals-schema.sql?raw';
 import createGatheringResourceTotalsTable from '../schemas/history-tables/gathering-resource-totals-schema.sql?raw';
 import createHuntingCaptureHistoryTable from '../schemas/history-tables/hunting-capture-history-schema.sql?raw';
@@ -42,7 +38,6 @@ import createScheduledConstructionCancellationReportsTable from '../schemas/sche
 import createScoutingReportAttackerUnitsTable from '../schemas/scouting-report-attacker-units-schema.sql?raw';
 import createScoutingReportStructuresTable from '../schemas/scouting-report-structures-schema.sql?raw';
 import createScoutingReportUnitsTable from '../schemas/scouting-report-units-schema.sql?raw';
-import createScoutingReportsTable from '../schemas/scouting-reports-schema.sql?raw';
 import createTradeRoutesTable from '../schemas/trade-routes-schema.sql?raw';
 import createUnitImprovementReportsTable from '../schemas/unit-improvement-reports-schema.sql?raw';
 import createUnitResearchReportsTable from '../schemas/unit-research-reports-schema.sql?raw';
@@ -51,7 +46,6 @@ import createWoundedTroopsTable from '../schemas/wounded-troops-schema.sql?raw';
 import { filtersSeeder } from '../seeders/filters-seeder';
 import { oasisCaptureFailureReasonIdsSeeder } from '../seeders/oasis-capture-failure-reason-ids-seeder';
 import { villageConquestFailureReasonIdsSeeder } from '../seeders/village-conquest-failure-reason-ids-seeder';
-import { worldItemsSeeder } from '../seeders/world-items-seeder';
 import { setupGlobalWriteTriggers } from '../triggers/global-write-triggers';
 import createReportRetentionTriggers from '../triggers/report-retention-triggers.sql?raw';
 import { migrateTo } from './migrate-db';
@@ -148,106 +142,6 @@ export const upgradeDb = (
       databaseVersion,
     );
   };
-
-  migrate('0.4.66', (db) => {
-    db.exec({
-      sql: 'ALTER TABLE battle_reports ADD COLUMN item_id INTEGER;',
-    });
-    db.exec({
-      sql: 'ALTER TABLE battle_reports ADD COLUMN item_amount INTEGER CHECK (item_amount > 0);',
-    });
-
-    db.exec({ sql: 'PRAGMA foreign_keys = OFF;' });
-    db.exec({ sql: 'PRAGMA legacy_alter_table = ON;' });
-
-    try {
-      db.transaction((tx) => {
-        tx.exec({
-          sql: 'ALTER TABLE scouting_reports RENAME TO scouting_reports_old;',
-        });
-        tx.execMulti({ sql: createScoutingReportsTable });
-        tx.exec({ sql: 'DROP TABLE scouting_reports_old;' });
-      });
-    } finally {
-      db.exec({ sql: 'PRAGMA legacy_alter_table = OFF;' });
-      db.exec({ sql: 'PRAGMA foreign_keys = ON;' });
-    }
-
-    db.exec({
-      sql: `
-        DELETE
-        FROM
-          world_items;
-      `,
-    });
-
-    const server = db.selectObject({
-      sql: 'SELECT * FROM servers LIMIT 1;',
-      schema: serverDbSchema,
-    })!;
-
-    worldItemsSeeder(db, server);
-
-    db.execMulti({ sql: createHeroAuctionBuyListingsTable });
-    db.execMulti({ sql: createHeroAuctionSellListingsTable });
-    db.execMulti({ sql: createHeroAuctionHistoryTable });
-  });
-
-  migrate('0.4.67', (db) => {
-    db.transaction((tx) => {
-      tx.exec({
-        sql: `
-          UPDATE effects
-          SET
-            value = 1 + (o.bonus / 100.0) * (
-              -- Waterworks now lives in occupied oasis bonus rows instead of
-              -- generic building effects; normalize existing saved worlds.
-              1 + 0.05 * COALESCE((
-                SELECT MAX(bf.level)
-                FROM
-                  villages v
-                    JOIN building_fields bf ON bf.village_id = v.id
-                    JOIN building_ids bi ON bi.id = bf.building_id
-                WHERE
-                  v.tile_id = effects.tile_id
-                  AND bi.building = 'WATERWORKS'
-              ), 0)
-            )
-          FROM
-            oasis o
-              JOIN resource_ids ri ON ri.id = o.resource_id
-              JOIN effect_ids ei ON ei.effect = ri.resource || 'Production'
-          WHERE
-            effects.effect_id = ei.id
-            AND effects.type_id = (SELECT id FROM effect_type_ids WHERE type = 'bonus')
-            AND effects.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
-            AND effects.source_id = (SELECT id FROM effect_source_ids WHERE source = 'oasis')
-            AND effects.source_specifier = o.tile_id;
-        `,
-      });
-
-      tx.exec({
-        sql: `
-          DELETE
-          FROM
-            effects
-          WHERE
-            source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
-            AND EXISTS (
-              SELECT 1
-              FROM
-                villages v
-                  JOIN building_fields bf ON bf.village_id = v.id
-                  JOIN building_ids bi ON bi.id = bf.building_id
-              WHERE
-                v.tile_id = effects.tile_id
-                AND bf.field_id = effects.source_specifier
-                AND bi.building = 'WATERWORKS'
-            );
-        `,
-      });
-    });
-  });
 
   migrate('0.4.69', (db) => {
     db.exec({
@@ -1050,6 +944,83 @@ export const upgradeDb = (
     } finally {
       db.exec({ sql: 'PRAGMA foreign_keys = ON;' });
     }
+  });
+
+  migrate('0.4.87', (db) => {
+    db.transaction((tx) => {
+      const now = Date.now();
+      tx.execMulti({
+        sql: `
+          ALTER TABLE loyalties ADD COLUMN next_loyalty_increase_at INTEGER NOT NULL DEFAULT 0;
+          DROP TRIGGER IF EXISTS loyalties_delete_capped_entries_after_update;
+
+          ALTER TABLE villages ADD COLUMN celebration_type TEXT CHECK (celebration_type IN ('small', 'large'));
+          ALTER TABLE villages ADD COLUMN celebration_ends_at INTEGER
+            CHECK ((celebration_type IS NULL) = (celebration_ends_at IS NULL));
+
+          DELETE FROM effects
+          WHERE source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
+            AND effect_id IN (
+              SELECT id FROM effect_ids
+              WHERE effect IN ('defence', 'defenceBonus', 'infantryDefence', 'cavalryDefence')
+            );
+
+          DROP INDEX IF EXISTS idx_effects_tile_id;
+          DROP INDEX IF EXISTS idx_effects_resource_site_resources;
+          DROP INDEX IF EXISTS idx_effects_tile_effect_scope_spec;
+          DROP INDEX IF EXISTS idx_building_fields_building_id_level;
+          DROP INDEX IF EXISTS idx_troops_tile_unit;
+          DROP INDEX IF EXISTS idx_oasis_resource_bonus;
+          DROP INDEX IF EXISTS idx_players_faction_id;
+          DROP INDEX IF EXISTS idx_players_tribe_id;
+
+          CREATE INDEX IF NOT EXISTS idx_troops_tile_id ON troops(tile_id);
+          CREATE INDEX idx_effects_tile_effect_scope_spec
+            ON effects(tile_id, effect_id, scope_id, source_specifier, source_id, type_id);
+          CREATE INDEX IF NOT EXISTS idx_effects_nonlocal_scope_effect_tile
+            ON effects(scope_id, effect_id, tile_id)
+            WHERE scope_id IN (1, 3);
+        `,
+      });
+
+      tx.exec({
+        sql: `
+          WITH loyalty_clock AS (
+            SELECT created_at, 3600000 / speed AS tick_interval FROM servers LIMIT 1
+          )
+          UPDATE loyalties SET next_loyalty_increase_at = COALESCE(
+            (SELECT MIN(resolves_at) FROM events WHERE type = 'loyaltyIncrease'),
+            (SELECT created_at + (MAX(0, $now - created_at) / tick_interval + 1) * tick_interval
+              FROM loyalty_clock)
+          );
+        `,
+        bind: { $now: now },
+      });
+
+      tx.exec({
+        sql: `
+          WITH active_celebrations AS (
+            SELECT village_id, json_extract(meta, '$.celebrationType') AS celebration_type,
+              resolves_at,
+              ROW_NUMBER() OVER (PARTITION BY village_id ORDER BY resolves_at DESC, id DESC) AS rank
+            FROM events
+            WHERE type = 'culturePointsCelebration' AND resolves_at > $now
+              AND village_id IS NOT NULL
+              AND json_extract(meta, '$.celebrationType') IN ('small', 'large')
+          )
+          UPDATE villages
+          SET celebration_type = active_celebrations.celebration_type,
+            celebration_ends_at = active_celebrations.resolves_at
+          FROM active_celebrations
+          WHERE villages.id = active_celebrations.village_id AND active_celebrations.rank = 1;
+        `,
+        bind: { $now: now },
+      });
+
+      tx.exec({
+        sql: "DELETE FROM events WHERE type IN ('culturePointsCelebration', 'loyaltyIncrease');",
+      });
+    });
   });
 
   // If all migrations passed, bump it to current version

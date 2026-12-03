@@ -2,6 +2,7 @@ import type {
   GameEvent,
   GameEventType,
   TroopMovementEvent,
+  TroopMovementEventType,
 } from '@pillage-first/types/models/game-event';
 
 export const isBuildingConstructionEvent = (
@@ -115,6 +116,19 @@ export const isOasisOccupationTroopMovementEvent = (
   return event.type === 'troopMovementOasisOccupation';
 };
 
+export const isOffensiveTroopMovementType = (
+  type: TroopMovementEventType,
+): type is
+  | 'troopMovementAttack'
+  | 'troopMovementRaid'
+  | 'troopMovementOasisOccupation' => {
+  return (
+    type === 'troopMovementAttack' ||
+    type === 'troopMovementRaid' ||
+    type === 'troopMovementOasisOccupation'
+  );
+};
+
 export const isAdventureTroopMovementEvent = (
   event: GameEvent,
 ): event is GameEvent<'troopMovementAdventure'> => {
@@ -167,18 +181,6 @@ export const isHeroRevivalEvent = (
   event: GameEvent,
 ): event is GameEvent<'heroRevival'> => {
   return event.type === 'heroRevival';
-};
-
-export const isLoyaltyIncreaseEvent = (
-  event: GameEvent,
-): event is GameEvent<'loyaltyIncrease'> => {
-  return event.type === 'loyaltyIncrease';
-};
-
-export const isCulturePointsCelebrationEvent = (
-  event: GameEvent,
-): event is GameEvent<'culturePointsCelebration'> => {
-  return event.type === 'culturePointsCelebration';
 };
 
 export const isResourceTransferEvent = (

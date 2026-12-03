@@ -2,10 +2,8 @@ import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { Server } from '@pillage-first/types/models/server';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import createBuildingDataIndexes from '../indexes/building-data-indexes.sql?raw';
-import createBuildingFieldsIndexes from '../indexes/building-fields-indexes.sql?raw';
 import createEffectsIndexes from '../indexes/effects-indexes.sql?raw';
 import createOasisBonusesIndexes from '../indexes/oasis-indexes.sql?raw';
-import createPlayersIndexes from '../indexes/players-indexes.sql?raw';
 import createReportsIndexes from '../indexes/reports-indexes.sql?raw';
 import createTilesIndexes from '../indexes/tiles-indexes.sql?raw';
 import createTrapperCagesIndexes from '../indexes/trapper-cages-indexes.sql?raw';
@@ -147,7 +145,6 @@ import { villageSeeder } from '../seeders/village-seeder';
 import { worldItemsSeeder } from '../seeders/world-items-seeder';
 import { setupGlobalWriteTriggers } from '../triggers/global-write-triggers';
 import { setupHistoryTriggers } from '../triggers/history-triggers';
-import { setupLoyaltyTriggers } from '../triggers/loyalty-triggers';
 import createReportRetentionTriggers from '../triggers/report-retention-triggers.sql?raw';
 
 export const migrateAndSeed = (
@@ -249,7 +246,6 @@ export const migrateAndSeed = (
     // Players
     db.execMulti({ sql: createPlayersTable });
     playersSeeder(db, server);
-    db.execMulti({ sql: createPlayersIndexes });
     db.execMulti({ sql: createEnemyCasualtyTotalsTable });
     db.execMulti({ sql: createHuntingCaptureHistoryTable });
     db.execMulti({ sql: createGatheringResourceTotalsTable });
@@ -351,7 +347,6 @@ export const migrateAndSeed = (
     // Building fields
     db.execMulti({ sql: createBuildingFieldsTable });
     buildingFieldsSeeder(db, server);
-    db.execMulti({ sql: createBuildingFieldsIndexes });
 
     // Occupied oasis
     occupiedOasisSeeder(db, server);
@@ -406,6 +401,5 @@ export const migrateAndSeed = (
 
     setupGlobalWriteTriggers(db);
     setupHistoryTriggers(db);
-    setupLoyaltyTriggers(db);
   });
 };

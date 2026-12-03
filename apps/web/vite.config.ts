@@ -75,7 +75,9 @@ const viteConfig = defineViteConfig({
         manifest,
         outDir: 'build/client',
         workbox: {
-          globIgnores: ['**/build.json'],
+          // Our workers open SQLite directly through the SAH pool VFS.
+          // TODO: This is fixed in SQLite v3.55.0, remove once that's released
+          globIgnores: ['**/build.json', '**/sqlite3-worker1-*.js'],
         },
         injectManifest: {
           swSrc: 'app/sw.ts',

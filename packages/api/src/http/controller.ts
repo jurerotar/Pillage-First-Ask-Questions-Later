@@ -1,6 +1,6 @@
 import { z } from 'zod';
+import type { RequestContext } from '@pillage-first/types/api-request';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import type { RequestContext } from './request-context';
 
 export type Method = 'get' | 'post' | 'put' | 'delete' | 'patch' | 'query';
 

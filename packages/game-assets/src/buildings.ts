@@ -3,28 +3,59 @@ import type {
   BuildingEffect,
 } from '@pillage-first/types/models/building';
 import type {
-  Effect,
   ResourceProductionEffectId,
   TroopTrainingDurationEffectId,
 } from '@pillage-first/types/models/effect';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 
-const createInfantryAndCavalryDefenceEffects = (
-  type: Effect['type'],
-  valuesPerLevel: number[],
-): BuildingEffect[] => {
-  return [
-    {
-      effectId: 'infantryDefence',
-      valuesPerLevel,
-      type,
-    },
-    {
-      effectId: 'cavalryDefence',
-      valuesPerLevel,
-      type,
-    },
-  ];
+export const wallDefenceByTribe: Record<
+  Tribe,
+  {
+    flatDefencePerLevel: number;
+    bonusPerLevel: number;
+    bonusGrowth: 'linear' | 'compound';
+  }
+> = {
+  romans: {
+    flatDefencePerLevel: 10,
+    bonusPerLevel: 0.03,
+    bonusGrowth: 'compound',
+  },
+  teutons: {
+    flatDefencePerLevel: 6,
+    bonusPerLevel: 0.02,
+    bonusGrowth: 'compound',
+  },
+  gauls: {
+    flatDefencePerLevel: 8,
+    bonusPerLevel: 0.025,
+    bonusGrowth: 'compound',
+  },
+  egyptians: {
+    flatDefencePerLevel: 8,
+    bonusPerLevel: 0.025,
+    bonusGrowth: 'compound',
+  },
+  huns: {
+    flatDefencePerLevel: 6,
+    bonusPerLevel: 0.015,
+    bonusGrowth: 'compound',
+  },
+  spartans: {
+    flatDefencePerLevel: 10,
+    bonusPerLevel: 0.02,
+    bonusGrowth: 'compound',
+  },
+  nature: {
+    flatDefencePerLevel: 6,
+    bonusPerLevel: 0.01,
+    bonusGrowth: 'linear',
+  },
+  natars: {
+    flatDefencePerLevel: 10,
+    bonusPerLevel: 0.05,
+    bonusGrowth: 'linear',
+  },
 };
 
 const createResourceProductionEffect = (
@@ -117,16 +148,6 @@ const createTradeOfficeMerchantCapacityEffect = (
     ),
     type: 'bonus',
   };
-};
-
-const createGovernmentBuildingDefenceEffects = (): BuildingEffect[] => {
-  return createInfantryAndCavalryDefenceEffects(
-    'base',
-    [
-      0, 2, 8, 18, 32, 50, 72, 98, 128, 162, 200, 242, 288, 338, 392, 450, 512,
-      578, 648, 722, 800,
-    ],
-  );
 };
 
 const createHorseDrinkingTroughEffects = (): BuildingEffect[] => {
@@ -519,22 +540,7 @@ export const buildings: Building[] = [
     category: 'military',
     populationCoefficient: 0,
     culturePointsCoefficient: 1,
-    effects: () => [
-      ...createInfantryAndCavalryDefenceEffects(
-        'bonus',
-        [
-          1, 1.03, 1.06, 1.09, 1.13, 1.16, 1.19, 1.23, 1.27, 1.31, 1.34, 1.38,
-          1.43, 1.47, 1.51, 1.56, 1.6, 1.65, 1.7, 1.75, 1.81,
-        ],
-      ),
-      ...createInfantryAndCavalryDefenceEffects(
-        'base',
-        [
-          0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150,
-          160, 170, 180, 190, 200,
-        ],
-      ),
-    ],
+    effects: () => [],
     buildingRequirements: [
       {
         id: 1,
@@ -559,22 +565,7 @@ export const buildings: Building[] = [
     category: 'military',
     populationCoefficient: 0,
     culturePointsCoefficient: 1,
-    effects: () => [
-      ...createInfantryAndCavalryDefenceEffects(
-        'bonus',
-        [
-          1, 1.02, 1.04, 1.06, 1.08, 1.1, 1.13, 1.15, 1.17, 1.2, 1.22, 1.24,
-          1.27, 1.29, 1.32, 1.35, 1.37, 1.4, 1.43, 1.46, 1.49,
-        ],
-      ),
-      ...createInfantryAndCavalryDefenceEffects(
-        'base',
-        [
-          0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 78, 84, 90, 96, 102,
-          108, 114, 120,
-        ],
-      ),
-    ],
+    effects: () => [],
     buildingRequirements: [
       {
         id: 1,
@@ -752,22 +743,7 @@ export const buildings: Building[] = [
     category: 'military',
     populationCoefficient: 0,
     culturePointsCoefficient: 1,
-    effects: () => [
-      ...createInfantryAndCavalryDefenceEffects(
-        'bonus',
-        [
-          1, 1.02, 1.03, 1.05, 1.06, 1.08, 1.09, 1.11, 1.13, 1.14, 1.16, 1.18,
-          1.2, 1.21, 1.23, 1.25, 1.27, 1.29, 1.31, 1.33, 1.35,
-        ],
-      ),
-      ...createInfantryAndCavalryDefenceEffects(
-        'base',
-        [
-          0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 78, 84, 90, 96, 102,
-          108, 114, 120,
-        ],
-      ),
-    ],
+    effects: () => [],
     buildingRequirements: [
       {
         id: 1,
@@ -792,22 +768,7 @@ export const buildings: Building[] = [
     category: 'military',
     populationCoefficient: 0,
     culturePointsCoefficient: 1,
-    effects: () => [
-      ...createInfantryAndCavalryDefenceEffects(
-        'bonus',
-        [
-          1, 1.03, 1.05, 1.08, 1.1, 1.13, 1.16, 1.19, 1.22, 1.25, 1.28, 1.31,
-          1.35, 1.38, 1.41, 1.45, 1.49, 1.52, 1.56, 1.6, 1.64,
-        ],
-      ),
-      ...createInfantryAndCavalryDefenceEffects(
-        'base',
-        [
-          0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128,
-          136, 144, 152, 160,
-        ],
-      ),
-    ],
+    effects: () => [],
     buildingRequirements: [
       {
         id: 1,
@@ -916,22 +877,7 @@ export const buildings: Building[] = [
     category: 'military',
     populationCoefficient: 0,
     culturePointsCoefficient: 1,
-    effects: () => [
-      ...createInfantryAndCavalryDefenceEffects(
-        'bonus',
-        [
-          1, 1.03, 1.05, 1.08, 1.1, 1.13, 1.16, 1.19, 1.22, 1.25, 1.28, 1.31,
-          1.35, 1.38, 1.41, 1.45, 1.49, 1.52, 1.56, 1.6, 1.64,
-        ],
-      ),
-      ...createInfantryAndCavalryDefenceEffects(
-        'base',
-        [
-          0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128,
-          136, 144, 152, 160,
-        ],
-      ),
-    ],
+    effects: () => [],
     buildingRequirements: [
       {
         id: 1,
@@ -956,22 +902,7 @@ export const buildings: Building[] = [
     category: 'military',
     populationCoefficient: 0,
     culturePointsCoefficient: 1,
-    effects: () => [
-      ...createInfantryAndCavalryDefenceEffects(
-        'bonus',
-        [
-          1, 1.02, 1.04, 1.06, 1.08, 1.1, 1.13, 1.15, 1.17, 1.2, 1.22, 1.24,
-          1.27, 1.29, 1.32, 1.35, 1.37, 1.4, 1.43, 1.46, 1.49,
-        ],
-      ),
-      ...createInfantryAndCavalryDefenceEffects(
-        'base',
-        [
-          0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150,
-          160, 170, 180, 190, 200,
-        ],
-      ),
-    ],
+    effects: () => [],
     buildingRequirements: [
       {
         id: 1,
@@ -996,22 +927,7 @@ export const buildings: Building[] = [
     category: 'military',
     populationCoefficient: 0,
     culturePointsCoefficient: 1,
-    effects: () => [
-      ...createInfantryAndCavalryDefenceEffects(
-        'bonus',
-        [
-          1, 1.01, 1.02, 1.03, 1.04, 1.05, 1.06, 1.07, 1.08, 1.09, 1.1, 1.11,
-          1.12, 1.13, 1.14, 1.15, 1.16, 1.17, 1.18, 1.19, 1.2,
-        ],
-      ),
-      ...createInfantryAndCavalryDefenceEffects(
-        'base',
-        [
-          0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 78, 84, 90, 96, 102,
-          108, 114, 120,
-        ],
-      ),
-    ],
+    effects: () => [],
     buildingRequirements: [
       {
         id: 1,
@@ -1036,22 +952,7 @@ export const buildings: Building[] = [
     category: 'military',
     populationCoefficient: 0,
     culturePointsCoefficient: 1,
-    effects: () => [
-      ...createInfantryAndCavalryDefenceEffects(
-        'bonus',
-        [
-          1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5, 1.55, 1.6,
-          1.65, 1.7, 1.75, 1.8, 1.85, 1.9, 1.95, 2,
-        ],
-      ),
-      ...createInfantryAndCavalryDefenceEffects(
-        'base',
-        [
-          0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150,
-          160, 170, 180, 190, 200,
-        ],
-      ),
-    ],
+    effects: () => [],
     buildingRequirements: [
       {
         id: 1,
@@ -1196,7 +1097,7 @@ export const buildings: Building[] = [
   //   category: 'infrastructure',
   //   populationCoefficient: 1,
   //   culturePointsCoefficient: 2,
-  //   effects: () => [...createGovernmentBuildingDefenceEffects()],
+  //   effects: () => [],
   //   buildingRequirements: [
   //     {
   //       id: 1,
@@ -1356,7 +1257,6 @@ export const buildings: Building[] = [
     populationCoefficient: 1,
     culturePointsCoefficient: 2,
     effects: () => [
-      ...createGovernmentBuildingDefenceEffects(),
       {
         effectId: 'residenceTrainingDuration',
         valuesPerLevel: [

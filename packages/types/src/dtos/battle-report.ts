@@ -7,6 +7,7 @@ import {
   battleTroopsSchema,
   battleUnitSchema,
 } from '../models/battle';
+import { unitIdSchema } from '../models/unit';
 
 // Null means withheld information, rather than zero troops or no losses.
 const reportUnitSchema = z.strictObject({
@@ -15,11 +16,24 @@ const reportUnitSchema = z.strictObject({
   amountBandaged: battleUnitSchema.shape.amountBandaged.nullable(),
 });
 
+const hiddenReportUnitSchema = z.strictObject({
+  unitId: unitIdSchema,
+  amountBefore: z.null(),
+  amountAfter: z.null(),
+  amountHospitalized: z.null(),
+  amountImprisoned: z.null(),
+  amountBandaged: z.null(),
+  amountConsumed: z.null(),
+});
+
 const reportParticipantSchema = z.strictObject({
   ...battleParticipantSchema.shape,
   troops: z.strictObject({
     ...battleTroopsSchema.shape,
-    units: z.array(reportUnitSchema).nullable(),
+    units: z.union([
+      z.array(reportUnitSchema),
+      z.array(hiddenReportUnitSchema).min(1),
+    ]),
   }),
 });
 

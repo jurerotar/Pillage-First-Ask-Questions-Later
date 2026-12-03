@@ -72,11 +72,17 @@
     "./api-events": {
       "default": "./src/api-events.ts"
     },
+    "./api-request": {
+      "default": "./src/api-request.ts"
+    },
     "./models/bookmark": {
       "default": "./src/models/bookmark.ts"
     },
     "./models/building": {
       "default": "./src/models/building.ts"
+    },
+    "./models/celebration": {
+      "default": "./src/models/celebration.ts"
     },
     "./models/combat": {
       "default": "./src/models/combat.ts"
@@ -180,6 +186,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "typescript": "7.0.2"
+    "typescript": "7.1.0-beta"
   }
 }

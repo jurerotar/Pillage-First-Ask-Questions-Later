@@ -1,8 +1,6 @@
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import type { RequestContext } from '@pillage-first/types/api-request';
 import type { ControllerArgs } from '../../../controller';
-import {
-  createRequestContext,
-  type RequestContext,
-} from '../../../request-context';
 
 type Method = 'get' | 'post' | 'put' | 'delete' | 'patch' | 'query';
 
@@ -20,7 +18,7 @@ export const createControllerArgs = <
   }>,
 ): ControllerArgs<TPath, TMethod, TBody, never> => {
   return {
-    context: args.context ?? createRequestContext(),
+    context: args.context ?? { playerId: PLAYER_ID },
     path: (args.path ?? {}) as ControllerArgs<
       TPath,
       TMethod,

@@ -1,7 +1,5 @@
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { sortTroops } from '@pillage-first/game-assets/utils/troops';
 import type { TroopMovementItemDto } from '@pillage-first/types/dtos/troop-movement';
 import { tileIdToCoordinates } from '@pillage-first/utils/map';
 import type { TroopMovementFilterType } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/troop-movement-filters';
@@ -11,7 +9,6 @@ import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import {
   UnitTable,
   UnitTableArrivalRow,
-  UnitTableHiddenRow,
   UnitTableLootRow,
   UnitTableRow,
   UnitTableTitle,
@@ -94,15 +91,6 @@ export const TroopMovementTable = ({ movement }: TroopMovementTableProps) => {
     currentVillage.tileId,
   );
 
-  const sortedTroops = useMemo(
-    () => sortTroops(movement.playerTribe, movement.troops ?? []),
-    [movement.playerTribe, movement.troops],
-  );
-
-  const isIncomingOffensive =
-    category === 'offensiveMovementIncoming' &&
-    movement.playerId !== currentVillage.playerId;
-
   const outgoing = movement.originatingTileId === currentVillage.tileId;
   const showOrigin = !outgoing;
 
@@ -149,17 +137,10 @@ export const TroopMovementTable = ({ movement }: TroopMovementTableProps) => {
         </div>
       </UnitTableTitle>
       <UnitTableUnitIcons />
-      {isIncomingOffensive ? (
-        <UnitTableHiddenRow
-          label={t('Troops')}
-          troops={sortedTroops}
-        />
-      ) : (
-        <UnitTableRow
-          label={t('Troops')}
-          troops={sortedTroops}
-        />
-      )}
+      <UnitTableRow
+        label={t('Troops')}
+        troops={movement.troops}
+      />
       <UnitTableLootRow loot={loot} />
       <UnitTableArrivalRow endsAt={movement.resolvesAt} />
     </UnitTable>

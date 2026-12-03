@@ -13,18 +13,6 @@ import {
 
 describe('buildings utils', () => {
   describe(calculateBuildingEffectValues, () => {
-    test('roman wall effect values', () => {
-      const building = getBuildingDefinition('ROMAN_WALL');
-      const result = calculateBuildingEffectValues(building, 20, 'romans');
-
-      expect(
-        result.some(
-          (e) =>
-            e.effectId === 'infantryDefence' && e.currentLevelValue === 200,
-        ),
-      ).toBe(true);
-    });
-
     test('bakery wheat production bonus', () => {
       const building = getBuildingDefinition('BAKERY');
       const result = calculateBuildingEffectValues(building, 5, 'romans');
@@ -44,16 +32,6 @@ describe('buildings utils', () => {
       expect(
         result.find((e) => e.effectId === 'clayProduction')!.currentLevelValue,
       ).toBe(3430);
-    });
-
-    test('roman wall values are increasing', () => {
-      const building = getBuildingDefinition('ROMAN_WALL');
-      const result = calculateBuildingEffectValues(building, 10, 'romans');
-
-      expect(
-        result.find((e) => e.effectId === 'infantryDefence')!
-          .areEffectValuesRising,
-      ).toBe(true);
     });
 
     test('bakery wheat production bonus values are increasing', () => {

@@ -669,21 +669,26 @@ describe('events utils', () => {
       const villageId = getAnyVillageId(database);
       const buildingFieldId = 25;
 
-      database.execMulti({
+      const bind = { $village_id: villageId, $field_id: buildingFieldId };
+
+      database.exec({
         sql: `
           DELETE FROM effects
           WHERE
             tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
             AND source_specifier = $field_id;
+        `,
+        bind,
+      });
+
+      database.exec({
+        sql: `
           DELETE FROM building_fields
           WHERE
             village_id = $village_id
             AND field_id = $field_id;
         `,
-        bind: {
-          $village_id: villageId,
-          $field_id: buildingFieldId,
-        },
+        bind,
       });
 
       expect(() =>
@@ -2223,82 +2228,6 @@ describe('events utils', () => {
 
       expect(result).toStrictEqual([0, 0, 0, 0]);
     });
-  });
-
-  test('small celebration developer flags independently control cost and duration', async () => {
-    using database = await prepareTestDatabase();
-    const villageId = getAnyVillageId(database);
-
-    const event = {
-      ...createGameEventMock('culturePointsCelebration'),
-      villageId,
-      celebrationType: 'small' as const,
-    };
-
-    const cost = getCreationRules(database, event).cost();
-    const duration = getCreationRules(database, event).duration(Date.now());
-
-    expect(cost.some((value) => value > 0)).toBe(true);
-    expect(duration).toBeGreaterThan(0);
-
-    setTestDeveloperSetting(database, 'is_free_celebrations_enabled', 1);
-
-    expect(getCreationRules(database, event).cost()).toStrictEqual([
-      0, 0, 0, 0,
-    ]);
-    expect(getCreationRules(database, event).duration(Date.now())).toBe(
-      duration,
-    );
-
-    setTestDeveloperSetting(database, 'is_instant_celebrations_enabled', 1);
-
-    expect(getCreationRules(database, event).duration(Date.now())).toBe(0);
-    expect(getCreationRules(database, event).cost()).toStrictEqual([
-      0, 0, 0, 0,
-    ]);
-
-    setTestDeveloperSetting(database, 'is_free_celebrations_enabled', 0);
-
-    expect(getCreationRules(database, event).cost()).toStrictEqual(cost);
-    expect(getCreationRules(database, event).duration(Date.now())).toBe(0);
-  });
-
-  test('large celebration developer flags independently control cost and duration', async () => {
-    using database = await prepareTestDatabase();
-    const villageId = getAnyVillageId(database);
-
-    const event = {
-      ...createGameEventMock('culturePointsCelebration'),
-      villageId,
-      celebrationType: 'large' as const,
-    };
-
-    const cost = getCreationRules(database, event).cost();
-    const duration = getCreationRules(database, event).duration(Date.now());
-
-    expect(cost.some((value) => value > 0)).toBe(true);
-    expect(duration).toBeGreaterThan(0);
-
-    setTestDeveloperSetting(database, 'is_free_celebrations_enabled', 1);
-
-    expect(getCreationRules(database, event).cost()).toStrictEqual([
-      0, 0, 0, 0,
-    ]);
-    expect(getCreationRules(database, event).duration(Date.now())).toBe(
-      duration,
-    );
-
-    setTestDeveloperSetting(database, 'is_instant_celebrations_enabled', 1);
-
-    expect(getCreationRules(database, event).duration(Date.now())).toBe(0);
-    expect(getCreationRules(database, event).cost()).toStrictEqual([
-      0, 0, 0, 0,
-    ]);
-
-    setTestDeveloperSetting(database, 'is_free_celebrations_enabled', 0);
-
-    expect(getCreationRules(database, event).cost()).toStrictEqual(cost);
-    expect(getCreationRules(database, event).duration(Date.now())).toBe(0);
   });
 
   describe('event duration', () => {
