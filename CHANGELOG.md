@@ -2,6 +2,19 @@
 
 #### Dec 3, 2026
 
+- [Feature] The Rally Point now reveals which unit types are in an incoming attack or raid when the total number of
+  troops is at or below your Rally Point level. Exact troop counts stay hidden.
+- [UIUXImprovement] The Residence now has a Culture point requirements tab that lists the points needed for each
+  village and highlights your next target.
+- [UIUXImprovement] The Hero Adventures screen now explains how often you earn adventure points at your world’s
+  current speed and how that rate changes as the world ages.
+- [Performance] Loyalty recovery and Town Hall celebration timers now use elapsed time, reducing the number of events
+  the game processes during offline catch-up.
+- [Performance] Reduced game database overhead by trimming indexes and cutting repeated work when running queries.
+- [Performance] Older save migrations now load only when needed, and the game worker sends notifications only when
+  the frontend requests them.
+- [BugFix] Fixed faster game worlds awarding too many adventure points by using in-game age to determine when the
+  rate changes.
 - [BugFix] Fixed an error that could consume resources and remove queued upgrades when a scheduled Warehouse upgrade
   failed to start.
 
