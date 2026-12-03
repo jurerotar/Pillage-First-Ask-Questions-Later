@@ -2,7 +2,9 @@ import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import {
   prepareTestDatabase,
+  setTestBuildingLevel,
   setTestDeveloperSetting,
+  setTestVillageResources,
 } from '@pillage-first/api/testing';
 import { calculateBuildingCostForLevel } from '@pillage-first/game-assets/utils/buildings';
 import {
@@ -13,7 +15,9 @@ import {
   type Building,
   buildingIdSchema,
 } from '@pillage-first/types/models/building';
+import { resourcesSchema } from '@pillage-first/types/models/resource';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { createSchedulerDataSource } from '../../http/events/scheduler/scheduler-data-source';
 import * as notificationPort from '../../worker/notification-port';
 import { createBuildingPlaceholder } from '../buildings';
 import { createEvents } from '../create-event';
@@ -21,7 +25,9 @@ import { insertEvents } from '../insert-events';
 import {
   insertScheduledBuildingUpgrade,
   promoteNextScheduledBuildingUpgrade,
+  selectScheduledBuildingUpgrades,
 } from '../scheduled-building-upgrades';
+import { getVillageTileId } from '../village';
 
 const expectAtMostOneActiveConstructionPerLane = (
   database: DbFacade,
@@ -641,6 +647,113 @@ describe('scheduled building upgrades', () => {
     expect(result).toStrictEqual({
       promotedResource: 1,
       queuedVillage: 1,
+    });
+  });
+
+  test('rolls back a failed Warehouse start and can retry the same queue', async () => {
+    using database = await prepareTestDatabase();
+    const villageId = 1;
+    const tileId = getVillageTileId(database, villageId);
+    const buildingFieldId = 37;
+    const resources = { wood: 500, clay: 500, iron: 500, wheat: 500 };
+    const completesAt = Date.now();
+    const mainBuilding = database.selectObject({
+      sql: `
+        SELECT bf.field_id AS fieldId, bf.level
+        FROM building_fields bf
+        JOIN building_ids bi ON bi.id = bf.building_id
+        WHERE bf.village_id = $village_id AND bi.building = 'MAIN_BUILDING';
+      `,
+      bind: { $village_id: villageId },
+      schema: z.strictObject({ fieldId: z.number(), level: z.number() }),
+    })!;
+
+    setTestBuildingLevel(database, villageId, 'WAREHOUSE', 1, buildingFieldId);
+    setTestVillageResources(database, tileId, resources, completesAt);
+    insertEvents(database, [
+      createBuildingLevelChangeEventMock({
+        villageId,
+        buildingFieldId: mainBuilding.fieldId,
+        previousLevel: mainBuilding.level,
+        level: mainBuilding.level + 1,
+        startsAt: completesAt - 1000,
+        duration: 1000,
+      }),
+    ]);
+
+    for (const level of [2, 3, 4]) {
+      insertScheduledBuildingUpgrade(database, {
+        villageId,
+        buildingId: 'WAREHOUSE',
+        buildingFieldId,
+        level,
+      });
+    }
+
+    const getBalance = () =>
+      database.selectObject({
+        sql: 'SELECT wood, clay, iron, wheat FROM resource_sites WHERE tile_id = $tile_id;',
+        bind: { $tile_id: tileId },
+        schema: resourcesSchema,
+      });
+    const getActiveConstruction = () =>
+      database.selectObject({
+        sql: `
+          SELECT id, json_extract(meta, '$.buildingId') AS buildingId,
+            json_extract(meta, '$.level') AS level
+          FROM events
+          WHERE village_id = $village_id AND type = 'buildingLevelChange';
+        `,
+        bind: { $village_id: villageId },
+        schema: z.strictObject({
+          id: z.number(),
+          buildingId: buildingIdSchema,
+          level: z.number(),
+        }),
+      });
+    const predecessor = getActiveConstruction()!;
+    const queue = selectScheduledBuildingUpgrades(database, villageId);
+    const scheduler = createSchedulerDataSource(database);
+    database.execMulti({
+      sql: `
+        CREATE TEMP TRIGGER fail_warehouse_start
+        BEFORE INSERT ON events
+        WHEN NEW.type = 'buildingLevelChange'
+          AND json_extract(NEW.meta, '$.buildingId') = 'WAREHOUSE'
+        BEGIN
+          SELECT RAISE(ABORT, 'simulated Warehouse event insertion failure');
+        END;
+      `,
+    });
+
+    expect(() => scheduler.resolveEvents([predecessor.id])).toThrow(
+      'simulated Warehouse event insertion failure',
+    );
+    expect(getBalance()).toStrictEqual(resources);
+    expect(selectScheduledBuildingUpgrades(database, villageId)).toStrictEqual(
+      queue,
+    );
+    expect(getActiveConstruction()).toStrictEqual(predecessor);
+
+    database.exec({ sql: 'DROP TRIGGER fail_warehouse_start;' });
+    scheduler.resolveEvents([predecessor.id]);
+
+    expect(getActiveConstruction()).toMatchObject({
+      buildingId: 'WAREHOUSE',
+      level: 2,
+    });
+    expect(selectScheduledBuildingUpgrades(database, villageId)).toStrictEqual(
+      queue.slice(1),
+    );
+    const [wood, clay, iron, wheat] = calculateBuildingCostForLevel(
+      'WAREHOUSE',
+      2,
+    );
+    expect(getBalance()).toStrictEqual({
+      wood: resources.wood - wood,
+      clay: resources.clay - clay,
+      iron: resources.iron - iron,
+      wheat: resources.wheat - wheat,
     });
   });
 

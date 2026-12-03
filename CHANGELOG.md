@@ -1,3 +1,10 @@
+## Version 0.4.87
+
+#### Dec 3, 2026
+
+- [BugFix] Fixed an error that could consume resources and remove queued upgrades when a scheduled Warehouse upgrade
+  failed to start.
+
 ## Version 0.4.86
 
 #### Nov 24, 2026

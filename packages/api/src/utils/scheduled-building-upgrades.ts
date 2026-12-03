@@ -377,6 +377,12 @@ export const promoteNextScheduledBuildingUpgrade = (
       const cancellationReason =
         getScheduledConstructionCancellationReason(error);
 
+      if (!cancellationReason) {
+        // Event creation can fail after charging resources. Let the caller's
+        // transaction roll back the charge and leave the queue available to retry.
+        throw error;
+      }
+
       removeScheduledBuildingUpgradeChain(database, {
         villageId,
         buildingId: scheduledUpgrade.buildingId,
@@ -393,34 +399,32 @@ export const promoteNextScheduledBuildingUpgrade = (
         );
       }
 
-      if (cancellationReason) {
-        const timestamp = startsAt ?? Date.now();
-        const reasonDetail = getScheduledConstructionCancellationReasonDetail(
-          database,
-          scheduledUpgrade,
-          cancellationReason,
-          timestamp,
-        );
+      const timestamp = startsAt ?? Date.now();
+      const reasonDetail = getScheduledConstructionCancellationReasonDetail(
+        database,
+        scheduledUpgrade,
+        cancellationReason,
+        timestamp,
+      );
 
-        insertScheduledConstructionCancellationHistory(
-          database,
-          scheduledUpgrade,
-        );
-        insertScheduledConstructionCancellationReport(database, {
-          villageId: scheduledUpgrade.villageId,
-          timestamp,
-          buildingId: scheduledUpgrade.buildingId,
-          buildingFieldId: scheduledUpgrade.buildingFieldId,
-          level: scheduledUpgrade.level,
-          reason: cancellationReason,
-          reasonDetail,
-        });
-        postScheduledConstructionCancelledNotification(
-          scheduledUpgrade,
-          cancellationReason,
-          reasonDetail,
-        );
-      }
+      insertScheduledConstructionCancellationHistory(
+        database,
+        scheduledUpgrade,
+      );
+      insertScheduledConstructionCancellationReport(database, {
+        villageId: scheduledUpgrade.villageId,
+        timestamp,
+        buildingId: scheduledUpgrade.buildingId,
+        buildingFieldId: scheduledUpgrade.buildingFieldId,
+        level: scheduledUpgrade.level,
+        reason: cancellationReason,
+        reasonDetail,
+      });
+      postScheduledConstructionCancelledNotification(
+        scheduledUpgrade,
+        cancellationReason,
+        reasonDetail,
+      );
     }
   }
 };
