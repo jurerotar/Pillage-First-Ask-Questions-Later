@@ -5,8 +5,8 @@ image = "ubuntu-24.04"
 
 # build envs
 [build.environment]
-NODE_VERSION = "24.22.1"
-NPM_VERSION = "12.0.1"
+NODE_VERSION = "26.14.0"
+NPM_VERSION = "12.2.3"
 NPM_FLAGS = "--workspace=@pillage-first/web --include-workspace-root=false --no-audit --no-fund"
 
 # branch-deploy
