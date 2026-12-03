@@ -8,10 +8,6 @@ runs:
         package-manager-cache: false
         registry-url: https://registry.npmjs.org
 
-    - name: Install pinned npm
-      shell: bash
-      run: npm install --global --ignore-scripts --no-audit --no-fund "$(node --print "require('./package.json').packageManager")"
-
     - name: Install dependencies
       shell: bash
       run: |
