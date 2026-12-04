@@ -1,4 +1,4 @@
-import type { Effect, VillageEffect } from '@pillage-first/types/models/effect';
+import type { Effect } from '@pillage-first/types/models/effect';
 import type { Tile } from '@pillage-first/types/models/tile';
 import {
   isAdditiveBonusEffect,
@@ -85,7 +85,7 @@ type GetEffectBreakdownReturn = {
 
 export const getEffectBreakdown = (
   effectId: Effect['id'],
-  effects: Effect[],
+  effects: readonly Effect[],
   currentTileId: Tile['id'],
 ): GetEffectBreakdownReturn => {
   let serverEffectValue = 1;
@@ -128,7 +128,7 @@ export const getEffectBreakdown = (
     const shouldEffectApplyToCurrentVillage =
       effect.scope === 'global' ||
       effect.scope === 'server' ||
-      (effect as VillageEffect).tileId === currentTileId;
+      effect.tileId === currentTileId;
 
     if (!shouldEffectApplyToCurrentVillage) {
       continue;
