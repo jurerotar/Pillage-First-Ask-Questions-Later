@@ -14,47 +14,56 @@ export const wallDefenceByTribe: Record<
     flatDefencePerLevel: number;
     bonusPerLevel: number;
     bonusGrowth: 'linear' | 'compound';
+    durability: number;
   }
 > = {
   romans: {
     flatDefencePerLevel: 10,
     bonusPerLevel: 0.03,
     bonusGrowth: 'compound',
+    durability: 1,
   },
   teutons: {
     flatDefencePerLevel: 6,
     bonusPerLevel: 0.02,
     bonusGrowth: 'compound',
+    durability: 5,
   },
   gauls: {
     flatDefencePerLevel: 8,
     bonusPerLevel: 0.025,
     bonusGrowth: 'compound',
+    durability: 2,
   },
   egyptians: {
     flatDefencePerLevel: 8,
     bonusPerLevel: 0.025,
     bonusGrowth: 'compound',
+    durability: 4,
   },
   huns: {
     flatDefencePerLevel: 6,
     bonusPerLevel: 0.015,
     bonusGrowth: 'compound',
+    durability: 1,
   },
   spartans: {
     flatDefencePerLevel: 10,
     bonusPerLevel: 0.02,
     bonusGrowth: 'compound',
+    durability: 2,
   },
   nature: {
     flatDefencePerLevel: 6,
     bonusPerLevel: 0.01,
     bonusGrowth: 'linear',
+    durability: 5,
   },
   natars: {
     flatDefencePerLevel: 10,
     bonusPerLevel: 0.05,
     bonusGrowth: 'linear',
+    durability: 1,
   },
 };
 
