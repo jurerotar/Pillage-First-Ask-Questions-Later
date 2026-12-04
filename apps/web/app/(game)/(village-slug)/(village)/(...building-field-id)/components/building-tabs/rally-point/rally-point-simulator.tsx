@@ -4,7 +4,6 @@ import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field
 import { CombatSimulatorAttackerControlsRow } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/simulator/components/combat-simulator-attacker-controls-row';
 import { CombatSimulatorDefenderControlsRow } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/simulator/components/combat-simulator-defender-controls-row';
 import { CombatSimulatorReinforcementsControlsRows } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/simulator/components/combat-simulator-reinforcements-controls-rows';
-import { CombatSimulatorReport } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/simulator/components/combat-simulator-report';
 import { CombatSimulatorContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/simulator/providers/combat-simulator-context';
 import { CombatSimulatorProvider } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/simulator/providers/combat-simulator-provider';
 import {
@@ -42,19 +41,17 @@ const RallyPointSimulatorContent = () => {
         <Text as="h2">{t('Simulator')}</Text>
       </SectionContent>
       <SectionContent>
-        {IS_SIMULATOR_DISABLED && (
+        {IS_SIMULATOR_DISABLED ? (
           <Alert variant="warning">
             {t('This page is still under development')}
           </Alert>
-        )}
-        {!IS_SIMULATOR_DISABLED && (
+        ) : (
           <div className="flex flex-col gap-4">
             <CombatSimulatorAttackerControlsRow
               title={playerIsAttacker ? t('You (Attacker)') : t('Attacker')}
             />
             <CombatSimulatorDefenderControlsRow title={defenderTitle} />
             <CombatSimulatorReinforcementsControlsRows />
-            <CombatSimulatorReport />
           </div>
         )}
       </SectionContent>

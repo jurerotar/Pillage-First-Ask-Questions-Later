@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from 'app/components/ui/select';
 import { CombatSimulatorContext } from '../providers/combat-simulator-context';
+import { CombatSimulatorCatapultControls } from './combat-simulator-catapult-controls';
 import { CombatSimulatorHeroStatsControlsRow } from './combat-simulator-hero-controls';
 import { CombatSimulatorParticipantControlsTable } from './combat-simulator-participant-controls-table';
 import { CombatSimulatorTroopControlsRows } from './combat-simulator-troop-controls-rows';
@@ -149,15 +150,18 @@ export const CombatSimulatorAttackerControlsRow = ({
                     ))}
                   </SelectContent>
                 </Select>
-                {state.attacker.tribe === 'teutons' && (
-                  <SimulatorLevelInput
-                    icon={<LuBeer className="size-4 md:size-5" />}
-                    id="combat-simulator-attacker-brewery-level"
-                    label={breweryLevelLabel}
-                    value={state.attacker.village.breweryLevel}
-                    onValueChange={setAttackerBreweryLevel}
-                  />
-                )}
+                <div className="flex items-center gap-2">
+                  <CombatSimulatorCatapultControls />
+                  {state.attacker.tribe === 'teutons' && (
+                    <SimulatorLevelInput
+                      icon={<LuBeer className="size-4 md:size-5" />}
+                      id="combat-simulator-attacker-brewery-level"
+                      label={breweryLevelLabel}
+                      value={state.attacker.village.breweryLevel}
+                      onValueChange={setAttackerBreweryLevel}
+                    />
+                  )}
+                </div>
               </div>
             </th>
           </tr>

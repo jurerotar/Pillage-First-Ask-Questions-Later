@@ -8,7 +8,62 @@ import {
   canAttackerSeeDefendingTroops,
   distributeLoot,
   getBuildingDefence,
+  getCatapultTargetBuildingIds,
+  getCatapultTargetCount,
 } from '../combat';
+
+describe(getCatapultTargetBuildingIds, () => {
+  test('offers no specific building below Rally Point level 5', () => {
+    expect(getCatapultTargetBuildingIds(4, 'romans')).toEqual([]);
+  });
+
+  test.each([5, 9])(
+    'offers only resource targets at Rally Point level %i',
+    (level) => {
+      expect(getCatapultTargetBuildingIds(level, 'romans')).toEqual([
+        'WOODCUTTER',
+        'CLAY_PIT',
+        'IRON_MINE',
+        'WHEAT_FIELD',
+        'BRICKYARD',
+        'IRON_FOUNDRY',
+        'SAWMILL',
+        'GRAIN_MILL',
+        'BAKERY',
+      ]);
+    },
+  );
+
+  test('offers eligible buildings at level 10 and excludes protected or foreign buildings', () => {
+    const targets = getCatapultTargetBuildingIds(10, 'gauls');
+
+    expect(targets).toEqual(expect.arrayContaining(['WAREHOUSE', 'GAUL_WALL']));
+    expect(targets).not.toContain('CRANNY');
+    expect(targets).not.toContain('TRAPPER');
+    expect(targets).not.toContain('ROMAN_WALL');
+  });
+
+  test('offers only buildings without tribe restrictions when the target tribe is unknown', () => {
+    const targets = getCatapultTargetBuildingIds(10, undefined);
+
+    expect(targets).toContain('WAREHOUSE');
+    expect(targets).not.toContain('GAUL_WALL');
+    expect(targets).not.toContain('ROMAN_WALL');
+  });
+});
+
+describe(getCatapultTargetCount, () => {
+  test.each([
+    [19, 20, 1],
+    [20, 19, 1],
+    [20, 20, 2],
+  ])(
+    'at Rally Point level %i with %i catapults allows %i targets',
+    (level, count, targets) => {
+      expect(getCatapultTargetCount(level, count)).toBe(targets);
+    },
+  );
+});
 
 describe(getBuildingDefence, () => {
   test.each([

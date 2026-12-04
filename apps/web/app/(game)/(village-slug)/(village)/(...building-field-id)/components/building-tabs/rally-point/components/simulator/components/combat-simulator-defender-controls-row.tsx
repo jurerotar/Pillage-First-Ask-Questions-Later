@@ -1,4 +1,4 @@
-import { use } from 'react';
+import { use, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   LuArrowDownUp,
@@ -32,6 +32,7 @@ export const CombatSimulatorDefenderControlsRow = ({
   title,
 }: CombatSimulatorDefenderControlsRowProps) => {
   const { t } = useTranslation();
+  const [stonemasonLevel, setStonemasonLevel] = useState(0);
   const {
     state,
     addDefenderReinforcement,
@@ -50,6 +51,7 @@ export const CombatSimulatorDefenderControlsRow = ({
 
   const wallLevelLabel = t('Wall level');
   const residenceLevelLabel = t('Residence level');
+  const stonemasonLevelLabel = t('Stonemason level');
   const trapCountLabel = t('Trap count');
 
   return (
@@ -98,7 +100,10 @@ export const CombatSimulatorDefenderControlsRow = ({
                     data-tooltip-id="general-tooltip"
                     size="icon"
                     variant="outline"
-                    onClick={clearDefenderData}
+                    onClick={() => {
+                      clearDefenderData();
+                      setStonemasonLevel(0);
+                    }}
                   >
                     <LuEraser />
                   </Button>
@@ -116,6 +121,9 @@ export const CombatSimulatorDefenderControlsRow = ({
                   value={state.defender.tribe}
                   onValueChange={(value) => {
                     setDefenderTribe(value as Tribe);
+                    if (value === 'nature') {
+                      setStonemasonLevel(0);
+                    }
                   }}
                 >
                   <SelectTrigger aria-label={t('Tribe')}>
@@ -137,7 +145,7 @@ export const CombatSimulatorDefenderControlsRow = ({
                     ))}
                   </SelectContent>
                 </Select>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   {!isOasis && (
                     <>
                       <SimulatorLevelInput
@@ -153,6 +161,22 @@ export const CombatSimulatorDefenderControlsRow = ({
                         label={residenceLevelLabel}
                         value={state.defender.village.residenceLevel}
                         onValueChange={setDefenderResidenceLevel}
+                      />
+                      <SimulatorLevelInput
+                        icon={
+                          <Icon
+                            className="size-4 md:size-5"
+                            type="buildingDurability"
+                          />
+                        }
+                        id="combat-simulator-defender-stonemason-level"
+                        label={stonemasonLevelLabel}
+                        value={stonemasonLevel}
+                        onValueChange={(level) => {
+                          setStonemasonLevel(
+                            Math.max(0, Math.min(20, Math.trunc(level) || 0)),
+                          );
+                        }}
                       />
                     </>
                   )}

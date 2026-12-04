@@ -1,11 +1,74 @@
-import { wallDefenceByTribe } from '@pillage-first/game-assets/buildings';
+import {
+  buildings,
+  wallDefenceByTribe,
+} from '@pillage-first/game-assets/buildings';
 import type {
   BattleStatistics,
   BattleUnit,
 } from '@pillage-first/types/models/battle';
+import type { BuildingId } from '@pillage-first/types/models/building';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { Unit } from '@pillage-first/types/models/unit';
+
+const resourceTargetIds = [
+  'WOODCUTTER',
+  'CLAY_PIT',
+  'IRON_MINE',
+  'WHEAT_FIELD',
+  'BRICKYARD',
+  'IRON_FOUNDRY',
+  'SAWMILL',
+  'GRAIN_MILL',
+  'BAKERY',
+] as const satisfies readonly BuildingId[];
+
+export const getCatapultTargetBuildingIds = (
+  rallyPointLevel: number,
+  targetTribe: Tribe | undefined,
+): BuildingId[] => {
+  if (rallyPointLevel < 5) {
+    return [];
+  }
+
+  if (rallyPointLevel < 10) {
+    return [...resourceTargetIds];
+  }
+
+  const targetIds: BuildingId[] = [];
+
+  for (const { id, buildingRequirements } of buildings) {
+    if (id === 'CRANNY' || id === 'TRAPPER') {
+      continue;
+    }
+
+    let availableForTribe = true;
+
+    for (const requirement of buildingRequirements) {
+      if (requirement.type !== 'tribe') {
+        continue;
+      }
+
+      availableForTribe = requirement.tribe === targetTribe;
+      if (availableForTribe) {
+        break;
+      }
+    }
+
+    if (availableForTribe) {
+      targetIds.push(id);
+    }
+  }
+
+  return targetIds;
+};
+
+export const getCatapultTargetCount = (
+  rallyPointLevel: number,
+  selectedCatapultCount: number,
+): 1 | 2 => {
+  return rallyPointLevel >= 20 && selectedCatapultCount >= 20 ? 2 : 1;
+};
 
 // Building defence contributes equally against infantry and cavalry.
 export const getBuildingDefence = (

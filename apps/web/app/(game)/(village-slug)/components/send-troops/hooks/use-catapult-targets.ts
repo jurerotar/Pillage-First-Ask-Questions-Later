@@ -1,15 +1,13 @@
 import { useCallback, useMemo } from 'react';
-import { buildings } from '@pillage-first/game-assets/buildings';
 import type { Building } from '@pillage-first/types/models/building';
 import type { CatapultTarget } from '@pillage-first/types/models/game-event';
 import type { Tribe } from '@pillage-first/types/models/tribe';
+import {
+  getCatapultTargetBuildingIds,
+  getCatapultTargetCount,
+} from '@pillage-first/utils/game/combat';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import type { UnitSelection } from '../utils/schema';
-
-type TribeBuildingRequirement = Extract<
-  Building['buildingRequirements'][number],
-  { type: 'tribe' }
->;
 
 type CatapultTargetData = {
   action: 'attack' | 'raid';
@@ -21,28 +19,6 @@ export type CatapultTargetsConfirmationOption = {
   type: 'catapultTargets';
   targetCount: 1 | 2;
 };
-
-const minimumCatapultsForTwoTargets = 20;
-const rallyPointLevelForResourceTargets = 5;
-const rallyPointLevelForAllTargets = 10;
-const rallyPointLevelForTwoTargets = 20;
-
-const resourceCatapultTargetBuildingIds = [
-  'WOODCUTTER',
-  'CLAY_PIT',
-  'IRON_MINE',
-  'WHEAT_FIELD',
-  'BRICKYARD',
-  'IRON_FOUNDRY',
-  'SAWMILL',
-  'GRAIN_MILL',
-  'BAKERY',
-] as const satisfies Building['id'][];
-
-const excludedAllCatapultTargetBuildingIds = [
-  'CRANNY',
-  'TRAPPER',
-] as const satisfies Building['id'][];
 
 const hasCatapultsSelected = (units: UnitSelection[]) => {
   return units.some(
@@ -71,67 +47,6 @@ const getRallyPointLevel = (
     buildingFields.find(({ buildingId }) => buildingId === 'RALLY_POINT')
       ?.level ?? 0
   );
-};
-
-const isBuildingAvailableForTribe = (
-  building: Building,
-  targetTribe: Tribe | undefined,
-) => {
-  const tribeRequirements = building.buildingRequirements.filter(
-    (requirement): requirement is TribeBuildingRequirement =>
-      requirement.type === 'tribe',
-  );
-
-  if (tribeRequirements.length === 0) {
-    return true;
-  }
-
-  return tribeRequirements.some(
-    (requirement) => requirement.tribe === targetTribe,
-  );
-};
-
-const getCatapultTargetBuildingIds = (
-  rallyPointLevel: number,
-  targetTribe: Tribe | undefined,
-) => {
-  if (rallyPointLevel < rallyPointLevelForResourceTargets) {
-    return [];
-  }
-
-  if (rallyPointLevel < rallyPointLevelForAllTargets) {
-    return [...resourceCatapultTargetBuildingIds];
-  }
-
-  const catapultTargetBuildingIds: Building['id'][] = [];
-
-  for (const building of buildings) {
-    const isExcluded = excludedAllCatapultTargetBuildingIds.some(
-      (buildingId) => buildingId === building.id,
-    );
-
-    if (isExcluded || !isBuildingAvailableForTribe(building, targetTribe)) {
-      continue;
-    }
-
-    catapultTargetBuildingIds.push(building.id);
-  }
-
-  return catapultTargetBuildingIds;
-};
-
-const getCatapultTargetCount = (
-  rallyPointLevel: number,
-  units: UnitSelection[],
-): 1 | 2 => {
-  if (
-    rallyPointLevel >= rallyPointLevelForTwoTargets &&
-    getSelectedCatapultCount(units) >= minimumCatapultsForTwoTargets
-  ) {
-    return 2;
-  }
-
-  return 1;
 };
 
 export const hasRequiredCatapultTargetData = (
@@ -188,7 +103,10 @@ export const useCatapultTargets = (targetTribe: Tribe | undefined) => {
 
       return {
         type: 'catapultTargets',
-        targetCount: getCatapultTargetCount(rallyPointLevel, data.units),
+        targetCount: getCatapultTargetCount(
+          rallyPointLevel,
+          getSelectedCatapultCount(data.units),
+        ),
       };
     },
     [rallyPointLevel],

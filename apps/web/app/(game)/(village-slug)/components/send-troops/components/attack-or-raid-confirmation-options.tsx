@@ -11,15 +11,9 @@ import {
   FormLabel,
 } from 'app/components/ui/form';
 import { RadioGroup, RadioGroupItem } from 'app/components/ui/radio-group';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from 'app/components/ui/select';
 import type { AttackOrRaidConfirmationOption } from '../hooks/use-attack-or-raid-form';
 import type { attackOrRaidFormSchema } from '../utils/schema';
+import { CatapultTargetSelect } from './catapult-target-select';
 
 type AttackOrRaidFormValues = z.infer<typeof attackOrRaidFormSchema>;
 
@@ -87,28 +81,14 @@ const CatapultTargetSelector = ({
           <FormLabel>
             {index === 0 ? t('Target building') : t('Second target building')}
           </FormLabel>
-          <Select
-            onValueChange={field.onChange}
-            value={field.value}
-          >
-            <FormControl>
-              <SelectTrigger>
-                <SelectValue placeholder={t('Select building')} />
-              </SelectTrigger>
-            </FormControl>
-            <SelectContent>
-              <SelectItem value="random">{t('Random')}</SelectItem>
-              {catapultTargetBuildingIds.map((buildingId) => (
-                <SelectItem
-                  disabled={excludedTarget === buildingId}
-                  key={buildingId}
-                  value={buildingId}
-                >
-                  {t(`BUILDINGS.${buildingId}.NAME`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <FormControl>
+            <CatapultTargetSelect
+              buildingIds={catapultTargetBuildingIds}
+              excludedTarget={excludedTarget}
+              onValueChange={field.onChange}
+              value={field.value}
+            />
+          </FormControl>
         </FormItem>
       )}
     />
