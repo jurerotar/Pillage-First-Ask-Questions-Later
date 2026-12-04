@@ -32,6 +32,7 @@ export type CombatSimulatorContextValue = {
   setAttackerBreweryLevel: (breweryLevel: number) => void;
   setDefenderWallLevel: (wallLevel: number) => void;
   setDefenderResidenceLevel: (residenceLevel: number) => void;
+  setDefenderStonemasonLevel: (stonemasonLevel: number) => void;
   setDefenderTrapCount: (trapCount: number) => void;
   clearAttackerData: () => void;
   clearDefenderData: () => void;

@@ -1,4 +1,4 @@
-import { use, useState } from 'react';
+import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   LuArrowDownUp,
@@ -32,12 +32,12 @@ export const CombatSimulatorDefenderControlsRow = ({
   title,
 }: CombatSimulatorDefenderControlsRowProps) => {
   const { t } = useTranslation();
-  const [stonemasonLevel, setStonemasonLevel] = useState(0);
   const {
     state,
     addDefenderReinforcement,
     clearDefenderData,
     setDefenderResidenceLevel,
+    setDefenderStonemasonLevel,
     setDefenderTrapCount,
     setDefenderTribe,
     setDefenderTroops,
@@ -100,10 +100,7 @@ export const CombatSimulatorDefenderControlsRow = ({
                     data-tooltip-id="general-tooltip"
                     size="icon"
                     variant="outline"
-                    onClick={() => {
-                      clearDefenderData();
-                      setStonemasonLevel(0);
-                    }}
+                    onClick={clearDefenderData}
                   >
                     <LuEraser />
                   </Button>
@@ -121,9 +118,6 @@ export const CombatSimulatorDefenderControlsRow = ({
                   value={state.defender.tribe}
                   onValueChange={(value) => {
                     setDefenderTribe(value as Tribe);
-                    if (value === 'nature') {
-                      setStonemasonLevel(0);
-                    }
                   }}
                 >
                   <SelectTrigger aria-label={t('Tribe')}>
@@ -171,12 +165,8 @@ export const CombatSimulatorDefenderControlsRow = ({
                         }
                         id="combat-simulator-defender-stonemason-level"
                         label={stonemasonLevelLabel}
-                        value={stonemasonLevel}
-                        onValueChange={(level) => {
-                          setStonemasonLevel(
-                            Math.max(0, Math.min(20, Math.trunc(level) || 0)),
-                          );
-                        }}
+                        value={state.defender.village.stonemasonLevel ?? 0}
+                        onValueChange={setDefenderStonemasonLevel}
                       />
                     </>
                   )}

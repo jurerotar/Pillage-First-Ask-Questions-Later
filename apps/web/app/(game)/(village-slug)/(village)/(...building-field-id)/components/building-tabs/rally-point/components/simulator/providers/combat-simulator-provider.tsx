@@ -166,6 +166,7 @@ const createDefender = (
     ...createParticipant(tribe, {
       wallLevel: 0,
       residenceLevel: 0,
+      stonemasonLevel: 0,
       trapCount: 0,
     }),
     reinforcements,
@@ -279,6 +280,10 @@ export const CombatSimulatorProvider = ({ children }: PropsWithChildren) => {
               tribe === 'nature'
                 ? 0
                 : prevState.defender.village.residenceLevel,
+            stonemasonLevel:
+              tribe === 'nature'
+                ? 0
+                : prevState.defender.village.stonemasonLevel,
             trapCount:
               tribe === 'gauls' ? prevState.defender.village.trapCount : 0,
           },
@@ -395,6 +400,19 @@ export const CombatSimulatorProvider = ({ children }: PropsWithChildren) => {
         village: {
           ...prevState.defender.village,
           residenceLevel: clampInteger(residenceLevel, 0, 20),
+        },
+      },
+    }));
+  }, []);
+
+  const setDefenderStonemasonLevel = useCallback((stonemasonLevel: number) => {
+    setState((prevState) => ({
+      ...prevState,
+      defender: {
+        ...prevState.defender,
+        village: {
+          ...prevState.defender.village,
+          stonemasonLevel: clampInteger(stonemasonLevel, 0, 20),
         },
       },
     }));
@@ -564,6 +582,7 @@ export const CombatSimulatorProvider = ({ children }: PropsWithChildren) => {
       setAttackerBreweryLevel,
       setDefenderWallLevel,
       setDefenderResidenceLevel,
+      setDefenderStonemasonLevel,
       setDefenderTrapCount,
       clearAttackerData,
       clearDefenderData,
@@ -589,6 +608,7 @@ export const CombatSimulatorProvider = ({ children }: PropsWithChildren) => {
       setAttackerBreweryLevel,
       setDefenderWallLevel,
       setDefenderResidenceLevel,
+      setDefenderStonemasonLevel,
       setDefenderTrapCount,
       clearAttackerData,
       clearDefenderData,

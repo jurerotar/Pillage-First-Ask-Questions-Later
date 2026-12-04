@@ -60,6 +60,7 @@ export const combatAttackerVillageSchema = z.strictObject({
 export const combatDefenderVillageSchema = z.strictObject({
   wallLevel: z.int().nonnegative(),
   residenceLevel: z.int().nonnegative(),
+  stonemasonLevel: improvementLevelSchema.optional(),
   trapCount: z.int().nonnegative(),
 });
 
