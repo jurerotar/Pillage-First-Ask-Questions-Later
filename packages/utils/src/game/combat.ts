@@ -2,14 +2,25 @@ import {
   buildings,
   wallDefenceByTribe,
 } from '@pillage-first/game-assets/buildings';
+import {
+  calculateSmithyImprovedUnitValue,
+  isSmithyUpgradeableUnit,
+} from '@pillage-first/game-assets/utils/units';
 import type {
   BattleStatistics,
   BattleUnit,
 } from '@pillage-first/types/models/battle';
 import type { BuildingId } from '@pillage-first/types/models/building';
+import type {
+  CombatHeroStats,
+  CombatMode,
+} from '@pillage-first/types/models/combat';
+import type { Effect } from '@pillage-first/types/models/effect';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
+import type { Tile } from '@pillage-first/types/models/tile';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { Unit } from '@pillage-first/types/models/unit';
+import { getEffectBreakdown } from './calculate-computed-effect';
 
 const resourceTargetIds = [
   'WOODCUTTER',
@@ -88,6 +99,188 @@ export const getBuildingDefence = (
       flatDefencePerLevel * effectiveWallLevel + 2 * residenceLevel ** 2,
     wallMultiplier: Math.round((multiplier + Number.EPSILON) * 100) / 100,
   };
+};
+
+const getCombatLossExponent = (unitCount: number) => {
+  return Math.max(1.2578, Math.min(1.5, 2 * (1.8592 - unitCount ** 0.015)));
+};
+
+export const calculateCombatLossRates = (
+  combatMode: CombatMode,
+  attack: number,
+  defence: number,
+  unitCount: number,
+) => {
+  const exponent = getCombatLossExponent(unitCount);
+  const strongerSide = Math.max(attack, defence);
+  const weakerSide = Math.min(attack, defence);
+  const ratio =
+    strongerSide === 0 ? 1 : (weakerSide / strongerSide) ** exponent;
+  const winnerLossRate = combatMode === 'raid' ? ratio / (1 + ratio) : ratio;
+  const loserLossRate = combatMode === 'raid' ? 1 - winnerLossRate : 1;
+
+  return attack > defence
+    ? { attacker: winnerLossRate, defender: loserLossRate }
+    : { attacker: loserLossRate, defender: winnerLossRate };
+};
+
+type FightingTroop = {
+  definition: Unit;
+  smithyImprovementLevel: number;
+  fighting: number;
+};
+
+export const calculateRamPower = (troops: readonly FightingTroop[]): number => {
+  let power = 0;
+
+  for (const { definition, smithyImprovementLevel, fighting } of troops) {
+    if (definition.tier === 'siege-ram') {
+      power +=
+        fighting * (Math.round(200 * 1.0205 ** smithyImprovementLevel) / 200);
+    }
+  }
+
+  return power;
+};
+
+const getWorkingRamPower = (
+  siegePower: number,
+  attack: number,
+  defence: number,
+): number => {
+  if (attack === 0) {
+    return 0;
+  }
+
+  const ratio = (attack / defence) ** 1.5;
+  return siegePower * (ratio >= 1 ? 1 - 0.5 / ratio : 0.5 * ratio);
+};
+
+export const getEffectiveWallLevel = (
+  level: number,
+  durability: number,
+  ramPower: number,
+  attack: number,
+  defence: number,
+): number => {
+  const halfLevel = Math.floor(level / 2);
+  const fullSuppressionPower =
+    (level * (level + 1)) / 8 +
+    5 +
+    ((24.875 + 0.625 * halfLevel) * halfLevel) / 2;
+  const workingPower = getWorkingRamPower(ramPower, attack, defence);
+
+  // Approximate intermediate levels using the documented full-suppression threshold.
+  const suppressedLevels = Math.floor(
+    (level * workingPower) / (durability * fullSuppressionPower),
+  );
+
+  return Math.max(0, level - suppressedLevels);
+};
+
+export const calculateTroopStrength = (
+  troops: readonly FightingTroop[],
+  hero: CombatHeroStats,
+  side: 'attacker' | 'defender',
+) => {
+  let infantry = 0;
+  let cavalry = 0;
+  let heroMultiplier = 1;
+
+  for (const { definition, smithyImprovementLevel, fighting } of troops) {
+    if (fighting === 0) {
+      continue;
+    }
+
+    if (definition.id === 'HERO') {
+      if (side === 'defender' || !hero.mounted) {
+        infantry += hero.attackPower;
+      }
+      if (side === 'defender' || hero.mounted) {
+        cavalry += hero.attackPower;
+      }
+      const bonus = side === 'attacker' ? hero.attackBonus : hero.defenceBonus;
+      heroMultiplier = 1 + bonus / 1000;
+      continue;
+    }
+
+    const level = isSmithyUpgradeableUnit(definition)
+      ? smithyImprovementLevel
+      : 0;
+
+    const improved = (baseValue: number) => {
+      return (
+        calculateSmithyImprovedUnitValue({
+          baseValue,
+          level,
+          upkeep: definition.unitWheatConsumption,
+        }) * fighting
+      );
+    };
+
+    if (side === 'defender') {
+      infantry += improved(definition.infantryDefence);
+      cavalry += improved(definition.cavalryDefence);
+    } else if (definition.category === 'cavalry') {
+      cavalry += improved(definition.attack);
+    } else {
+      infantry += improved(definition.attack);
+    }
+  }
+
+  return {
+    infantry: infantry * heroMultiplier,
+    cavalry: cavalry * heroMultiplier,
+  };
+};
+
+export type CombatEffects = {
+  effects: readonly Effect[];
+  tileId: Tile['id'];
+};
+
+export const applyCombatEffects = (
+  points: number,
+  effectId: Extract<
+    Effect['id'],
+    | 'attack'
+    | 'defence'
+    | 'infantryDefence'
+    | 'cavalryDefence'
+    | 'defenceBonus'
+    | 'buildingDurability'
+  >,
+  context?: CombatEffects,
+): number => {
+  if (!context?.effects.length) {
+    return points;
+  }
+
+  const {
+    serverEffectValue,
+    combinedBonusEffectValue,
+    buildingEffectValues,
+    heroEffectValues,
+    oasisEffectValues,
+    artifactEffectValues,
+    troopEffectValues,
+  } = getEffectBreakdown(effectId, context.effects, context.tileId);
+
+  let basePoints = points;
+
+  for (const { base } of [
+    buildingEffectValues,
+    heroEffectValues,
+    oasisEffectValues,
+    artifactEffectValues,
+    troopEffectValues,
+  ]) {
+    for (const value of base) {
+      basePoints += value;
+    }
+  }
+
+  return Math.max(0, basePoints * combinedBonusEffectValue * serverEffectValue);
 };
 
 export const canAttackerSeeDefendingTroops = (

@@ -1,0 +1,264 @@
+import { describe, expect, test } from 'vitest';
+import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  combatDtoSchema,
+  combatRequestDtoSchema,
+} from '@pillage-first/types/dtos/combat';
+import type {
+  CombatInput,
+  CombatParticipant,
+} from '@pillage-first/types/models/combat';
+import type { Effect } from '@pillage-first/types/models/effect';
+import { resolveCombat } from '../../combat-engine';
+import { simulateCombat } from '../../http/controllers/combat-simulator-controllers';
+import { matchRoute } from '../../http/route-matcher';
+
+const participant = {
+  ownerId: null,
+  homeVillageId: null,
+  tribe: 'romans',
+  heroStats: {
+    health: 100,
+    attackPower: 0,
+    damageReduction: 0,
+    experienceModifier: 0,
+    natarianAttackBonus: 0,
+    attackBonus: 0,
+    defenceBonus: 0,
+    mounted: false,
+  },
+} satisfies Omit<CombatParticipant, 'troops'>;
+
+const battle: CombatInput = {
+  combatMode: 'attack',
+  attacker: {
+    ...participant,
+    troops: [{ unitId: 'IMPERIAN', amount: 100, smithyImprovementLevel: 0 }],
+    village: { breweryLevel: 0 },
+  },
+  defender: {
+    ...participant,
+    troops: [{ unitId: 'PRAETORIAN', amount: 100, smithyImprovementLevel: 0 }],
+    village: { wallLevel: 0, residenceLevel: 0, trapCount: 0 },
+    reinforcements: [],
+  },
+};
+
+describe(resolveCombat, () => {
+  test.each([
+    ['attack', 10, 0],
+    ['raid', 53, 47],
+  ] as const)(
+    'reports %s casualties and carry capacity through the simulator route',
+    async (combatMode, attackers, defenders) => {
+      using database = await prepareTestDatabase();
+
+      const request = matchRoute(
+        '/combat-simulator',
+        'QUERY',
+        { ...battle, combatMode, playerRole: 'attacker' },
+        { playerId: 1 },
+      );
+
+      expect(request.controller).toBe(simulateCombat);
+
+      const { battle: result } = combatDtoSchema.parse(
+        simulateCombat(database, {
+          ...request,
+          body: combatRequestDtoSchema.parse(request.body),
+        }),
+      );
+
+      expect(result.attacker.units[0].amountAfter).toBe(attackers);
+      expect(result.defender.units[0].amountAfter).toBe(defenders);
+      expect(result.statistics.attacker.supplyLost).toBe(100 - attackers);
+      expect(result.outcome.totalCarryCapacity).toBe(50 * attackers);
+    },
+  );
+
+  test('weights reinforcement defence by the attacking strength mix', () => {
+    const result = resolveCombat({
+      ...battle,
+      attacker: {
+        ...battle.attacker,
+        tribe: 'gauls',
+        troops: [
+          {
+            unitId: 'THEUTATES_THUNDER',
+            amount: 100,
+            smithyImprovementLevel: 0,
+          },
+          { unitId: 'SWORDSMAN', amount: 50, smithyImprovementLevel: 0 },
+        ],
+      },
+      defender: {
+        ...battle.defender,
+        troops: [],
+        reinforcements: [
+          { ...participant, id: 'support', troops: battle.defender.troops },
+        ],
+      },
+    });
+
+    expect(result.statistics.defender.points).toBe(4306);
+    expect(result.attacker.units.map(({ amountAfter }) => amountAfter)).toEqual(
+      [79, 40],
+    );
+    expect(result.defender.reinforcements[0].units[0].amountAfter).toBe(0);
+  });
+
+  test('combines static building defence with scoped effects and Smithy upgrades', () => {
+    const attackBonus: Effect = {
+      id: 'attack',
+      type: 'bonus',
+      scope: 'local',
+      tileId: 1,
+      source: 'building',
+      sourceSpecifier: null,
+      value: 1.1,
+    };
+
+    const result = resolveCombat(
+      {
+        ...battle,
+        attacker: {
+          ...battle.attacker,
+          troops: [
+            { unitId: 'IMPERIAN', amount: 100, smithyImprovementLevel: 20 },
+          ],
+        },
+        defender: {
+          ...battle.defender,
+          troops: [],
+          village: { wallLevel: 10, residenceLevel: 5, trapCount: 0 },
+        },
+      },
+      {
+        attacker: {
+          tileId: 1,
+          effects: [attackBonus, { ...attackBonus, tileId: 2 }],
+        },
+        defender: {
+          tileId: 3,
+          effects: [
+            { ...attackBonus, id: 'defence', scope: 'global', value: 2 },
+          ],
+        },
+      },
+    );
+
+    expect(result.statistics.attacker.points).toBe(9559);
+    expect(result.statistics.defender.points).toBe(429);
+  });
+
+  test('leaves defenders untouched when traps catch every attacker', () => {
+    const result = resolveCombat({
+      ...battle,
+      defender: {
+        ...battle.defender,
+        tribe: 'gauls',
+        village: { ...battle.defender.village, trapCount: 100 },
+      },
+    });
+
+    expect(result.attacker.units[0]).toMatchObject({
+      amountAfter: 0,
+      amountImprisoned: 100,
+    });
+    expect(result.defender.units[0].amountAfter).toBe(100);
+    expect(result.statistics.attacker.supplyLost).toBe(0);
+  });
+
+  test('uses effective wall defence on attacks and leaves building damage out of the preview', async () => {
+    using database = await prepareTestDatabase();
+    const input: CombatInput = {
+      ...battle,
+      attacker: {
+        ...battle.attacker,
+        troops: [
+          ...battle.attacker.troops,
+          { unitId: 'ROMAN_RAM', amount: 100, smithyImprovementLevel: 0 },
+        ],
+      },
+      defender: {
+        ...battle.defender,
+        village: { ...battle.defender.village, wallLevel: 10 },
+      },
+    };
+
+    const request = matchRoute(
+      '/combat-simulator',
+      'QUERY',
+      { ...input, playerRole: 'attacker' },
+      { playerId: 1 },
+    );
+    const body = combatRequestDtoSchema.parse(request.body);
+    const preview = (overrides: Partial<typeof body> = {}) =>
+      combatDtoSchema.parse(
+        simulateCombat(database, {
+          ...request,
+          body: { ...body, ...overrides },
+        }),
+      ).battle;
+    const attack = preview();
+    const raid = preview({ combatMode: 'raid' });
+    const fortified = preview({
+      defender: {
+        ...body.defender,
+        village: { ...body.defender.village, stonemasonLevel: 20 },
+      },
+    });
+
+    expect(attack.statistics.defender.points).toBe(6922);
+    expect(attack.siegeResults).toEqual([]);
+    expect(fortified.statistics.defender.points).toBe(7818);
+    expect(fortified.siegeResults).toEqual([]);
+
+    expect(raid.statistics.attacker.points).toBe(
+      attack.statistics.attacker.points,
+    );
+    expect(raid.statistics.defender.points).toBe(8857);
+    expect(raid.siegeResults).toEqual([]);
+  });
+
+  test('trapped rams leave the wall at its original strength', () => {
+    const result = resolveCombat({
+      ...battle,
+      attacker: {
+        ...battle.attacker,
+        troops: [
+          { unitId: 'ROMAN_RAM', amount: 100, smithyImprovementLevel: 20 },
+        ],
+      },
+      defender: {
+        ...battle.defender,
+        tribe: 'gauls',
+        village: { ...battle.defender.village, wallLevel: 10, trapCount: 100 },
+      },
+    });
+
+    expect(result.statistics.defender.points).toBe(8435);
+    expect(result.siegeResults).toEqual([]);
+  });
+
+  test('counts catapult attack strength without calculating building damage', () => {
+    const result = resolveCombat({
+      ...battle,
+      attacker: {
+        ...battle.attacker,
+        troops: [
+          { unitId: 'ROMAN_CATAPULT', amount: 10, smithyImprovementLevel: 0 },
+        ],
+      },
+      defender: {
+        ...battle.defender,
+        troops: [],
+        village: { ...battle.defender.village, wallLevel: 10 },
+      },
+    });
+
+    expect(result.statistics.attacker.points).toBe(750);
+    expect(result.statistics.defender.points).toBe(147);
+    expect(result.siegeResults).toEqual([]);
+  });
+});
