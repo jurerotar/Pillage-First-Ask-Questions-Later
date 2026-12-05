@@ -1530,7 +1530,7 @@ export const buildings: Building[] = [
         effectId: 'buildingDurability',
         valuesPerLevel: Array.from(
           { length: 21 },
-          (_, level) => 1 + level / 20,
+          (_, level) => 1 + level / 10,
         ),
         type: 'bonus',
       },
