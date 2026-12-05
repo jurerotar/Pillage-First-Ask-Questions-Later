@@ -373,7 +373,7 @@ export const calculateCombatStatistics = (
   let resourcesLost = 0;
 
   for (const unit of units) {
-    const { casualties } = calculateBattleUnitLosses(unit);
+    const casualties = calculateBattleUnitCasualties(unit);
     let resourceCost = 0;
 
     for (const cost of unit.baseRecruitmentCost) {
