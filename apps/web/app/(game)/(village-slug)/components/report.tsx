@@ -397,11 +397,12 @@ const BattleInformationRow = ({
   siegeResults,
 }: BattleInformationRowProps) => {
   const { t } = useTranslation();
-  const entries = new Map<string, ReactNode>();
 
   if (siegeResults === null) {
     return null;
   }
+
+  const entries = new Map<string, ReactNode>();
 
   for (const [index, result] of siegeResults.entries()) {
     // Results are an immutable ordered list; identical hits must remain separate.
