@@ -365,27 +365,38 @@ export type CombatUnit = BattleUnit &
     'unitWheatConsumption' | 'baseRecruitmentCost' | 'unitCarryCapacity'
   >;
 
-export const calculateCombatStatistics = (
-  units: readonly Omit<CombatUnit, 'unitCarryCapacity'>[],
-): Omit<BattleStatistics, 'points'> => {
-  let supplyBefore = 0;
-  let supplyLost = 0;
-  let resourcesLost = 0;
+type CombatStatistics = Omit<BattleStatistics, 'points'>;
 
-  for (const unit of units) {
-    const casualties = calculateBattleUnitCasualties(unit);
-    let resourceCost = 0;
+export const addCombatUnitStatistics = (
+  statistics: CombatStatistics,
+  unit: BattleUnit,
+  {
+    unitWheatConsumption,
+    baseRecruitmentCost,
+  }: Pick<Unit, 'unitWheatConsumption' | 'baseRecruitmentCost'>,
+): void => {
+  const casualties = calculateBattleUnitCasualties(unit);
+  let resourceCost = 0;
 
-    for (const cost of unit.baseRecruitmentCost) {
-      resourceCost += cost;
-    }
-
-    supplyBefore += unit.amountBefore * unit.unitWheatConsumption;
-    supplyLost += casualties * unit.unitWheatConsumption;
-    resourcesLost += resourceCost * (casualties - unit.amountBandaged);
+  for (const cost of baseRecruitmentCost) {
+    resourceCost += cost;
   }
 
-  return { supplyBefore, supplyLost, resourcesLost };
+  statistics.supplyBefore += unit.amountBefore * unitWheatConsumption;
+  statistics.supplyLost += casualties * unitWheatConsumption;
+  statistics.resourcesLost += resourceCost * (casualties - unit.amountBandaged);
+};
+
+export const calculateCombatStatistics = (
+  units: readonly Omit<CombatUnit, 'unitCarryCapacity'>[],
+): CombatStatistics => {
+  const statistics = { supplyBefore: 0, supplyLost: 0, resourcesLost: 0 };
+
+  for (const unit of units) {
+    addCombatUnitStatistics(statistics, unit, unit);
+  }
+
+  return statistics;
 };
 
 export const calculateSurvivingCarryCapacity = (

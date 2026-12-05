@@ -1,19 +1,18 @@
 import { wallDefenceByTribe } from '@pillage-first/game-assets/buildings';
 import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
+import type { BattleUnit } from '@pillage-first/types/models/battle';
 import type {
   CombatInput,
   CombatParticipant,
   CombatResult,
 } from '@pillage-first/types/models/combat';
 import {
+  addCombatUnitStatistics,
   applyCombatEffects,
   type CombatEffects,
-  type CombatUnit,
   calculateCombatLossRates,
-  calculateCombatStatistics,
   calculateRamPower,
-  calculateSurvivingCarryCapacity,
   calculateTroopStrength,
   getBuildingDefence,
   getEffectiveWallLevel,
@@ -66,7 +65,7 @@ const resolveParticipant = (
   { tribe, heroStats }: CombatParticipant,
   troops: PreparedTroops,
   lossRate: number,
-) => {
+): CombatResult['attacker'] => {
   const heroTroop = troops.find(
     ({ definition, amount }) => definition.id === 'HERO' && amount > 0,
   );
@@ -88,14 +87,9 @@ const resolveParticipant = (
       }
     : null;
 
-  const units: CombatUnit[] = troops.map(
+  const units: BattleUnit[] = troops.map(
     ({ definition, amount, amountImprisoned, fighting }) => {
-      const {
-        id,
-        unitWheatConsumption,
-        unitCarryCapacity,
-        baseRecruitmentCost,
-      } = definition;
+      const { id } = definition;
 
       return {
         unitId: id,
@@ -110,9 +104,6 @@ const resolveParticipant = (
         amountHospitalized: 0,
         amountBandaged: 0,
         amountConsumed: 0,
-        unitWheatConsumption,
-        unitCarryCapacity,
-        baseRecruitmentCost,
       };
     },
   );
@@ -120,23 +111,18 @@ const resolveParticipant = (
   return { tribe, hero, units };
 };
 
-const toParticipantResult = ({
-  tribe,
-  hero,
-  units,
-}: ReturnType<typeof resolveParticipant>): CombatResult['attacker'] => ({
-  tribe,
-  hero,
-  units: units.map((unit) => ({
-    unitId: unit.unitId,
-    amountBefore: unit.amountBefore,
-    amountAfter: unit.amountAfter,
-    amountHospitalized: unit.amountHospitalized,
-    amountImprisoned: unit.amountImprisoned,
-    amountBandaged: unit.amountBandaged,
-    amountConsumed: unit.amountConsumed,
-  })),
-});
+const calculateParticipantStatistics = (
+  units: readonly BattleUnit[],
+  troops: PreparedTroops,
+) => {
+  const statistics = { supplyBefore: 0, supplyLost: 0, resourcesLost: 0 };
+
+  for (let index = 0; index < units.length; index += 1) {
+    addCombatUnitStatistics(statistics, units[index], troops[index].definition);
+  }
+
+  return statistics;
+};
 
 export const resolveCombat = (
   { combatMode, attacker, defender }: CombatInput,
@@ -306,9 +292,12 @@ export const resolveCombat = (
     ),
   );
 
-  const attackerStatistics = calculateCombatStatistics(resolvedAttacker.units);
-  const statisticsByDefender = resolvedDefenders.map(({ units }) =>
-    calculateCombatStatistics(units),
+  const attackerStatistics = calculateParticipantStatistics(
+    resolvedAttacker.units,
+    attackingTroops.units,
+  );
+  const statisticsByDefender = resolvedDefenders.map(({ units }, index) =>
+    calculateParticipantStatistics(units, defendingTroops[index].units),
   );
 
   const defenderStatistics = {
@@ -347,20 +336,26 @@ export const resolveCombat = (
     }
   }
 
+  let totalCarryCapacity = 0;
+
+  for (let index = 0; index < resolvedAttacker.units.length; index += 1) {
+    totalCarryCapacity +=
+      resolvedAttacker.units[index].amountAfter *
+      attackingTroops.units[index].definition.unitCarryCapacity;
+  }
+
   return {
-    attacker: toParticipantResult(resolvedAttacker),
+    attacker: resolvedAttacker,
     defender: {
-      ...toParticipantResult(resolvedDefenders[0]),
+      ...resolvedDefenders[0],
       reinforcements: defender.reinforcements.map(({ id }, index) => ({
         id,
-        ...toParticipantResult(resolvedDefenders[index + 1]),
+        ...resolvedDefenders[index + 1],
       })),
     },
     outcome: {
       loot: [0, 0, 0, 0],
-      totalCarryCapacity: calculateSurvivingCarryCapacity(
-        resolvedAttacker.units,
-      ),
+      totalCarryCapacity,
       loyaltyBefore: null,
       loyaltyAfter: null,
       conquest: null,
