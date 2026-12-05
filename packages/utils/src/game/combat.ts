@@ -84,8 +84,9 @@ export const getCatapultTargetCount = (
 // Building defence contributes equally against infantry and cavalry.
 export const getBuildingDefence = (
   tribe: Tribe,
-  effectiveWallLevel: number,
+  wallLevel: number,
   residenceLevel: number,
+  effectiveWallLevel = wallLevel,
 ) => {
   const { flatDefencePerLevel, bonusPerLevel, bonusGrowth } =
     wallDefenceByTribe[tribe];
@@ -95,14 +96,15 @@ export const getBuildingDefence = (
       : (1 + bonusPerLevel) ** effectiveWallLevel;
 
   return {
-    flatDefence:
-      flatDefencePerLevel * effectiveWallLevel + 2 * residenceLevel ** 2,
-    wallMultiplier: Math.round((multiplier + Number.EPSILON) * 100) / 100,
+    flatDefence: flatDefencePerLevel * wallLevel + 2 * residenceLevel ** 2,
+    wallMultiplier: Math.round(multiplier * 1000) / 1000,
   };
 };
 
 const getCombatLossExponent = (unitCount: number) => {
-  return Math.max(1.2578, Math.min(1.5, 2 * (1.8592 - unitCount ** 0.015)));
+  const scaledUnitCount = Math.round(unitCount ** 0.015 * 10_000) / 10_000;
+
+  return Math.max(1.2578, Math.min(1.5, 2 * (1.8592 - scaledUnitCount)));
 };
 
 export const calculateCombatLossRates = (
@@ -163,19 +165,29 @@ export const getEffectiveWallLevel = (
   attack: number,
   defence: number,
 ): number => {
-  const halfLevel = Math.floor(level / 2);
-  const fullSuppressionPower =
-    (level * (level + 1)) / 8 +
-    5 +
-    ((24.875 + 0.625 * halfLevel) * halfLevel) / 2;
-  const workingPower = getWorkingRamPower(ramPower, attack, defence);
+  const workingPower =
+    getWorkingRamPower(ramPower, attack, defence) / durability;
+  const wallStrength = (level * (level + 1)) / 8;
+  const halfway = Math.ceil(level / 2);
 
-  // Approximate intermediate levels using the documented full-suppression threshold.
-  const suppressedLevels = Math.floor(
-    (level * workingPower) / (durability * fullSuppressionPower),
-  );
+  for (let effectiveLevel = 0; effectiveLevel < level; effectiveLevel += 1) {
+    const remaining = 2 * effectiveLevel - level;
+    const levelsBelowHalfway = halfway - 1 - effectiveLevel;
 
-  return Math.max(0, level - suppressedLevels);
+    // Suppression below the halfway point uses a steeper damage curve.
+    const requiredPower =
+      remaining >= 0
+        ? wallStrength - (remaining * (remaining + 1)) / 8
+        : wallStrength +
+          5 +
+          ((24.875 + 0.625 * levelsBelowHalfway) * levelsBelowHalfway) / 2;
+
+    if (workingPower >= requiredPower) {
+      return effectiveLevel;
+    }
+  }
+
+  return level;
 };
 
 export const calculateTroopStrength = (
@@ -209,13 +221,13 @@ export const calculateTroopStrength = (
       : 0;
 
     const improved = (baseValue: number) => {
-      return (
-        calculateSmithyImprovedUnitValue({
-          baseValue,
-          level,
-          upkeep: definition.unitWheatConsumption,
-        }) * fighting
-      );
+      const unitStrength = calculateSmithyImprovedUnitValue({
+        baseValue,
+        level,
+        upkeep: definition.unitWheatConsumption,
+      });
+
+      return (Math.round(unitStrength * 10_000) / 10_000) * fighting;
     };
 
     if (side === 'defender') {

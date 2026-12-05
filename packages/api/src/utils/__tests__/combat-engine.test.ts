@@ -148,7 +148,20 @@ describe(resolveCombat, () => {
     );
 
     expect(result.statistics.attacker.points).toBe(9559);
-    expect(result.statistics.defender.points).toBe(429);
+    expect(result.statistics.defender.points).toBe(430);
+  });
+
+  test('adds base defence to the animals defending an oasis', () => {
+    const result = resolveCombat({
+      ...battle,
+      defender: {
+        ...battle.defender,
+        tribe: 'nature',
+        troops: [{ unitId: 'RAT', amount: 1, smithyImprovementLevel: 0 }],
+      },
+    });
+
+    expect(result.statistics.defender.points).toBe(35);
   });
 
   test('leaves defenders untouched when traps catch every attacker', () => {
@@ -167,6 +180,31 @@ describe(resolveCombat, () => {
     });
     expect(result.defender.units[0].amountAfter).toBe(100);
     expect(result.statistics.attacker.supplyLost).toBe(0);
+  });
+
+  test('rounds rescue deaths down separately for each trapped unit type', () => {
+    const result = resolveCombat({
+      ...battle,
+      attacker: {
+        ...battle.attacker,
+        troops: [
+          { unitId: 'LEGIONNAIRE', amount: 500, smithyImprovementLevel: 0 },
+          { unitId: 'IMPERIAN', amount: 500, smithyImprovementLevel: 0 },
+        ],
+      },
+      defender: {
+        ...battle.defender,
+        tribe: 'gauls',
+        troops: [{ unitId: 'PHALANX', amount: 1, smithyImprovementLevel: 0 }],
+        village: { ...battle.defender.village, trapCount: 6 },
+      },
+    });
+
+    expect(result.outcome.trapsDestroyed).toBe(6);
+    expect(result.attacker.units).toMatchObject([
+      { amountAfter: 500, amountImprisoned: 0 },
+      { amountAfter: 500, amountImprisoned: 0 },
+    ]);
   });
 
   test('uses effective wall defence on attacks and leaves building damage out of the preview', async () => {
@@ -209,15 +247,15 @@ describe(resolveCombat, () => {
       },
     });
 
-    expect(attack.statistics.defender.points).toBe(6922);
+    expect(attack.statistics.defender.points).toBe(6808);
     expect(attack.siegeResults).toEqual([]);
-    expect(fortified.statistics.defender.points).toBe(7818);
+    expect(fortified.statistics.defender.points).toBe(7443);
     expect(fortified.siegeResults).toEqual([]);
 
     expect(raid.statistics.attacker.points).toBe(
       attack.statistics.attacker.points,
     );
-    expect(raid.statistics.defender.points).toBe(8857);
+    expect(raid.statistics.defender.points).toBe(8884);
     expect(raid.siegeResults).toEqual([]);
   });
 
@@ -258,7 +296,7 @@ describe(resolveCombat, () => {
     });
 
     expect(result.statistics.attacker.points).toBe(750);
-    expect(result.statistics.defender.points).toBe(147);
+    expect(result.statistics.defender.points).toBe(148);
     expect(result.siegeResults).toEqual([]);
   });
 });

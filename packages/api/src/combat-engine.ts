@@ -143,7 +143,9 @@ export const resolveCombat = (
     'attacker',
   );
   const troopAttack = infantry + cavalry;
-  const cavalryShare = troopAttack > 0 ? cavalry / troopAttack : 0;
+  const cavalryShare =
+    troopAttack > 0 ? Math.round((cavalry / troopAttack) * 10_000) / 10_000 : 0;
+
   const natarianBonus =
     defender.tribe === 'natars' &&
     attackingTroops.units.some(
@@ -186,13 +188,15 @@ export const resolveCombat = (
   }
 
   const { wallLevel, residenceLevel, stonemasonLevel = 0 } = defender.village;
-  const defenceAtWallLevel = (level: number) => {
+  const defenceAtWallLevel = (effectiveWallLevel: number) => {
     const { flatDefence, wallMultiplier } = getBuildingDefence(
       defender.tribe,
-      level,
+      wallLevel,
       residenceLevel,
+      effectiveWallLevel,
     );
-    const staticDefence = flatDefence + (defender.tribe === 'nature' ? 0 : 10);
+
+    const staticDefence = flatDefence + 10;
     const infantry = applyCombatEffects(
       infantryDefence + staticDefence,
       'infantryDefence',
@@ -254,7 +258,12 @@ export const resolveCombat = (
   const lossRates =
     attackingTroops.fightingCount === 0
       ? { attacker: 0, defender: 0 }
-      : calculateCombatLossRates(combatMode, attack, defence, unitCount);
+      : calculateCombatLossRates(
+          combatMode,
+          Math.round(attack),
+          Math.round(defence),
+          unitCount,
+        );
 
   const attackerLossRate =
     attackingTroops.fightingCount === 1 &&
@@ -279,7 +288,7 @@ export const resolveCombat = (
   if (trapsDestroyed > 0) {
     for (const unit of resolvedAttacker.units) {
       unit.amountAfter +=
-        unit.amountImprisoned - Math.round(unit.amountImprisoned / 4);
+        unit.amountImprisoned - Math.floor(unit.amountImprisoned / 4);
       unit.amountImprisoned = 0;
     }
   }
