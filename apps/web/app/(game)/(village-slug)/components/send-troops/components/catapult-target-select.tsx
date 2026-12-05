@@ -38,7 +38,6 @@ type CatapultTargetSelectProps = Omit<
   'value' | 'onChange'
 > & {
   buildingIds: readonly BuildingId[];
-  excludedTarget?: CatapultTarget | '';
   allowEmpty?: boolean;
   value?: CatapultTarget | '';
   onValueChange: (value: CatapultTarget | '') => void;
@@ -46,13 +45,13 @@ type CatapultTargetSelectProps = Omit<
 
 export const CatapultTargetSelect = ({
   buildingIds,
-  excludedTarget,
   allowEmpty,
   value,
   onValueChange,
   ...triggerProps
 }: CatapultTargetSelectProps) => {
   const { t } = useTranslation();
+  const emptyLabel = t('No selected target');
 
   return (
     <Select<CatapultTarget | ''>
@@ -60,12 +59,12 @@ export const CatapultTargetSelect = ({
       onValueChange={onValueChange}
     >
       <SelectTrigger {...triggerProps}>
-        <SelectValue placeholder={t('Select building')} />
+        <SelectValue
+          placeholder={allowEmpty ? emptyLabel : t('Select building')}
+        />
       </SelectTrigger>
       <SelectContent>
-        {allowEmpty && (
-          <SelectItem value="">{t('No second target')}</SelectItem>
-        )}
+        {allowEmpty && <SelectItem value="">{emptyLabel}</SelectItem>}
         <SelectItem value="random">{t('Random')}</SelectItem>
         {buildingIds.map((id) => {
           const icon = buildingIcons[id];
@@ -74,7 +73,6 @@ export const CatapultTargetSelect = ({
             <SelectItem
               key={id}
               value={id}
-              disabled={excludedTarget === id}
             >
               {icon ? (
                 <Icon
