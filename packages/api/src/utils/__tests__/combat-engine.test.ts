@@ -44,7 +44,94 @@ const battle: CombatInput = {
   },
 };
 
+const catapultBattle: CombatInput = {
+  ...battle,
+  attacker: {
+    ...battle.attacker,
+    troops: [
+      { unitId: 'ROMAN_CATAPULT', amount: 40, smithyImprovementLevel: 0 },
+    ],
+  },
+  defender: { ...battle.defender, troops: [] },
+};
+
 describe(resolveCombat, () => {
+  test('reports two hits on the same simulated building using its remaining level', async () => {
+    using database = await prepareTestDatabase();
+    const body = combatRequestDtoSchema.parse({
+      ...catapultBattle,
+      playerRole: 'attacker',
+      catapultTargets: [
+        { buildingId: 'WAREHOUSE', level: 20 },
+        { buildingId: 'WAREHOUSE', level: 5 },
+      ],
+    });
+    const request = matchRoute('/combat-simulator', 'QUERY', body, {
+      playerId: 1,
+    });
+    const { battle: result } = combatDtoSchema.parse(
+      simulateCombat(database, { ...request, body }),
+    );
+
+    expect(result.siegeResults).toMatchObject([
+      { buildingId: 'WAREHOUSE', fieldId: 1, levelBefore: 20, levelAfter: 16 },
+      { buildingId: 'WAREHOUSE', fieldId: 1, levelBefore: 16, levelAfter: 11 },
+    ]);
+  });
+
+  test('splits power between distinct buildings and skips demolition in raids', () => {
+    const input: CombatInput = {
+      ...catapultBattle,
+      catapultTargets: [
+        { buildingId: 'WAREHOUSE', level: 20 },
+        { buildingId: 'GRANARY', level: 5 },
+      ],
+    };
+
+    expect(resolveCombat(input).siegeResults).toMatchObject([
+      { buildingId: 'WAREHOUSE', levelBefore: 20, levelAfter: 16 },
+      { buildingId: 'GRANARY', levelBefore: 5, levelAfter: 0 },
+    ]);
+    expect(
+      resolveCombat({ ...input, combatMode: 'raid' }).siegeResults,
+    ).toEqual([]);
+  });
+
+  test('accounts for Smithy levels and Stonemason durability in siege damage', () => {
+    const input: CombatInput = {
+      ...catapultBattle,
+      catapultTargets: [{ buildingId: 'WAREHOUSE', level: 20 }],
+    };
+
+    expect(resolveCombat(input).siegeResults).toMatchObject([
+      { levelAfter: 10 },
+    ]);
+    expect(
+      resolveCombat({
+        ...input,
+        attacker: {
+          ...input.attacker,
+          troops: [
+            {
+              unitId: 'ROMAN_CATAPULT',
+              amount: 40,
+              smithyImprovementLevel: 20,
+            },
+          ],
+        },
+      }).siegeResults,
+    ).toMatchObject([{ levelAfter: 0 }]);
+    expect(
+      resolveCombat({
+        ...input,
+        defender: {
+          ...input.defender,
+          village: { ...input.defender.village, stonemasonLevel: 20 },
+        },
+      }).siegeResults,
+    ).toMatchObject([{ levelAfter: 18 }]);
+  });
+
   test.each([
     ['attack', 10, 0],
     ['raid', 53, 47],

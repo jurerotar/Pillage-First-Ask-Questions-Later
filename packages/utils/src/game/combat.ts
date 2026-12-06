@@ -132,11 +132,14 @@ type FightingTroop = {
   fighting: number;
 };
 
-export const calculateRamPower = (troops: readonly FightingTroop[]): number => {
+export const calculateSiegePower = (
+  troops: readonly FightingTroop[],
+  siegeTier: 'siege-ram' | 'siege-catapult',
+): number => {
   let power = 0;
 
   for (const { definition, smithyImprovementLevel, fighting } of troops) {
-    if (definition.tier === 'siege-ram') {
+    if (definition.tier === siegeTier) {
       power +=
         fighting * (Math.round(200 * 1.0205 ** smithyImprovementLevel) / 200);
     }
@@ -145,7 +148,7 @@ export const calculateRamPower = (troops: readonly FightingTroop[]): number => {
   return power;
 };
 
-const getWorkingRamPower = (
+export const getWorkingSiegePower = (
   siegePower: number,
   attack: number,
   defence: number,
@@ -166,7 +169,7 @@ export const getEffectiveWallLevel = (
   defence: number,
 ): number => {
   const workingPower =
-    getWorkingRamPower(ramPower, attack, defence) / durability;
+    getWorkingSiegePower(ramPower, attack, defence) / durability;
   const wallStrength = (level * (level + 1)) / 8;
   const halfway = Math.ceil(level / 2);
 
