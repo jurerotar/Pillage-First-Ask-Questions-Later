@@ -371,6 +371,7 @@ export const resolveCombat = (
       ramPower,
       attack,
       defence,
+      unitCount,
     );
 
     hitBuildings?.set(buildingId, { fieldId, level: levelAfter });

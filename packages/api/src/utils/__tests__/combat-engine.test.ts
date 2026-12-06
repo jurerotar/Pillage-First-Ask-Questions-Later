@@ -393,7 +393,7 @@ describe(resolveCombat, () => {
     ]);
   });
 
-  test('uses the fixed siege exponent for ram damage in a large battle', () => {
+  test('uses the casualty exponent for final ram damage in a large battle', () => {
     const result = resolveCombat({
       ...battle,
       attacker: {
@@ -413,7 +413,7 @@ describe(resolveCombat, () => {
     });
 
     expect(result.siegeResults).toMatchObject([
-      { buildingId: 'ROMAN_WALL', levelBefore: 20, levelAfter: 6 },
+      { buildingId: 'ROMAN_WALL', levelBefore: 20, levelAfter: 7 },
     ]);
   });
 

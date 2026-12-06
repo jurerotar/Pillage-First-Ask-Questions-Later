@@ -152,12 +152,13 @@ export const getWorkingSiegePower = (
   siegePower: number,
   attack: number,
   defence: number,
+  exponent = 1.5,
 ): number => {
   if (attack === 0) {
     return 0;
   }
 
-  const ratio = (attack / defence) ** 1.5;
+  const ratio = (attack / defence) ** exponent;
   return siegePower * (ratio >= 1 ? 1 - 0.5 / ratio : 0.5 * ratio);
 };
 
@@ -199,9 +200,16 @@ export const getWallLevelAfterAttack = (
   ramPower: number,
   attack: number,
   defence: number,
+  unitCount: number,
 ): number => {
   const workingPower =
-    getWorkingSiegePower(ramPower, attack, defence) / durability;
+    getWorkingSiegePower(
+      ramPower,
+      attack,
+      defence,
+      getCombatLossExponent(unitCount),
+    ) / durability;
+
   const wallStrength = (level * (level + 1) + 1) / 8;
 
   for (let nextLevel = 0; nextLevel < level; nextLevel += 1) {
