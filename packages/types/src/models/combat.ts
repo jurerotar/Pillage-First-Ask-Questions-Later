@@ -4,6 +4,7 @@ import {
   battleSchema,
   battleTroopsSchema,
 } from './battle';
+import { buildingIdSchema } from './building';
 import { playerSchema } from './player';
 import { tribeSchema } from './tribe';
 import { unitIdSchema } from './unit';
@@ -12,6 +13,11 @@ import { villageSchema } from './village';
 export const combatModeSchema = z.enum(['attack', 'raid']);
 
 const improvementLevelSchema = z.int().min(0).max(20);
+
+const combatCatapultTargetSchema = z.strictObject({
+  buildingId: z.union([buildingIdSchema, z.literal('random')]),
+  level: z.int().min(1).max(100),
+});
 
 const combatTroopSchema = z
   .strictObject({
@@ -83,10 +89,12 @@ export type CombatMode = z.infer<typeof combatModeSchema>;
 export type CombatParticipant = z.infer<typeof combatParticipantSchema>;
 export type CombatResult = z.infer<typeof combatResultSchema>;
 export type CombatTroop = z.infer<typeof combatTroopSchema>;
+export type CombatCatapultTarget = z.infer<typeof combatCatapultTargetSchema>;
 
 export const combatInputSchema = z
   .strictObject({
     combatMode: combatModeSchema,
+    catapultTargets: z.array(combatCatapultTargetSchema).max(2).optional(),
     attacker: z.strictObject({
       ...combatParticipantSchema.shape,
       village: combatAttackerVillageSchema,

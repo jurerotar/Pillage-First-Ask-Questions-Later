@@ -10,6 +10,7 @@ import {
   getUnitsByTribeWithHero,
 } from '@pillage-first/game-assets/utils/units';
 import type {
+  CombatCatapultTarget,
   CombatMode,
   CombatTroop,
 } from '@pillage-first/types/models/combat';
@@ -179,6 +180,7 @@ const createInitialCombatSimulatorState = (
   return {
     combatMode: 'raid',
     playerRole: 'attacker',
+    catapultTargetIds: ['random', null],
     attacker: createAttacker(initialTribe),
     defender: createDefender(initialTribe),
   };
@@ -378,6 +380,33 @@ export const CombatSimulatorProvider = ({ children }: PropsWithChildren) => {
       },
     }));
   }, []);
+
+  const setCatapultTarget = useCallback<
+    CombatSimulatorContextValue['setCatapultTarget']
+  >((index, buildingId) => {
+    setState((prevState) => {
+      const [first, second] = prevState.catapultTargetIds;
+
+      return {
+        ...prevState,
+        catapultTargetIds:
+          index === 0 ? [buildingId, second] : [first, buildingId],
+      };
+    });
+  }, []);
+
+  const setCatapultTargetLevel = useCallback(
+    (buildingId: CombatCatapultTarget['buildingId'], level: number) => {
+      setState((prevState) => ({
+        ...prevState,
+        catapultTargetLevels: {
+          ...prevState.catapultTargetLevels,
+          [buildingId]: level,
+        },
+      }));
+    },
+    [],
+  );
 
   const setDefenderWallLevel = useCallback((wallLevel: number) => {
     setState((prevState) => ({
@@ -580,6 +609,8 @@ export const CombatSimulatorProvider = ({ children }: PropsWithChildren) => {
       setAttackerHeroStats,
       setDefenderHeroStats,
       setAttackerBreweryLevel,
+      setCatapultTarget,
+      setCatapultTargetLevel,
       setDefenderWallLevel,
       setDefenderResidenceLevel,
       setDefenderStonemasonLevel,
@@ -606,6 +637,8 @@ export const CombatSimulatorProvider = ({ children }: PropsWithChildren) => {
       setAttackerHeroStats,
       setDefenderHeroStats,
       setAttackerBreweryLevel,
+      setCatapultTarget,
+      setCatapultTargetLevel,
       setDefenderWallLevel,
       setDefenderResidenceLevel,
       setDefenderStonemasonLevel,
