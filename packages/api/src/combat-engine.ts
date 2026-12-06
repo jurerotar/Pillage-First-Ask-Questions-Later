@@ -1,10 +1,12 @@
 import { wallDefenceByTribe } from '@pillage-first/game-assets/buildings';
 import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
+import { getWallBuildingId } from '@pillage-first/game-assets/village';
 import type {
   BattleSiegeResult,
   BattleUnit,
 } from '@pillage-first/types/models/battle';
+import type { BuildingId } from '@pillage-first/types/models/building';
 import type {
   CombatInput,
   CombatParticipant,
@@ -21,6 +23,7 @@ import {
   getCatapultTargetBuildingIds,
   getCatapultTargetCount,
   getEffectiveWallLevel,
+  getWallLevelAfterAttack,
   getWorkingSiegePower,
 } from '@pillage-first/utils/game/combat';
 
@@ -67,18 +70,16 @@ const prepareTroops = ({ troops }: CombatParticipant, trapCount = 0) => {
 
 type PreparedTroops = ReturnType<typeof prepareTroops>['units'];
 
+type HitBuildings = Map<BuildingId, { fieldId: number; level: number }>;
+
 const resolveCatapultTargets = (
   targets: NonNullable<CombatInput['catapultTargets']>,
   eligibleBuildings: ReturnType<typeof getCatapultTargetBuildingIds>,
   workingPower: number,
   breweryActive: boolean,
+  hitBuildings: HitBuildings,
 ): BattleSiegeResult[] => {
   const powerPerTarget = workingPower / targets.length;
-
-  const hitBuildings = new Map<
-    (typeof eligibleBuildings)[number],
-    { fieldId: number; level: number }
-  >();
 
   return targets.map(({ buildingId, level }, index) => {
     const requestedBuildingId = buildingId === 'random' ? null : buildingId;
@@ -341,7 +342,12 @@ export const resolveCombat = (
     );
   }
 
+  const siegeResults: BattleSiegeResult[] = [];
+  const hitBuildings: HitBuildings | null =
+    catapultPower > 0 ? new Map() : null;
+
   let defence = originalDefence;
+
   if (ramPower > 0) {
     const durability =
       wallDefenceByTribe[defender.tribe].durability * buildingDurability;
@@ -356,6 +362,34 @@ export const resolveCombat = (
       effectiveLevel === wallLevel
         ? originalDefence
         : defenceAtWallLevel(effectiveLevel);
+
+    const buildingId = getWallBuildingId(defender.tribe);
+    const fieldId = 40;
+    const levelAfter = getWallLevelAfterAttack(
+      wallLevel,
+      durability,
+      ramPower,
+      attack,
+      defence,
+    );
+
+    hitBuildings?.set(buildingId, { fieldId, level: levelAfter });
+
+    siegeResults.push({
+      requestedBuildingId: buildingId,
+      targeting: 'selected',
+      buildingId,
+      fieldId,
+      levelBefore: wallLevel,
+      levelAfter,
+      outcome:
+        levelAfter === 0
+          ? 'destroyed'
+          : levelAfter < wallLevel
+            ? 'damaged'
+            : 'undamaged',
+      reason: levelAfter === wallLevel ? 'insufficient-power' : null,
+    });
   }
 
   const lossRates =
@@ -456,8 +490,7 @@ export const resolveCombat = (
       attackingTroops.units[index].definition.unitCarryCapacity;
   }
 
-  let siegeResults: BattleSiegeResult[] = [];
-  if (catapultPower > 0) {
+  if (hitBuildings) {
     let catapultCount = 0;
     for (const { definition, amount } of attackingTroops.units) {
       if (definition.tier === 'siege-catapult') {
@@ -465,14 +498,18 @@ export const resolveCombat = (
       }
     }
 
-    siegeResults = resolveCatapultTargets(
-      catapultTargetsToResolve.slice(
-        0,
-        getCatapultTargetCount(20, catapultCount),
+    siegeResults.push(
+      ...resolveCatapultTargets(
+        catapultTargetsToResolve.slice(
+          0,
+          getCatapultTargetCount(20, catapultCount),
+        ),
+        getCatapultTargetBuildingIds(20, defender.tribe),
+        getWorkingSiegePower(catapultPower, attack, defence) /
+          buildingDurability,
+        attacker.village.breweryLevel > 0,
+        hitBuildings,
       ),
-      getCatapultTargetBuildingIds(20, defender.tribe),
-      getWorkingSiegePower(catapultPower, attack, defence) / buildingDurability,
-      attacker.village.breweryLevel > 0,
     );
   }
 

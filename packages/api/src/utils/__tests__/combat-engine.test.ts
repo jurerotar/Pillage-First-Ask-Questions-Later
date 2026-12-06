@@ -294,7 +294,7 @@ describe(resolveCombat, () => {
     ]);
   });
 
-  test('uses effective wall defence on attacks and leaves building damage out of the preview', async () => {
+  test('uses effective wall defence and reports final ram damage in the preview', async () => {
     using database = await prepareTestDatabase();
     const input: CombatInput = {
       ...battle,
@@ -335,15 +335,86 @@ describe(resolveCombat, () => {
     });
 
     expect(attack.statistics.defender.points).toBe(6808);
-    expect(attack.siegeResults).toEqual([]);
+    expect(attack.siegeResults).toMatchObject([
+      {
+        buildingId: 'ROMAN_WALL',
+        fieldId: 40,
+        levelBefore: 10,
+        levelAfter: 0,
+        outcome: 'destroyed',
+      },
+    ]);
     expect(fortified.statistics.defender.points).toBe(7443);
-    expect(fortified.siegeResults).toEqual([]);
 
     expect(raid.statistics.attacker.points).toBe(
       attack.statistics.attacker.points,
     );
     expect(raid.statistics.defender.points).toBe(8884);
     expect(raid.siegeResults).toEqual([]);
+  });
+
+  test('catapults use the remaining wall level after rams hit it', () => {
+    const result = resolveCombat({
+      ...battle,
+      attacker: {
+        ...battle.attacker,
+        troops: [
+          ...battle.attacker.troops,
+          { unitId: 'ROMAN_RAM', amount: 40, smithyImprovementLevel: 0 },
+          { unitId: 'ROMAN_CATAPULT', amount: 40, smithyImprovementLevel: 0 },
+        ],
+      },
+      defender: {
+        ...battle.defender,
+        village: {
+          ...battle.defender.village,
+          wallLevel: 10,
+          stonemasonLevel: 20,
+        },
+      },
+      catapultTargets: [{ buildingId: 'ROMAN_WALL', level: 10 }],
+    });
+
+    expect(result.siegeResults).toMatchObject([
+      {
+        buildingId: 'ROMAN_WALL',
+        fieldId: 40,
+        levelBefore: 10,
+        levelAfter: 6,
+        outcome: 'damaged',
+      },
+      {
+        buildingId: 'ROMAN_WALL',
+        fieldId: 40,
+        levelBefore: 6,
+        levelAfter: 0,
+        outcome: 'destroyed',
+      },
+    ]);
+  });
+
+  test('uses the fixed siege exponent for ram damage in a large battle', () => {
+    const result = resolveCombat({
+      ...battle,
+      attacker: {
+        ...battle.attacker,
+        troops: [
+          { unitId: 'IMPERIAN', amount: 12_000, smithyImprovementLevel: 0 },
+          { unitId: 'ROMAN_RAM', amount: 77, smithyImprovementLevel: 0 },
+        ],
+      },
+      defender: {
+        ...battle.defender,
+        troops: [
+          { unitId: 'PRAETORIAN', amount: 7_000, smithyImprovementLevel: 0 },
+        ],
+        village: { ...battle.defender.village, wallLevel: 20 },
+      },
+    });
+
+    expect(result.siegeResults).toMatchObject([
+      { buildingId: 'ROMAN_WALL', levelBefore: 20, levelAfter: 6 },
+    ]);
   });
 
   test('trapped rams leave the wall at its original strength', () => {

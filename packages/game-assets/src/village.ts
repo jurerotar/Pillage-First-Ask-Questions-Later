@@ -242,7 +242,7 @@ const tribeToWallBuildingIdMap = new Map<Tribe, Building['id']>([
   ['natars', 'NATAR_WALL'],
 ]);
 
-const getWallBuildingId = (tribe: Tribe): Building['id'] => {
+export const getWallBuildingId = (tribe: Tribe): Building['id'] => {
   return tribeToWallBuildingIdMap.get(tribe)!;
 };
 

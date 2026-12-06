@@ -193,6 +193,29 @@ export const getEffectiveWallLevel = (
   return level;
 };
 
+export const getWallLevelAfterAttack = (
+  level: number,
+  durability: number,
+  ramPower: number,
+  attack: number,
+  defence: number,
+): number => {
+  const workingPower =
+    getWorkingSiegePower(ramPower, attack, defence) / durability;
+  const wallStrength = (level * (level + 1) + 1) / 8;
+
+  for (let nextLevel = 0; nextLevel < level; nextLevel += 1) {
+    const remainingStrength =
+      nextLevel === 0 ? 0 : (nextLevel * (nextLevel + 1) + 1) / 8;
+
+    if (workingPower >= wallStrength - remainingStrength) {
+      return nextLevel;
+    }
+  }
+
+  return level;
+};
+
 export const calculateTroopStrength = (
   troops: readonly FightingTroop[],
   hero: CombatHeroStats,
