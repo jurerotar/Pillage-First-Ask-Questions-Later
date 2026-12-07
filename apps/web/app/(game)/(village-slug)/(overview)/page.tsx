@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatNumber } from '@pillage-first/utils/format';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/(overview)/+types/page';
 import { TroopTrainingQueue } from 'app/(game)/(village-slug)/(overview)/components/troop-training-queue';
 import { AcademyResearchTable } from 'app/(game)/(village-slug)/components/academy-research-table';
@@ -15,6 +16,7 @@ import { SmithyImprovementTable } from 'app/(game)/(village-slug)/components/smi
 import { TownHallCelebrationTable } from 'app/(game)/(village-slug)/components/town-hall-celebration-table';
 import { VillageConstructionTable } from 'app/(game)/(village-slug)/components/village-construction-table';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useCulturePoints } from 'app/(game)/(village-slug)/hooks/use-culture-points';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { PageContents } from 'app/components/page-contents';
@@ -27,6 +29,7 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
 
   const { t } = useTranslation();
   const { currentVillage } = useCurrentVillage();
+  const { culturePoints } = useCulturePoints();
   const tribe = useTribe();
 
   const [
@@ -127,6 +130,17 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
       </InformationPopover>
       <Text as="h1">{t('Village overview')}</Text>
       <Section>
+        <SectionContent>
+          <Text as="h2">{t('Culture points')}</Text>
+          <Text className="tabular-nums">
+            {t('{{amount}} per day', {
+              amount: formatNumber(
+                culturePoints.currentVillageCulturePointsProduction,
+              ),
+            })}
+          </Text>
+        </SectionContent>
+        <Separator orientation="horizontal" />
         <SectionContent>
           <Text as="h2">{t('Construction')}</Text>
           <VillageConstructionTable />
