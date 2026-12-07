@@ -57,7 +57,7 @@ export const CombatSimulatorAttackerControlsRow = ({
               className="p-2 text-left font-semibold"
               colSpan={12}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xl">{title}</span>
                   {canSwapPlayerRole && (
@@ -93,6 +93,7 @@ export const CombatSimulatorAttackerControlsRow = ({
                       {t('Raid')}
                     </label>
                   </div>
+                  {canSetHero && <CombatSimulatorLoadTroopsButton />}
                   <Button
                     aria-label={t('Clear')}
                     className="text-foreground"
@@ -135,7 +136,6 @@ export const CombatSimulatorAttackerControlsRow = ({
                   </SelectContent>
                 </Select>
                 <div className="flex flex-wrap items-center gap-2">
-                  {canSetHero && <CombatSimulatorLoadTroopsButton />}
                   <CombatSimulatorCatapultControls />
                   {state.attacker.tribe === 'teutons' && (
                     <SimulatorLevelInput

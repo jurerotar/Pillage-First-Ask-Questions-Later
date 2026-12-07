@@ -1,5 +1,6 @@
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
+import { GiVisoredHelm } from 'react-icons/gi';
 import { sortTroops } from '@pillage-first/game-assets/utils/troops';
 import { useUnitImprovement } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/unit-production-buildings/components/hooks/use-unit-improvement';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
@@ -43,13 +44,19 @@ export const CombatSimulatorLoadTroopsButton = () => {
     }
   };
 
+  const label = t('Load my troops');
+
   return (
     <Button
+      aria-label={label}
+      className="text-foreground"
+      data-tooltip-content={label}
+      data-tooltip-id="general-tooltip"
       variant="outline"
-      size="sm"
+      size="icon"
       onClick={loadTroops}
     >
-      {t('Load my troops')}
+      <GiVisoredHelm aria-hidden />
     </Button>
   );
 };
