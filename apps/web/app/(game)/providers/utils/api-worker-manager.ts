@@ -88,9 +88,7 @@ const createWorkerWithReadySignal = (
   serverSlug: Server['slug'],
 ): Promise<ApiWorkerHandle> => {
   return new Promise((resolve, reject) => {
-    const url = new URL(ApiWorker, import.meta.url);
-    url.searchParams.set('server-slug', serverSlug);
-    const worker = new Worker(url.toString(), { type: 'module' });
+    const worker = new Worker(ApiWorker, { type: 'module' });
     const { port1, port2 } = new MessageChannel();
 
     port1.start();
@@ -117,6 +115,7 @@ const createWorkerWithReadySignal = (
     worker.postMessage(
       {
         type: 'WORKER_INIT',
+        serverSlug,
       },
       [port2],
     );

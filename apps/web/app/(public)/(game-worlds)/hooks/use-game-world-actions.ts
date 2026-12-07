@@ -107,10 +107,10 @@ const reportMissingServerDatabaseIfNeeded = async (
 export const exportGameWorldDatabase = async (
   server: Server,
 ): Promise<ArrayBuffer> => {
-  const url = new URL(ExportServerWorker, import.meta.url);
-  url.searchParams.set('server-slug', server.slug);
-
-  const result = await workerFactory<ExportServerWorkerReturn>(url);
+  const result = await workerFactory<ExportServerWorkerReturn>(
+    ExportServerWorker,
+    server.slug,
+  );
 
   if (!result.resolved) {
     throw new Error(result.error);
