@@ -1,10 +1,16 @@
 import { z } from 'zod';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { coordinatesSchema } from '../models/coordinates';
+import { playerSchema } from '../models/player';
 import { resourceFieldCompositionSchema } from '../models/resource-field-composition';
 import { tileTypeSchema } from '../models/tile';
+import { playableTribeSchema } from '../models/tribe';
 import { unitIdSchema } from '../models/unit';
 import { oasisDtoSchema } from './oasis';
+
+export const currentPlayerSchema = playerSchema.extend({
+  tribe: playableTribeSchema,
+});
 
 export const playerVillageDtoSchema = z.strictObject({
   id: z.number(),

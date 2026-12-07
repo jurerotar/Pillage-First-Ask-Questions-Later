@@ -18,6 +18,7 @@ import { Switch } from 'app/components/ui/switch';
 import { CombatSimulatorContext } from '../providers/combat-simulator-context';
 import { CombatSimulatorCatapultControls } from './combat-simulator-catapult-controls';
 import { CombatSimulatorHeroStatsControlsRow } from './combat-simulator-hero-controls';
+import { CombatSimulatorLoadTroopsButton } from './combat-simulator-load-troops-button';
 import { CombatSimulatorParticipantControlsTable } from './combat-simulator-participant-controls-table';
 import { CombatSimulatorTroopControlsRows } from './combat-simulator-troop-controls-rows';
 import { SimulatorLevelInput } from './simulator-level-input';
@@ -112,7 +113,7 @@ export const CombatSimulatorAttackerControlsRow = ({
               className="p-2 text-left font-medium"
               colSpan={12}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Select
                   value={state.attacker.tribe}
                   onValueChange={(value) => {
@@ -133,7 +134,8 @@ export const CombatSimulatorAttackerControlsRow = ({
                     ))}
                   </SelectContent>
                 </Select>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {canSetHero && <CombatSimulatorLoadTroopsButton />}
                   <CombatSimulatorCatapultControls />
                   {state.attacker.tribe === 'teutons' && (
                     <SimulatorLevelInput

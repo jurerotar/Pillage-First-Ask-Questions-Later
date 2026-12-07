@@ -87,6 +87,9 @@
     "./guards/report": {
       "default": "./src/guards/report-guards.ts"
     },
+    "./guards/troop": {
+      "default": "./src/guards/troop-guards.ts"
+    },
     "./facades/database": {
       "default": "./src/facades/database-facade.ts"
     }

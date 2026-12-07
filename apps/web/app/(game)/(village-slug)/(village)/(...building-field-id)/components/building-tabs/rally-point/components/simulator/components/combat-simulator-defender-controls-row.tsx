@@ -20,6 +20,7 @@ import {
 } from 'app/components/ui/select';
 import { CombatSimulatorContext } from '../providers/combat-simulator-context';
 import { CombatSimulatorHeroStatsControlsRow } from './combat-simulator-hero-controls';
+import { CombatSimulatorLoadTroopsButton } from './combat-simulator-load-troops-button';
 import { CombatSimulatorParticipantControlsTable } from './combat-simulator-participant-controls-table';
 import { CombatSimulatorTroopControlsRows } from './combat-simulator-troop-controls-rows';
 import { SimulatorLevelInput } from './simulator-level-input';
@@ -113,7 +114,7 @@ export const CombatSimulatorDefenderControlsRow = ({
               className="p-2 text-left font-medium"
               colSpan={12}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Select
                   value={state.defender.tribe}
                   onValueChange={(value) => {
@@ -140,6 +141,7 @@ export const CombatSimulatorDefenderControlsRow = ({
                   </SelectContent>
                 </Select>
                 <div className="flex flex-wrap items-center justify-end gap-2">
+                  {canSetHero && <CombatSimulatorLoadTroopsButton />}
                   {!isOasis && (
                     <>
                       <SimulatorLevelInput
