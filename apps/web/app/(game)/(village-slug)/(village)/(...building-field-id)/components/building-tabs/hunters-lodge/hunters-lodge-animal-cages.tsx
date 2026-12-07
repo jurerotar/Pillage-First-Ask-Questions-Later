@@ -6,14 +6,12 @@ import {
   ANIMAL_CAGE_COST,
 } from '@pillage-first/game-assets/utils/hunters-lodge';
 import { calculateMaxUnits } from '@pillage-first/game-assets/utils/units';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import {
-  OverflowContainer,
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
-import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
+import { CageProductionTable } from 'app/(game)/(village-slug)/components/cage-production-table';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useResourceAvailability } from 'app/(game)/(village-slug)/hooks/current-village/use-has-enough-resources';
@@ -30,73 +28,14 @@ import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
 import { Input } from 'app/components/ui/input';
 import { Slider } from 'app/components/ui/slider';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableHeaderCell,
-  TableRow,
-} from 'app/components/ui/table';
 import { formatTime } from 'app/utils/time';
-
-const AnimalCageProductionQueue = () => {
-  const { t } = useTranslation();
-  const { batches } = useCageProductionQueue('animalCageProduction');
-
-  return (
-    <OverflowContainer>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHeaderCell>{t('Item')}</TableHeaderCell>
-            <TableHeaderCell>{t('Amount')}</TableHeaderCell>
-            <TableHeaderCell>{t('Ready in')}</TableHeaderCell>
-            <TableHeaderCell>{t('Next in')}</TableHeaderCell>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {batches.length > 0 &&
-            batches.map((event) => (
-              <TableRow key={event.batchId}>
-                <TableCell>
-                  <span className="inline-flex gap-2 items-center">
-                    <Icon
-                      className="size-5"
-                      type="trapperCapacity"
-                    />
-                    {t('ITEMS.ANIMAL_CAGE.NAME', {
-                      count: event.amount,
-                    })}
-                  </span>
-                </TableCell>
-                <TableCell>{formatNumber(event.amount)}</TableCell>
-                <TableCell>
-                  <Countdown endsAt={event.resolvesAt} />
-                </TableCell>
-                <TableCell>
-                  <Countdown endsAt={event.nextAt} />
-                </TableCell>
-              </TableRow>
-            ))}
-          {batches.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={4}>
-                <Text>{t('No animal cages are currently being built')}</Text>
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </OverflowContainer>
-  );
-};
 
 export const HuntersLodgeAnimalCages = () => {
   const { t } = useTranslation();
   const currentResources = use(CurrentVillageLiveResourcesSnapshotContext);
   const { serverSpeed } = useServer();
   const { createEvent } = useCreateEvent('animalCageProduction');
+  const { batches } = useCageProductionQueue('animalCageProduction');
   const { developerSettings } = useDeveloperSettings();
   const { isFreeUnitTrainingEnabled, isInstantUnitTrainingEnabled } =
     developerSettings;
@@ -161,7 +100,10 @@ export const HuntersLodgeAnimalCages = () => {
         </Alert>
       </SectionContent>
       <SectionContent>
-        <AnimalCageProductionQueue />
+        <CageProductionTable
+          type="animalCageProduction"
+          batches={batches}
+        />
       </SectionContent>
       <SectionContent>
         <div className="p-2 border border-border">
