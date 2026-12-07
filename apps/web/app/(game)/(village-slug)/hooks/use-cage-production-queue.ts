@@ -1,18 +1,20 @@
 import { useEventsByType } from './use-events-by-type';
 
-export const useCageProductionQueue = (
-  type: 'animalCageProduction' | 'trapperCageProduction',
-) => {
+export type CageProductionEventType =
+  | 'animalCageProduction'
+  | 'trapperCageProduction';
+
+export type CageProductionBatch = {
+  batchId: string;
+  amount: number;
+  nextAt: number;
+  resolvesAt: number;
+};
+
+export const useCageProductionQueue = (type: CageProductionEventType) => {
   const { eventsByType } = useEventsByType(type);
-  const batches = new Map<
-    string,
-    {
-      batchId: string;
-      amount: number;
-      nextAt: number;
-      resolvesAt: number;
-    }
-  >();
+
+  const batches = new Map<string, CageProductionBatch>();
 
   for (const event of eventsByType) {
     const batch = batches.get(event.batchId);

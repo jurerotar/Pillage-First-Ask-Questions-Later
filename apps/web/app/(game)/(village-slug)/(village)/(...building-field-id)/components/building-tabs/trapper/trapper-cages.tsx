@@ -9,11 +9,10 @@ import { calculateMaxUnits } from '@pillage-first/game-assets/utils/units';
 import { formatNumber } from '@pillage-first/utils/format';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import {
-  OverflowContainer,
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
-import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
+import { CageProductionTable } from 'app/(game)/(village-slug)/components/cage-production-table';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
@@ -32,66 +31,8 @@ import { Button } from 'app/components/ui/button';
 import { Input } from 'app/components/ui/input';
 import { Progress } from 'app/components/ui/progress';
 import { Slider } from 'app/components/ui/slider';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableHeaderCell,
-  TableRow,
-} from 'app/components/ui/table';
 import { formatTime } from 'app/utils/time';
 import { useTrapperCageStats } from './use-trapper-cage-stats';
-
-const TrapperCageProductionQueue = () => {
-  const { t } = useTranslation();
-  const { batches } = useCageProductionQueue('trapperCageProduction');
-
-  return (
-    <OverflowContainer>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHeaderCell>{t('Item')}</TableHeaderCell>
-            <TableHeaderCell>{t('Amount')}</TableHeaderCell>
-            <TableHeaderCell>{t('Ready in')}</TableHeaderCell>
-            <TableHeaderCell>{t('Next in')}</TableHeaderCell>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {batches.length > 0 &&
-            batches.map((event) => (
-              <TableRow key={event.batchId}>
-                <TableCell>
-                  <span className="inline-flex gap-2 items-center">
-                    <Icon
-                      className="size-5"
-                      type="trapperCapacity"
-                    />
-                    {t('Trapper cages')}
-                  </span>
-                </TableCell>
-                <TableCell>{formatNumber(event.amount)}</TableCell>
-                <TableCell>
-                  <Countdown endsAt={event.resolvesAt} />
-                </TableCell>
-                <TableCell>
-                  <Countdown endsAt={event.nextAt} />
-                </TableCell>
-              </TableRow>
-            ))}
-          {batches.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={4}>
-                <Text>{t('No Trapper cages are currently being built')}</Text>
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </OverflowContainer>
-  );
-};
 
 export const TrapperCages = () => {
   const { t } = useTranslation();
@@ -100,7 +41,7 @@ export const TrapperCages = () => {
   const { serverSpeed } = useServer();
   const { total: trapperCapacity } = useComputedEffect('trapperCapacity');
   const { trapperCageStats } = useTrapperCageStats();
-  const { queuedAmount: queuedCageAmount } = useCageProductionQueue(
+  const { batches, queuedAmount: queuedCageAmount } = useCageProductionQueue(
     'trapperCageProduction',
   );
   const { createEvent } = useCreateEvent('trapperCageProduction');
@@ -196,7 +137,10 @@ export const TrapperCages = () => {
         </div>
       </SectionContent>
       <SectionContent>
-        <TrapperCageProductionQueue />
+        <CageProductionTable
+          type="trapperCageProduction"
+          batches={batches}
+        />
       </SectionContent>
       <SectionContent>
         <div className="p-2 border border-border">

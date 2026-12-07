@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatNumber } from '@pillage-first/utils/format';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/(overview)/+types/page';
 import { TroopTrainingQueue } from 'app/(game)/(village-slug)/(overview)/components/troop-training-queue';
 import { AcademyResearchTable } from 'app/(game)/(village-slug)/components/academy-research-table';
@@ -7,14 +8,19 @@ import {
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
+import { CageProductionTable } from 'app/(game)/(village-slug)/components/cage-production-table';
 import { GatherersHutGatheringExpeditionTable } from 'app/(game)/(village-slug)/components/gatherers-hut-gathering-expedition-table';
 import { HuntersLodgeHuntingPartyTable } from 'app/(game)/(village-slug)/components/hunters-lodge-hunting-party-table';
 import { MainBuildingDemolitionTable } from 'app/(game)/(village-slug)/components/main-building-demolition-table';
 import { MerchantMovementTable } from 'app/(game)/(village-slug)/components/merchant-movement-table';
 import { SmithyImprovementTable } from 'app/(game)/(village-slug)/components/smithy-improvement-table';
 import { TownHallCelebrationTable } from 'app/(game)/(village-slug)/components/town-hall-celebration-table';
+import { TroopTrainingTable } from 'app/(game)/(village-slug)/components/troop-training-table';
 import { VillageConstructionTable } from 'app/(game)/(village-slug)/components/village-construction-table';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useCageProductionQueue } from 'app/(game)/(village-slug)/hooks/use-cage-production-queue';
+import { useCulturePoints } from 'app/(game)/(village-slug)/hooks/use-culture-points';
+import { useEventsByType } from 'app/(game)/(village-slug)/hooks/use-events-by-type';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { PageContents } from 'app/components/page-contents';
@@ -27,7 +33,19 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
 
   const { t } = useTranslation();
   const { currentVillage } = useCurrentVillage();
+  const { culturePoints } = useCulturePoints();
   const tribe = useTribe();
+  const { eventsByType: trainingEvents } = useEventsByType('troopTraining');
+  const { batches: animalCageBatches } = useCageProductionQueue(
+    'animalCageProduction',
+  );
+  const { batches: trapperCageBatches } = useCageProductionQueue(
+    'trapperCageProduction',
+  );
+  const activeHealingBuildings = (['HOSPITAL', 'ASCLEPEION'] as const).filter(
+    (buildingId) =>
+      trainingEvents.some((event) => event.buildingId === buildingId),
+  );
 
   const [
     doesAcademyExist,
@@ -128,6 +146,17 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
       <Text as="h1">{t('Village overview')}</Text>
       <Section>
         <SectionContent>
+          <Text as="h2">{t('Culture points')}</Text>
+          <Text className="tabular-nums">
+            {t('{{amount}} per day', {
+              amount: formatNumber(
+                culturePoints.currentVillageCulturePointsProduction,
+              ),
+            })}
+          </Text>
+        </SectionContent>
+        <Separator orientation="horizontal" />
+        <SectionContent>
           <Text as="h2">{t('Construction')}</Text>
           <VillageConstructionTable />
         </SectionContent>
@@ -156,6 +185,20 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
           <Separator orientation="horizontal" />
           <TroopTrainingQueue buildingId="RESIDENCE" />
         </SectionContent>
+        {activeHealingBuildings.length > 0 && (
+          <>
+            <Separator orientation="horizontal" />
+            <SectionContent>
+              <Text as="h2">{t('Heal wounded troops')}</Text>
+              {activeHealingBuildings.map((buildingId) => (
+                <SectionContent key={buildingId}>
+                  <Text as="h3">{t(`BUILDINGS.${buildingId}.NAME`)}</Text>
+                  <TroopTrainingTable buildingId={buildingId} />
+                </SectionContent>
+              ))}
+            </SectionContent>
+          </>
+        )}
         <Separator orientation="horizontal" />
         <SectionContent>
           <Text as="h2">{huntersLodgeName}</Text>
@@ -165,7 +208,28 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
               { buildingName: huntersLodgeName },
             )}
           {doesHuntersLodgeExist && <HuntersLodgeHuntingPartyTable />}
+          {animalCageBatches.length > 0 && (
+            <SectionContent>
+              <Text as="h3">{t('Animal cages')}</Text>
+              <CageProductionTable
+                type="animalCageProduction"
+                batches={animalCageBatches}
+              />
+            </SectionContent>
+          )}
         </SectionContent>
+        {trapperCageBatches.length > 0 && (
+          <>
+            <Separator orientation="horizontal" />
+            <SectionContent>
+              <Text as="h2">{t('Trapper cages')}</Text>
+              <CageProductionTable
+                type="trapperCageProduction"
+                batches={trapperCageBatches}
+              />
+            </SectionContent>
+          </>
+        )}
         <Separator orientation="horizontal" />
         <SectionContent>
           <Text as="h2">{gatherersHutName}</Text>
