@@ -1,14 +1,12 @@
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuArrowDownUp, LuBeer, LuEraser } from 'react-icons/lu';
-import type { CombatMode } from '@pillage-first/types/models/combat';
 import {
   PLAYABLE_TRIBES,
   type PlayableTribe,
 } from '@pillage-first/types/models/tribe';
 import { UnitTable } from 'app/(game)/components/unit-table';
 import { Button } from 'app/components/ui/button';
-import { RadioGroup, RadioGroupItem } from 'app/components/ui/radio-group';
 import {
   Select,
   SelectContent,
@@ -16,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'app/components/ui/select';
+import { Switch } from 'app/components/ui/switch';
 import { CombatSimulatorContext } from '../providers/combat-simulator-context';
 import { CombatSimulatorCatapultControls } from './combat-simulator-catapult-controls';
 import { CombatSimulatorHeroStatsControlsRow } from './combat-simulator-hero-controls';
@@ -44,6 +43,7 @@ export const CombatSimulatorAttackerControlsRow = ({
   } = use(CombatSimulatorContext)!;
   const canSetHero = state.playerRole === 'attacker';
   const canSwapPlayerRole = canSetHero && state.defender.tribe !== 'nature';
+  const isRaid = state.combatMode === 'raid';
 
   const breweryLevelLabel = t('Brewery level');
 
@@ -73,42 +73,25 @@ export const CombatSimulatorAttackerControlsRow = ({
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <RadioGroup
-                    className="flex items-center gap-2 mr-2 text-sm font-normal"
-                    value={state.combatMode}
-                    onValueChange={(value) => {
-                      setCombatMode(value as CombatMode);
-                    }}
-                  >
-                    <div className="flex items-center gap-2">
-                      <RadioGroupItem
-                        aria-label={t('Attack')}
-                        className="border-white text-white"
-                        id="combat-simulator-mode-attack"
-                        value="attack"
-                      />
-                      <label
-                        className="cursor-pointer"
-                        htmlFor="combat-simulator-mode-attack"
-                      >
-                        {t('Attack')}
-                      </label>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <RadioGroupItem
-                        aria-label={t('Raid')}
-                        className="border-white text-white"
-                        id="combat-simulator-mode-raid"
-                        value="raid"
-                      />
-                      <label
-                        className="cursor-pointer"
-                        htmlFor="combat-simulator-mode-raid"
-                      >
-                        {t('Raid')}
-                      </label>
-                    </div>
-                  </RadioGroup>
+                  <div className="mr-2 flex items-center gap-2 text-sm font-normal">
+                    <span className={isRaid ? 'opacity-75' : 'font-semibold'}>
+                      {t('Attack')}
+                    </span>
+                    <Switch
+                      id="combat-simulator-raid-mode"
+                      variant="neutral"
+                      checked={isRaid}
+                      onCheckedChange={(checked) => {
+                        setCombatMode(checked ? 'raid' : 'attack');
+                      }}
+                    />
+                    <label
+                      className={`cursor-pointer ${isRaid ? 'font-semibold' : 'opacity-75'}`}
+                      htmlFor="combat-simulator-raid-mode"
+                    >
+                      {t('Raid')}
+                    </label>
+                  </div>
                   <Button
                     aria-label={t('Clear')}
                     className="text-foreground"
