@@ -15,6 +15,7 @@ import type { Server } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { isVillageEffect } from '@pillage-first/utils/guards/effect';
+import { selectNpcOasisProductionBonusesQuery } from '../../queries/oasis-queries';
 import { batchInsert } from '../utils/batch-insert';
 
 const heroEffectsFactory = (server: Server, tileId: number): HeroEffect[] => {
@@ -241,6 +242,32 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
       tileId,
       effect.sourceSpecifier,
     ] satisfies EffectToInsert);
+  }
+
+  const npcOasisBonuses = database.selectObjects({
+    sql: selectNpcOasisProductionBonusesQuery,
+    bind: { $player_id: PLAYER_ID },
+    schema: z.strictObject({
+      effect_id: z.number(),
+      value: z.number(),
+      type_id: z.number(),
+      scope_id: z.number(),
+      source_id: z.number(),
+      tile_id: tileIdSchema,
+      source_specifier: tileIdSchema,
+    }),
+  });
+
+  for (const bonus of npcOasisBonuses) {
+    effectsToInsert.push([
+      bonus.effect_id,
+      bonus.value,
+      bonus.type_id,
+      bonus.scope_id,
+      bonus.source_id,
+      bonus.tile_id,
+      bonus.source_specifier,
+    ]);
   }
 
   const wheatProductionEffectId = effectIds.get('wheatProduction')!;

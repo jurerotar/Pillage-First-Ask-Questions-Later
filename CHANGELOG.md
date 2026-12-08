@@ -1,3 +1,9 @@
+## Version 0.4.89
+
+#### Dec 8, 2026
+
+- [BugFix] Oases that start under NPC control now grant production bonuses to their owning villages.
+
 ## Version 0.4.88
 
 #### Dec 8, 2026

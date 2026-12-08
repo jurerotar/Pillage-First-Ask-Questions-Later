@@ -6,6 +6,7 @@ import { calculateHealthRegenerationInterval } from '@pillage-first/game-assets/
 import { env } from '@pillage-first/utils/env';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { encodeAppVersionToDatabaseUserVersion } from '@pillage-first/utils/version';
+import { insertNpcOasisProductionBonusesQuery } from '../../queries/oasis-queries';
 import { completeGatheredResourceQuestsQuery } from '../../queries/quest-queries';
 import createEffectsIndexes from '../indexes/effects-indexes.sql?raw';
 import createBattleReportBuildingsTable from '../schemas/battle-report-buildings-schema.sql?raw';
@@ -144,32 +145,6 @@ export const upgradeDb = (
       databaseVersion,
     );
   };
-
-  migrate('0.4.69', (db) => {
-    db.exec({
-      sql: `
-        UPDATE events
-        SET
-          meta = JSON_SET(
-            COALESCE(meta, '{}'),
-            '$.repeatRemaining',
-            COALESCE(JSON_EXTRACT(meta, '$.repeatRemaining'), 0),
-            '$.repeatResources',
-            JSON(COALESCE(
-              JSON_EXTRACT(meta, '$.repeatResources'),
-              JSON_EXTRACT(meta, '$.resources'),
-              '{"wood":0,"clay":0,"iron":0,"wheat":0}'
-            ))
-          )
-        WHERE
-          type = 'resourceTransfer'
-          AND (
-            JSON_TYPE(meta, '$.repeatRemaining') IS NULL
-            OR JSON_TYPE(meta, '$.repeatResources') IS NULL
-          );
-      `,
-    });
-  });
 
   migrate('0.4.70', (db) => {
     db.transaction((tx) => {
@@ -1093,6 +1068,13 @@ export const upgradeDb = (
     } finally {
       db.exec({ sql: 'PRAGMA foreign_keys = ON;' });
     }
+  });
+
+  migrate('0.4.89', (db) => {
+    db.exec({
+      sql: insertNpcOasisProductionBonusesQuery,
+      bind: { $player_id: PLAYER_ID },
+    });
   });
 
   // If all migrations passed, bump it to current version
