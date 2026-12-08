@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { ZodError } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import {
   combatDtoSchema,
@@ -194,6 +195,59 @@ describe(resolveCombat, () => {
       expect(result.outcome.totalCarryCapacity).toBe(50 * attackers);
     },
   );
+
+  test.each([
+    { name: 'MAX_SAFE_INTEGER Imperians', amounts: [Number.MAX_SAFE_INTEGER] },
+    {
+      name: 'oversized split Imperian rows',
+      amounts: [500_000_000, 500_000_001],
+    },
+  ])('rejects $name during request validation', ({ amounts }) => {
+    const body = {
+      ...battle,
+      playerRole: 'attacker',
+      attacker: {
+        ...battle.attacker,
+        troops: amounts.map((amount) => ({
+          unitId: 'IMPERIAN',
+          amount,
+          smithyImprovementLevel: 0,
+        })),
+      },
+    };
+
+    expect(() =>
+      matchRoute('/combat-simulator', 'QUERY', body, { playerId: 1 }),
+    ).toThrow(ZodError);
+  });
+
+  test('counts reinforcements toward the defender troop limit', () => {
+    const troop = {
+      unitId: 'PRAETORIAN',
+      amount: 500_000_000,
+      smithyImprovementLevel: 0,
+    };
+    const requestWithReinforcements = (amount: number) => ({
+      ...battle,
+      playerRole: 'attacker',
+      defender: {
+        ...battle.defender,
+        troops: [troop],
+        reinforcements: [
+          { ...participant, id: 'support', troops: [{ ...troop, amount }] },
+        ],
+      },
+    });
+
+    expect(
+      combatRequestDtoSchema.safeParse(requestWithReinforcements(500_000_000))
+        .success,
+    ).toBe(true);
+    expect(
+      combatRequestDtoSchema.safeParse(requestWithReinforcements(500_000_001))
+        .error?.issues,
+    ).toMatchObject([{ path: ['defender', 'troops'] }]);
+  });
 
   test('rounds Imperian raid casualties once per unit type for split rows', () => {
     const imperians = {
