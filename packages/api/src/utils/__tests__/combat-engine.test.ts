@@ -195,6 +195,42 @@ describe(resolveCombat, () => {
     },
   );
 
+  test('rounds Imperian raid casualties once per unit type for split rows', () => {
+    const imperians = {
+      unitId: 'IMPERIAN',
+      amount: 2,
+      smithyImprovementLevel: 0,
+    } as const;
+    const input: CombatInput = {
+      ...battle,
+      combatMode: 'raid',
+      attacker: { ...battle.attacker, troops: [imperians] },
+      defender: {
+        ...battle.defender,
+        troops: [
+          { unitId: 'PRAETORIAN', amount: 2, smithyImprovementLevel: 0 },
+        ],
+      },
+    };
+    const splitImperians = { ...imperians, amount: 1 };
+    const result = resolveCombat(input);
+    const splitResult = resolveCombat(
+      combatRequestDtoSchema.parse({
+        ...input,
+        playerRole: 'attacker',
+        attacker: {
+          ...input.attacker,
+          troops: [splitImperians, splitImperians],
+        },
+      }),
+    );
+
+    expect(result.attacker.units).toMatchObject([
+      { unitId: 'IMPERIAN', amountBefore: 2, amountAfter: 1 },
+    ]);
+    expect(splitResult).toEqual(result);
+  });
+
   test('weights reinforcement defence by the attacking strength mix', () => {
     const result = resolveCombat({
       ...battle,

@@ -11,6 +11,7 @@ import type {
   CombatInput,
   CombatParticipant,
   CombatResult,
+  CombatTroop,
 } from '@pillage-first/types/models/combat';
 import {
   addCombatUnitStatistics,
@@ -36,34 +37,49 @@ type BattleEffects = {
 };
 
 const prepareTroops = ({ troops }: CombatParticipant, trapCount = 0) => {
+  const troopsByUnitId = new Map<CombatTroop['unitId'], CombatTroop>();
   let count = 0;
 
-  for (const { amount } of troops) {
+  for (const troop of troops) {
+    const { unitId, amount } = troop;
     count += amount;
+
+    const existing = troopsByUnitId.get(unitId);
+    if (!existing || existing.amount === 0) {
+      troopsByUnitId.set(unitId, troop);
+    } else if (amount > 0) {
+      troopsByUnitId.set(unitId, {
+        ...existing,
+        amount: existing.amount + amount,
+      });
+    }
   }
 
   const traps = Math.min(trapCount, count);
   let processed = 0;
   let trapped = 0;
 
-  const units = troops.map(({ unitId, amount, smithyImprovementLevel }) => {
-    const definition = getUnitDefinition(unitId);
-    processed += amount;
+  const units = Array.from(
+    troopsByUnitId.values(),
+    ({ unitId, amount, smithyImprovementLevel }) => {
+      const definition = getUnitDefinition(unitId);
+      processed += amount;
 
-    // Allocate traps proportionally, rounding cumulative counts to use every trap.
-    const cumulativeTrapped =
-      traps > 0 ? Math.round((processed / count) * traps) : 0;
-    const amountImprisoned = cumulativeTrapped - trapped;
-    trapped = cumulativeTrapped;
+      // Allocate traps proportionally, rounding cumulative counts to use every trap.
+      const cumulativeTrapped =
+        traps > 0 ? Math.round((processed / count) * traps) : 0;
+      const amountImprisoned = cumulativeTrapped - trapped;
+      trapped = cumulativeTrapped;
 
-    return {
-      definition,
-      smithyImprovementLevel,
-      amount,
-      amountImprisoned,
-      fighting: amount - amountImprisoned,
-    };
-  });
+      return {
+        definition,
+        smithyImprovementLevel,
+        amount,
+        amountImprisoned,
+        fighting: amount - amountImprisoned,
+      };
+    },
+  );
 
   return { units, fightingCount: count - traps, traps };
 };
