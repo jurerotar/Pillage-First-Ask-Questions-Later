@@ -45,12 +45,7 @@ globalThis.addEventListener('message', async (event: MessageEvent) => {
 
         setNotificationPort(port);
 
-        const urlParams = new URLSearchParams(globalThis.location.search);
-        const serverSlug = urlParams.get('server-slug');
-
-        if (!serverSlug) {
-          throw new Error('Missing server slug during worker init');
-        }
+        const { serverSlug } = data;
 
         dbFacade = await openWorkerDatabase(serverSlug);
 

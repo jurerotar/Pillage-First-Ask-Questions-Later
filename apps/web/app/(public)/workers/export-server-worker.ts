@@ -12,43 +12,44 @@ export type ExportServerWorkerReturn =
       error: string;
     };
 
-const urlParams = new URLSearchParams(globalThis.location.search);
-const serverSlug = urlParams.get('server-slug')!;
+globalThis.addEventListener(
+  'message',
+  async ({ data: serverSlug }: MessageEvent<string>) => {
+    let opfsSahPool: SAHPoolUtil | null = null;
 
-let opfsSahPool: SAHPoolUtil | null = null;
+    try {
+      const { default: sqlite3InitModule } = await import(
+        '@sqlite.org/sqlite-wasm'
+      );
+      const sqlite3 = await sqlite3InitModule();
 
-try {
-  const { default: sqlite3InitModule } = await import(
-    '@sqlite.org/sqlite-wasm'
-  );
-  const sqlite3 = await sqlite3InitModule();
+      const opfsSahPoolOptions: OpfsSahPoolOptions = {
+        directory: `/pillage-first-ask-questions-later/${serverSlug}`,
+        preserveOnInitFailure: true,
+      };
 
-  const opfsSahPoolOptions: OpfsSahPoolOptions = {
-    directory: `/pillage-first-ask-questions-later/${serverSlug}`,
-    preserveOnInitFailure: true,
-  };
+      opfsSahPool = await sqlite3.installOpfsSAHPoolVfs(opfsSahPoolOptions);
 
-  opfsSahPool = await sqlite3.installOpfsSAHPoolVfs(opfsSahPoolOptions);
+      const exportedDb = await opfsSahPool.exportFile(`/${serverSlug}.sqlite3`);
 
-  const exportedDb = await opfsSahPool.exportFile(`/${serverSlug}.sqlite3`);
+      const buffer = toTransferableArrayBuffer(exportedDb);
 
-  const buffer = toTransferableArrayBuffer(exportedDb);
-
-  globalThis.postMessage(
-    {
-      resolved: true,
-      databaseBuffer: buffer,
-    } satisfies ExportServerWorkerReturn,
-    [buffer],
-  );
-} catch (error) {
-  globalThis.postMessage({
-    resolved: false,
-    error: error instanceof Error ? error.message : 'Unknown error',
-  } satisfies ExportServerWorkerReturn);
-} finally {
-  opfsSahPool?.pauseVfs();
-  opfsSahPool = null;
-
-  globalThis.close();
-}
+      globalThis.postMessage(
+        {
+          resolved: true,
+          databaseBuffer: buffer,
+        } satisfies ExportServerWorkerReturn,
+        [buffer],
+      );
+    } catch (error) {
+      globalThis.postMessage({
+        resolved: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      } satisfies ExportServerWorkerReturn);
+    } finally {
+      opfsSahPool?.pauseVfs();
+      globalThis.close();
+    }
+  },
+  { once: true },
+);

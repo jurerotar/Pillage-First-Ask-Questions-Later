@@ -6,18 +6,18 @@ export const HeadLinks = () => {
 
   return (
     <>
+      {env.PROD && (
+        <link
+          rel="manifest"
+          href="/manifest.webmanifest"
+        />
+      )}
       {env.MODE === 'production' && (
-        <>
-          <link
-            rel="manifest"
-            href="/manifest.webmanifest"
-          />
-          <link
-            rel="preconnect"
-            href={env.VITE_FARO_INGEST_ENDPOINT}
-            crossOrigin="anonymous"
-          />
-        </>
+        <link
+          rel="preconnect"
+          href={env.VITE_FARO_INGEST_ENDPOINT}
+          crossOrigin="anonymous"
+        />
       )}
       <meta
         name="twitter:card"
