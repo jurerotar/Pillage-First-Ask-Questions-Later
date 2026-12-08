@@ -374,8 +374,6 @@ export const resolveCombat = (
       unitCount,
     );
 
-    hitBuildings?.set(buildingId, { fieldId, level: levelAfter });
-
     siegeResults.push({
       requestedBuildingId: buildingId,
       targeting: 'selected',

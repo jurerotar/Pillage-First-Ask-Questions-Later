@@ -49,7 +49,7 @@ export const getCatapultTargetBuildingIds = (
   const targetIds: BuildingId[] = [];
 
   for (const { id, buildingRequirements } of buildings) {
-    if (id === 'CRANNY' || id === 'TRAPPER') {
+    if (id === 'CRANNY' || id === 'TRAPPER' || id.endsWith('_WALL')) {
       continue;
     }
 

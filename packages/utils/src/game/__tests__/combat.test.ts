@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { getWallBuildingId } from '@pillage-first/game-assets/village';
 import type { BattleUnit } from '@pillage-first/types/models/battle';
+import { TRIBES } from '@pillage-first/types/models/tribe';
 import {
   calculateBattleUnitLosses,
   calculateCombatStatistics,
@@ -38,10 +40,16 @@ describe(getCatapultTargetBuildingIds, () => {
   test('offers eligible buildings at level 10 and excludes protected or foreign buildings', () => {
     const targets = getCatapultTargetBuildingIds(10, 'gauls');
 
-    expect(targets).toEqual(expect.arrayContaining(['WAREHOUSE', 'GAUL_WALL']));
+    expect(targets).toContain('WAREHOUSE');
     expect(targets).not.toContain('CRANNY');
     expect(targets).not.toContain('TRAPPER');
-    expect(targets).not.toContain('ROMAN_WALL');
+    expect(targets).not.toContain('BREWERY');
+  });
+
+  test.each(TRIBES)('excludes the %s wall from catapult targets', (tribe) => {
+    expect(getCatapultTargetBuildingIds(20, tribe)).not.toContain(
+      getWallBuildingId(tribe),
+    );
   });
 
   test('offers only buildings without tribe restrictions when the target tribe is unknown', () => {

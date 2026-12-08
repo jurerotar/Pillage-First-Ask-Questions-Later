@@ -353,7 +353,31 @@ describe(resolveCombat, () => {
     expect(raid.siegeResults).toEqual([]);
   });
 
-  test('catapults use the remaining wall level after rams hit it', () => {
+  test('catapults cannot hit an existing wall requested as a target', () => {
+    const result = resolveCombat({
+      ...catapultBattle,
+      defender: {
+        ...catapultBattle.defender,
+        village: { ...catapultBattle.defender.village, wallLevel: 20 },
+      },
+      catapultTargets: [{ buildingId: 'ROMAN_WALL', level: 20 }],
+    });
+
+    expect(result.siegeResults).toEqual([
+      {
+        requestedBuildingId: 'ROMAN_WALL',
+        targeting: 'selected',
+        buildingId: null,
+        fieldId: null,
+        levelBefore: null,
+        levelAfter: null,
+        outcome: 'no-target',
+        reason: 'target-missing',
+      },
+    ]);
+  });
+
+  test('only rams damage the wall in a mixed siege', () => {
     const result = resolveCombat({
       ...battle,
       attacker: {
@@ -384,11 +408,10 @@ describe(resolveCombat, () => {
         outcome: 'damaged',
       },
       {
-        buildingId: 'ROMAN_WALL',
-        fieldId: 40,
-        levelBefore: 6,
-        levelAfter: 0,
-        outcome: 'destroyed',
+        requestedBuildingId: 'ROMAN_WALL',
+        buildingId: null,
+        outcome: 'no-target',
+        reason: 'target-missing',
       },
     ]);
   });
