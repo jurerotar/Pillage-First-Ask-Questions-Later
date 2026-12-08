@@ -1,5 +1,6 @@
 import { wallDefenceByTribe } from '@pillage-first/game-assets/buildings';
 import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
+import { sortTroopsByUnitOrder } from '@pillage-first/game-assets/utils/troops';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { getWallBuildingId } from '@pillage-first/game-assets/village';
 import type {
@@ -56,11 +57,17 @@ const prepareTroops = ({ troops }: CombatParticipant, trapCount = 0) => {
   }
 
   const traps = Math.min(trapCount, count);
+  const groupedTroops = [...troopsByUnitId.values()];
+  // Use the game unit order so proportional trap allocation rounds consistently.
+  const orderedTroops =
+    traps > 0 && traps < count
+      ? sortTroopsByUnitOrder(groupedTroops)
+      : groupedTroops;
+
   let processed = 0;
   let trapped = 0;
 
-  const units = Array.from(
-    troopsByUnitId.values(),
+  const units = orderedTroops.map(
     ({ unitId, amount, smithyImprovementLevel }) => {
       const definition = getUnitDefinition(unitId);
       processed += amount;

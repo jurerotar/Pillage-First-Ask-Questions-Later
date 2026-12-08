@@ -337,6 +337,40 @@ describe(resolveCombat, () => {
     expect(result.statistics.attacker.supplyLost).toBe(0);
   });
 
+  test('traps the same troop when the Hero and Legionnaire rows are reversed', () => {
+    const troops = [
+      { unitId: 'HERO', amount: 1, smithyImprovementLevel: 0 },
+      { unitId: 'LEGIONNAIRE', amount: 1, smithyImprovementLevel: 0 },
+    ] satisfies CombatParticipant['troops'];
+    const input: CombatInput = {
+      ...battle,
+      combatMode: 'raid',
+      attacker: {
+        ...battle.attacker,
+        heroStats: { ...participant.heroStats, attackPower: 1_000 },
+        troops,
+      },
+      defender: {
+        ...battle.defender,
+        tribe: 'gauls',
+        troops: [{ unitId: 'PHALANX', amount: 1, smithyImprovementLevel: 0 }],
+        village: { ...battle.defender.village, trapCount: 1 },
+      },
+    };
+
+    const result = resolveCombat(input);
+    const reversedResult = resolveCombat({
+      ...input,
+      attacker: { ...input.attacker, troops: troops.toReversed() },
+    });
+
+    expect(result).toEqual(reversedResult);
+    expect(result.attacker.units).toMatchObject([
+      { unitId: 'LEGIONNAIRE', amountImprisoned: 1 },
+      { unitId: 'HERO', amountImprisoned: 0, amountAfter: 1 },
+    ]);
+  });
+
   test('rounds rescue deaths down separately for each trapped unit type', () => {
     const result = resolveCombat({
       ...battle,
