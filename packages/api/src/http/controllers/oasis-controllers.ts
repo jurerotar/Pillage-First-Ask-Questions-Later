@@ -10,7 +10,7 @@ import {
   occupyOasisForVillage,
   returnOasisReinforcements,
 } from '../../utils/oasis';
-import { updateResourceSiteResourcesAt } from '../../utils/village';
+import { updateResourceSiteResourcesAt } from '../../utils/resource-site';
 import { createController } from '../controller';
 
 export const occupyOasis = createController(

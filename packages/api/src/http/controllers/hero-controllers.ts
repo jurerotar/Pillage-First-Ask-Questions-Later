@@ -26,10 +26,8 @@ import {
   updateHeroResourceProductionEffects,
 } from '../../utils/hero';
 import { syncHeroAuctionState } from '../../utils/hero-auctions';
-import {
-  getVillageTileId,
-  updateResourceSiteResourcesAt,
-} from '../../utils/village';
+import { updateResourceSiteResourcesAt } from '../../utils/resource-site';
+import { getVillageTileId } from '../../utils/village';
 import { createController } from '../controller';
 import {
   mapHero,

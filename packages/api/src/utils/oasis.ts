@@ -15,7 +15,7 @@ import {
   type ReinforcementTroopSelection,
   returnStationedTroops,
 } from './reinforcements';
-import { updateResourceSiteResourcesAt } from './village';
+import { updateResourceSiteResourcesAt } from './resource-site';
 
 type OccupyOasisForVillageResult = {
   previousOwnerVillageId: number | null;

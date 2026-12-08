@@ -5,15 +5,13 @@ import {
   resourceSchema,
 } from '@pillage-first/types/models/resource';
 import { selectVillageStorageDeliveriesQuery } from '../../queries/storage-queries';
+import { calculateResourceSiteResourcesAt } from '../../utils/resource-site';
 import {
   getStorageBoundaryTime,
   getStorageDeliveries,
   type StorageDeliveryEvent,
 } from '../../utils/storage-projection';
-import {
-  calculateResourceSiteResourcesAt,
-  getVillageTileId,
-} from '../../utils/village';
+import { getVillageTileId } from '../../utils/village';
 import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,

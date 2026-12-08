@@ -17,10 +17,8 @@ import {
 } from '../../queries/quest-queries';
 import { addPlayerCulturePoints } from '../../utils/culture-points';
 import { addHeroExperience } from '../../utils/hero';
-import {
-  addResourceSiteResourcesAt,
-  getVillageTileId,
-} from '../../utils/village';
+import { addResourceSiteResourcesAt } from '../../utils/resource-site';
+import { getVillageTileId } from '../../utils/village';
 import { createController } from '../controller';
 import { mapQuestRowToDto } from './mappers/quest-mapper';
 import { getQuestsRowSchema } from './schemas/quest-schemas';

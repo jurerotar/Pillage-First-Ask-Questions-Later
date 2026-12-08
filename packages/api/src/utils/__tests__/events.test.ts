@@ -55,7 +55,7 @@ import { selectResourceSiteResourcesRelevantEffectsByTileIdQuery } from '../../q
 import { selectVillageMerchantStatsByVillageIdQuery } from '../../queries/marketplace-queries';
 import { createEvents } from '../create-event';
 import { insertEvents } from '../insert-events';
-import { calculateResourceSiteResourcesAt } from '../village';
+import { calculateResourceSiteResourcesAt } from '../resource-site';
 import { getCreationRules, insertTestEvents } from './event-resolver-helpers';
 
 const getAnyVillageId = (database: DbFacade): number => {

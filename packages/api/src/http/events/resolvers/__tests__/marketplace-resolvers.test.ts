@@ -23,8 +23,8 @@ import {
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { insertTradeRouteQuery } from '../../../../queries/trade-route-queries';
 import { createEvents } from '../../../../utils/create-event';
+import { calculateResourceSiteResourcesAt } from '../../../../utils/resource-site';
 import { scheduleTradeRoute } from '../../../../utils/trade-routes';
-import { calculateResourceSiteResourcesAt } from '../../../../utils/village';
 import { resolveEvent } from '../../resolve-event';
 import {
   initScheduler,

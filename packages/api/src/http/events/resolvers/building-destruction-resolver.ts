@@ -17,11 +17,11 @@ import {
 import { updatePlayerCulturePointsAt } from '../../../utils/culture-points';
 import { materializeLoyaltyAt } from '../../../utils/loyalty';
 import { updateOasisEffectsForVillage } from '../../../utils/oasis';
+import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import {
   demolishBuilding,
   getVillagePlayerId,
   getVillageTileId,
-  updateResourceSiteResourcesAt,
 } from '../../../utils/village';
 import { defineEventResolver, type Resolver } from '../resolver';
 

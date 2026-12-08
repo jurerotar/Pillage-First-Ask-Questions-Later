@@ -16,7 +16,7 @@ import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectEventByIdQuery } from '../../../queries/event-queries';
-import { updateResourceSiteResourcesByTileIdToValuesQuery } from '../../../queries/village-queries';
+import { updateResourceSiteResourcesByTileIdToValuesQuery } from '../../../queries/resource-site-queries';
 import { insertEvents } from '../../../utils/insert-events';
 import { insertScheduledBuildingUpgrade } from '../../../utils/scheduled-building-upgrades';
 import {

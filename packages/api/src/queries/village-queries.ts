@@ -1,14 +1,3 @@
-export const updateResourceSiteResourcesByTileIdToValuesQuery = `
-  UPDATE resource_sites
-  SET
-    wood = $wood,
-    clay = $clay,
-    iron = $iron,
-    wheat = $wheat,
-    updated_at = $updated_at
-  WHERE tile_id = $tile_id;
-`;
-
 export const selectVillageBySlugQuery = `
   SELECT
     v.id,

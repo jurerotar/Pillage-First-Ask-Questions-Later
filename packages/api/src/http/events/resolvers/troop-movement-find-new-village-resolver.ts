@@ -27,11 +27,9 @@ import {
 } from '../../../queries/troop-movement-queries';
 import { updatePlayerCulturePointsAt } from '../../../utils/culture-points';
 import { insertVillageFoundedReport } from '../../../utils/report';
+import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { movementCreation } from '../../../utils/troop-movements';
-import {
-  getVillageTileId,
-  updateResourceSiteResourcesAt,
-} from '../../../utils/village';
+import { getVillageTileId } from '../../../utils/village';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveFindNewVillageMovement: Resolver<

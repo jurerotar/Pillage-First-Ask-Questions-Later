@@ -14,7 +14,8 @@ import {
   areWorkerNotificationsEnabled,
   postWorkerMessage,
 } from '../worker/notification-port';
-import { getVillageTileId, subtractResourceSiteResourcesAt } from './village';
+import { subtractResourceSiteResourcesAt } from './resource-site';
+import { getVillageTileId } from './village';
 
 const createEventsSchema = z.strictObject({
   id: z.number(),

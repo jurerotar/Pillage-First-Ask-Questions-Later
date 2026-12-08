@@ -11,9 +11,9 @@ import { onHeroDeath } from '../../utils/hero';
 import { adjustLoyalty } from '../../utils/loyalty';
 import {
   addResourceSiteResourcesAt,
-  getVillageTileId,
   subtractResourceSiteResourcesAt,
-} from '../../utils/village';
+} from '../../utils/resource-site';
+import { getVillageTileId } from '../../utils/village';
 import { createController } from '../controller';
 import { triggerKick } from '../events/scheduler/scheduler-signal';
 import { mapDeveloperSettingsRowToDto } from './mappers/developer-tools-mapper';

@@ -6,10 +6,8 @@ import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { Unit } from '@pillage-first/types/models/unit';
 import { selectWheatProductionEffectIdQuery } from '../../../../queries/effect-queries';
 import { createEvents } from '../../../../utils/create-event';
-import {
-  calculateResourceSiteResourcesAt,
-  getVillageTileId,
-} from '../../../../utils/village';
+import { calculateResourceSiteResourcesAt } from '../../../../utils/resource-site';
+import { getVillageTileId } from '../../../../utils/village';
 import { troopTrainingEventResolver } from '../troop-training-resolver';
 
 describe('troop training event', () => {

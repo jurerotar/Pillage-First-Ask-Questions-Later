@@ -23,11 +23,9 @@ import {
 import { deleteScheduledBuildingUpgradesByVillageAndFieldQuery } from '../../queries/scheduled-building-upgrades-queries';
 import { removeBuildingPlaceholder } from '../../utils/buildings';
 import { createEvents } from '../../utils/create-event';
+import { addResourceSiteResourcesAt } from '../../utils/resource-site';
 import { promoteNextScheduledBuildingUpgrade } from '../../utils/scheduled-building-upgrades';
-import {
-  addResourceSiteResourcesAt,
-  getVillageTileId,
-} from '../../utils/village';
+import { getVillageTileId } from '../../utils/village';
 import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,

@@ -19,12 +19,9 @@ import { updatePlayerCulturePointsAt } from '../../../utils/culture-points';
 import { materializeLoyaltyAt } from '../../../utils/loyalty';
 import { updateOasisEffectsForVillage } from '../../../utils/oasis';
 import { assessBuildingQuestCompletion } from '../../../utils/quests';
+import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { promoteNextScheduledBuildingUpgrade } from '../../../utils/scheduled-building-upgrades';
-import {
-  getVillagePlayerId,
-  getVillageTileId,
-  updateResourceSiteResourcesAt,
-} from '../../../utils/village';
+import { getVillagePlayerId, getVillageTileId } from '../../../utils/village';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveBuildingLevelChange: Resolver<GameEvent<'buildingLevelChange'>> = (

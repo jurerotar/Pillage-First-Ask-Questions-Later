@@ -10,7 +10,7 @@ import {
   getVillageMerchantStats,
 } from '../../../utils/marketplace';
 import { insertTradeReport } from '../../../utils/report';
-import { addResourceSiteResourcesAt } from '../../../utils/village';
+import { addResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveResourceTransfer: Resolver<GameEvent<'resourceTransfer'>> = (

@@ -4,8 +4,8 @@ import {
   getTotalResourceAmount,
   getVillageMerchantStats,
 } from '../../../utils/marketplace';
+import { calculateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { getTradeRouteById } from '../../../utils/trade-routes';
-import { calculateResourceSiteResourcesAt } from '../../../utils/village';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveTradeRoute: Resolver<GameEvent<'tradeRoute'>> = (

@@ -13,8 +13,8 @@ import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-quer
 import { requireVillageBuildingLevel } from '../../../utils/buildings';
 import { assessGatheredResourceCountQuestCompletion } from '../../../utils/quests';
 import { insertGatheringExpeditionReport } from '../../../utils/report';
+import { addResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { addTroops, removeTroops } from '../../../utils/troops';
-import { addResourceSiteResourcesAt } from '../../../utils/village';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveGatherersHutGatheringTrip: Resolver<

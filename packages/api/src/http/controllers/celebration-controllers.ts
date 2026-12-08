@@ -14,11 +14,8 @@ import {
   calculatePlayerCulturePointsProduction,
   calculateVillageCulturePointsProduction,
 } from '../../utils/culture-points';
-import {
-  getVillagePlayerId,
-  getVillageTileId,
-  subtractResourceSiteResourcesAt,
-} from '../../utils/village';
+import { subtractResourceSiteResourcesAt } from '../../utils/resource-site';
+import { getVillagePlayerId, getVillageTileId } from '../../utils/village';
 import { createController } from '../controller';
 
 const celebrationPath = '/villages/:villageId/celebration';

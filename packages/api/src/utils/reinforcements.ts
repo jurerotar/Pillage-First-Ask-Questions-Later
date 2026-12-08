@@ -7,8 +7,8 @@ import type { CreateEvents } from '../http/events/resolver';
 import { updateWheatProductionByTroopsAndTileIdEffectQuery } from '../queries/effect-queries';
 import { selectTroopAmountQuery } from '../queries/player-queries';
 import { selectVillageIdByTileIdQuery } from '../queries/village-queries';
+import { updateResourceSiteResourcesAt } from './resource-site';
 import { addTroops, removeTroops } from './troops';
-import { updateResourceSiteResourcesAt } from './village';
 
 export type ReinforcementTroopSelection = Pick<Troop, 'unitId' | 'amount'>;
 

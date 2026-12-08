@@ -35,7 +35,8 @@ import {
   removeBuildingPlaceholder,
 } from './buildings';
 import { insertScheduledConstructionCancellationReport } from './report';
-import { calculateResourceSiteResourcesAt, getVillageTileId } from './village';
+import { calculateResourceSiteResourcesAt } from './resource-site';
+import { getVillageTileId } from './village';
 
 const scheduledBuildingUpgradeRowSchema = z.strictObject({
   id: z.number(),

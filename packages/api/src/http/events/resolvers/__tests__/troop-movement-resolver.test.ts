@@ -26,8 +26,8 @@ import {
   selectWheatProductionEffectIdQuery,
 } from '../../../../queries/effect-queries';
 import { createEvents } from '../../../../utils/create-event';
+import { calculateResourceSiteResourcesAt } from '../../../../utils/resource-site';
 import { removeTroops } from '../../../../utils/troops';
-import { calculateResourceSiteResourcesAt } from '../../../../utils/village';
 import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,

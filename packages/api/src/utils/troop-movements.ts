@@ -19,8 +19,9 @@ import { selectHeroSpeedQuery } from '../queries/hero-queries';
 import { selectServerMapSizeQuery } from '../queries/server-queries';
 import { selectBattleReportParticipantsByTargetTileIdQuery } from '../queries/troop-movement-queries';
 import { type CreateNewBattleReport, insertBattleReport } from './report';
+import { subtractResourceSiteResourcesAt } from './resource-site';
 import { removeTroops, validateTroopMovement } from './troops';
-import { getVillageTileId, subtractResourceSiteResourcesAt } from './village';
+import { getVillageTileId } from './village';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
 
 type BattleReportParticipant = CreateNewBattleReport['attacker'];

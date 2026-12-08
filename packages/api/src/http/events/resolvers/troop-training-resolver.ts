@@ -21,6 +21,7 @@ import {
 } from '../../../queries/village-queries';
 import { requireVillageBuildingLevel } from '../../../utils/buildings';
 import { assessQueuedTroopCountQuestCompletion } from '../../../utils/quests';
+import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import {
   getWoundedTroopAmountAt,
   materializeWoundedTroopsAt,
@@ -31,11 +32,7 @@ import {
   doesTroopTrainingBuildingMatchUnit,
   doesTroopTrainingDurationEffectMatchBuilding,
 } from '../../../utils/unit-event-validation';
-import {
-  getVillagePlayerId,
-  getVillageTileId,
-  updateResourceSiteResourcesAt,
-} from '../../../utils/village';
+import { getVillagePlayerId, getVillageTileId } from '../../../utils/village';
 import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 

@@ -27,7 +27,8 @@ import {
   updateHeroInventoryItemAmountByHeroIdAndItemIdQuery,
   updateHeroVillageByCurrentVillageQuery,
 } from '../queries/hero-queries';
-import { getVillageTileId, updateResourceSiteResourcesAt } from './village';
+import { updateResourceSiteResourcesAt } from './resource-site';
+import { getVillageTileId } from './village';
 
 const resourceProductionEffectIds = [
   'woodProduction',

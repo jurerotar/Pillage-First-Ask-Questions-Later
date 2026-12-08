@@ -10,8 +10,8 @@ import { speedSchema } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
 import { insertHeroEffectsQuery } from '../../../queries/effect-queries';
+import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { addTroops } from '../../../utils/troops';
-import { updateResourceSiteResourcesAt } from '../../../utils/village';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveHeroRevival: Resolver<GameEvent<'heroRevival'>> = (
