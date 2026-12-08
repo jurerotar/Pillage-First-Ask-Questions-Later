@@ -96,7 +96,7 @@ const globalEffectsFactory = (server: Server): GlobalEffect[] => {
           value: 800,
           source: 'building',
           scope: 'global',
-          type: 'base',
+          type: 'fallback',
           sourceSpecifier: null,
         }) satisfies GlobalEffect,
     ),

@@ -28,6 +28,71 @@ import { calculateComputedEffect } from '../calculate-computed-effect';
 
 const tileId = villageMock.id;
 
+describe.each(['warehouseCapacity', 'granaryCapacity'] as const)(
+  '%s fallback',
+  (id) => {
+    const fallback: GlobalEffect = {
+      id,
+      source: 'building',
+      scope: 'global',
+      type: 'fallback',
+      value: 800,
+      sourceSpecifier: null,
+    };
+    const storage: VillageBuildingEffect = {
+      id,
+      source: 'building',
+      scope: 'local',
+      type: 'base',
+      value: 80_000,
+      tileId,
+      sourceSpecifier: 19,
+    };
+
+    test('keeps the fallback while storage is queued or in another village', () => {
+      const effects = [
+        fallback,
+        { ...storage, value: 0 },
+        { ...storage, tileId: tileId + 1 },
+      ];
+
+      expect(calculateComputedEffect(id, effects, tileId).total).toBe(800);
+    });
+
+    test('sums completed storage and restores the fallback when the last building is removed', () => {
+      const greatStorage = { ...storage, value: 240_000, sourceSpecifier: 20 };
+
+      expect(
+        calculateComputedEffect(id, [fallback, storage], tileId).total,
+      ).toBe(80_000);
+      expect(
+        calculateComputedEffect(id, [fallback, storage, greatStorage], tileId)
+          .total,
+      ).toBe(320_000);
+      expect(
+        calculateComputedEffect(id, [fallback, greatStorage], tileId).total,
+      ).toBe(240_000);
+      expect(calculateComputedEffect(id, [fallback], tileId).total).toBe(800);
+    });
+
+    test('suppresses the fallback when an oasis supplies storage', () => {
+      const oasis: OasisEffect = { ...storage, source: 'oasis', value: 1000 };
+      const bonus: GlobalEffect = { ...fallback, type: 'bonus', value: 1.25 };
+
+      expect(calculateComputedEffect(id, [fallback, bonus], tileId).total).toBe(
+        1000,
+      );
+      expect(
+        calculateComputedEffect(id, [fallback, oasis, bonus], tileId).total,
+      ).toBe(1000);
+      expect(
+        calculateComputedEffect(id, [fallback, storage, oasis, bonus], tileId)
+          .total,
+      ).toBe(101_000);
+    });
+  },
+);
+
 describe('calculateComputedEffect – woodProduction', () => {
   describe('woodProduction', () => {
     test('base only – should return 100', () => {

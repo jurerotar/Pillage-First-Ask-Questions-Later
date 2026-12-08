@@ -62,7 +62,7 @@ export const effectSourceSchema = z
   .enum(['hero', 'oasis', 'artifact', 'building', 'tribe', 'server', 'troops'])
   .meta({ id: 'EffectSource' });
 export const effectTypeSchema = z
-  .enum(['base', 'bonus', 'bonus-booster'])
+  .enum(['base', 'bonus', 'bonus-booster', 'fallback'])
   .meta({ id: 'EffectType' });
 
 // 'server' and 'global' scopes both affect global scope, but the calculation requires differentiation between them

@@ -7,7 +7,8 @@ export const effectAttributeIdsSeeder = (database: DbFacade): void => {
       VALUES
         (1, 'base'),
         (2, 'bonus'),
-        (3, 'bonus-booster');
+        (3, 'bonus-booster'),
+        (4, 'fallback');
     `,
   });
 

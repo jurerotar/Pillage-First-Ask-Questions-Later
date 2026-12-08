@@ -89,6 +89,8 @@ export const getEffectBreakdown = (
   currentTileId: Tile['id'],
 ): GetEffectBreakdownReturn => {
   let serverEffectValue = 1;
+  const fallbackBaseValues: number[] = [];
+  let hasEligibleBaseEffect = false;
 
   const buildingEffectValues: EffectValueBreakdown = {
     base: [],
@@ -139,6 +141,15 @@ export const getEffectBreakdown = (
       continue;
     }
 
+    if (effect.type === 'fallback') {
+      fallbackBaseValues.push(effect.value);
+      continue;
+    }
+
+    if (effect.type === 'base' && effect.value > 0) {
+      hasEligibleBaseEffect = true;
+    }
+
     switch (effect.source) {
       case 'tribe': {
         // Tribal effects are base/static game values. They still need to be
@@ -167,6 +178,10 @@ export const getEffectBreakdown = (
         break;
       }
     }
+  }
+
+  if (!hasEligibleBaseEffect) {
+    buildingEffectValues.base.push(...fallbackBaseValues);
   }
 
   const combinedBonusEffectValue = combineBonusEffectValues(effectId, [
