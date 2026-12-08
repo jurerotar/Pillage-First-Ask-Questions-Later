@@ -97,6 +97,38 @@ describe(resolveCombat, () => {
     ).toEqual([]);
   });
 
+  test.each([
+    { amount: 20, trapCount: 19, expectedTargets: ['WAREHOUSE'] },
+    { amount: 20, trapCount: 1, expectedTargets: ['WAREHOUSE'] },
+    { amount: 21, trapCount: 1, expectedTargets: ['WAREHOUSE', 'GRANARY'] },
+  ])(
+    'applies the second-target cutoff after trapping $trapCount of $amount catapults',
+    ({ amount, trapCount, expectedTargets }) => {
+      const result = resolveCombat({
+        ...catapultBattle,
+        attacker: {
+          ...catapultBattle.attacker,
+          troops: [
+            { unitId: 'ROMAN_CATAPULT', amount, smithyImprovementLevel: 0 },
+          ],
+        },
+        defender: {
+          ...catapultBattle.defender,
+          tribe: 'gauls',
+          village: { ...catapultBattle.defender.village, trapCount },
+        },
+        catapultTargets: [
+          { buildingId: 'WAREHOUSE', level: 1 },
+          { buildingId: 'GRANARY', level: 1 },
+        ],
+      });
+
+      expect(result.siegeResults.map(({ buildingId }) => buildingId)).toEqual(
+        expectedTargets,
+      );
+    },
+  );
+
   test('accounts for Smithy levels and Stonemason durability in siege damage', () => {
     const input: CombatInput = {
       ...catapultBattle,

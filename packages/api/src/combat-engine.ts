@@ -490,10 +490,11 @@ export const resolveCombat = (
   }
 
   if (hitBuildings) {
-    let catapultCount = 0;
-    for (const { definition, amount } of attackingTroops.units) {
+    let fightingCatapultCount = 0;
+
+    for (const { definition, fighting } of attackingTroops.units) {
       if (definition.tier === 'siege-catapult') {
-        catapultCount += amount;
+        fightingCatapultCount += fighting;
       }
     }
 
@@ -501,7 +502,7 @@ export const resolveCombat = (
       ...resolveCatapultTargets(
         catapultTargetsToResolve.slice(
           0,
-          getCatapultTargetCount(20, catapultCount),
+          getCatapultTargetCount(20, fightingCatapultCount),
         ),
         getCatapultTargetBuildingIds(20, defender.tribe),
         getWorkingSiegePower(catapultPower, attack, defence) /
