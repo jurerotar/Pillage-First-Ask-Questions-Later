@@ -26,6 +26,7 @@ import createGatheringResourceTotalsTable from '../schemas/history-tables/gather
 import createHuntingCaptureHistoryTable from '../schemas/history-tables/hunting-capture-history-schema.sql?raw';
 import createBuildingIdsTable from '../schemas/lookup-tables/building-ids-schema.sql?raw';
 import createEffectIdsTable from '../schemas/lookup-tables/effect-ids-schema.sql?raw';
+import createEffectScopeIdsTable from '../schemas/lookup-tables/effect-scope-ids-schema.sql?raw';
 import createEffectTypeIdsTable from '../schemas/lookup-tables/effect-type-ids-schema.sql?raw';
 import createOasisCaptureFailureReasonIdsTable from '../schemas/lookup-tables/oasis-capture-failure-reason-ids-schema.sql?raw';
 import createReportOutcomeIdsTable from '../schemas/lookup-tables/report-outcome-ids-schema.sql?raw';
@@ -1081,6 +1082,11 @@ export const upgradeDb = (
               AND effects.type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
               AND effects.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
               AND effects.source_id = (SELECT id FROM effect_source_ids WHERE source = 'building');
+
+            DROP TABLE effect_scope_ids;
+            ${createEffectScopeIdsTable}
+            INSERT INTO effect_scope_ids (id, scope)
+            VALUES (1, 'kingdom'), (2, 'village'), (3, 'server');
           `,
         });
       });

@@ -56,7 +56,7 @@ export type ResourceProductionEffectId = EffectId &
   ('woodProduction' | 'clayProduction' | 'ironProduction' | 'wheatProduction');
 
 export const effectScopeSchema = z
-  .enum(['global', 'local', 'server'])
+  .enum(['kingdom', 'village', 'server'])
   .meta({ id: 'EffectScope' });
 export const effectSourceSchema = z
   .enum(['hero', 'oasis', 'artifact', 'building', 'tribe', 'server', 'troops'])
@@ -65,7 +65,7 @@ export const effectTypeSchema = z
   .enum(['base', 'bonus', 'bonus-booster', 'fallback'])
   .meta({ id: 'EffectType' });
 
-// 'server' and 'global' scopes both affect global scope, but the calculation requires differentiation between them
+// Both scopes apply across the world. Server effects scale base values.
 
 export const effectSchema = z
   .strictObject({
@@ -85,17 +85,17 @@ export type ServerEffect = Omit<Effect, 'scope'> & {
   scope: 'server';
 };
 
-export type GlobalEffect = Omit<Effect, 'scope' | 'source'> & {
-  scope: 'global';
+export type KingdomEffect = Omit<Effect, 'scope' | 'source'> & {
+  scope: 'kingdom';
   source: 'hero' | 'tribe' | 'artifact' | 'building';
 };
 
-export type TribalEffect = Omit<GlobalEffect, 'source'> & {
+export type TribalEffect = Omit<KingdomEffect, 'source'> & {
   source: 'tribe';
 };
 
 export type VillageEffect = Omit<Effect, 'scope' | 'source'> & {
-  scope: 'local';
+  scope: 'village';
   source: 'building' | 'oasis' | 'server' | 'troops' | 'hero';
   tileId: Tile['id'];
 };

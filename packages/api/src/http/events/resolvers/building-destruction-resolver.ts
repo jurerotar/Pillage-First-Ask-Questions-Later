@@ -89,7 +89,7 @@ const resolveBuildingDestruction: Resolver<GameEvent<'buildingDestruction'>> = (
             effects.effect_id = effect_ids.id
             AND effects.type_id = effect_type_ids.id
             AND effects.scope_id = (
-              SELECT id FROM effect_scope_ids WHERE scope = 'local'
+              SELECT id FROM effect_scope_ids WHERE scope = 'village'
             )
             AND effects.source_id = (
               SELECT id FROM effect_source_ids WHERE source = 'building'

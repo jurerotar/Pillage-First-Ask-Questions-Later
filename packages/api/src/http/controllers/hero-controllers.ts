@@ -591,7 +591,7 @@ export const equipHeroItem = createController(
             effect_scope_ids.id,
             effect_source_ids.id,
             CASE
-              WHEN json_extract(effect.value, '$.scope') = 'local'
+              WHEN json_extract(effect.value, '$.scope') = 'village'
                 THEN $tile_id
               ELSE NULL
             END,

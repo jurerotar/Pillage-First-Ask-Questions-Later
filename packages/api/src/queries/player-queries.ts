@@ -29,7 +29,7 @@ export const selectPlayerVillageListingQuery = `
         e.tile_id = v.tile_id
         AND e.effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
         AND e.type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
-        AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+        AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
         AND e.source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
         AND e.source_specifier = 0
     ), 0) AS population,
@@ -109,7 +109,7 @@ export const selectPlayerVillagesWithPopulationQuery = `
       LEFT JOIN effects e ON e.tile_id = v.tile_id
         AND e.effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
         AND e.type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
-        AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+        AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
         AND e.source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
         AND e.source_specifier = 0
       LEFT JOIN effect_ids ei ON ei.id = e.effect_id

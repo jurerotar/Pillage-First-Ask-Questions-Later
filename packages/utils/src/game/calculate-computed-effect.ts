@@ -128,7 +128,7 @@ export const getEffectBreakdown = (
     }
 
     const shouldEffectApplyToCurrentVillage =
-      effect.scope === 'global' ||
+      effect.scope === 'kingdom' ||
       effect.scope === 'server' ||
       effect.tileId === currentTileId;
 

@@ -14,11 +14,11 @@ import {
   isArtifactEffect,
   isBuildingEffect,
   isHeroEffect,
-  isLocalEffect,
   isMultiplicativeBonusEffect,
   isOasisEffect,
   isResourceProductionEffectId,
   isServerEffect,
+  isVillageEffect,
 } from '../effect-guards';
 
 describe('effect guards', () => {
@@ -58,8 +58,8 @@ describe('effect guards', () => {
   });
 
   test('should identify local effects', () => {
-    expect(isLocalEffect(woodProductionBaseEffectMock)).toBe(true);
-    expect(isLocalEffect(woodProductionServerEffectMock)).toBe(false);
+    expect(isVillageEffect(woodProductionBaseEffectMock)).toBe(true);
+    expect(isVillageEffect(woodProductionServerEffectMock)).toBe(false);
   });
 
   test('should identify building effects', () => {

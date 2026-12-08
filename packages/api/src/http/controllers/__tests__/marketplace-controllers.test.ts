@@ -87,7 +87,7 @@ const setTradeOfficeLevel = (
         (SELECT id FROM effect_ids WHERE effect = 'merchantCapacity'),
         $value,
         (SELECT id FROM effect_type_ids WHERE type = 'bonus'),
-        (SELECT id FROM effect_scope_ids WHERE scope = 'local'),
+        (SELECT id FROM effect_scope_ids WHERE scope = 'village'),
         (SELECT id FROM effect_source_ids WHERE source = 'building'),
         (SELECT tile_id FROM villages WHERE id = $village_id),
         37

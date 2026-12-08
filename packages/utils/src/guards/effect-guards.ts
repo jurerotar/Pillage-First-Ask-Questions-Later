@@ -45,14 +45,14 @@ export const isServerEffect = (effect: Effect): effect is ServerEffect => {
   return effect.scope === 'server';
 };
 
-export const isLocalEffect = (effect: Effect): effect is VillageEffect => {
-  return effect.scope === 'local';
+export const isVillageEffect = (effect: Effect): effect is VillageEffect => {
+  return effect.scope === 'village';
 };
 
 export const isBuildingEffect = (
   effect: Effect,
 ): effect is VillageBuildingEffect => {
-  return isLocalEffect(effect) && effect.source === 'building';
+  return isVillageEffect(effect) && effect.source === 'building';
 };
 
 export const isArtifactEffect = (effect: Effect): effect is ArtifactEffect => {

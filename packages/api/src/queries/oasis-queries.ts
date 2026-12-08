@@ -46,7 +46,7 @@ export const insertOasisEffectsForVillageQuery = `
     ei.id,
     1 + (o.bonus / 100.0) * wbm.value,
     (SELECT id FROM effect_type_ids WHERE type = 'bonus'),
-    (SELECT id FROM effect_scope_ids WHERE scope = 'local'),
+    (SELECT id FROM effect_scope_ids WHERE scope = 'village'),
     (SELECT id FROM effect_source_ids WHERE source = 'oasis'),
     $village_tile_id,
     $oasis_tile_id
@@ -84,7 +84,7 @@ export const updateOasisEffectsForVillageQuery = `
   WHERE
     effects.effect_id = ei.id
     AND effects.type_id = (SELECT id FROM effect_type_ids WHERE type = 'bonus')
-    AND effects.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+    AND effects.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
     AND effects.source_id = (SELECT id FROM effect_source_ids WHERE source = 'oasis')
     AND effects.tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
     AND effects.source_specifier = o.tile_id;

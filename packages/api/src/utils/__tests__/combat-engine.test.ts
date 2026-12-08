@@ -320,7 +320,7 @@ describe(resolveCombat, () => {
     const attackBonus: Effect = {
       id: 'attack',
       type: 'bonus',
-      scope: 'local',
+      scope: 'village',
       tileId: 1,
       source: 'building',
       sourceSpecifier: null,
@@ -350,7 +350,7 @@ describe(resolveCombat, () => {
         defender: {
           tileId: 3,
           effects: [
-            { ...attackBonus, id: 'defence', scope: 'global', value: 2 },
+            { ...attackBonus, id: 'defence', scope: 'kingdom', value: 2 },
           ],
         },
       },

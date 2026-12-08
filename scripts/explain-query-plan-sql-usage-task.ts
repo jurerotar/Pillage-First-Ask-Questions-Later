@@ -74,7 +74,7 @@ const stringParameterValues = new Map<string, string>([
   ['$player_slug', 'romans'],
   ['$resource', 'wood'],
   ['$rfc_param', '3339'],
-  ['$scope', 'global'],
+  ['$scope', 'kingdom'],
   ['$slug', 'explain-query-plan'],
   ['$source', 'building'],
   ['$tab_name', 'overview'],

@@ -84,7 +84,7 @@ describe('effectsSeeder', () => {
         WHERE
           effect_id = $effect_id
           AND type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
-          AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+          AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
           AND source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
           AND source_specifier = 0;
       `,
@@ -159,7 +159,7 @@ describe('effectsSeeder', () => {
         WHERE
           effect_id = $effect_id
           AND type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
-          AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+          AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
           AND source_id = (SELECT id FROM effect_source_ids WHERE source = 'troops')
           AND source_specifier IS NULL;
       `,
@@ -228,7 +228,7 @@ describe('effectsSeeder', () => {
             JOIN effect_ids ei ON ei.id = e.effect_id
         WHERE
           e.type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
-          AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+          AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
           AND e.source_id = (SELECT id FROM effect_source_ids WHERE source = 'oasis')
           AND ei.effect IN ('woodProduction', 'clayProduction', 'ironProduction', 'wheatProduction')
           AND e.tile_id = e.source_specifier;
@@ -306,7 +306,7 @@ describe('effectsSeeder', () => {
             JOIN effect_ids ei ON ei.id = e.effect_id
         WHERE
           e.type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
-          AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+          AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
           AND e.source_id = (SELECT id FROM effect_source_ids WHERE source = 'oasis')
           AND ei.effect IN ('warehouseCapacity', 'granaryCapacity')
           AND e.tile_id = e.source_specifier;

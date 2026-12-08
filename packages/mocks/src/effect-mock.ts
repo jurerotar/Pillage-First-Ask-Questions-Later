@@ -11,7 +11,7 @@ const { tileId } = villageMock;
 
 export const woodProductionBaseEffectMock: VillageBuildingEffect = {
   tileId,
-  scope: 'local',
+  scope: 'village',
   source: 'building',
   value: 100,
   id: 'woodProduction',
@@ -21,7 +21,7 @@ export const woodProductionBaseEffectMock: VillageBuildingEffect = {
 
 export const woodProductionBonusEffectMock: VillageBuildingEffect = {
   tileId,
-  scope: 'local',
+  scope: 'village',
   source: 'building',
   value: 1.25,
   id: 'woodProduction',
@@ -31,7 +31,7 @@ export const woodProductionBonusEffectMock: VillageBuildingEffect = {
 
 export const woodProductionBonusBoosterEffectMock: VillageBuildingEffect = {
   tileId,
-  scope: 'local',
+  scope: 'village',
   source: 'building',
   value: 2,
   id: 'woodProduction',
@@ -51,7 +51,7 @@ export const woodProductionServerEffectMock: ServerEffect = {
 export const woodProductionHeroBaseEffectMock: HeroEffect = {
   tileId,
   id: 'woodProduction',
-  scope: 'local',
+  scope: 'village',
   source: 'hero',
   value: 10,
   type: 'base',
@@ -61,7 +61,7 @@ export const woodProductionHeroBaseEffectMock: HeroEffect = {
 export const woodProductionHeroBonusEffectMock: HeroEffect = {
   tileId,
   id: 'woodProduction',
-  scope: 'local',
+  scope: 'village',
   source: 'hero',
   value: 2,
   type: 'bonus',
@@ -71,7 +71,7 @@ export const woodProductionHeroBonusEffectMock: HeroEffect = {
 export const woodProductionArtifactEffectMock: ArtifactEffect = {
   tileId,
   id: 'woodProduction',
-  scope: 'local',
+  scope: 'village',
   source: 'artifact',
   value: 1.1,
   type: 'bonus',
@@ -81,7 +81,7 @@ export const woodProductionArtifactEffectMock: ArtifactEffect = {
 export const woodProductionOasisEffectMock: OasisEffect = {
   tileId,
   id: 'woodProduction',
-  scope: 'local',
+  scope: 'village',
   source: 'oasis',
   value: 1.25,
   type: 'bonus',
@@ -90,7 +90,7 @@ export const woodProductionOasisEffectMock: OasisEffect = {
 
 export const wheatProductionBaseEffectMock: VillageBuildingEffect = {
   tileId,
-  scope: 'local',
+  scope: 'village',
   source: 'building',
   value: 100,
   id: 'wheatProduction',
@@ -100,7 +100,7 @@ export const wheatProductionBaseEffectMock: VillageBuildingEffect = {
 
 export const wheatProductionBonusEffectMock: VillageBuildingEffect = {
   tileId,
-  scope: 'local',
+  scope: 'village',
   source: 'building',
   value: 1.25,
   id: 'wheatProduction',
@@ -110,7 +110,7 @@ export const wheatProductionBonusEffectMock: VillageBuildingEffect = {
 
 export const wheatProductionBonusBoosterEffectMock: VillageBuildingEffect = {
   tileId,
-  scope: 'local',
+  scope: 'village',
   source: 'building',
   value: 2,
   id: 'wheatProduction',
@@ -121,7 +121,7 @@ export const wheatProductionBonusBoosterEffectMock: VillageBuildingEffect = {
 export const wheatProductionHeroBaseEffectMock: HeroEffect = {
   tileId,
   id: 'wheatProduction',
-  scope: 'local',
+  scope: 'village',
   source: 'hero',
   value: 10,
   type: 'base',
@@ -131,7 +131,7 @@ export const wheatProductionHeroBaseEffectMock: HeroEffect = {
 export const wheatProductionHeroBonusEffectMock: HeroEffect = {
   tileId,
   id: 'wheatProduction',
-  scope: 'local',
+  scope: 'village',
   source: 'hero',
   value: 2,
   type: 'bonus',
@@ -150,7 +150,7 @@ export const wheatProductionServerEffectMock: ServerEffect = {
 export const unitSpeedHeroBonusEffectMock: HeroEffect = {
   tileId,
   id: 'unitSpeed',
-  scope: 'local',
+  scope: 'village',
   source: 'hero',
   value: 2,
   type: 'bonus',
@@ -160,7 +160,7 @@ export const unitSpeedHeroBonusEffectMock: HeroEffect = {
 export const unitSpeedAfter20FieldsHeroBonusEffectMock: HeroEffect = {
   tileId,
   id: 'unitSpeedAfter20Fields',
-  scope: 'local',
+  scope: 'village',
   source: 'hero',
   value: 2,
   type: 'bonus',
@@ -170,7 +170,7 @@ export const unitSpeedAfter20FieldsHeroBonusEffectMock: HeroEffect = {
 export const unitSpeedAfter20FieldsHugeHeroBonusEffectMock: HeroEffect = {
   tileId,
   id: 'unitSpeedAfter20Fields',
-  scope: 'local',
+  scope: 'village',
   source: 'hero',
   value: 10,
   type: 'bonus',

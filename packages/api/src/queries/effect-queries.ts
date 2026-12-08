@@ -138,7 +138,7 @@ export const updatePopulationEffectQuery = `
   WHERE
     effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
     AND type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
-    AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+    AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
     AND source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
     AND tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
     AND source_specifier = 0;
@@ -152,7 +152,7 @@ export const updateBuildingEffectQuery = `
     effect_id = (SELECT id FROM effect_ids WHERE effect = $effect_id)
     AND tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
     AND type_id = (SELECT id FROM effect_type_ids WHERE type = $type)
-    AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+    AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
     AND source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
     AND source_specifier = $source_specifier;
 `;
@@ -203,46 +203,12 @@ export const insertHeroEffectsQuery = `
     );
 `;
 
-export const updateHeroEffectsVillageIdQuery = `
-  UPDATE effects
-  SET
-    tile_id = (SELECT tile_id FROM villages WHERE id = $targetId)
-  WHERE
-    source_id = (SELECT id FROM effect_source_ids WHERE source = 'hero')
-    AND tile_id IN (
-      SELECT
-        villages.tile_id
-      FROM
-        heroes
-        JOIN villages ON villages.id = heroes.village_id
-      WHERE
-        heroes.player_id = $player_id
-      );
-`;
-
-export const updateHeroResourceProductionEffectQuery = `
-  UPDATE effects
-  SET
-    value = $value
-  WHERE
-    source_id = (SELECT id FROM effect_source_ids WHERE source = 'hero')
-    AND source_specifier = 0
-    AND effect_id = (
-      SELECT id
-      FROM
-        effect_ids
-      WHERE
-        effect = $effect_id
-    )
-    AND tile_id = (SELECT tile_id FROM villages WHERE id = $village_id);
-`;
-
 export const updateHeroVillageEffectsByVillageIdQuery = `
   UPDATE effects
   SET tile_id = (SELECT tile_id FROM villages WHERE id = $target_village_id)
   WHERE
     source_id = (SELECT id FROM effect_source_ids WHERE source = 'hero')
-    AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+    AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
     AND tile_id = (SELECT tile_id FROM villages WHERE id = $current_village_id);
 `;
 

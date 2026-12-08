@@ -16,8 +16,8 @@ import {
 import { villageMock } from '@pillage-first/mocks/village';
 import type {
   ArtifactEffect,
-  GlobalEffect,
   HeroEffect,
+  KingdomEffect,
   OasisEffect,
   ResourceProductionEffectId,
   TribalEffect,
@@ -31,10 +31,10 @@ const tileId = villageMock.id;
 describe.each(['warehouseCapacity', 'granaryCapacity'] as const)(
   '%s fallback',
   (id) => {
-    const fallback: GlobalEffect = {
+    const fallback: KingdomEffect = {
       id,
       source: 'building',
-      scope: 'global',
+      scope: 'kingdom',
       type: 'fallback',
       value: 800,
       sourceSpecifier: null,
@@ -42,7 +42,7 @@ describe.each(['warehouseCapacity', 'granaryCapacity'] as const)(
     const storage: VillageBuildingEffect = {
       id,
       source: 'building',
-      scope: 'local',
+      scope: 'village',
       type: 'base',
       value: 80_000,
       tileId,
@@ -77,7 +77,7 @@ describe.each(['warehouseCapacity', 'granaryCapacity'] as const)(
 
     test('suppresses the fallback when an oasis supplies storage', () => {
       const oasis: OasisEffect = { ...storage, source: 'oasis', value: 1000 };
-      const bonus: GlobalEffect = { ...fallback, type: 'bonus', value: 1.25 };
+      const bonus: KingdomEffect = { ...fallback, type: 'bonus', value: 1.25 };
 
       expect(calculateComputedEffect(id, [fallback, bonus], tileId).total).toBe(
         1000,
@@ -207,7 +207,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         const heroBaseEffect: HeroEffect = {
           tileId,
           id: effectId,
-          scope: 'local',
+          scope: 'village',
           source: 'hero',
           value: 1000,
           type: 'base',
@@ -385,7 +385,7 @@ describe('calculateComputedEffect – woodProduction', () => {
           value: 1.5,
           type: 'bonus',
           source: 'oasis',
-          scope: 'local',
+          scope: 'village',
           tileId,
           sourceSpecifier,
         }),
@@ -421,7 +421,7 @@ describe('calculateComputedEffect – woodProduction', () => {
           value: 2,
           type: 'bonus',
           source: 'oasis',
-          scope: 'local',
+          scope: 'village',
           tileId,
           sourceSpecifier,
         }),
@@ -497,7 +497,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 25,
         type: 'base',
         source: 'troops',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: null,
       };
@@ -524,7 +524,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 10,
         type: 'base',
         source: 'artifact',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: null,
       };
@@ -533,7 +533,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 1.1,
         type: 'bonus',
         source: 'artifact',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: null,
       };
@@ -558,7 +558,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 15,
         type: 'base',
         source: 'oasis',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: null,
       };
@@ -567,7 +567,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 1.2,
         type: 'bonus',
         source: 'oasis',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: null,
       };
@@ -587,7 +587,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 1.25,
         type: 'bonus',
         source: 'oasis',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: null,
       };
@@ -596,7 +596,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 2,
         type: 'bonus-booster',
         source: 'building',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: null,
       };
@@ -617,7 +617,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 1.5,
         type: 'bonus',
         source: 'tribe',
-        scope: 'global',
+        scope: 'kingdom',
         tileId,
         sourceSpecifier: null,
       };
@@ -636,7 +636,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 750,
         type: 'base',
         source: 'tribe',
-        scope: 'global',
+        scope: 'kingdom',
         sourceSpecifier: null,
       };
       const tradeOfficeBonus: VillageBuildingEffect = {
@@ -644,7 +644,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 1.2,
         type: 'bonus',
         source: 'building',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: 37,
       };
@@ -664,7 +664,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 750,
         type: 'base',
         source: 'tribe',
-        scope: 'global',
+        scope: 'kingdom',
         sourceSpecifier: null,
       };
       const tradeOfficeBonus: VillageBuildingEffect = {
@@ -672,7 +672,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 1.2,
         type: 'bonus',
         source: 'building',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: 37,
       };
@@ -681,7 +681,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 1.5,
         type: 'bonus',
         source: 'hero',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: null,
       };
@@ -705,7 +705,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 5,
         type: 'base',
         source: 'troops',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: 0,
       };
@@ -722,7 +722,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 200,
         type: 'base',
         source: 'building',
-        scope: 'local',
+        scope: 'village',
         tileId: 15,
         sourceSpecifier: null,
       };
@@ -739,7 +739,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 0.9,
         type: 'bonus',
         source: 'building',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: null,
       };
@@ -760,7 +760,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 0.9,
         type: 'bonus',
         source: 'building',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: null,
       };
@@ -769,7 +769,7 @@ describe('calculateComputedEffect – woodProduction', () => {
         value: 0.9,
         type: 'bonus',
         source: 'artifact',
-        scope: 'local',
+        scope: 'village',
         tileId,
         sourceSpecifier: null,
       };
@@ -784,16 +784,16 @@ describe('calculateComputedEffect – woodProduction', () => {
     });
 
     test('global and server scope effects', () => {
-      const globalEffect: GlobalEffect = {
+      const kingdomEffect: KingdomEffect = {
         id: 'woodProduction',
         value: 10,
         type: 'base',
         source: 'building',
-        scope: 'global',
+        scope: 'kingdom',
         sourceSpecifier: null,
       };
 
-      const effects = [woodProductionBaseEffectMock, globalEffect];
+      const effects = [woodProductionBaseEffectMock, kingdomEffect];
       const result = calculateComputedEffect('woodProduction', effects, tileId);
 
       expect(result.total).toBe(110);

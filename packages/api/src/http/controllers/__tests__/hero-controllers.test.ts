@@ -1130,7 +1130,7 @@ describe('hero-controllers', () => {
           $effect_id: effectId,
           $value: 1,
           $type: 'bonus',
-          $scope: 'global',
+          $scope: 'kingdom',
           $source: 'hero',
           $tile_id: null,
           $source_specifier: itemId,
