@@ -389,7 +389,7 @@ describe('marketplace resolvers', () => {
             SELECT ei.id, $value, et.id, es.id, eso.id, $tile_id, 0
             FROM effect_ids ei, effect_type_ids et, effect_scope_ids es, effect_source_ids eso
             WHERE ei.effect = $effect AND et.type = 'base'
-              AND es.scope = 'local' AND eso.source = 'building';
+              AND es.scope = 'village' AND eso.source = 'building';
           `,
           bind: { $effect: effect, $value: value, $tile_id: tileId },
         });

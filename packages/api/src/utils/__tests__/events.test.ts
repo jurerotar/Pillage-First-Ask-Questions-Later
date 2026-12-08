@@ -2471,7 +2471,7 @@ describe('events utils', () => {
             (SELECT id FROM effect_ids WHERE effect = 'unitSpeed'),
             2,
             (SELECT id FROM effect_type_ids WHERE type = 'bonus'),
-            (SELECT id FROM effect_scope_ids WHERE scope = 'local'),
+            (SELECT id FROM effect_scope_ids WHERE scope = 'village'),
             (SELECT id FROM effect_source_ids WHERE source = 'hero'),
             $tile_id,
             NULL

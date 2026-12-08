@@ -40,7 +40,7 @@ describe('troop training event', () => {
         JOIN effect_source_ids eso ON eso.source = input.source
         JOIN effect_ids ei ON ei.effect = 'wheatProduction'
         JOIN effect_type_ids et ON et.type = 'base'
-        JOIN effect_scope_ids es ON es.scope = 'local';
+        JOIN effect_scope_ids es ON es.scope = 'village';
       `,
       bind: { $tile_id: tileId },
     });

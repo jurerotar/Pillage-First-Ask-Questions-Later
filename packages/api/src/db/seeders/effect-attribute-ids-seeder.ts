@@ -7,7 +7,8 @@ export const effectAttributeIdsSeeder = (database: DbFacade): void => {
       VALUES
         (1, 'base'),
         (2, 'bonus'),
-        (3, 'bonus-booster');
+        (3, 'bonus-booster'),
+        (4, 'fallback');
     `,
   });
 
@@ -15,8 +16,8 @@ export const effectAttributeIdsSeeder = (database: DbFacade): void => {
     sql: `
       INSERT INTO effect_scope_ids (id, scope)
       VALUES
-        (1, 'global'),
-        (2, 'local'),
+        (1, 'kingdom'),
+        (2, 'village'),
         (3, 'server');
     `,
   });

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { getWallBuildingId } from '@pillage-first/game-assets/village';
 import type { BattleUnit } from '@pillage-first/types/models/battle';
+import { TRIBES } from '@pillage-first/types/models/tribe';
 import {
   calculateBattleUnitLosses,
   calculateCombatStatistics,
@@ -10,6 +12,7 @@ import {
   getBuildingDefence,
   getCatapultTargetBuildingIds,
   getCatapultTargetCount,
+  getEffectiveWallLevel,
 } from '../combat';
 
 describe(getCatapultTargetBuildingIds, () => {
@@ -37,10 +40,16 @@ describe(getCatapultTargetBuildingIds, () => {
   test('offers eligible buildings at level 10 and excludes protected or foreign buildings', () => {
     const targets = getCatapultTargetBuildingIds(10, 'gauls');
 
-    expect(targets).toEqual(expect.arrayContaining(['WAREHOUSE', 'GAUL_WALL']));
+    expect(targets).toContain('WAREHOUSE');
     expect(targets).not.toContain('CRANNY');
     expect(targets).not.toContain('TRAPPER');
-    expect(targets).not.toContain('ROMAN_WALL');
+    expect(targets).not.toContain('BREWERY');
+  });
+
+  test.each(TRIBES)('excludes the %s wall from catapult targets', (tribe) => {
+    expect(getCatapultTargetBuildingIds(20, tribe)).not.toContain(
+      getWallBuildingId(tribe),
+    );
   });
 
   test('offers only buildings without tribe restrictions when the target tribe is unknown', () => {
@@ -67,15 +76,34 @@ describe(getCatapultTargetCount, () => {
 
 describe(getBuildingDefence, () => {
   test.each([
-    [10, 100, 1.34],
-    [20, 200, 1.81],
-  ])(
-    'calculates Roman wall defence at level %i',
-    (level, flatDefence, wallMultiplier) => {
-      expect(getBuildingDefence('romans', level, 0)).toStrictEqual({
+    ['romans', 10, 100, 1.344],
+    ['romans', 20, 200, 1.806],
+    ['huns', 20, 120, 1.347],
+  ] as const)(
+    'calculates %s wall defence at level %i',
+    (tribe, level, flatDefence, wallMultiplier) => {
+      expect(getBuildingDefence(tribe, level, 0)).toStrictEqual({
         flatDefence,
         wallMultiplier,
       });
+    },
+  );
+});
+
+describe(getEffectiveWallLevel, () => {
+  test.each([
+    [7, 23.9, 4],
+    [7, 24, 3],
+    [6, 20.4, 3],
+    [6, 20.5, 2],
+    [7, 105, 0],
+  ])(
+    'suppresses a level-%i wall with %d ram power to level %i',
+    (wall, ramPower, expected) => {
+      // Equal strengths give half the submitted ram power.
+      expect(getEffectiveWallLevel(wall, 1, ramPower, 1000, 1000)).toBe(
+        expected,
+      );
     },
   );
 });

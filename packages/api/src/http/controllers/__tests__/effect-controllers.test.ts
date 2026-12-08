@@ -24,14 +24,14 @@ describe('effect-controllers', () => {
     expect(effects).toContainEqual(
       expect.objectContaining({
         id: 'woodProduction',
-        scope: 'local',
+        scope: 'village',
         source: 'building',
         tileId,
       }),
     );
     expect(
       effects.every((effect) =>
-        effect.scope === 'local' ? effect.tileId === tileId : true,
+        effect.scope === 'village' ? effect.tileId === tileId : true,
       ),
     ).toBe(true);
   });

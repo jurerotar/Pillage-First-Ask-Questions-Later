@@ -1,9 +1,12 @@
+import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
 import {
   calculateHeroAttackPower,
   calculateHeroEquipmentBonuses,
 } from '@pillage-first/game-assets/utils/hero';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
+import { getUnitByTribeAndTier } from '@pillage-first/game-assets/utils/units';
 import type {
+  CombatCatapultTarget,
   CombatHeroStats,
   CombatInput,
   CombatParticipant,
@@ -13,6 +16,10 @@ import type {
   HeroItemSlot,
 } from '@pillage-first/types/models/hero-item';
 import type { Tribe } from '@pillage-first/types/models/tribe';
+import {
+  getCatapultTargetBuildingIds,
+  getCatapultTargetCount,
+} from '@pillage-first/utils/game/combat';
 
 type CombatSimulatorRequest = CombatInput & {
   playerRole: 'attacker' | 'defender';
@@ -53,10 +60,62 @@ export type CombatSimulatorFormDefender = Omit<
 
 export type CombatSimulatorFormState = Omit<
   CombatSimulatorRequest,
-  'attacker' | 'defender'
+  'attacker' | 'defender' | 'catapultTargets'
 > & {
   attacker: WithHeroFormValues<CombatInput['attacker']>;
   defender: CombatSimulatorFormDefender;
+  catapultTargetIds: [
+    first: CombatCatapultTarget['buildingId'],
+    second: CombatCatapultTarget['buildingId'] | null,
+  ];
+  catapultTargetLevels?: Partial<
+    Record<CombatCatapultTarget['buildingId'], number>
+  >;
+};
+
+export const getSimulatorCatapultSetup = (state: CombatSimulatorFormState) => {
+  const catapult = getUnitByTribeAndTier(
+    state.attacker.tribe,
+    'siege-catapult',
+  );
+  const count =
+    state.attacker.troops.find(({ unitId }) => unitId === catapult.id)
+      ?.amount ?? 0;
+
+  if (
+    state.combatMode !== 'attack' ||
+    state.defender.tribe === 'nature' ||
+    count === 0
+  ) {
+    return { catapult, targets: [], targetCount: 0, targetOptions: [] };
+  }
+
+  const targetOptions = getCatapultTargetBuildingIds(20, state.defender.tribe);
+  const targetCount = getCatapultTargetCount(20, count);
+
+  const allowedTargets = new Set<CombatCatapultTarget['buildingId']>([
+    'random',
+    ...targetOptions,
+  ]);
+
+  const [first, second] = state.catapultTargetIds;
+  const buildingIds = [
+    allowedTargets.has(first) ? first : 'random',
+  ] satisfies CombatCatapultTarget['buildingId'][];
+
+  if (targetCount === 2 && second && allowedTargets.has(second)) {
+    buildingIds.push(second);
+  }
+
+  const targets = buildingIds.map((buildingId) => ({
+    buildingId,
+    level: Math.min(
+      buildingId === 'random' ? 20 : getBuildingDefinition(buildingId).maxLevel,
+      state.catapultTargetLevels?.[buildingId] ?? 1,
+    ),
+  }));
+
+  return { catapult, targets, targetCount, targetOptions };
 };
 
 export const calculateSimulatorHeroStats = (
@@ -95,7 +154,9 @@ export const calculateSimulatorHeroStats = (
 export const toCombatSimulatorRequest = (
   state: CombatSimulatorFormState,
 ): CombatSimulatorRequest => ({
-  ...state,
+  combatMode: state.combatMode,
+  playerRole: state.playerRole,
+  catapultTargets: getSimulatorCatapultSetup(state).targets,
   attacker: {
     ...state.attacker,
     heroStats: calculateSimulatorHeroStats(

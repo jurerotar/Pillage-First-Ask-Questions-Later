@@ -2,7 +2,6 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import type { Building } from '@pillage-first/types/models/building';
-import type { CatapultTarget } from '@pillage-first/types/models/game-event';
 import {
   Form,
   FormControl,
@@ -62,13 +61,11 @@ const ScoutingTargetSelector = () => {
 
 type CatapultTargetSelectorProps = {
   catapultTargetBuildingIds: Building['id'][];
-  excludedTarget?: CatapultTarget;
   index: 0 | 1;
 };
 
 const CatapultTargetSelector = ({
   catapultTargetBuildingIds,
-  excludedTarget,
   index,
 }: CatapultTargetSelectorProps) => {
   const { t } = useTranslation();
@@ -84,7 +81,6 @@ const CatapultTargetSelector = ({
           <FormControl>
             <CatapultTargetSelect
               buildingIds={catapultTargetBuildingIds}
-              excludedTarget={excludedTarget}
               onValueChange={field.onChange}
               value={field.value}
             />
@@ -167,15 +163,12 @@ export const AttackOrRaidCatapultTargetOptions = ({
   form,
   targetCount,
 }: AttackOrRaidCatapultTargetOptionsProps) => {
-  const catapultTargets = form.watch('catapultTargets') ?? [];
-
   return (
     <Form {...form}>
       <div className="inline-flex gap-2 w-full">
         <div className="inline-flex w-full">
           <CatapultTargetSelector
             catapultTargetBuildingIds={catapultTargetBuildingIds}
-            excludedTarget={catapultTargets[1]}
             index={0}
           />
         </div>
@@ -183,7 +176,6 @@ export const AttackOrRaidCatapultTargetOptions = ({
           <div className="inline-flex w-full">
             <CatapultTargetSelector
               catapultTargetBuildingIds={catapultTargetBuildingIds}
-              excludedTarget={catapultTargets[0]}
               index={1}
             />
           </div>

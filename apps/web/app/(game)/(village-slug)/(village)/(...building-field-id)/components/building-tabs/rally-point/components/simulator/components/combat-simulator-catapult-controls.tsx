@@ -1,11 +1,6 @@
-import { use, useState } from 'react';
+import { use } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getUnitByTribeAndTier } from '@pillage-first/game-assets/utils/units';
-import type { CatapultTarget } from '@pillage-first/types/models/game-event';
-import {
-  getCatapultTargetBuildingIds,
-  getCatapultTargetCount,
-} from '@pillage-first/utils/game/combat';
+import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
 import { CatapultTargetSelect } from 'app/(game)/(village-slug)/components/send-troops/components/catapult-target-select';
 import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
@@ -16,38 +11,23 @@ import {
   PopoverTrigger,
 } from 'app/components/ui/popover';
 import { CombatSimulatorContext } from '../providers/combat-simulator-context';
+import { getSimulatorCatapultSetup } from '../utils/combat-simulator-form';
 import { LevelInputPopover } from './level-input-popover';
 
 export const CombatSimulatorCatapultControls = () => {
   const { t } = useTranslation();
-  const { state } = use(CombatSimulatorContext)!;
-  const [rallyPointLevel, setRallyPointLevel] = useState(1);
-  const [targets, setTargets] = useState<[CatapultTarget, CatapultTarget | '']>(
-    ['random', ''],
-  );
-  const catapult = getUnitByTribeAndTier(
-    state.attacker.tribe,
-    'siege-catapult',
-  );
-  const catapultCount =
-    state.attacker.troops.find(({ unitId }) => unitId === catapult.id)
-      ?.amount ?? 0;
+  const { state, setCatapultTarget, setCatapultTargetLevel } = use(
+    CombatSimulatorContext,
+  )!;
+  const { catapult, targets, targetCount, targetOptions } =
+    getSimulatorCatapultSetup(state);
 
-  if (
-    state.combatMode === 'raid' ||
-    state.defender.tribe === 'nature' ||
-    catapultCount === 0
-  ) {
+  if (targetCount === 0) {
     return null;
   }
 
-  const targetOptions = getCatapultTargetBuildingIds(
-    rallyPointLevel,
-    state.defender.tribe,
-  );
-  const canSplit = getCatapultTargetCount(rallyPointLevel, catapultCount) === 2;
   const title = t('Catapult targets');
-  const rallyPointLevelLabel = t('Rally Point level');
+  const levelLabel = t('Level');
 
   return (
     <Popover>
@@ -70,64 +50,67 @@ export const CombatSimulatorCatapultControls = () => {
       <PopoverContent
         align="end"
         aria-label={title}
-        className="flex w-72 flex-col gap-3 p-3"
+        className="flex w-fit max-w-[calc(100vw-2rem)] flex-col gap-3 p-3"
       >
-        <label
-          className="flex items-center justify-between gap-2"
-          htmlFor="simulator-catapult-rally-point"
-        >
-          {rallyPointLevelLabel}
-          <LevelInputPopover
-            id="simulator-catapult-rally-point"
-            label={rallyPointLevelLabel}
-            min={1}
-            value={rallyPointLevel}
-            onValueChange={(value) => {
-              setRallyPointLevel(
-                Math.max(1, Math.min(20, Math.trunc(value) || 1)),
-              );
-            }}
-          />
-        </label>
-        <div className="flex gap-2">
-          {(['first', 'second'] as const)
-            .slice(0, canSplit ? 2 : 1)
-            .map((slot, index) => {
-              const selection = targets[index];
-              const canSelect =
-                selection === 'random' ||
-                targetOptions.some((id) => id === selection);
-              const value = canSelect ? selection : index === 0 ? 'random' : '';
-              const labelId = `simulator-catapult-${slot}-target-label`;
+        <div className="flex flex-col gap-3">
+          {([0, 1] as const).slice(0, targetCount).map((index) => {
+            const slot = index === 0 ? 'first' : 'second';
+            const target = targets[index];
+            const value = target?.buildingId ?? '';
+            const labelId = `simulator-catapult-${slot}-target-label`;
+            const levelId = `simulator-catapult-${slot}-target-level`;
+            const label = index === 0 ? t('First target') : t('Second target');
+            const maxLevel =
+              value && value !== 'random'
+                ? getBuildingDefinition(value).maxLevel
+                : 20;
 
-              return (
-                <div
-                  key={slot}
-                  className="flex min-w-0 flex-1 flex-col gap-1"
-                >
-                  <span id={labelId}>
-                    {index === 0 ? t('First target') : t('Second target')}
-                  </span>
+            return (
+              <div
+                key={slot}
+                className="flex min-w-0 items-end gap-2"
+              >
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span id={labelId}>{label}</span>
                   <CatapultTargetSelect
                     aria-labelledby={labelId}
-                    className="w-full"
+                    className="w-fit"
                     buildingIds={targetOptions}
-                    excludedTarget={
-                      canSplit ? targets[index === 0 ? 1 : 0] : undefined
-                    }
                     allowEmpty={index === 1}
                     value={value}
-                    onValueChange={(target) => {
-                      setTargets(([first, second]) =>
-                        index === 0
-                          ? [target || 'random', second]
-                          : [first, target],
-                      );
+                    onValueChange={(buildingId) => {
+                      if (index === 1) {
+                        setCatapultTarget(1, buildingId || null);
+                      } else if (buildingId) {
+                        setCatapultTarget(0, buildingId);
+                      }
                     }}
                   />
                 </div>
-              );
-            })}
+                {target && (
+                  <div className="flex shrink-0 flex-col gap-1">
+                    <label htmlFor={levelId}>{levelLabel}</label>
+                    <LevelInputPopover
+                      id={levelId}
+                      label={`${label} — ${levelLabel}`}
+                      title={levelLabel}
+                      min={1}
+                      max={maxLevel}
+                      value={target.level}
+                      onValueChange={(nextLevel) => {
+                        const level = Math.max(
+                          1,
+                          Math.min(maxLevel, Math.trunc(nextLevel) || 1),
+                        );
+
+                        setCatapultTargetLevel(target.buildingId, level);
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
         {state.attacker.village.breweryLevel > 0 && (
           <p className="text-sm">

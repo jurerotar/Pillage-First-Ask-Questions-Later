@@ -115,8 +115,8 @@ const createStorageCapacityEffect = (
   return {
     effectId,
     valuesPerLevel: [
-      0, 400, 900, 1500, 2300, 3200, 4300, 5600, 7200, 9000, 11_300, 13_900,
-      17_200, 21_000, 25_600, 31_000, 37_700, 45_500, 55_000, 66_300, 80_000,
+      0, 1200, 1700, 2300, 3100, 4000, 5000, 6300, 7800, 9600, 11_800, 14_400,
+      17_600, 21_400, 25_900, 31_300, 37_900, 45_700, 55_100, 66_400, 80_000,
     ].map((value) => value * modifier),
     type: 'base',
   };
@@ -1530,7 +1530,7 @@ export const buildings: Building[] = [
         effectId: 'buildingDurability',
         valuesPerLevel: Array.from(
           { length: 21 },
-          (_, level) => 1 + level / 20,
+          (_, level) => 1 + level / 10,
         ),
         type: 'bonus',
       },

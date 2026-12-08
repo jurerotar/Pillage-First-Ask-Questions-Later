@@ -112,10 +112,13 @@ describe('building resolvers', () => {
             wheat: z.number(),
           }),
         })!;
+
         const reducedCapacity =
           change === 'demolition'
             ? 800
-            : 800 + (buildingId.startsWith('GREAT_') ? 1200 : 400);
+            : buildingId.startsWith('GREAT_')
+              ? 3600
+              : 1200;
 
         expect(resources).toEqual({
           wood: isGranary ? 100 : reducedCapacity,

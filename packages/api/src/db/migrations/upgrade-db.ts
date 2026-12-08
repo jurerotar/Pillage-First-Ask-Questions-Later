@@ -26,6 +26,8 @@ import createGatheringResourceTotalsTable from '../schemas/history-tables/gather
 import createHuntingCaptureHistoryTable from '../schemas/history-tables/hunting-capture-history-schema.sql?raw';
 import createBuildingIdsTable from '../schemas/lookup-tables/building-ids-schema.sql?raw';
 import createEffectIdsTable from '../schemas/lookup-tables/effect-ids-schema.sql?raw';
+import createEffectScopeIdsTable from '../schemas/lookup-tables/effect-scope-ids-schema.sql?raw';
+import createEffectTypeIdsTable from '../schemas/lookup-tables/effect-type-ids-schema.sql?raw';
 import createOasisCaptureFailureReasonIdsTable from '../schemas/lookup-tables/oasis-capture-failure-reason-ids-schema.sql?raw';
 import createReportOutcomeIdsTable from '../schemas/lookup-tables/report-outcome-ids-schema.sql?raw';
 import createReportTypeIdsTable from '../schemas/lookup-tables/report-type-ids-schema.sql?raw';
@@ -1021,6 +1023,76 @@ export const upgradeDb = (
         sql: "DELETE FROM events WHERE type IN ('culturePointsCelebration', 'loyaltyIncrease');",
       });
     });
+  });
+
+  migrate('0.4.88', (db) => {
+    db.exec({ sql: 'PRAGMA foreign_keys = OFF;' });
+
+    try {
+      db.transaction((tx) => {
+        tx.execMulti({
+          sql: `
+            CREATE TEMP TABLE effect_type_ids_backup AS SELECT id, type FROM effect_type_ids;
+            DROP TABLE effect_type_ids;
+
+            ${createEffectTypeIdsTable}
+
+            INSERT INTO effect_type_ids (id, type)
+            SELECT id, type FROM effect_type_ids_backup;
+            DROP TABLE effect_type_ids_backup;
+            INSERT INTO effect_type_ids (id, type) VALUES (4, 'fallback')
+              ON CONFLICT (type) DO NOTHING;
+
+            UPDATE effects
+            SET type_id = (SELECT id FROM effect_type_ids WHERE type = 'fallback')
+            WHERE effect_id IN (
+              SELECT id FROM effect_ids WHERE effect IN ('warehouseCapacity', 'granaryCapacity')
+            )
+              AND type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
+              AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'global')
+              AND source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
+              AND tile_id IS NULL
+              AND source_specifier IS NULL
+              AND value = 800;
+
+            WITH storage_buildings AS (
+              SELECT bi.id AS building_id, ei.id AS effect_id,
+                CASE WHEN bi.building IN ('GREAT_WAREHOUSE', 'GREAT_GRANARY') THEN 3 ELSE 1 END AS multiplier
+              FROM building_ids bi
+              JOIN effect_ids ei ON ei.effect = CASE
+                WHEN bi.building IN ('WAREHOUSE', 'GREAT_WAREHOUSE') THEN 'warehouseCapacity'
+                ELSE 'granaryCapacity'
+              END
+              WHERE bi.building IN ('WAREHOUSE', 'GREAT_WAREHOUSE', 'GRANARY', 'GREAT_GRANARY')
+            ),
+            storage_levels AS (
+              SELECT key AS level, value AS capacity FROM json_each(
+                '[0,1200,1700,2300,3100,4000,5000,6300,7800,9600,11800,14400,17600,21400,25900,31300,37900,45700,55100,66400,80000]'
+              )
+            )
+            UPDATE effects
+            SET value = sl.capacity * sb.multiplier
+            FROM storage_buildings sb
+              JOIN building_fields bf ON bf.building_id = sb.building_id
+              JOIN storage_levels sl ON sl.level = bf.level
+              JOIN villages v ON v.id = bf.village_id
+            WHERE effects.effect_id = sb.effect_id
+              AND effects.tile_id = v.tile_id
+              AND effects.source_specifier = bf.field_id
+              AND effects.type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
+              AND effects.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+              AND effects.source_id = (SELECT id FROM effect_source_ids WHERE source = 'building');
+
+            DROP TABLE effect_scope_ids;
+            ${createEffectScopeIdsTable}
+            INSERT INTO effect_scope_ids (id, scope)
+            VALUES (1, 'kingdom'), (2, 'village'), (3, 'server');
+          `,
+        });
+      });
+    } finally {
+      db.exec({ sql: 'PRAGMA foreign_keys = ON;' });
+    }
   });
 
   // If all migrations passed, bump it to current version

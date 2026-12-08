@@ -265,7 +265,7 @@ export const createBuildingPlaceholder = (
         JOIN effect_type_ids
           ON effect_type_ids.type = json_extract(effect.value, '$.type')
         JOIN effect_scope_ids
-          ON effect_scope_ids.scope = 'local'
+          ON effect_scope_ids.scope = 'village'
         JOIN effect_source_ids
           ON effect_source_ids.source = 'building';
     `,

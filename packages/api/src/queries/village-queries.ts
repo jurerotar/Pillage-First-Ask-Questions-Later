@@ -428,7 +428,7 @@ export const updateRearrangedBuildingFieldEffectsQuery = `
   )
   WHERE
     tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
-    AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+    AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
     AND source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
     AND source_specifier IN (
       SELECT source_field_id

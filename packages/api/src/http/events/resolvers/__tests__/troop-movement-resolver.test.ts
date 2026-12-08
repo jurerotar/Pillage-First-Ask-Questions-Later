@@ -1033,7 +1033,7 @@ describe('find new village movement', () => {
           $effect_id: wheatEffectId,
           $value: value,
           $type: 'base',
-          $scope: 'local',
+          $scope: 'village',
           $source: source,
           $tile_id: sourceTileId,
           $source_specifier: 0,
@@ -1581,7 +1581,7 @@ describe('attack movement', () => {
           (SELECT id FROM effect_ids WHERE effect = 'crannyCapacity'),
           100,
           (SELECT id FROM effect_type_ids WHERE type = 'base'),
-          (SELECT id FROM effect_scope_ids WHERE scope = 'local'),
+          (SELECT id FROM effect_scope_ids WHERE scope = 'village'),
           (SELECT id FROM effect_source_ids WHERE source = 'building'),
           (SELECT tile_id FROM villages WHERE id = $village_id),
           19
@@ -1820,7 +1820,7 @@ describe('raid movement', () => {
         WHERE
           (
             tile_id = $tile_id
-            OR scope_id IN (SELECT id FROM effect_scope_ids WHERE scope IN ('global', 'server'))
+            OR scope_id IN (SELECT id FROM effect_scope_ids WHERE scope IN ('kingdom', 'server'))
           )
           AND effect_id IN (
             SELECT id
@@ -1848,7 +1848,7 @@ describe('raid movement', () => {
             ELSE 20
             END,
           (SELECT id FROM effect_type_ids WHERE type = 'base'),
-          (SELECT id FROM effect_scope_ids WHERE scope = 'local'),
+          (SELECT id FROM effect_scope_ids WHERE scope = 'village'),
           (SELECT id FROM effect_source_ids WHERE source = 'building'),
           $tile_id,
           0
@@ -1948,7 +1948,7 @@ describe('raid movement', () => {
             ELSE 40
             END,
           (SELECT id FROM effect_type_ids WHERE type = 'base'),
-          (SELECT id FROM effect_scope_ids WHERE scope = 'local'),
+          (SELECT id FROM effect_scope_ids WHERE scope = 'village'),
           (SELECT id FROM effect_source_ids WHERE source = 'oasis'),
           $tile_id,
           $tile_id
@@ -2044,7 +2044,7 @@ describe('raid movement', () => {
         WHERE
           (
             tile_id = $tile_id
-            OR scope_id IN (SELECT id FROM effect_scope_ids WHERE scope IN ('global', 'server'))
+            OR scope_id IN (SELECT id FROM effect_scope_ids WHERE scope IN ('kingdom', 'server'))
           )
           AND effect_id IN (
             SELECT id
@@ -2072,7 +2072,7 @@ describe('raid movement', () => {
             ELSE 40
             END,
           (SELECT id FROM effect_type_ids WHERE type = 'base'),
-          (SELECT id FROM effect_scope_ids WHERE scope = 'local'),
+          (SELECT id FROM effect_scope_ids WHERE scope = 'village'),
           (SELECT id FROM effect_source_ids WHERE source = 'oasis'),
           $tile_id,
           $tile_id

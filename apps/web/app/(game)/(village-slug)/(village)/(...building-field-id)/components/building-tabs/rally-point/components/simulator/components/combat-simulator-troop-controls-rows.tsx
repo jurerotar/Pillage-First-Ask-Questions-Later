@@ -102,12 +102,15 @@ export const CombatSimulatorTroopControlsRows = ({
                     size="fit"
                     type="number"
                     value={troop?.amount ?? 0}
+                    onFocus={(event) => {
+                      event.currentTarget.select();
+                    }}
                     onChange={(event) => {
                       onTroopsChange(
                         updateTroopAmount(
                           troops,
                           unit.id,
-                          event.currentTarget.valueAsNumber,
+                          event.currentTarget.valueAsNumber || 0,
                         ),
                       );
                     }}

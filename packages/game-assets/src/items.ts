@@ -107,7 +107,7 @@ const createArtifactEffect = (
   id,
   value,
   type,
-  scope: 'local',
+  scope: 'village',
   source: 'artifact',
 });
 

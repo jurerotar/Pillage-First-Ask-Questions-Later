@@ -96,8 +96,8 @@ describe('lookupTablesSeeder', () => {
       schema: effectSourceSchema,
     });
 
-    const localScopeId = database.selectValue({
-      sql: "SELECT id FROM effect_scope_ids WHERE scope = 'local';",
+    const villageScopeId = database.selectValue({
+      sql: "SELECT id FROM effect_scope_ids WHERE scope = 'village';",
       schema: z.number(),
     });
 
@@ -113,7 +113,7 @@ describe('lookupTablesSeeder', () => {
     expect(effectSources).toStrictEqual(
       [...effectSourceSchema.options].toSorted(),
     );
-    expect(localScopeId).toBe(2);
+    expect(villageScopeId).toBe(2);
     expect(buildingSourceId).toBe(1);
   });
 

@@ -6,15 +6,15 @@ import {
   effectScopeSchema,
   effectSourceSchema,
   effectTypeSchema,
-  type GlobalEffect,
   type HeroEffect,
+  type KingdomEffect,
   type ServerEffect,
   type TribalEffect,
 } from '@pillage-first/types/models/effect';
 import type { Server } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { isLocalEffect } from '@pillage-first/utils/guards/effect';
+import { isVillageEffect } from '@pillage-first/utils/guards/effect';
 import { batchInsert } from '../utils/batch-insert';
 
 const heroEffectsFactory = (server: Server, tileId: number): HeroEffect[] => {
@@ -48,14 +48,14 @@ const heroEffectsFactory = (server: Server, tileId: number): HeroEffect[] => {
 
   return heroEffects.map((effect) => ({
     ...effect,
-    scope: 'local',
+    scope: 'village',
     source: 'hero',
     tileId,
     sourceSpecifier: 0,
   }));
 };
 
-const globalEffectsFactory = (server: Server): GlobalEffect[] => {
+const kingdomEffectsFactory = (server: Server): KingdomEffect[] => {
   const { tribe } = server.playerConfiguration;
 
   const tribeMerchant = merchants.find(
@@ -73,7 +73,7 @@ const globalEffectsFactory = (server: Server): GlobalEffect[] => {
     },
   ];
 
-  const storageEffectIds: GlobalEffect['id'][] = [
+  const storageEffectIds: KingdomEffect['id'][] = [
     'warehouseCapacity',
     'granaryCapacity',
   ];
@@ -83,11 +83,11 @@ const globalEffectsFactory = (server: Server): GlobalEffect[] => {
       (partialEffect) =>
         ({
           ...partialEffect,
-          scope: 'global',
+          scope: 'kingdom',
           source: 'tribe',
           type: 'base',
           sourceSpecifier: null,
-        }) satisfies GlobalEffect,
+        }) satisfies KingdomEffect,
     ),
     ...storageEffectIds.map(
       (effectId) =>
@@ -95,10 +95,10 @@ const globalEffectsFactory = (server: Server): GlobalEffect[] => {
           id: effectId,
           value: 800,
           source: 'building',
-          scope: 'global',
-          type: 'base',
+          scope: 'kingdom',
+          type: 'fallback',
           sourceSpecifier: null,
-        }) satisfies GlobalEffect,
+        }) satisfies KingdomEffect,
     ),
   ];
 };
@@ -224,14 +224,14 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
   const effectsToInsert: EffectToInsert[] = [];
 
   // Static effects
-  const staticEffects: (HeroEffect | GlobalEffect | ServerEffect)[] = [
+  const staticEffects: (HeroEffect | KingdomEffect | ServerEffect)[] = [
     ...serverEffectsFactory(server),
-    ...globalEffectsFactory(server),
+    ...kingdomEffectsFactory(server),
     ...heroEffectsFactory(server, initialPlayerVillageTileId),
   ];
 
   for (const effect of staticEffects) {
-    const tileId = isLocalEffect(effect) ? effect.tileId : null;
+    const tileId = isVillageEffect(effect) ? effect.tileId : null;
     effectsToInsert.push([
       effectIds.get(effect.id)!,
       effect.value,
@@ -245,7 +245,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
 
   const wheatProductionEffectId = effectIds.get('wheatProduction')!;
   const baseTypeId = effectTypeIds.get('base')!;
-  const localScopeId = effectScopeIds.get('local')!;
+  const villageScopeId = effectScopeIds.get('village')!;
   const buildingSourceId = effectSourceIds.get('building')!;
   const troopsSourceId = effectSourceIds.get('troops')!;
   const oasisSourceId = effectSourceIds.get('oasis')!;
@@ -288,7 +288,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
         bed.effect_id,
         bed.value,
         bed.type_id,
-        $local_scope_id,
+        $village_scope_id,
         $building_source_id,
         v.tile_id,
         bf.field_id
@@ -302,7 +302,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     `,
     bind: {
       $building_source_id: buildingSourceId,
-      $local_scope_id: localScopeId,
+      $village_scope_id: villageScopeId,
     },
   });
 
@@ -328,7 +328,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
         $wheat_production_effect_id,
         SUM(bpd.value),
         $base_type_id,
-        $local_scope_id,
+        $village_scope_id,
         $building_source_id,
         v.tile_id,
         0
@@ -343,7 +343,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     bind: {
       $base_type_id: baseTypeId,
       $building_source_id: buildingSourceId,
-      $local_scope_id: localScopeId,
+      $village_scope_id: villageScopeId,
       $wheat_production_effect_id: wheatProductionEffectId,
     },
   });
@@ -356,7 +356,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
         $wheat_production_effect_id,
         SUM(tr.amount * ud.wheat_consumption),
         $base_type_id,
-        $local_scope_id,
+        $village_scope_id,
         $troops_source_id,
         v.tile_id,
         NULL
@@ -370,7 +370,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     `,
     bind: {
       $base_type_id: baseTypeId,
-      $local_scope_id: localScopeId,
+      $village_scope_id: villageScopeId,
       $troops_source_id: troopsSourceId,
       $wheat_production_effect_id: wheatProductionEffectId,
     },
@@ -472,7 +472,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
         oeti.effect_id,
         oeti.value,
         $base_type_id,
-        $local_scope_id,
+        $village_scope_id,
         $oasis_source_id,
         oeti.tile_id,
         oeti.tile_id
@@ -484,7 +484,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
       $clay_production_effect_id: clayProductionEffectId,
       $granary_capacity_effect_id: granaryCapacityEffectId,
       $iron_production_effect_id: ironProductionEffectId,
-      $local_scope_id: localScopeId,
+      $village_scope_id: villageScopeId,
       $oasis_source_id: oasisSourceId,
       $warehouse_capacity_effect_id: warehouseCapacityEffectId,
       $wheat_production_effect_id: wheatProductionEffectId,

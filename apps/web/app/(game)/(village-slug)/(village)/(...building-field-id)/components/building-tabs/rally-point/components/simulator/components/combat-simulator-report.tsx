@@ -23,7 +23,6 @@ export const CombatSimulatorReport = () => {
   const {
     mutate,
     data: report,
-    variables,
     isError,
   } = useMutation({
     mutationFn: async (state: CombatSimulatorFormState) => {
@@ -49,7 +48,7 @@ export const CombatSimulatorReport = () => {
       {isError && (
         <Text role="alert">{t('Simulation failed. Please try again.')}</Text>
       )}
-      {report && variables === state && (
+      {report && (
         <div ref={scrollToReport}>
           <Report report={report}>
             <ReportHeader />

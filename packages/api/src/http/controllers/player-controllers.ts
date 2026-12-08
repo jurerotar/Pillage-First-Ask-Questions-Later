@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import {
+  currentPlayerSchema,
   playerVillageListingDtoSchema,
   playerVillageWithPopulationDtoSchema,
   sentReinforcementDtoSchema,
@@ -11,6 +11,8 @@ import {
 import { playerSchema } from '@pillage-first/types/models/player';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
+import { partition } from '@pillage-first/utils/array';
+import { isAnimalTroop } from '@pillage-first/utils/guards/troop';
 import {
   selectPlayerByIdQuery,
   selectPlayerBySlugQuery,
@@ -30,7 +32,6 @@ import {
   hasHero,
   moveStationedTroops,
   moveTroopWheatConsumption,
-  type ReinforcementTroopSelection,
   removeStationedTroops,
   returnStationedTroops,
 } from '../../utils/reinforcements';
@@ -59,18 +60,14 @@ import {
   stationedVillageRowSchema,
 } from './schemas/player-schemas';
 
-const isAnimalTroop = ({ unitId }: ReinforcementTroopSelection) => {
-  return getUnitDefinition(unitId).tribe === 'nature';
-};
-
 export const getMe = createController('/me', {
   summary: 'Get current player details',
-  response: playerSchema,
+  response: currentPlayerSchema,
 })(({ database, context: { playerId } }) => {
   return database.selectObject({
     sql: selectPlayerByIdQuery,
     bind: { $player_id: playerId },
-    schema: playerSchema,
+    schema: currentPlayerSchema,
   })!;
 });
 
@@ -310,8 +307,7 @@ export const returnReinforcements = createController(
       schema: sourceVillageRowSchema,
     })!;
 
-    const animalTroops = troops.filter(isAnimalTroop);
-    const returningTroops = troops.filter((troop) => !isAnimalTroop(troop));
+    const [animalTroops, returningTroops] = partition(troops, isAnimalTroop);
 
     if (animalTroops.length > 0) {
       removeStationedTroops(db, animalTroops, {

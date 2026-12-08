@@ -89,6 +89,8 @@ export const getEffectBreakdown = (
   currentTileId: Tile['id'],
 ): GetEffectBreakdownReturn => {
   let serverEffectValue = 1;
+  const fallbackBaseValues: number[] = [];
+  let hasEligibleBaseEffect = false;
 
   const buildingEffectValues: EffectValueBreakdown = {
     base: [],
@@ -126,7 +128,7 @@ export const getEffectBreakdown = (
     }
 
     const shouldEffectApplyToCurrentVillage =
-      effect.scope === 'global' ||
+      effect.scope === 'kingdom' ||
       effect.scope === 'server' ||
       effect.tileId === currentTileId;
 
@@ -137,6 +139,15 @@ export const getEffectBreakdown = (
     if (effect.scope === 'server') {
       serverEffectValue = effect.value;
       continue;
+    }
+
+    if (effect.type === 'fallback') {
+      fallbackBaseValues.push(effect.value);
+      continue;
+    }
+
+    if (effect.type === 'base' && effect.value > 0) {
+      hasEligibleBaseEffect = true;
     }
 
     switch (effect.source) {
@@ -167,6 +178,10 @@ export const getEffectBreakdown = (
         break;
       }
     }
+  }
+
+  if (!hasEligibleBaseEffect) {
+    buildingEffectValues.base.push(...fallbackBaseValues);
   }
 
   const combinedBonusEffectValue = combineBonusEffectValues(effectId, [

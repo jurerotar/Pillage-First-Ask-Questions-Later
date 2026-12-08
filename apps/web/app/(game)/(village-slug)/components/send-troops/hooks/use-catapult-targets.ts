@@ -55,21 +55,7 @@ export const hasRequiredCatapultTargetData = (
 ) => {
   const catapultTargets = data.catapultTargets?.filter(Boolean) ?? [];
 
-  if (catapultTargets.length < option.targetCount) {
-    return false;
-  }
-
-  const specificTargetCount = new Set(
-    catapultTargets.filter(
-      (target): target is Exclude<CatapultTarget, 'random'> =>
-        target !== 'random',
-    ),
-  ).size;
-  const selectedSpecificTargetCount = catapultTargets.filter(
-    (target) => target !== 'random',
-  ).length;
-
-  return specificTargetCount === selectedSpecificTargetCount;
+  return catapultTargets.length >= option.targetCount;
 };
 
 export const getDefaultCatapultTargets = (

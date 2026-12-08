@@ -396,7 +396,7 @@ describe('player-controllers', () => {
         $effect_id: wheatEffectId,
         $value: value,
         $type: 'base',
-        $scope: 'local',
+        $scope: 'village',
         $source: 'troops',
         $tile_id: database.selectValue({
           sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
@@ -466,14 +466,14 @@ describe('player-controllers', () => {
       {
         value: -400,
         type: 'base',
-        scope: 'local',
+        scope: 'village',
         source: 'building',
         source_specifier: 0,
       },
       {
         value: 150,
         type: 'base',
-        scope: 'local',
+        scope: 'village',
         source: 'troops',
         source_specifier: null,
       },
@@ -2473,7 +2473,7 @@ describe('player-controllers', () => {
         $effect_id: wheatEffectId,
         $value: 1,
         $type: 'base',
-        $scope: 'local',
+        $scope: 'village',
         $source: 'hero',
         $tile_id: sourceTileId,
         $source_specifier: 0,
@@ -2486,7 +2486,7 @@ describe('player-controllers', () => {
         SET tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
         WHERE
           source_id = (SELECT id FROM effect_source_ids WHERE source = 'hero')
-          AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+          AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
       `,
       bind: {
         $village_id: sourceVillageId,
@@ -2516,7 +2516,7 @@ describe('player-controllers', () => {
         FROM effects
         WHERE
           source_id = (SELECT id FROM effect_source_ids WHERE source = 'hero')
-          AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'local')
+          AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
       `,
       schema: z.number(),
     });

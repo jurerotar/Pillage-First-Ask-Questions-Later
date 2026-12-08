@@ -1,3 +1,16 @@
+## Version 0.4.88
+
+#### Dec 8, 2026
+
+- [Feature] **The long-awaited combat engine is finally here!** Months of preparatory work and refactors have been
+  poured in to it to make sure it's as bug-free and performant as possible. We've run thousands of simulations,
+  comparing its output to Kirilloid extended combat engine and have achieved over 99.9% parity.
+- [Feature] Added the Rally Point combat simulator. Preview battles by loading your village's available troops with
+  their Smithy upgrades or by setting up both sides manually.
+- [BugFix] The Stonemason now adds 10% building durability per level.
+- [BugFix] The default 800 storage capacity now applies only when no other source provides capacity for that resource.
+  A first level-20 Warehouse or Granary now provides 80,000 total capacity, instead of 80,800 as it previous did.
+
 ## Version 0.4.87
 
 #### Dec 3, 2026

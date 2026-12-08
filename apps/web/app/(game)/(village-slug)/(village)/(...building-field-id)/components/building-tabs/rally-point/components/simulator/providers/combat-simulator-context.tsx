@@ -1,5 +1,6 @@
 import { createContext } from 'react';
 import type {
+  CombatCatapultTarget,
   CombatMode,
   CombatTroop,
 } from '@pillage-first/types/models/combat';
@@ -30,6 +31,15 @@ export type CombatSimulatorContextValue = {
   setAttackerHeroStats: (heroStats: CombatSimulatorHeroFormValues) => void;
   setDefenderHeroStats: (heroStats: CombatSimulatorHeroFormValues) => void;
   setAttackerBreweryLevel: (breweryLevel: number) => void;
+  setCatapultTarget: (
+    ...target:
+      | [index: 0, buildingId: CombatCatapultTarget['buildingId']]
+      | [index: 1, buildingId: CombatCatapultTarget['buildingId'] | null]
+  ) => void;
+  setCatapultTargetLevel: (
+    buildingId: CombatCatapultTarget['buildingId'],
+    level: number,
+  ) => void;
   setDefenderWallLevel: (wallLevel: number) => void;
   setDefenderResidenceLevel: (residenceLevel: number) => void;
   setDefenderStonemasonLevel: (stonemasonLevel: number) => void;

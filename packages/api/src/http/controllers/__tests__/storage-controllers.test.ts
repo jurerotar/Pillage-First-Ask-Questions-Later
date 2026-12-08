@@ -24,7 +24,7 @@ const prepareVillage = (database: DbFacade) => {
     sql: `
       DELETE FROM effects
       WHERE tile_id = $tile_id
-        OR scope_id IN (SELECT id FROM effect_scope_ids WHERE scope IN ('global', 'server'));
+        OR scope_id IN (SELECT id FROM effect_scope_ids WHERE scope IN ('kingdom', 'server'));
     `,
     bind: { $tile_id: village.tileId },
   });
@@ -45,7 +45,7 @@ const prepareVillage = (database: DbFacade) => {
         $effect_name: effect,
         $value: value,
         $type: 'base',
-        $scope: 'local',
+        $scope: 'village',
         $source: 'building',
         $tile_id: village.tileId,
         $source_specifier: 1,
