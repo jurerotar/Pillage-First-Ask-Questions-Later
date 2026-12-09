@@ -28,7 +28,7 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@playwright/test": "1.65.2",
-    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "lefthook": "2.2.4",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
@@ -65,5 +65,8 @@
     "@parcel/watcher": false,
     "esbuild": false,
     "lefthook": false
+  },
+  "patchedDependencies": {
+    "@sqlite.org/sqlite-wasm@3.55.0-build1": "patches/@sqlite.org/sqlite-wasm@3.55.0-build1.patch"
   }
 }

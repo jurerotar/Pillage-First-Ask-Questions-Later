@@ -1,0 +1,178 @@
+--- a/dist/node.mjs	
++++ b/dist/node.mjs	
+@@ -6103,12 +6103,9 @@
+ 			alloc levels are currently active.
+ 			*/
+ 			target.scopedAllocPush = function() {
+ 				__affirmAlloc(target, "scopedAllocPush");
+-				const a = nu({
+-					ptr: [],
+-					func: []
+-				});
++				const a = { ptr: [], func: [] };
+ 				cache.scopedAlloc.push(a);
+ 				return a;
+ 			};
+ 			/**
+@@ -6136,12 +6133,17 @@
+ 			trivial code that may be a non-issue.
+ 			*/
+ 			target.scopedAllocPop = function(state) {
+ 				__affirmAlloc(target, "scopedAllocPop");
+-				const n = arguments.length ? cache.scopedAlloc.indexOf(state) : cache.scopedAlloc.length - 1;
+-				if (n < 0) toss("Invalid state object for scopedAllocPop().");
+-				if (0 === arguments.length) state = cache.scopedAlloc[n];
+-				cache.scopedAlloc.splice(n, 1);
++				const scopes = cache.scopedAlloc;
++				const top = scopes.length - 1;
++				if (top >= 0 && (arguments.length === 0 || state === scopes[top])) {
++					state = scopes.pop();
++				} else {
++					const index = arguments.length ? scopes.indexOf(state) : -1;
++					if (index < 0) toss("Invalid state object for scopedAllocPop().");
++					scopes.splice(index, 1);
++				}
+ 				let li = state.func;
+ 				while (li.length) try {
+ 					target.uninstallFunction(li.pop());
+ 				} catch (e) {}
+@@ -9682,8 +9684,28 @@
+ 				Populate api object with sqlite3_...() by binding the "raw" wasm
+ 				exports into type-converting proxies using wasm.xWrap().
+ 				*/
+ 				for (const e of bindingSignatures.core) capi[e[0]] = wasm.xWrap.apply(null, e);
++				if (wasm.ptr.size === 4) {
++					// Native i32 calls need no temporary argument conversions.
++					const isNumericStmt = (stmt) => typeof stmt === "number" && stmt > 0 && stmt === (stmt >>> 0);
++					for (const name of ["sqlite3_step", "sqlite3_reset", "sqlite3_clear_bindings"]) {
++						const fallback = capi[name], direct = wasm.exports[name];
++						capi[name] = function(stmt) {
++							if (arguments.length === 1 && !wasm.xWrap.debug && isNumericStmt(stmt)) return direct(stmt);
++							return fallback.apply(null, arguments);
++						};
++					}
++					const fallback = capi.sqlite3_bind_int, direct = wasm.exports.sqlite3_bind_int;
++					capi.sqlite3_bind_int = function(stmt, index, value) {
++						if (arguments.length === 3 && !wasm.xWrap.debug && isNumericStmt(stmt)
++						    && typeof index === "number" && index === (index | 0)
++						    && typeof value === "number" && value === (value | 0)) {
++							return direct(stmt, index, value);
++						}
++						return fallback.apply(null, arguments);
++					};
++				}
+ 				for (const e of bindingSignatures.wasmInternal) util[e[0]] = wasm.xWrap.apply(null, e);
+ 				for (const e of bindingSignatures.int64) capi[e[0]] = wasm.bigIntEnabled ? wasm.xWrap.apply(null, e) : () => toss(e[0] + "() is unavailable due to lack", "of BigInt support in this build.");
+ 				delete bindingSignatures.core;
+ 				delete bindingSignatures.int64;
+@@ -11985,10 +12007,20 @@
+ 			found, its index is returned.
+ 			
+ 			Else it throws.
+ 			*/
++			const statementParamIndexes = new WeakMap();
+ 			const affirmParamIndex = function(stmt, key) {
+-				const n = "number" === typeof key ? key : capi.sqlite3_bind_parameter_index(stmt.pointer, key);
++				let n = key;
++				if ("number" !== typeof key) {
++					let indexes = statementParamIndexes.get(stmt);
++					if (!indexes) statementParamIndexes.set(stmt, indexes = new Map());
++					n = indexes.get(key);
++					if (n === undefined) {
++						n = capi.sqlite3_bind_parameter_index(stmt.pointer, key);
++						if (n > 0) indexes.set(key, n);
++					}
++				}
+ 				if (0 === n || !util.isInt32(n)) toss3("Invalid bind() parameter name: " + key);
+ 				else if (n < 1 || n > stmt.parameterCount) toss3("Bind index", key, "is out of range.");
+ 				return n;
+ 			};
+--- a/dist/sqlite3-bundler-friendly-CKJF5XEn.mjs	
++++ b/dist/sqlite3-bundler-friendly-CKJF5XEn.mjs	
+@@ -6136,12 +6136,9 @@
+ 			alloc levels are currently active.
+ 			*/
+ 			target.scopedAllocPush = function() {
+ 				__affirmAlloc(target, "scopedAllocPush");
+-				const a = nu({
+-					ptr: [],
+-					func: []
+-				});
++				const a = { ptr: [], func: [] };
+ 				cache.scopedAlloc.push(a);
+ 				return a;
+ 			};
+ 			/**
+@@ -6169,12 +6166,17 @@
+ 			trivial code that may be a non-issue.
+ 			*/
+ 			target.scopedAllocPop = function(state) {
+ 				__affirmAlloc(target, "scopedAllocPop");
+-				const n = arguments.length ? cache.scopedAlloc.indexOf(state) : cache.scopedAlloc.length - 1;
+-				if (n < 0) toss("Invalid state object for scopedAllocPop().");
+-				if (0 === arguments.length) state = cache.scopedAlloc[n];
+-				cache.scopedAlloc.splice(n, 1);
++				const scopes = cache.scopedAlloc;
++				const top = scopes.length - 1;
++				if (top >= 0 && (arguments.length === 0 || state === scopes[top])) {
++					state = scopes.pop();
++				} else {
++					const index = arguments.length ? scopes.indexOf(state) : -1;
++					if (index < 0) toss("Invalid state object for scopedAllocPop().");
++					scopes.splice(index, 1);
++				}
+ 				let li = state.func;
+ 				while (li.length) try {
+ 					target.uninstallFunction(li.pop());
+ 				} catch (e) {}
+@@ -9715,8 +9717,28 @@
+ 				Populate api object with sqlite3_...() by binding the "raw" wasm
+ 				exports into type-converting proxies using wasm.xWrap().
+ 				*/
+ 				for (const e of bindingSignatures.core) capi[e[0]] = wasm.xWrap.apply(null, e);
++				if (wasm.ptr.size === 4) {
++					// Native i32 calls need no temporary argument conversions.
++					const isNumericStmt = (stmt) => typeof stmt === "number" && stmt > 0 && stmt === (stmt >>> 0);
++					for (const name of ["sqlite3_step", "sqlite3_reset", "sqlite3_clear_bindings"]) {
++						const fallback = capi[name], direct = wasm.exports[name];
++						capi[name] = function(stmt) {
++							if (arguments.length === 1 && !wasm.xWrap.debug && isNumericStmt(stmt)) return direct(stmt);
++							return fallback.apply(null, arguments);
++						};
++					}
++					const fallback = capi.sqlite3_bind_int, direct = wasm.exports.sqlite3_bind_int;
++					capi.sqlite3_bind_int = function(stmt, index, value) {
++						if (arguments.length === 3 && !wasm.xWrap.debug && isNumericStmt(stmt)
++						    && typeof index === "number" && index === (index | 0)
++						    && typeof value === "number" && value === (value | 0)) {
++							return direct(stmt, index, value);
++						}
++						return fallback.apply(null, arguments);
++					};
++				}
+ 				for (const e of bindingSignatures.wasmInternal) util[e[0]] = wasm.xWrap.apply(null, e);
+ 				for (const e of bindingSignatures.int64) capi[e[0]] = wasm.bigIntEnabled ? wasm.xWrap.apply(null, e) : () => toss(e[0] + "() is unavailable due to lack", "of BigInt support in this build.");
+ 				delete bindingSignatures.core;
+ 				delete bindingSignatures.int64;
+@@ -12018,10 +12040,20 @@
+ 			found, its index is returned.
+ 			
+ 			Else it throws.
+ 			*/
++			const statementParamIndexes = new WeakMap();
+ 			const affirmParamIndex = function(stmt, key) {
+-				const n = "number" === typeof key ? key : capi.sqlite3_bind_parameter_index(stmt.pointer, key);
++				let n = key;
++				if ("number" !== typeof key) {
++					let indexes = statementParamIndexes.get(stmt);
++					if (!indexes) statementParamIndexes.set(stmt, indexes = new Map());
++					n = indexes.get(key);
++					if (n === undefined) {
++						n = capi.sqlite3_bind_parameter_index(stmt.pointer, key);
++						if (n > 0) indexes.set(key, n);
++					}
++				}
+ 				if (0 === n || !util.isInt32(n)) toss3("Invalid bind() parameter name: " + key);
+ 				else if (n < 1 || n > stmt.parameterCount) toss3("Bind index", key, "is out of range.");
+ 				return n;
+ 			};

@@ -42,7 +42,7 @@
     "@pillage-first/utils": "*",
     "@react-router/node": "8.5.3",
     "@react-router/serve": "8.5.3",
-    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "@tanstack/react-query": "5.108.4",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",

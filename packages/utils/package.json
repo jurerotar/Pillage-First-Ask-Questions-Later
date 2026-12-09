@@ -109,7 +109,7 @@
     "ts-seedrandom": "1.6.0"
   },
   "devDependencies": {
-    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "typescript": "7.1.0-beta",
     "vite": "8.4.1",
     "vitest": "5.1.2",
