@@ -1,3 +1,4 @@
+import { ReactRouterPWAPreset } from '@vite-pwa/react-router/preset';
 import type { Config } from '@react-router/dev/config';
 import {
   createSPAPagesWithPreloads,
@@ -18,6 +19,8 @@ const publicPagesToPrerender = [
   '/bugs',
 ];
 
+const pwaPreset = ReactRouterPWAPreset();
+
 const reactRouterConfig: Config = {
   ssr: false,
   subResourceIntegrity: false,
@@ -29,11 +32,24 @@ const reactRouterConfig: Config = {
   future: {
     unstable_optimizeDeps: true,
   },
-  buildEnd: async (args) => {
-    await createSPAPagesWithPreloads(args);
-    await replaceReactIconsSpritePlaceholdersOnPreRenderedPages(args);
-    await generateStaticFeeds(args);
-  },
+  presets: [
+    {
+      ...pwaPreset,
+      async reactRouterConfig(args) {
+        const config = await pwaPreset.reactRouterConfig?.(args);
+        return {
+          ...config,
+          // React Router runs separate buildEnd hooks concurrently.
+          async buildEnd(args) {
+            await createSPAPagesWithPreloads(args);
+            await replaceReactIconsSpritePlaceholdersOnPreRenderedPages(args);
+            await generateStaticFeeds(args);
+            await config?.buildEnd?.(args);
+          },
+        };
+      },
+    },
+  ],
 };
 
 export default reactRouterConfig;

@@ -14,6 +14,7 @@ import {
   GRAPHICS_SKIN_VARIANT_COOKIE_NAME,
   GRAPHICS_TIME_OF_DAY_COOKIE_NAME,
   getCookie,
+  isStandaloneDisplayMode,
   LOCALE_COOKIE_NAME,
   setCookie,
   UI_COLOR_SCHEME_COOKIE_NAME,
@@ -80,6 +81,26 @@ const createCookies = async () => {
     await Promise.all(setters);
   }
 };
+
+if (import.meta.env.PROD) {
+  const registerOfflineWorker = () => {
+    void navigator.serviceWorker.register('/sw.js').catch((error: unknown) => {
+      reportError(error, 'Service worker registration failed');
+    });
+  };
+
+  if (
+    isStandaloneDisplayMode() ||
+    // We need these checks due to Safari bugs
+    ('standalone' in navigator && navigator.standalone === true)
+  ) {
+    registerOfflineWorker();
+  } else {
+    window.addEventListener('appinstalled', registerOfflineWorker, {
+      once: true,
+    });
+  }
+}
 
 if (typeof window !== 'undefined') {
   await createCookies();

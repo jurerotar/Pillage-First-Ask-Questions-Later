@@ -41,9 +41,6 @@
     "vite-plugin-devtools-json": {
       "vite": "8.4.1"
     },
-    "vite-plugin-pwa": {
-      "vite": "8.4.1"
-    },
     "typescript": "$typescript"
   },
   "engines": {
