@@ -15,7 +15,10 @@ import type {
   ScheduledConstructionCancellationReason,
   ScheduledConstructionCancellationReasonDetail,
 } from '@pillage-first/types/models/report';
-import { battleResultIdSchema } from '@pillage-first/types/models/report';
+import {
+  baseReportSchema,
+  battleResultIdSchema,
+} from '@pillage-first/types/models/report';
 import type { Resources } from '@pillage-first/types/models/resource';
 import { resourceBundleSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
@@ -1060,7 +1063,7 @@ export const insertTradeReport = (
       $origin_tile_id: report.originTileId,
       $target_tile_id: report.targetTileId,
     },
-    schema: z.int(),
+    schema: baseReportSchema.shape.id,
   });
 
   if (reportId === undefined) {
