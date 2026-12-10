@@ -17,6 +17,7 @@ import { heroAdventuresSchema } from '@pillage-first/types/models/hero-adventure
 import { heroLoadoutSlotSchema } from '@pillage-first/types/models/hero-loadout';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { getPlayerHeroAdventureStateAt } from '../../utils/adventures';
 import { createEvents } from '../../utils/create-event';
 import {
@@ -39,6 +40,19 @@ import {
   getHeroLoadoutSchema,
   getHeroSchema,
 } from './schemas/hero-schemas';
+
+const heroAdventureVillageRowSchema = z.strictObject({
+  health: z.number(),
+  isHeroStationedInOwnVillage: z.coerce.boolean(),
+  tileId: tileIdSchema,
+  sourceTileId: tileIdSchema,
+  villageId: villageSchema.shape.id,
+});
+
+const heroVillageRowSchema = z.strictObject({
+  ...heroProductionUpdateDtoSchema.shape,
+  villageId: villageSchema.shape.id,
+});
 
 export const getHero = createController('/me/hero', {
   summary: 'Get hero details',
@@ -209,13 +223,7 @@ export const startHeroAdventure = createController(
       LIMIT 1;
     `,
     bind: { $player_id: playerId },
-    schema: z.strictObject({
-      health: z.number(),
-      isHeroStationedInOwnVillage: z.coerce.boolean(),
-      tileId: tileIdSchema,
-      sourceTileId: tileIdSchema,
-      villageId: z.number(),
-    }),
+    schema: heroAdventureVillageRowSchema,
   })!;
 
   if (health <= 0) {
@@ -274,10 +282,7 @@ export const changeHeroAttributes = createController(
         WHERE h.player_id = $player_id
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({
-        ...heroProductionUpdateDtoSchema.shape,
-        villageId: z.number(),
-      }),
+      schema: heroVillageRowSchema,
     })!;
 
     database.transaction(() => {
@@ -411,10 +416,7 @@ export const changeHeroResourceToProduce = createController(
       WHERE h.player_id = $player_id
     `,
     bind: { $player_id: playerId },
-    schema: z.strictObject({
-      ...heroProductionUpdateDtoSchema.shape,
-      villageId: z.number(),
-    }),
+    schema: heroVillageRowSchema,
   })!;
 
   database.transaction(() => {
@@ -568,7 +570,7 @@ export const equipHeroItem = createController(
       const tileId = database.selectValue({
         sql: 'SELECT tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
         bind: { $player_id: playerId },
-        schema: tileIdSchema,
+        schema: villageSchema.shape.tileId,
       });
 
       database.exec({

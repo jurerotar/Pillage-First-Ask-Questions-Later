@@ -7,6 +7,7 @@ import {
 import { createBuildingLevelChangeEventMock } from '@pillage-first/mocks/event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { createEvents } from '../../../utils/create-event';
 import { buildingLevelChangeResolver } from '../../events/resolvers/building-level-change-resolver';
@@ -54,7 +55,7 @@ describe('oasis-controllers', () => {
         $tile_id: tileId,
         $player_id: playerId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
   };
 

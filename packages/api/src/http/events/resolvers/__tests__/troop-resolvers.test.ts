@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { createTroopTrainingEventMock } from '@pillage-first/mocks/event';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { Unit } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { selectWheatProductionEffectIdQuery } from '../../../../queries/effect-queries';
 import { createEvents } from '../../../../utils/create-event';
 import { calculateResourceSiteResourcesAt } from '../../../../utils/resource-site';
@@ -83,7 +83,7 @@ describe('troop training event', () => {
     const villageTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
       bind: { $village_id: villageId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     const mockEvent = createTroopTrainingEventMock({

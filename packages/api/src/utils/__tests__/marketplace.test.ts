@@ -4,6 +4,7 @@ import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { merchantsMap } from '@pillage-first/game-assets/merchants';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { coordinatesToTileId } from '@pillage-first/utils/map';
 import { getMerchantMovementDurationByVillageId } from '../marketplace';
 
@@ -27,7 +28,7 @@ describe('marketplace utils', () => {
       `,
       bind: { $player_id: PLAYER_ID },
       schema: z.strictObject({
-        id: z.number(),
+        id: villageSchema.shape.id,
         tribe: tribeSchema,
         mapSize: z.number(),
       }),

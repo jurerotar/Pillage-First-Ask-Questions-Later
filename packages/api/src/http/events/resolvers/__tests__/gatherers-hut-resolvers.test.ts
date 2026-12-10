@@ -14,6 +14,7 @@ import {
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { createEvents } from '../../../../utils/create-event';
 import { resolveEvent } from '../../resolve-event';
 
@@ -34,7 +35,7 @@ describe('gatherers hut resolvers', () => {
       bind: {
         $village_id: villageId,
       },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     setTestIdleTroops(database, 'PHALANX', 10, villageTileId);

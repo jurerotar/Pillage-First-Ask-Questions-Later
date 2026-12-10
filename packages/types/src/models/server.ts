@@ -1,23 +1,27 @@
 import { z } from 'zod';
 import { playableTribeSchema } from './tribe';
 
-export const mapSizeSchema = z
-  .union([z.literal(100), z.literal(200), z.literal(300)])
-  .meta({ id: 'ServerMapSize' });
+export const mapSizeSchema = z.union([
+  z.literal(100),
+  z.literal(200),
+  z.literal(300),
+]);
 
-export const speedSchema = z
-  .union([
-    z.literal(1),
-    z.literal(2),
-    z.literal(3),
-    z.literal(5),
-    z.literal(10),
-  ])
-  .meta({ id: 'ServerSpeed' });
+export const speedSchema = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+  z.literal(5),
+  z.literal(10),
+]);
 
-export const culturePointsRequirementSpeedSchema = z
-  .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)])
-  .meta({ id: 'CulturePointsRequirementSpeed' });
+export const culturePointsRequirementSpeedSchema = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+  z.literal(4),
+  z.literal(5),
+]);
 
 export type CulturePointsRequirementSpeed = z.infer<
   typeof culturePointsRequirementSpeedSchema
@@ -55,27 +59,24 @@ export const serverDbSchema = z
         tribe: t.player_tribe,
       },
     };
-  })
-  .meta({ id: 'ServerDb' });
+  });
 
-export const serverSchema = z
-  .strictObject({
-    id: z.string(),
-    version: z.string(),
+export const serverSchema = z.strictObject({
+  id: z.string(),
+  version: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  createdAt: z.number(),
+  seed: z.string(),
+  configuration: z.strictObject({
+    mapSize: mapSizeSchema,
+    speed: speedSchema,
+    culturePointsRequirementSpeed: culturePointsRequirementSpeedSchema,
+  }),
+  playerConfiguration: z.strictObject({
     name: z.string(),
-    slug: z.string(),
-    createdAt: z.number(),
-    seed: z.string(),
-    configuration: z.strictObject({
-      mapSize: mapSizeSchema,
-      speed: speedSchema,
-      culturePointsRequirementSpeed: culturePointsRequirementSpeedSchema,
-    }),
-    playerConfiguration: z.strictObject({
-      name: z.string(),
-      tribe: playableTribeSchema,
-    }),
-  })
-  .meta({ id: 'Server' });
+    tribe: playableTribeSchema,
+  }),
+});
 
 export type Server = z.infer<typeof serverSchema>;

@@ -15,6 +15,7 @@ import {
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectTribeByVillageId } from '../../../queries/village-queries';
 import {
@@ -48,8 +49,8 @@ const getPlayerVillage = (database: DbFacade) =>
     `,
     bind: { $player_id: PLAYER_ID },
     schema: z.strictObject({
-      id: z.number(),
-      tileId: tileIdSchema,
+      id: villageSchema.shape.id,
+      tileId: villageSchema.shape.tileId,
       tribe: tribeSchema,
     }),
   })!;
@@ -938,7 +939,7 @@ describe('marketplace-controllers', () => {
         LIMIT 1;
       `,
       bind: { $player_id: PLAYER_ID },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     setTestBuildingLevel(database, sourceVillage.id, 'MARKETPLACE', 1, 32);
@@ -1028,7 +1029,7 @@ describe('marketplace-controllers', () => {
         duration: z.number(),
         village_id: z.number(),
         target_village_id: z.number(),
-        origin_tile_id: tileIdSchema,
+        origin_tile_id: villageSchema.shape.tileId,
         target_tile_id: tileIdSchema,
         ...resourcesSchema.shape,
         interval: z.number(),
@@ -1129,7 +1130,7 @@ describe('marketplace-controllers', () => {
         duration: z.number(),
         village_id: z.number(),
         target_village_id: z.number(),
-        origin_tile_id: tileIdSchema,
+        origin_tile_id: villageSchema.shape.tileId,
         target_tile_id: tileIdSchema,
         ...resourcesSchema.shape,
         interval: z.number(),
@@ -1230,7 +1231,7 @@ describe('marketplace-controllers', () => {
         duration: z.number(),
         village_id: z.number(),
         target_village_id: z.number(),
-        origin_tile_id: tileIdSchema,
+        origin_tile_id: villageSchema.shape.tileId,
         target_tile_id: tileIdSchema,
         ...resourcesSchema.shape,
         interval: z.number(),

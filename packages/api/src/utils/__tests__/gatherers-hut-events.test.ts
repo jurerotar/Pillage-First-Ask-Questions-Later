@@ -11,8 +11,8 @@ import {
   GATHERERS_HUT_RESOURCES_PER_UNIT,
 } from '@pillage-first/game-assets/utils/gatherers-hut';
 import { createGatherersHutGatheringTripEventMock } from '@pillage-first/mocks/event';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { Troop } from '@pillage-first/types/models/troop';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { createEvents } from '../create-event';
 import { getCreationRules, insertTestEvents } from './event-resolver-helpers';
@@ -23,7 +23,7 @@ const getVillageTileId = (database: DbFacade, villageId: number): number => {
     bind: {
       $village_id: villageId,
     },
-    schema: tileIdSchema,
+    schema: villageSchema.shape.tileId,
   })!;
 };
 

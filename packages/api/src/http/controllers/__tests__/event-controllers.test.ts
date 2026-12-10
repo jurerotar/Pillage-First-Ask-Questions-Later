@@ -13,7 +13,7 @@ import {
 } from '@pillage-first/mocks/event';
 import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectEventByIdQuery } from '../../../queries/event-queries';
 import { updateResourceSiteResourcesByTileIdToValuesQuery } from '../../../queries/resource-site-queries';
@@ -32,7 +32,7 @@ const getVillageTileId = (database: DbFacade, villageId: number) =>
   database.selectValue({
     sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
     bind: { $village_id: villageId },
-    schema: tileIdSchema,
+    schema: villageSchema.shape.tileId,
   })!;
 
 describe('event-controllers', () => {
@@ -41,7 +41,7 @@ describe('event-controllers', () => {
 
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages LIMIT 1',
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     const event = createBuildingLevelChangeEventMock({
@@ -71,7 +71,7 @@ describe('event-controllers', () => {
 
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages LIMIT 1',
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     const event = createBuildingLevelChangeEventMock({
@@ -348,8 +348,8 @@ describe('event-controllers', () => {
       `,
       bind: { $player_id: PLAYER_ID },
       schema: z.strictObject({
-        id: z.number(),
-        tileId: tileIdSchema,
+        id: villageSchema.shape.id,
+        tileId: villageSchema.shape.tileId,
       }),
     })!;
 

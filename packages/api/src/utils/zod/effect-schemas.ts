@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { effectSchema } from '@pillage-first/types/models/effect';
 
-export const apiEffectSchema = effectSchema.meta({ id: 'ApiEffect' });
+export const apiEffectSchema = effectSchema;
 
 export const apiEffectsJsonSchema = z
   .string()

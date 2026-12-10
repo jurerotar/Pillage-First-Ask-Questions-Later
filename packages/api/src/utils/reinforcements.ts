@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import type { Troop } from '@pillage-first/types/models/troop';
+import { nullableVillageIdSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { troopAmountSchema } from '../http/controllers/schemas/player-schemas';
 import type { CreateEvents } from '../http/events/resolver';
@@ -160,7 +161,7 @@ export const returnStationedTroops = (
   const eventVillageId = database.selectValue({
     sql: selectVillageIdByTileIdQuery,
     bind: { $tile_id: targetTileId },
-    schema: z.number().nullable(),
+    schema: nullableVillageIdSchema,
   })!;
 
   if (eventVillageId === null) {

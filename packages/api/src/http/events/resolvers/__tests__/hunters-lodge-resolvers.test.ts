@@ -11,6 +11,7 @@ import {
 } from '@pillage-first/types/models/report';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { createEvents } from '../../../../utils/create-event';
 import { resolveEvent } from '../../resolve-event';
 
@@ -233,7 +234,7 @@ describe('hunters lodge resolvers', () => {
       report_outcome: 'huntingParty',
       village_tile_id: database.selectValue({
         sql: 'SELECT tile_id FROM villages WHERE id = 1;',
-        schema: tileIdSchema,
+        schema: villageSchema.shape.tileId,
       }),
       unit_id: caughtAnimals[0].unitId,
       amount: 1,

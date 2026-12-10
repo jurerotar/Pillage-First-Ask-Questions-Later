@@ -5,6 +5,7 @@ import { artifacts, silverItem } from '@pillage-first/game-assets/items';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { effectIdSchema } from '@pillage-first/types/models/effect';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { insertEffectQuery } from '../../../queries/effect-queries';
 import { resolveEvent } from '../../events/resolve-event';
 import {
@@ -299,8 +300,8 @@ describe('hero-controllers', () => {
       `,
       bind: { $player_id: playerId },
       schema: z.strictObject({
-        id: z.number(),
-        tileId: tileIdSchema,
+        id: villageSchema.shape.id,
+        tileId: villageSchema.shape.tileId,
       }),
     })!;
 
@@ -426,7 +427,10 @@ describe('hero-controllers', () => {
         LIMIT 1;
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const reinforcedVillage = database.selectObject({
@@ -452,7 +456,10 @@ describe('hero-controllers', () => {
         $home_tile_id: homeVillage.tile_id,
         $player_id: playerId,
       },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     database.exec({
@@ -513,7 +520,10 @@ describe('hero-controllers', () => {
         LIMIT 1;
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const reinforcedVillage = database.selectObject({
@@ -539,7 +549,10 @@ describe('hero-controllers', () => {
         $home_tile_id: homeVillage.tile_id,
         $player_id: playerId,
       },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     database.exec({
@@ -693,8 +706,8 @@ describe('hero-controllers', () => {
         `,
         bind: { $player_id: playerId },
         schema: z.strictObject({
-          tileId: tileIdSchema,
-          villageSlug: z.string(),
+          tileId: villageSchema.shape.tileId,
+          villageSlug: villageSchema.shape.slug,
         }),
       })!;
 
@@ -1396,8 +1409,8 @@ describe('hero-controllers', () => {
         `,
         bind: { $player_id: playerId },
         schema: z.strictObject({
-          tileId: tileIdSchema,
-          villageSlug: z.string(),
+          tileId: villageSchema.shape.tileId,
+          villageSlug: villageSchema.shape.slug,
         }),
       })!;
 

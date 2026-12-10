@@ -13,6 +13,7 @@ import {
 } from '@pillage-first/types/models/effect';
 import type { Server } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { isVillageEffect } from '@pillage-first/utils/guards/effect';
 import { selectNpcOasisProductionBonusesQuery } from '../../queries/oasis-queries';
@@ -219,7 +220,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     bind: {
       $player_id: PLAYER_ID,
     },
-    schema: tileIdSchema,
+    schema: villageSchema.shape.tileId,
   })!;
 
   const effectsToInsert: EffectToInsert[] = [];
@@ -253,7 +254,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
       type_id: z.number(),
       scope_id: z.number(),
       source_id: z.number(),
-      tile_id: tileIdSchema,
+      tile_id: villageSchema.shape.tileId,
       source_specifier: tileIdSchema,
     }),
   });

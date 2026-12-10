@@ -11,5 +11,4 @@ export const getBookmarksSchema = z
   })
   .transform<[Building['id'], string]>((t) => {
     return [t.building_id, t.tab_name];
-  })
-  .meta({ id: 'GetBookmarks' });
+  });

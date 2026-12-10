@@ -7,6 +7,7 @@ import {
   reportTypeSchema,
 } from '@pillage-first/types/models/report';
 import { type Unit, unitIdSchema } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { createEvents } from '../../../../utils/create-event';
 import { unitImprovementResolver } from '../unit-improvement-resolver';
 
@@ -16,7 +17,7 @@ describe('unit improvement', () => {
 
     const owner = database.selectValue({
       sql: 'SELECT player_id FROM villages WHERE id = 1;',
-      schema: z.number(),
+      schema: villageSchema.shape.playerId,
     })!;
 
     const other = database.selectValue({
@@ -62,7 +63,7 @@ describe('unit improvement', () => {
     const playerId = database.selectValue({
       sql: 'SELECT player_id AS playerId FROM villages WHERE id = $village_id;',
       bind: { $village_id: villageId },
-      schema: z.number(),
+      schema: villageSchema.shape.playerId,
     })!;
 
     // Ensure a row exists for unitId

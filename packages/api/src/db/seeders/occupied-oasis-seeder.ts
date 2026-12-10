@@ -1,13 +1,13 @@
 import { prngMulberry32 } from 'ts-seedrandom';
 import { z } from 'zod';
 import type { Server } from '@pillage-first/types/models/server';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
 
-const villageSchema = z.strictObject({
-  id: z.number(),
-  x: z.number(),
-  y: z.number(),
+const occupiedOasisVillageRowSchema = z.strictObject({
+  id: villageSchema.shape.id,
+  ...villageSchema.shape.coordinates.shape,
   hero_mansion_level: z.number(),
 });
 
@@ -54,7 +54,7 @@ export const occupiedOasisSeeder = (
       ORDER BY
         v.id;
     `,
-    schema: villageSchema,
+    schema: occupiedOasisVillageRowSchema,
   });
 
   const occupiableOasis = database.selectObjects({

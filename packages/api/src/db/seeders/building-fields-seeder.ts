@@ -5,9 +5,9 @@ import {
   type Building,
   buildingIdSchema,
 } from '@pillage-first/types/models/building';
-import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
 import type { Server } from '@pillage-first/types/models/server';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { batchInsert } from '../utils/batch-insert';
 import { getVillageSize } from '../utils/village-size';
@@ -51,12 +51,11 @@ export const buildingFieldsSeeder = (
           JOIN tribe_ids ti ON p.tribe_id = ti.id;
     `,
     schema: z.strictObject({
-      village_id: z.number(),
-      x: z.number(),
-      y: z.number(),
-      resource_field_composition: resourceFieldCompositionSchema,
+      village_id: villageSchema.shape.id,
+      ...villageSchema.shape.coordinates.shape,
+      resource_field_composition: villageSchema.shape.resourceFieldComposition,
       tribe: tribeSchema,
-      player_id: z.number(),
+      player_id: villageSchema.shape.playerId,
     }),
   });
 

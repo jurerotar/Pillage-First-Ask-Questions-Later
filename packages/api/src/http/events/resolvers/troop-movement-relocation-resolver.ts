@@ -1,5 +1,5 @@
-import { z } from 'zod';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { selectRelocationTargetVillageIdByTileIdQuery } from '../../../queries/troop-movement-queries';
 import { relocateHero } from '../../../utils/hero';
 import { moveTroopWheatConsumption } from '../../../utils/reinforcements';
@@ -16,7 +16,7 @@ const resolveRelocationMovement: Resolver<
   const targetVillageId = database.selectValue({
     sql: selectRelocationTargetVillageIdByTileIdQuery,
     bind: { $tile_id: targetTileId },
-    schema: z.number(),
+    schema: villageSchema.shape.id,
   })!;
 
   insertMovementReport(database, {

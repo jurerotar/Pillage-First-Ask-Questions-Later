@@ -50,6 +50,7 @@ import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
 import type { Unit } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectResourceSiteResourcesRelevantEffectsByTileIdQuery } from '../../queries/effect-queries';
 import { selectVillageMerchantStatsByVillageIdQuery } from '../../queries/marketplace-queries';
@@ -62,7 +63,7 @@ const getAnyVillageId = (database: DbFacade): number => {
   return database.selectValue({
     sql: 'SELECT id FROM villages WHERE player_id = $player_id LIMIT 1;',
     bind: { $player_id: PLAYER_ID },
-    schema: z.number(),
+    schema: villageSchema.shape.id,
   })!;
 };
 
@@ -90,8 +91,8 @@ const getAnyVillageWithTile = (
     `,
     bind: { $player_id: PLAYER_ID },
     schema: z.strictObject({
-      id: z.number(),
-      tileId: tileIdSchema,
+      id: villageSchema.shape.id,
+      tileId: villageSchema.shape.tileId,
     }),
   })!;
 };
@@ -1275,7 +1276,10 @@ describe('events utils', () => {
           LIMIT 1;
         `,
         bind: { $player_id: PLAYER_ID },
-        schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+        schema: z.strictObject({
+          id: villageSchema.shape.id,
+          tile_id: villageSchema.shape.tileId,
+        }),
       })!;
 
       const reinforcedVillage = database.selectObject({
@@ -1301,7 +1305,10 @@ describe('events utils', () => {
           $home_tile_id: homeVillage.tile_id,
           $player_id: PLAYER_ID,
         },
-        schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+        schema: z.strictObject({
+          id: villageSchema.shape.id,
+          tile_id: villageSchema.shape.tileId,
+        }),
       })!;
 
       database.exec({
@@ -1488,7 +1495,7 @@ describe('events utils', () => {
       const targetTileId = database.selectValue({
         sql: 'SELECT tile_id FROM villages WHERE id = $id',
         bind: { $id: villageId },
-        schema: tileIdSchema,
+        schema: villageSchema.shape.tileId,
       })!;
 
       expect(() =>
@@ -1556,7 +1563,7 @@ describe('events utils', () => {
       const targetTileId = database.selectValue({
         sql: 'SELECT tile_id FROM villages WHERE id = $id',
         bind: { $id: villageId },
-        schema: tileIdSchema,
+        schema: villageSchema.shape.tileId,
       })!;
 
       expect(() =>
@@ -1814,7 +1821,7 @@ describe('events utils', () => {
       const villageTileId = database.selectValue({
         sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
         bind: { $village_id: villageId },
-        schema: tileIdSchema,
+        schema: villageSchema.shape.tileId,
       })!;
 
       // Seed some troops
@@ -1874,7 +1881,7 @@ describe('events utils', () => {
       const villageTileId = database.selectValue({
         sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
         bind: { $village_id: villageId },
-        schema: tileIdSchema,
+        schema: villageSchema.shape.tileId,
       })!;
 
       // Seed some troops

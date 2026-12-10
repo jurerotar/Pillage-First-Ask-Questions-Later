@@ -2,9 +2,12 @@ import { z } from 'zod';
 import { merchantsMap } from '@pillage-first/game-assets/merchants';
 import type { Resources } from '@pillage-first/types/models/resource';
 import { speedSchema } from '@pillage-first/types/models/server';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
-import type { Village } from '@pillage-first/types/models/village';
+import {
+  nullableVillageIdSchema,
+  type Village,
+  villageSchema,
+} from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { calculateDistanceBetweenTiles } from '@pillage-first/utils/map';
@@ -20,9 +23,9 @@ import {
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
 
 const marketplaceVillageSchema = z.strictObject({
-  id: z.number(),
-  tileId: tileIdSchema,
-  playerId: z.number(),
+  id: villageSchema.shape.id,
+  tileId: villageSchema.shape.tileId,
+  playerId: villageSchema.shape.playerId,
   tribe: tribeSchema,
 });
 
@@ -35,14 +38,14 @@ const marketplaceVillageMerchantStatsSchema = z.strictObject({
 
 const marketplaceVillageWithTargetSchema = z.strictObject({
   ...marketplaceVillageSchema.shape,
-  targetVillageId: z.number().nullable(),
-  targetVillageTileId: tileIdSchema.nullable(),
+  targetVillageId: nullableVillageIdSchema,
+  targetVillageTileId: villageSchema.shape.tileId.nullable(),
 });
 
 const marketplaceVillageMerchantStatsWithTargetSchema = z.strictObject({
   ...marketplaceVillageMerchantStatsSchema.shape,
-  targetVillageId: z.number().nullable(),
-  targetVillageTileId: tileIdSchema.nullable(),
+  targetVillageId: nullableVillageIdSchema,
+  targetVillageTileId: villageSchema.shape.tileId.nullable(),
 });
 
 const merchantMovementStatsSchema = z.strictObject({

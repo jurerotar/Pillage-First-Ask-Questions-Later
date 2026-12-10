@@ -136,29 +136,26 @@ const baseQuestSchema = z.strictObject({
     .describe('Current level or count toward the quest milestone.'),
 });
 
-const villageQuestsSchema = z
-  .strictObject({
-    ...baseQuestSchema.shape,
-    id: villageQuestIdSchema,
-    scope: z.literal('village'),
-    villageId: z.number(),
-  })
-  .meta({ id: 'VillageQuest' });
+const villageQuestsSchema = z.strictObject({
+  ...baseQuestSchema.shape,
+  id: villageQuestIdSchema,
+  scope: z.literal('village'),
+  villageId: z.number(),
+});
 
 export type VillageQuest = z.infer<typeof villageQuestsSchema>;
 
-const globalQuestsSchema = z
-  .strictObject({
-    ...baseQuestSchema.shape,
-    id: globalQuestIdSchema,
-    scope: z.literal('global'),
-  })
-  .meta({ id: 'GlobalQuest' });
+const globalQuestsSchema = z.strictObject({
+  ...baseQuestSchema.shape,
+  id: globalQuestIdSchema,
+  scope: z.literal('global'),
+});
 
 export type GlobalQuest = z.infer<typeof globalQuestsSchema>;
 
-export const questSchema = z
-  .discriminatedUnion('scope', [villageQuestsSchema, globalQuestsSchema])
-  .meta({ id: 'Quest' });
+export const questSchema = z.discriminatedUnion('scope', [
+  villageQuestsSchema,
+  globalQuestsSchema,
+]);
 
 export type Quest = z.infer<typeof questSchema>;

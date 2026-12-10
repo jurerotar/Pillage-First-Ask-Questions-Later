@@ -7,8 +7,8 @@ import {
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { speedSchema } from '@pillage-first/types/models/server';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { requireVillageBuildingLevel } from '../../../utils/buildings';
 import { assessGatheredResourceCountQuestCompletion } from '../../../utils/quests';
@@ -16,6 +16,17 @@ import { insertGatheringExpeditionReport } from '../../../utils/report';
 import { addResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { addTroops, removeTroops } from '../../../utils/troops';
 import { defineEventResolver, type Resolver } from '../resolver';
+
+const gatheringVillageTribeRowSchema = z.strictObject({
+  villageTileId: villageSchema.shape.tileId,
+  playerTribe: playableTribeSchema,
+});
+
+const gatheringVillageRowSchema = z.strictObject({
+  tile_id: villageSchema.shape.tileId,
+  player_id: villageSchema.shape.playerId,
+  tribe_id: z.int(),
+});
 
 const resolveGatherersHutGatheringTrip: Resolver<
   GameEvent<'gatherersHutGatheringTrip'>
@@ -45,11 +56,7 @@ const resolveGatherersHutGatheringTrip: Resolver<
       WHERE v.id = $village_id;
     `,
     bind: { $village_id: villageId },
-    schema: z.strictObject({
-      tile_id: tileIdSchema,
-      player_id: z.number(),
-      tribe_id: z.int(),
-    }),
+    schema: gatheringVillageRowSchema,
   })!;
 
   addResourceSiteResourcesAt(database, village.tile_id, resolvesAt, loot);
@@ -139,10 +146,7 @@ export const gatherersHutGatheringTripResolver =
               v.id = $village_id;
           `,
           bind: { $village_id: villageId },
-          schema: z.strictObject({
-            villageTileId: tileIdSchema,
-            playerTribe: playableTribeSchema,
-          }),
+          schema: gatheringVillageTribeRowSchema,
         })!;
 
         let troopAmount = 0;

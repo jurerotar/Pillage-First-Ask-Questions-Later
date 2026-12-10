@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { mapResourceBundle } from '@pillage-first/types/models/resource';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import {
   isAsclepeion,
@@ -254,7 +254,7 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
           bind: {
             $village_id: villageId,
           },
-          schema: tileIdSchema,
+          schema: villageSchema.shape.tileId,
         })!;
 
         const { total } = calculateComputedEffect(

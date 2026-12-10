@@ -24,6 +24,7 @@ import { resourceBundleSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { UnitId } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   insertReportQuery,
@@ -571,7 +572,7 @@ export const insertMovementReport = (
     database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
       bind: { $village_id: villageId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
   const reportId = insertReport(database, {

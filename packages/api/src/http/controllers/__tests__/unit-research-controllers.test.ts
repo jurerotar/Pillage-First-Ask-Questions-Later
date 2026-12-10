@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { getResearchedUnits } from '../unit-research-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
@@ -11,7 +11,7 @@ describe('unit-research-controllers', () => {
     // Find a village to test with
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages LIMIT 1',
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.exec({

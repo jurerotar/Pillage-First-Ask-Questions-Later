@@ -14,9 +14,11 @@ import type { BuildingField } from '@pillage-first/types/models/building-field';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
 import { speedSchema } from '@pillage-first/types/models/server';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
-import type { Village } from '@pillage-first/types/models/village';
+import {
+  type Village,
+  villageSchema,
+} from '@pillage-first/types/models/village';
 import { BuildingConstructionQueueFullError } from '@pillage-first/utils/errors';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { assessBuildingRequirements } from '@pillage-first/utils/game/building-requirements';
@@ -183,7 +185,7 @@ export const getBuildingChangeDuration = (
     bind: {
       $village_id: villageId,
     },
-    schema: tileIdSchema,
+    schema: villageSchema.shape.tileId,
   })!;
 
   const { total } = calculateComputedEffect(

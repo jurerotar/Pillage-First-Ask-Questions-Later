@@ -1,6 +1,6 @@
-import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { selectPlayerVillageIdByTileIdQuery } from '../../../queries/village-queries';
 import { calculateAdventureDuration } from '../../../utils/adventures';
 import { addResourceSiteResourcesAt } from '../../../utils/resource-site';
@@ -33,7 +33,7 @@ const resolveReturnMovement: Resolver<GameEvent<'troopMovementReturn'>> = (
   const targetVillageIds = database.selectValues({
     sql: selectPlayerVillageIdByTileIdQuery,
     bind: { $tile_id: targetTileId, $player_id: PLAYER_ID },
-    schema: z.number(),
+    schema: villageSchema.shape.id,
   });
 
   return {

@@ -16,6 +16,7 @@ import {
   createUnitResearchEventMock,
 } from '@pillage-first/mocks/event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { calculatePlayerCulturePointsProduction } from '../../../utils/culture-points';
 import { insertEvents } from '../../../utils/insert-events';
 import { getLoyalty } from '../../../utils/loyalty';
@@ -86,7 +87,7 @@ describe('developer-tools-controllers', () => {
 
       const tileId = database.selectValue({
         sql: 'SELECT tile_id FROM villages WHERE id = 1;',
-        schema: tileIdSchema,
+        schema: villageSchema.shape.tileId,
       })!;
 
       const firstTick = 1_801_000;
@@ -415,8 +416,8 @@ describe('developer-tools-controllers', () => {
           `,
           bind: { $player_id: playerId },
           schema: z.strictObject({
-            id: z.number(),
-            tileId: tileIdSchema,
+            id: villageSchema.shape.id,
+            tileId: villageSchema.shape.tileId,
           }),
         })!;
 

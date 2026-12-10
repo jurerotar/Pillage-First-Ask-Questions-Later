@@ -12,6 +12,7 @@ import { reportTagSchema } from '@pillage-first/types/models/report';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import {
   deleteReportQuery,
   deleteReportTagsQuery,
@@ -65,6 +66,19 @@ import {
   unreadReportCountSchema,
   villageFoundedReportRowSchema,
 } from './schemas/report-schemas';
+
+const scoutingDefenderRowSchema = z.strictObject({
+  role: z.enum(['defender', 'reinforcement']),
+  tileId: tileIdSchema,
+  unitId: unitIdSchema,
+  amount: z.int(),
+  tribe: tribeSchema,
+  playerName: z.string(),
+  playerSlug: z.string(),
+  villageName: villageSchema.shape.name,
+  x: z.int(),
+  y: z.int(),
+});
 
 export const getReports = createController('/reports', {
   summary: 'Get player reports',
@@ -271,18 +285,7 @@ export const getReport = createController('/reports/:reportId', {
         JOIN tribe_ids ti ON ti.id = p.tribe_id
         WHERE sru.scouting_report_id = $id;`,
       bind: { $id: row.scouting_id },
-      schema: z.strictObject({
-        role: z.enum(['defender', 'reinforcement']),
-        tileId: tileIdSchema,
-        unitId: unitIdSchema,
-        amount: z.int(),
-        tribe: tribeSchema,
-        playerName: z.string(),
-        playerSlug: z.string(),
-        villageName: z.string(),
-        x: z.int(),
-        y: z.int(),
-      }),
+      schema: scoutingDefenderRowSchema,
     });
 
     const structures = database.selectObjects({

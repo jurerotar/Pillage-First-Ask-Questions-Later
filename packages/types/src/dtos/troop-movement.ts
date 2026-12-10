@@ -51,47 +51,43 @@ const targetedMovementShape = {
   targetTileId: tileIdSchema,
 };
 
-export const troopMovementItemDtoSchema = z
-  .discriminatedUnion('type', [
-    z.strictObject({
-      ...movementShape,
-      type: z.literal('troopMovementAdventure'),
-    }),
-    z.strictObject({
-      ...targetedMovementShape,
-      type: troopMovementTypeSchema.extract([
-        'troopMovementReinforcements',
-        'troopMovementRelocation',
-        'troopMovementFindNewVillage',
-        'troopMovementAttack',
-        'troopMovementRaid',
-        'troopMovementOasisOccupation',
-      ]),
-    }),
-    z.strictObject({
-      ...targetedMovementShape,
-      type: z.literal('troopMovementReturn'),
-      loot: lootSchema.optional(),
-    }),
-  ])
-  .meta({ id: 'TroopMovementItemDto' });
+export const troopMovementItemDtoSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    ...movementShape,
+    type: z.literal('troopMovementAdventure'),
+  }),
+  z.strictObject({
+    ...targetedMovementShape,
+    type: troopMovementTypeSchema.extract([
+      'troopMovementReinforcements',
+      'troopMovementRelocation',
+      'troopMovementFindNewVillage',
+      'troopMovementAttack',
+      'troopMovementRaid',
+      'troopMovementOasisOccupation',
+    ]),
+  }),
+  z.strictObject({
+    ...targetedMovementShape,
+    type: z.literal('troopMovementReturn'),
+    loot: lootSchema.optional(),
+  }),
+]);
 
 export type TroopMovementItemDto = z.infer<typeof troopMovementItemDtoSchema>;
 
-export const troopMovementStatsItemDtoSchema = z
-  .strictObject({
-    type: z.enum([
-      'deploymentOutgoing',
-      'deploymentIncoming',
-      'offensiveMovementOutgoing',
-      'offensiveMovementIncoming',
-      'adventure',
-      'findNewVillage',
-    ]),
-    count: z.int().positive(),
-    earliestResolvesAt: z.number(),
-  })
-  .meta({ id: 'TroopMovementStatsItemDto' });
+export const troopMovementStatsItemDtoSchema = z.strictObject({
+  type: z.enum([
+    'deploymentOutgoing',
+    'deploymentIncoming',
+    'offensiveMovementOutgoing',
+    'offensiveMovementIncoming',
+    'adventure',
+    'findNewVillage',
+  ]),
+  count: z.int().positive(),
+  earliestResolvesAt: z.number(),
+});
 
 export type TroopMovementStatsItemDto = z.infer<
   typeof troopMovementStatsItemDtoSchema

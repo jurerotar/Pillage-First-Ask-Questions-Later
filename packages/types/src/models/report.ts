@@ -333,21 +333,19 @@ export const scheduledConstructionCancellationReportSchema = z.strictObject({
   reasonDetail: scheduledConstructionCancellationReasonDetailSchema,
 });
 
-export const reportSchema = z
-  .discriminatedUnion('type', [
-    battleReportSchema,
-    adventureReportSchema,
-    tradeReportSchema,
-    movementReportSchema,
-    huntingPartyReportSchema,
-    gatheringExpeditionReportSchema,
-    scoutingReportSchema,
-    unitResearchReportSchema,
-    unitImprovementReportSchema,
-    villageFoundedReportSchema,
-    scheduledConstructionCancellationReportSchema,
-  ])
-  .meta({ id: 'Report' });
+export const reportSchema = z.discriminatedUnion('type', [
+  battleReportSchema,
+  adventureReportSchema,
+  tradeReportSchema,
+  movementReportSchema,
+  huntingPartyReportSchema,
+  gatheringExpeditionReportSchema,
+  scoutingReportSchema,
+  unitResearchReportSchema,
+  unitImprovementReportSchema,
+  villageFoundedReportSchema,
+  scheduledConstructionCancellationReportSchema,
+]);
 
 export type ReportType = z.infer<typeof reportTypeSchema>;
 export type ReportTag = z.infer<typeof reportTagSchema>;

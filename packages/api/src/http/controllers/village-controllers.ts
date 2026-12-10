@@ -2,10 +2,10 @@ import { z } from 'zod';
 import { occupiableOasisDtoSchema } from '@pillage-first/types/dtos/oasis';
 import {
   rearrangeBuildingFieldsDtoSchema,
-  villageBySlugDtoSchema,
   villageCulturePointsDtoSchema,
 } from '@pillage-first/types/dtos/village';
 import { gatherersHutExpeditionsSchema } from '@pillage-first/types/models/gatherers-hut-expeditions';
+import { villageSchema } from '@pillage-first/types/models/village';
 import {
   createRearrangeSourceFieldsTableQuery,
   deleteRearrangedBuildingFieldsQuery,
@@ -42,7 +42,7 @@ export const getVillageBySlug = createController('/villages/:villageSlug', {
       villageSlug: z.string(),
     }),
   },
-  response: villageBySlugDtoSchema,
+  response: villageSchema,
 })(({ database, path: { villageSlug } }) => {
   const row = database.selectObject({
     sql: selectVillageBySlugQuery,

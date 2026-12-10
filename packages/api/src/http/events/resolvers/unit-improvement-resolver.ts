@@ -4,7 +4,7 @@ import {
   calculateUnitUpgradeDurationForLevel,
 } from '@pillage-first/game-assets/utils/units';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
@@ -43,7 +43,7 @@ const resolveUnitImprovement: Resolver<GameEvent<'unitImprovement'>> = (
   const playerVillageIds = database.selectValues({
     sql: 'SELECT id FROM villages WHERE player_id = (SELECT player_id FROM villages WHERE id = $village_id);',
     bind: { $village_id: villageId },
-    schema: z.number(),
+    schema: villageSchema.shape.id,
   });
 
   insertUnitImprovementReport(database, {
@@ -166,7 +166,7 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
         bind: {
           $village_id: villageId,
         },
-        schema: tileIdSchema,
+        schema: villageSchema.shape.tileId,
       })!;
 
       const { total: unitImprovementDurationModifier } =

@@ -1,10 +1,6 @@
 import { z } from 'zod';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { buildingIdSchema } from '../models/building';
-import { buildingFieldSchema } from '../models/building-field';
-import { coordinatesSchema } from '../models/coordinates';
-import { resourceSchema, resourcesSchema } from '../models/resource';
-import { resourceFieldCompositionSchema } from '../models/resource-field-composition';
+import { resourceSchema } from '../models/resource';
 
 export const rearrangeBuildingFieldsDtoSchema = z
   .array(
@@ -64,19 +60,6 @@ export const villageStorageDtoSchema = z.strictObject({
 export type VillageStorageResourceDto = z.infer<
   typeof villageStorageResourceDtoSchema
 >;
-
-export const villageBySlugDtoSchema = z.strictObject({
-  id: z.number(),
-  tileId: tileIdSchema,
-  playerId: z.number(),
-  name: z.string(),
-  slug: z.string(),
-  coordinates: coordinatesSchema,
-  lastUpdatedAt: z.number(),
-  resources: resourcesSchema,
-  resourceFieldComposition: resourceFieldCompositionSchema,
-  buildingFields: z.array(buildingFieldSchema),
-});
 
 export const villageCulturePointsDtoSchema = z.strictObject({
   culturePoints: z.number(),

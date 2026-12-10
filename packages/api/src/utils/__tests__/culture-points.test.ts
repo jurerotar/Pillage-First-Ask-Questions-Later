@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { createTroopMovementFindNewVillageEventMock } from '@pillage-first/mocks/event';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import {
   addPlayerCulturePoints,
   calculatePlayerCulturePointsProduction,
@@ -93,8 +93,8 @@ test('pending founding missions reserve culture-point capacity until removed', a
     `,
     bind: { $player_id: PLAYER_ID },
     schema: z.strictObject({
-      villageId: z.number(),
-      originTileId: tileIdSchema,
+      villageId: villageSchema.shape.id,
+      originTileId: villageSchema.shape.tileId,
     }),
   })!;
 
@@ -185,7 +185,7 @@ test('another player’s founding missions do not reserve the player’s capacit
   const otherVillageId = database.selectValue({
     sql: 'SELECT id FROM villages WHERE player_id != $player_id LIMIT 1;',
     bind: { $player_id: PLAYER_ID },
-    schema: z.number(),
+    schema: villageSchema.shape.id,
   })!;
 
   const initialContext = getPlayerCulturePointsRequirementContext(database);

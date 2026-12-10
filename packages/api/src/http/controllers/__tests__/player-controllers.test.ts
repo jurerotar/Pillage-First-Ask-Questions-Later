@@ -8,6 +8,7 @@ import {
   tileIdSchema,
 } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   insertEffectQuery,
@@ -48,13 +49,16 @@ describe('player-controllers', () => {
     const targetTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     const source = database.selectObject({
       sql: 'SELECT tile_id, player_id FROM villages WHERE player_id != $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: z.object({ tile_id: tileIdSchema, player_id: z.number() }),
+      schema: z.object({
+        tile_id: villageSchema.shape.tileId,
+        player_id: villageSchema.shape.playerId,
+      }),
     })!;
 
     database.exec({
@@ -126,13 +130,16 @@ describe('player-controllers', () => {
     const targetTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     const source = database.selectObject({
       sql: 'SELECT tile_id, player_id FROM villages WHERE player_id != $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: z.object({ tile_id: tileIdSchema, player_id: z.number() }),
+      schema: z.object({
+        tile_id: villageSchema.shape.tileId,
+        player_id: villageSchema.shape.playerId,
+      }),
     })!;
 
     database.exec({
@@ -207,13 +214,13 @@ describe('player-controllers', () => {
     const ownTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     const otherTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE player_id != $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     expect(otherTileId).toBeTypeOf('number');
@@ -280,13 +287,13 @@ describe('player-controllers', () => {
     const ownTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     const otherTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE player_id != $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     expect(otherTileId).toBeTypeOf('number');
@@ -401,7 +408,7 @@ describe('player-controllers', () => {
         $tile_id: database.selectValue({
           sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
           bind: { $village_id: villageId },
-          schema: tileIdSchema,
+          schema: villageSchema.shape.tileId,
         })!,
         $source_specifier: null,
       },
@@ -444,9 +451,9 @@ describe('player-controllers', () => {
       sql: 'SELECT id, tile_id, player_id FROM villages WHERE player_id = $player_id LIMIT 1',
       bind: { $player_id: playerId },
       schema: z.strictObject({
-        id: z.number(),
-        tile_id: tileIdSchema,
-        player_id: z.number(),
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+        player_id: villageSchema.shape.playerId,
       }),
     })!;
 
@@ -519,8 +526,8 @@ describe('player-controllers', () => {
       `,
       bind: { $player_id: playerId },
       schema: z.strictObject({
-        id: z.number(),
-        tile_id: tileIdSchema,
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
       }),
     })!;
 
@@ -597,7 +604,10 @@ describe('player-controllers', () => {
     const village = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const troops = getStationedTroopsByTile(
@@ -625,7 +635,10 @@ describe('player-controllers', () => {
     const village = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE player_id = $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const otherTileId = database.selectValue({
@@ -642,7 +655,7 @@ describe('player-controllers', () => {
         LIMIT 1;
       `,
       bind: { $tile_id: village.tile_id },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     database.exec({
@@ -794,7 +807,7 @@ describe('player-controllers', () => {
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages WHERE player_id = $player_id LIMIT 1;',
         bind: { $player_id: playerId },
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       })!;
 
       vi.useFakeTimers();
@@ -864,7 +877,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const targetTileId = database.selectValue({
@@ -892,7 +908,7 @@ describe('player-controllers', () => {
         $tile_id: targetTileId,
         $player_id: playerId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.exec({
@@ -944,7 +960,7 @@ describe('player-controllers', () => {
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages WHERE player_id = $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     renameVillage(
@@ -959,7 +975,7 @@ describe('player-controllers', () => {
       database.selectValue({
         sql: 'SELECT name FROM villages WHERE id = $village_id;',
         bind: { $village_id: villageId },
-        schema: z.string(),
+        schema: villageSchema.shape.name,
       }),
     ).toBe('New Village Name');
   });
@@ -976,7 +992,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -1004,7 +1023,7 @@ describe('player-controllers', () => {
         $tile_id: sourceTileId,
         $player_id: playerId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.exec({
@@ -1101,7 +1120,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -1129,7 +1151,7 @@ describe('player-controllers', () => {
         $tile_id: sourceTileId,
         $player_id: playerId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.exec({
@@ -1210,7 +1232,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -1317,7 +1342,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -1345,7 +1373,7 @@ describe('player-controllers', () => {
         $tile_id: sourceTileId,
         $player_id: playerId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.exec({
@@ -1472,7 +1500,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -1500,7 +1531,7 @@ describe('player-controllers', () => {
         $tile_id: sourceTileId,
         $player_id: playerId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.exec({
@@ -1596,7 +1627,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -1624,7 +1658,7 @@ describe('player-controllers', () => {
         $tile_id: sourceTileId,
         $player_id: playerId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.exec({
@@ -1669,7 +1703,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -1764,7 +1801,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -1792,7 +1832,7 @@ describe('player-controllers', () => {
         $tile_id: sourceTileId,
         $player_id: playerId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.exec({
@@ -1912,7 +1952,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const stationedTileId = database.selectValue({
@@ -1940,7 +1983,7 @@ describe('player-controllers', () => {
         $tile_id: stationedTileId,
         $player_id: playerId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.exec({
@@ -2068,7 +2111,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const stationedTileId = database.selectValue({
@@ -2162,7 +2208,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const stationedTileId = database.selectValue({
@@ -2293,7 +2342,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const stationedTileId = database.selectValue({
@@ -2387,7 +2439,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const sourceTileId = database.selectValue({
@@ -2415,7 +2470,7 @@ describe('player-controllers', () => {
         $tile_id: sourceTileId,
         $player_id: playerId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.exec({
@@ -2540,7 +2595,10 @@ describe('player-controllers', () => {
         LIMIT 1
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const stationedTileId = database.selectValue({
@@ -2568,7 +2626,7 @@ describe('player-controllers', () => {
         $tile_id: stationedTileId,
         $player_id: playerId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.exec({

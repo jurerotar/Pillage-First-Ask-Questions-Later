@@ -21,6 +21,7 @@ import {
   resourcesSchema,
 } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { insertTradeRouteQuery } from '../../../../queries/trade-route-queries';
 import { createEvents } from '../../../../utils/create-event';
 import { calculateResourceSiteResourcesAt } from '../../../../utils/resource-site';
@@ -48,8 +49,8 @@ const getPlayerVillage = (
     `,
     bind: { $player_id: PLAYER_ID },
     schema: z.strictObject({
-      id: z.number(),
-      tile_id: tileIdSchema,
+      id: villageSchema.shape.id,
+      tile_id: villageSchema.shape.tileId,
     }),
   })!;
 

@@ -13,11 +13,9 @@ export const updateFarmListSchema = z.strictObject({
   villageId: z.number().optional(),
 });
 
-export const farmListTileRowSchema = z
-  .strictObject({
-    tile_id: tileIdSchema,
-  })
-  .meta({ id: 'FarmListTileRow' });
+export const farmListTileRowSchema = z.strictObject({
+  tile_id: tileIdSchema,
+});
 
 export const createFarmListSchema = z.strictObject({
   name: z.string().min(1),

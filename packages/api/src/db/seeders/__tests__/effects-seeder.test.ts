@@ -7,6 +7,7 @@ import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { resourceSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { prepareTestDatabase } from '../../testing';
 
 describe('effectsSeeder', () => {
@@ -214,7 +215,7 @@ describe('effectsSeeder', () => {
       `,
       bind: { $player_id: PLAYER_ID },
       schema: z.strictObject({
-        tile_id: tileIdSchema,
+        tile_id: villageSchema.shape.tileId,
         oasis_tile_id: tileIdSchema,
         resource: resourceSchema,
         bonus: z.number(),

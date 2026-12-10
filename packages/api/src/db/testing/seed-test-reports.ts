@@ -4,6 +4,10 @@ import {
   type ReportScope,
   reportFilterNameByScope,
 } from '@pillage-first/types/dtos/report';
+import {
+  integerVillageIdSchema,
+  villageSchema,
+} from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   type CreateNewBattleReport,
@@ -213,10 +217,10 @@ export const createScoutingIntelligenceFixture = (database: DbFacade) => {
       JOIN tribe_ids ti ON ti.id = p.tribe_id JOIN tiles t ON t.id = v.tile_id
       WHERE ti.tribe = 'romans' ORDER BY v.id LIMIT 4;`,
     schema: z.strictObject({
-      id: z.int(),
+      id: integerVillageIdSchema,
       tile_id: z.int(),
-      player_id: z.int(),
-      village_name: z.string(),
+      player_id: villageSchema.shape.playerId.int(),
+      village_name: villageSchema.shape.name,
       player_name: z.string(),
       player_slug: z.string(),
       x: z.int(),
@@ -273,9 +277,9 @@ export const createCombatOutcomeReport = (database: DbFacade) => {
   const [origin, target, reinforcement] = database.selectObjects({
     sql: 'SELECT id, tile_id, player_id FROM villages ORDER BY id LIMIT 3;',
     schema: z.strictObject({
-      id: z.int(),
+      id: integerVillageIdSchema,
       tile_id: z.int(),
-      player_id: z.int(),
+      player_id: villageSchema.shape.playerId.int(),
     }),
   });
   const input: CreateNewBattleReport = {

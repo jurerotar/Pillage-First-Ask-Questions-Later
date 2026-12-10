@@ -5,8 +5,8 @@ import {
   newVillageQuestsFactory,
 } from '@pillage-first/game-assets/quests';
 import type { QuestId } from '@pillage-first/types/models/quest';
-import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { batchInsert } from '../utils/batch-insert';
 
@@ -20,7 +20,7 @@ export const questsSeeder = (database: DbFacade, playerId: number): void => {
         player_id = $player_id;
     `,
     bind: { $player_id: playerId },
-    schema: z.number(),
+    schema: villageSchema.shape.id,
   })!;
 
   const { playerTribe, playerResourceFieldComposition } = database.selectObject(
@@ -41,7 +41,8 @@ export const questsSeeder = (database: DbFacade, playerId: number): void => {
       bind: { $player_id: playerId },
       schema: z.strictObject({
         playerTribe: playableTribeSchema,
-        playerResourceFieldComposition: resourceFieldCompositionSchema,
+        playerResourceFieldComposition:
+          villageSchema.shape.resourceFieldComposition,
       }),
     },
   )!;

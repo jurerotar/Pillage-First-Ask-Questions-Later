@@ -3,102 +3,86 @@ import { coordinatesSchema } from '@pillage-first/types/models/coordinates';
 import { playerSchema } from '@pillage-first/types/models/player';
 import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
 
-export const tileIdSchema = z.int().positive().meta({ id: 'TileId' });
+export const tileIdSchema = z.int().positive();
 
-const tileVillageSchema = z
-  .strictObject({
-    id: z.number(),
-    name: z.string(),
-    // TODO: NPC villages don't have a village slug. Should this be changed?
-    slug: z.string().nullable(),
-    population: z.number(),
-  })
-  .meta({ id: 'TileVillage' });
+const tileVillageSchema = z.strictObject({
+  id: z.number(),
+  name: z.string(),
+  // TODO: NPC villages don't have a village slug. Should this be changed?
+  slug: z.string().nullable(),
+  population: z.number(),
+});
 
-export const tileTypeSchema = z
-  .enum(['free', 'oasis'])
-  .meta({ id: 'TileType' });
+export const tileTypeSchema = z.enum(['free', 'oasis']);
 
 // 1 = 25%, 2 = 25% + 25%, 3 = 50%, null = no oasis bonus.
 export const oasisBonusTypeSchema = z
   .union([z.literal(1), z.literal(2), z.literal(3)])
-  .nullable()
-  .meta({ id: 'OasisBonusType' });
+  .nullable();
 
-export const baseTileSchema = z
-  .strictObject({
-    id: tileIdSchema,
-    coordinates: coordinatesSchema,
-    type: tileTypeSchema,
-    owner: playerSchema.nullable(),
-    ownerVillage: tileVillageSchema.nullable(),
-  })
-  .meta({ id: 'BaseTile' });
+export const baseTileSchema = z.strictObject({
+  id: tileIdSchema,
+  coordinates: coordinatesSchema,
+  type: tileTypeSchema,
+  owner: playerSchema.nullable(),
+  ownerVillage: tileVillageSchema.nullable(),
+});
 
-const baseOccupiableTileSchema = z
-  .strictObject({
-    ...baseTileSchema.shape,
-    type: z.literal('free'),
-    attributes: z.strictObject({
-      resourceFieldComposition: resourceFieldCompositionSchema,
-    }),
-  })
-  .meta({ id: 'BaseOccupiableTile' });
+const baseOccupiableTileSchema = z.strictObject({
+  ...baseTileSchema.shape,
+  type: z.literal('free'),
+  attributes: z.strictObject({
+    resourceFieldComposition: resourceFieldCompositionSchema,
+  }),
+});
 
-const occupiedOccupiableTileSchema = z
-  .strictObject({
-    ...baseOccupiableTileSchema.shape,
-    owner: playerSchema,
-    ownerVillage: tileVillageSchema,
-  })
-  .meta({ id: 'OccupiedOccupiableTile' });
+const occupiedOccupiableTileSchema = z.strictObject({
+  ...baseOccupiableTileSchema.shape,
+  owner: playerSchema,
+  ownerVillage: tileVillageSchema,
+});
 
-const unoccupiedOccupiableTileSchema = z
-  .strictObject({
-    ...baseOccupiableTileSchema.shape,
-    owner: z.literal(null),
-    ownerVillage: z.literal(null),
-  })
-  .meta({ id: 'UnoccupiedOccupiableTile' });
+const unoccupiedOccupiableTileSchema = z.strictObject({
+  ...baseOccupiableTileSchema.shape,
+  owner: z.literal(null),
+  ownerVillage: z.literal(null),
+});
 
-const baseOasisTileSchema = z
-  .strictObject({
-    ...baseTileSchema.shape,
-    type: z.literal('oasis'),
-    attributes: z.strictObject({
-      oasisGraphics: z.number(),
-      bonusType: oasisBonusTypeSchema,
-    }),
-  })
-  .meta({ id: 'BaseOasisTile' });
+const baseOasisTileSchema = z.strictObject({
+  ...baseTileSchema.shape,
+  type: z.literal('oasis'),
+  attributes: z.strictObject({
+    oasisGraphics: z.number(),
+    bonusType: oasisBonusTypeSchema,
+  }),
+});
 
-const occupiedOasisTileSchema = z
-  .strictObject({
-    ...baseOasisTileSchema.shape,
-    owner: playerSchema,
-    ownerVillage: tileVillageSchema,
-  })
-  .meta({ id: 'OccupiedOasisTile' });
+const occupiedOasisTileSchema = z.strictObject({
+  ...baseOasisTileSchema.shape,
+  owner: playerSchema,
+  ownerVillage: tileVillageSchema,
+});
 
-const unoccupiedOasisTileSchema = z
-  .strictObject({
-    ...baseOasisTileSchema.shape,
-    owner: z.literal(null),
-    ownerVillage: z.literal(null),
-  })
-  .meta({ id: 'UnoccupiedOasisTile' });
+const unoccupiedOasisTileSchema = z.strictObject({
+  ...baseOasisTileSchema.shape,
+  owner: z.literal(null),
+  ownerVillage: z.literal(null),
+});
 
-export const tileSchema = z
-  .discriminatedUnion('type', [baseOccupiableTileSchema, baseOasisTileSchema])
-  .meta({ id: 'Tile' });
+export const tileSchema = z.discriminatedUnion('type', [
+  baseOccupiableTileSchema,
+  baseOasisTileSchema,
+]);
 
-export const occupiableTileSchema = z
-  .union([occupiedOccupiableTileSchema, unoccupiedOccupiableTileSchema])
-  .meta({ id: 'OccupiableTile' });
+export const occupiableTileSchema = z.union([
+  occupiedOccupiableTileSchema,
+  unoccupiedOccupiableTileSchema,
+]);
 
-export const oasisTileSchema = z
-  .union([occupiedOasisTileSchema, unoccupiedOasisTileSchema])
-  .meta({ id: 'OasisTile' });
+export const oasisTileSchema = z.union([
+  occupiedOasisTileSchema,
+  unoccupiedOasisTileSchema,
+]);
 
 export type OccupiedOccupiableTile = z.infer<
   typeof occupiedOccupiableTileSchema

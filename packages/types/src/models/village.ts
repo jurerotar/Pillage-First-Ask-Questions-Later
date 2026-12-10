@@ -17,19 +17,21 @@ export type VillageSize =
   | '3xl'
   | '4xl';
 
-export const villageSchema = z
-  .strictObject({
-    id: z.number(),
-    tileId: tileIdSchema,
-    playerId: z.number(),
-    name: z.string(),
-    slug: z.string(),
-    coordinates: coordinatesSchema,
-    lastUpdatedAt: z.number(),
-    resources: resourcesSchema,
-    resourceFieldComposition: resourceFieldCompositionSchema,
-    buildingFields: z.array(buildingFieldSchema),
-  })
-  .meta({ id: 'Village' });
+export const villageSchema = z.strictObject({
+  id: z.number(),
+  tileId: tileIdSchema,
+  playerId: z.number(),
+  name: z.string(),
+  slug: z.string(),
+  coordinates: coordinatesSchema,
+  lastUpdatedAt: z.number(),
+  resources: resourcesSchema,
+  resourceFieldComposition: resourceFieldCompositionSchema,
+  buildingFields: z.array(buildingFieldSchema),
+});
+
+export const nullableVillageIdSchema = villageSchema.shape.id.nullable();
+export const integerVillageIdSchema = villageSchema.shape.id.int();
+export const positiveVillageIdSchema = integerVillageIdSchema.positive();
 
 export type Village = z.infer<typeof villageSchema>;

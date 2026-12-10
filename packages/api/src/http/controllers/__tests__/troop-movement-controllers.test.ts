@@ -10,6 +10,7 @@ import type {
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import type { Troop } from '@pillage-first/types/models/troop';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   cancelTroopMovement,
@@ -76,8 +77,8 @@ describe('troop-movement-controllers', () => {
       `,
       bind: { $player_id: PLAYER_ID },
       schema: z.strictObject({
-        id: z.number(),
-        tile_id: tileIdSchema,
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
         tribe: tribeSchema,
       }),
     })!;
@@ -109,7 +110,7 @@ describe('troop-movement-controllers', () => {
         $tile_id: tileId,
         $player_id: PLAYER_ID,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     return { id: villageId, tile_id: tileId };
@@ -251,7 +252,10 @@ describe('troop-movement-controllers', () => {
     const sender = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE player_id != $player_id LIMIT 1',
       bind: { $player_id: PLAYER_ID },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     insertTroopMovementEvent(database, {
@@ -357,8 +361,8 @@ describe('troop-movement-controllers', () => {
         `,
         bind: { $player_id: PLAYER_ID },
         schema: z.strictObject({
-          id: z.number(),
-          tile_id: tileIdSchema,
+          id: villageSchema.shape.id,
+          tile_id: villageSchema.shape.tileId,
           tribe: tribeSchema,
         }),
       })!;
@@ -532,7 +536,10 @@ describe('troop-movement-controllers', () => {
 
     const enemy = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE player_id != 1 LIMIT 1;',
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const base = {
@@ -629,7 +636,10 @@ describe('troop-movement-controllers', () => {
 
     const enemy = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE player_id != 1 LIMIT 1;',
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const oasisTileId = database.selectValue({

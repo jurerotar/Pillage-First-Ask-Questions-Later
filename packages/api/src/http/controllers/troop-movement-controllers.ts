@@ -6,6 +6,10 @@ import {
 } from '@pillage-first/types/dtos/troop-movement';
 import type { TroopMovementEvent } from '@pillage-first/types/models/game-event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import {
+  integerVillageIdSchema,
+  nullableVillageIdSchema,
+} from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { isOffensiveTroopMovementType } from '@pillage-first/utils/guards/event';
 import { selectAllRelevantEffectsByIdQuery } from '../../queries/effect-queries';
@@ -56,7 +60,7 @@ export const validateTroopMovement = createController(
     bind: {
       $tile_id: originTileId,
     },
-    schema: z.number().nullable(),
+    schema: nullableVillageIdSchema,
   });
 
   const errors = validateTroopMovementLogic(database, {
@@ -118,7 +122,7 @@ export const getVillageTroopMovements = createController(
     const villageId = database.selectValue({
       sql: selectPlayerVillageIdByTileIdQuery,
       bind: { $tile_id: tileId, $player_id: playerId },
-      schema: z.int(),
+      schema: integerVillageIdSchema,
     })!;
 
     const effectId = 'revealedIncomingTroopsAmount';

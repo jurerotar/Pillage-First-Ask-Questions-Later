@@ -7,7 +7,7 @@ import {
   createBuildingLevelChangeEventMock,
   createTroopMovementFindNewVillageEventMock,
 } from '@pillage-first/mocks/event';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { buildingDestructionResolver } from '../../http/events/resolvers/building-destruction-resolver';
 import { buildingLevelChangeResolver } from '../../http/events/resolvers/building-level-change-resolver';
 import { findNewVillageMovementResolver } from '../../http/events/resolvers/troop-movement-find-new-village-resolver';
@@ -159,8 +159,8 @@ test('new village production starts at founding, without changing earlier accrua
     `,
     bind: { $player_id: PLAYER_ID },
     schema: z.strictObject({
-      villageId: z.number(),
-      originTileId: tileIdSchema,
+      villageId: villageSchema.shape.id,
+      originTileId: villageSchema.shape.tileId,
     }),
   })!;
 

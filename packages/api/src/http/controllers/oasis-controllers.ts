@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import {
   abandonOasisQuery,
   deleteOasisEffectsQuery,
@@ -32,7 +33,7 @@ export const occupyOasis = createController(
       bind: {
         $tile_id: tileId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     occupyOasisForVillage(db, villageId, oasisTileId, Date.now());
@@ -59,7 +60,7 @@ export const abandonOasis = createController(
       bind: {
         $tile_id: tileId,
       },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     updateResourceSiteResourcesAt(db, tileId, now);

@@ -10,6 +10,7 @@ import {
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import {
   insertEffectQuery,
   selectWheatProductionEffectIdQuery,
@@ -67,7 +68,7 @@ const resolveFindNewVillageMovement: Resolver<
       $tile_id: tileId,
       $player_id: PLAYER_ID,
     },
-    schema: z.number(),
+    schema: villageSchema.shape.id,
   })!;
 
   database.exec({

@@ -2,10 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { resourceSchema } from '@pillage-first/types/models/resource';
-import {
-  oasisBonusTypeSchema,
-  tileIdSchema,
-} from '@pillage-first/types/models/tile';
+import { oasisBonusTypeSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { getOasesWithAnimals } from '../oasis-animal-finder-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
@@ -20,7 +18,7 @@ describe('oasis-animal-finder-controllers', () => {
 
     const villageTileIds = database.selectValues({
       sql: 'SELECT tile_id FROM villages ORDER BY id LIMIT 2;',
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     });
 
     database.exec({

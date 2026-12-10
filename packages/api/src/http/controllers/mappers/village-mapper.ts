@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import { occupiableOasisDtoSchema } from '@pillage-first/types/dtos/oasis';
-import { villageBySlugDtoSchema } from '@pillage-first/types/dtos/village';
+import { villageSchema } from '@pillage-first/types/models/village';
 import {
   buildingFieldRowSchema,
   type getOccupiableOasisInRangeRowSchema,
@@ -46,7 +46,7 @@ export const mapVillageBySlug = (
     })),
   };
 
-  return villageBySlugDtoSchema.parse(dto);
+  return villageSchema.parse(dto);
 };
 
 export const mapOccupiableOasisRowToDto = (

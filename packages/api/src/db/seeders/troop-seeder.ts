@@ -15,6 +15,7 @@ import {
   unitIdSchema,
 } from '@pillage-first/types/models/unit';
 import type { VillageSize } from '@pillage-first/types/models/village';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
 import { batchInsert } from '../utils/batch-insert';
@@ -718,11 +719,10 @@ export const troopSeeder = (database: DbFacade, server: Server): void => {
           INNER JOIN tiles ON villages.tile_id = tiles.id;
     `,
     schema: z.strictObject({
-      player_id: z.number(),
+      player_id: villageSchema.shape.playerId,
       tribe: tribeSchema,
-      tile_id: tileIdSchema,
-      x: z.number(),
-      y: z.number(),
+      tile_id: villageSchema.shape.tileId,
+      ...villageSchema.shape.coordinates.shape,
     }),
   });
 

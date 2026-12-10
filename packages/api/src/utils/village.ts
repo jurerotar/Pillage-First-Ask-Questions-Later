@@ -1,5 +1,4 @@
-import { z } from 'zod';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectPlayerIdByVillageIdQuery } from '../queries/village-queries';
 
@@ -50,7 +49,7 @@ export const getVillageTileId = (
   return database.selectValue({
     sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
     bind: { $village_id: villageId },
-    schema: tileIdSchema,
+    schema: villageSchema.shape.tileId,
   })!;
 };
 
@@ -61,6 +60,6 @@ export const getVillagePlayerId = (
   return database.selectValue({
     sql: selectPlayerIdByVillageIdQuery,
     bind: { $village_id: villageId },
-    schema: z.number(),
+    schema: villageSchema.shape.playerId,
   })!;
 };

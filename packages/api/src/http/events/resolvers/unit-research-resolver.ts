@@ -5,7 +5,7 @@ import {
   getUnitDefinition,
 } from '@pillage-first/game-assets/utils/units';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
@@ -141,7 +141,7 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
         bind: {
           $village_id: villageId,
         },
-        schema: tileIdSchema,
+        schema: villageSchema.shape.tileId,
       })!;
 
       const { total: unitResearchDurationModifier } = calculateComputedEffect(

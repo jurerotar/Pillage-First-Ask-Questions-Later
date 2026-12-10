@@ -4,6 +4,10 @@ import type { TroopMovementEvent } from '@pillage-first/types/models/game-event'
 import { tileIdSchema, tileTypeSchema } from '@pillage-first/types/models/tile';
 import type { Troop } from '@pillage-first/types/models/troop';
 import { type Unit, unitIdSchema } from '@pillage-first/types/models/unit';
+import {
+  nullableVillageIdSchema,
+  villageSchema,
+} from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   isAdventureTroopMovementEvent,
@@ -20,6 +24,14 @@ import {
   getPlayerCulturePointsRequirementContext,
 } from './culture-points';
 import { getVillagePlayerId } from './village';
+
+const troopTargetRowSchema = z.strictObject({
+  tile_id: tileIdSchema,
+  tile_type: tileTypeSchema,
+  current_village_tile_id: villageSchema.shape.tileId,
+  owning_village_id: nullableVillageIdSchema,
+  is_player_target: z.coerce.boolean().nullable(),
+});
 
 const WOUNDED_TROOP_DECAY_RATE_PER_DAY = 0.1;
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
@@ -720,13 +732,7 @@ export const validateTroopMovement = (
         $village_id: villageId,
         $player_id: PLAYER_ID,
       },
-      schema: z.strictObject({
-        tile_id: tileIdSchema,
-        tile_type: tileTypeSchema,
-        current_village_tile_id: tileIdSchema,
-        owning_village_id: z.number().nullable(),
-        is_player_target: z.coerce.boolean().nullable(),
-      }),
+      schema: troopTargetRowSchema,
     });
 
     if (targetVillageInfo?.owning_village_id === null) {

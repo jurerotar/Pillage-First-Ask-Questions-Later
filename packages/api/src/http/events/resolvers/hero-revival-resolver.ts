@@ -7,12 +7,17 @@ import {
 } from '@pillage-first/game-assets/utils/hero';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { speedSchema } from '@pillage-first/types/models/server';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { insertHeroEffectsQuery } from '../../../queries/effect-queries';
 import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { addTroops } from '../../../utils/troops';
 import { defineEventResolver, type Resolver } from '../resolver';
+
+const heroVillageRowSchema = z.strictObject({
+  villageId: villageSchema.shape.id,
+  tileId: villageSchema.shape.tileId,
+});
 
 const resolveHeroRevival: Resolver<GameEvent<'heroRevival'>> = (
   database,
@@ -32,10 +37,7 @@ const resolveHeroRevival: Resolver<GameEvent<'heroRevival'>> = (
     bind: {
       $player_id: PLAYER_ID,
     },
-    schema: z.strictObject({
-      villageId: z.number(),
-      tileId: tileIdSchema,
-    }),
+    schema: heroVillageRowSchema,
   })!;
 
   updateResourceSiteResourcesAt(database, tileId, resolvesAt);

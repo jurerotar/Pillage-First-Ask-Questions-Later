@@ -10,30 +10,32 @@ import {
 } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
+import {
+  nullableVillageIdSchema,
+  villageSchema,
+} from '@pillage-first/types/models/village';
 
-export const getTilesSchema = z
-  .strictObject({
-    id: tileIdSchema,
-    coordinates_x: z.number(),
-    coordinates_y: z.number(),
-    type: tileTypeSchema,
+export const getTilesSchema = z.strictObject({
+  id: tileIdSchema,
+  coordinates_x: z.number(),
+  coordinates_y: z.number(),
+  type: tileTypeSchema,
 
-    rfc: resourceFieldCompositionSchema.nullable(),
-    oasis_graphics: z.number().nullable(),
-    oasis_bonus_type: oasisBonusTypeSchema,
+  rfc: resourceFieldCompositionSchema.nullable(),
+  oasis_graphics: z.number().nullable(),
+  oasis_bonus_type: oasisBonusTypeSchema,
 
-    player_id: z.number().nullable(),
-    player_slug: z.string().nullable(),
-    player_name: z.string().nullable(),
-    player_tribe: tribeSchema.nullable(),
-    player_faction: factionSchema.nullable(),
+  player_id: villageSchema.shape.playerId.nullable(),
+  player_slug: z.string().nullable(),
+  player_name: z.string().nullable(),
+  player_tribe: tribeSchema.nullable(),
+  player_faction: factionSchema.nullable(),
 
-    village_id: z.number().nullable(),
-    village_name: z.string().nullable(),
-    village_slug: z.string().nullable(),
-    population: z.number().nullable(),
-  })
-  .meta({ id: 'GetTilesRow' });
+  village_id: nullableVillageIdSchema,
+  village_name: villageSchema.shape.name.nullable(),
+  village_slug: villageSchema.shape.slug.nullable(),
+  population: z.number().nullable(),
+});
 
 export const getTilesJsonSchema = z
   .string()
@@ -72,27 +74,21 @@ export const getTilesJsonSchema = z
   )
   .pipe(z.array(getTilesSchema));
 
-export const getTileTroopsSchema = z
-  .strictObject({
-    unit_id: unitIdSchema,
-    amount: z.number(),
-    tile_id: tileIdSchema,
-    source_tile_id: tileIdSchema,
-  })
-  .meta({ id: 'GetTileTroopsRow' });
+export const getTileTroopsSchema = z.strictObject({
+  unit_id: unitIdSchema,
+  amount: z.number(),
+  tile_id: tileIdSchema,
+  source_tile_id: tileIdSchema,
+});
 
-export const getTileOasisBonusesSchema = z
-  .strictObject({
-    resource: resourceSchema,
-    bonus: z.number(),
-  })
-  .meta({ id: 'GetTileOasisBonusesRow' });
+export const getTileOasisBonusesSchema = z.strictObject({
+  resource: resourceSchema,
+  bonus: z.number(),
+});
 
-export const getMapMarkersSchema = z
-  .strictObject({
-    icon: mapMarkerIconSchema,
-    tile_id: tileIdSchema,
-    description: z.string(),
-    color: z.string().regex(/^#[\dA-Fa-f]{6}$/u),
-  })
-  .meta({ id: 'GetMapMarkersRow' });
+export const getMapMarkersSchema = z.strictObject({
+  icon: mapMarkerIconSchema,
+  tile_id: tileIdSchema,
+  description: z.string(),
+  color: z.string().regex(/^#[\dA-Fa-f]{6}$/u),
+});

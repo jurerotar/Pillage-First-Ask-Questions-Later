@@ -1,11 +1,9 @@
 import { z } from 'zod';
 
-export const coordinatesSchema = z
-  .strictObject({
-    x: z.number(),
-    y: z.number(),
-  })
-  .meta({ id: 'Coordinates' });
+export const coordinatesSchema = z.strictObject({
+  x: z.number(),
+  y: z.number(),
+});
 
 export const jsonCoordinatesSchema = z
   .string()

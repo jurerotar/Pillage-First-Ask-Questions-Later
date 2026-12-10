@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { coordinatesSchema } from '../models/coordinates';
 import { factionSchema } from '../models/faction';
 import { mapMarkerIconSchema } from '../models/map-marker';
@@ -18,9 +19,9 @@ export const mapOwnerDtoSchema = z.strictObject({
 });
 
 export const mapOwnerVillageDtoSchema = z.strictObject({
-  id: z.number(),
-  name: z.string(),
-  slug: z.string(),
+  id: villageSchema.shape.id,
+  name: villageSchema.shape.name,
+  slug: villageSchema.shape.slug,
   population: z.number(),
 });
 

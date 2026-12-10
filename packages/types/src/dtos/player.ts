@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
-import { coordinatesSchema } from '../models/coordinates';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { playerSchema } from '../models/player';
-import { resourceFieldCompositionSchema } from '../models/resource-field-composition';
 import { tileTypeSchema } from '../models/tile';
 import { playableTribeSchema } from '../models/tribe';
 import { unitIdSchema } from '../models/unit';
@@ -13,12 +12,12 @@ export const currentPlayerSchema = playerSchema.extend({
 });
 
 export const playerVillageDtoSchema = z.strictObject({
-  id: z.number(),
-  tileId: tileIdSchema,
-  coordinates: coordinatesSchema,
-  name: z.string(),
-  slug: z.string(),
-  resourceFieldComposition: resourceFieldCompositionSchema,
+  id: villageSchema.shape.id,
+  tileId: villageSchema.shape.tileId,
+  coordinates: villageSchema.shape.coordinates,
+  name: villageSchema.shape.name,
+  slug: villageSchema.shape.slug,
+  resourceFieldComposition: villageSchema.shape.resourceFieldComposition,
 });
 
 export const playerVillageListingDtoSchema = z.strictObject({

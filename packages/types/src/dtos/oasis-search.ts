@@ -21,29 +21,25 @@ export const oasisByBonusSearchResultOwnerVillageDtoSchema = z.strictObject({
   coordinates: coordinatesSchema,
 });
 
-export const oasisByBonusSearchResultItemDtoSchema = z
-  .strictObject({
-    tileId: tileIdSchema,
-    coordinates: coordinatesSchema,
-    resourceFieldComposition: resourceFieldCompositionSchema,
-    ownerVillage: oasisByBonusSearchResultOwnerVillageDtoSchema.nullable(),
-    nearbyOases: z.array(oasisByBonusSearchResultOasisDtoSchema),
-    distance: z.number(),
-  })
-  .meta({ id: 'OasisByBonusSearchResultItemDto' });
+export const oasisByBonusSearchResultItemDtoSchema = z.strictObject({
+  tileId: tileIdSchema,
+  coordinates: coordinatesSchema,
+  resourceFieldComposition: resourceFieldCompositionSchema,
+  ownerVillage: oasisByBonusSearchResultOwnerVillageDtoSchema.nullable(),
+  nearbyOases: z.array(oasisByBonusSearchResultOasisDtoSchema),
+  distance: z.number(),
+});
 
-export const oasisByAnimalsSearchResultItemDtoSchema = z
-  .strictObject({
-    tileId: tileIdSchema,
-    coordinates: coordinatesSchema,
-    resource: resourceSchema,
-    bonusType: oasisBonusTypeSchema,
-    animals: z.array(
-      z.strictObject({
-        unitId: natureUnitIdSchema,
-        amount: z.number(),
-      }),
-    ),
-    distance: z.number(),
-  })
-  .meta({ id: 'OasisByAnimalsSearchResultItemDto' });
+export const oasisByAnimalsSearchResultItemDtoSchema = z.strictObject({
+  tileId: tileIdSchema,
+  coordinates: coordinatesSchema,
+  resource: resourceSchema,
+  bonusType: oasisBonusTypeSchema,
+  animals: z.array(
+    z.strictObject({
+      unitId: natureUnitIdSchema,
+      amount: z.number(),
+    }),
+  ),
+  distance: z.number(),
+});

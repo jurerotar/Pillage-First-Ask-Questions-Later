@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { effectIdSchema } from '@pillage-first/types/models/effect';
+import { villageSchema } from '@pillage-first/types/models/village';
 import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,
@@ -22,7 +23,7 @@ describe('village-controllers', () => {
 
     const village = database.selectValue({
       sql: 'SELECT slug FROM villages WHERE slug IS NOT NULL ORDER BY id LIMIT 1',
-      schema: z.string(),
+      schema: villageSchema.shape.slug,
     })!;
 
     const result = getVillageBySlug(
@@ -40,7 +41,7 @@ describe('village-controllers', () => {
 
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages LIMIT 1',
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     const oases = getOccupiableOasisInRange(
@@ -70,7 +71,7 @@ describe('village-controllers', () => {
 
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages LIMIT 1',
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     const result = getGatherersHutExpeditions(
@@ -88,7 +89,7 @@ describe('village-controllers', () => {
 
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages LIMIT 1',
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.exec({
@@ -124,7 +125,7 @@ describe('village-controllers', () => {
 
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages LIMIT 1',
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       })!;
 
       const fieldId1 = 19;
@@ -203,7 +204,7 @@ describe('village-controllers', () => {
 
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages LIMIT 1',
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       })!;
 
       database.exec({
@@ -293,7 +294,7 @@ describe('village-controllers', () => {
 
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages LIMIT 1',
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       })!;
 
       const eventStartsAt = 123_456_789;
@@ -394,7 +395,7 @@ describe('village-controllers', () => {
 
       const villageIds = database.selectValues({
         sql: 'SELECT id FROM villages ORDER BY id LIMIT 2',
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       });
 
       const [villageId, otherVillageId] = villageIds;
@@ -507,7 +508,7 @@ describe('village-controllers', () => {
 
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages LIMIT 1',
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       })!;
 
       const fieldId1 = 19;
@@ -558,7 +559,7 @@ describe('village-controllers', () => {
 
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages LIMIT 1',
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       })!;
 
       database.exec({
@@ -603,7 +604,7 @@ describe('village-controllers', () => {
 
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages LIMIT 1',
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       })!;
 
       database.exec({
@@ -671,7 +672,7 @@ describe('village-controllers', () => {
 
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages LIMIT 1',
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       })!;
 
       database.exec({
@@ -757,7 +758,7 @@ describe('village-controllers', () => {
 
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages LIMIT 1',
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       })!;
 
       database.exec({
@@ -809,7 +810,7 @@ describe('village-controllers', () => {
 
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages LIMIT 1',
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       })!;
 
       const eventStartsAt = 345_678_901;
@@ -919,7 +920,7 @@ describe('village-controllers', () => {
 
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages LIMIT 1',
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       })!;
 
       database.exec({
@@ -1029,7 +1030,7 @@ describe('village-controllers', () => {
 
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages LIMIT 1',
-        schema: z.number(),
+        schema: villageSchema.shape.id,
       })!;
 
       database.exec({

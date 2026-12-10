@@ -152,39 +152,39 @@ export type NatureUnitId = z.infer<typeof natureUnitIdSchema>;
 
 export const heroUnitIdSchema = z.literal('HERO');
 
-export const unitIdSchema = z
-  .union([
-    heroUnitIdSchema,
-    romanUnitIdSchema,
-    gaulUnitIdSchema,
-    teutonUnitIdSchema,
-    hunUnitIdSchema,
-    egyptianUnitIdSchema,
-    spartanUnitIdSchema,
-    natarUnitIdSchema,
-    natureUnitIdSchema,
-  ])
-  .meta({ id: 'UnitId' });
+export const unitIdSchema = z.union([
+  heroUnitIdSchema,
+  romanUnitIdSchema,
+  gaulUnitIdSchema,
+  teutonUnitIdSchema,
+  hunUnitIdSchema,
+  egyptianUnitIdSchema,
+  spartanUnitIdSchema,
+  natarUnitIdSchema,
+  natureUnitIdSchema,
+]);
 
-export const unitCategorySchema = z
-  .enum(['infantry', 'cavalry', 'siege', 'administration', 'hero'])
-  .meta({ id: 'UnitId' });
+export const unitCategorySchema = z.enum([
+  'infantry',
+  'cavalry',
+  'siege',
+  'administration',
+  'hero',
+]);
 
-export const unitTierSchema = z
-  .enum([
-    'tier-1',
-    'tier-2',
-    'tier-3',
-    'scout',
-    'tier-4',
-    'tier-5',
-    'siege-ram',
-    'siege-catapult',
-    'administration',
-    'settler',
-    'hero',
-  ])
-  .meta({ id: 'UnitId' });
+export const unitTierSchema = z.enum([
+  'tier-1',
+  'tier-2',
+  'tier-3',
+  'scout',
+  'tier-4',
+  'tier-5',
+  'siege-ram',
+  'siege-catapult',
+  'administration',
+  'settler',
+  'hero',
+]);
 
 export type UnitId = z.infer<typeof unitIdSchema>;
 
