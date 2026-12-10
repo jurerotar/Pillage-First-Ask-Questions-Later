@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { unitsMap } from '@pillage-first/game-assets/units';
 import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
 import {
+  type ReportDto,
   reportDtoSchema,
   reportListingDtoSchema,
 } from '@pillage-first/types/dtos/report';
@@ -16,8 +17,8 @@ import {
 } from '@pillage-first/types/models/battle';
 import {
   type BattleReportSummary,
+  baseReportSchema,
   type movementReportUnitSchema,
-  reportTagSchema,
 } from '@pillage-first/types/models/report';
 import {
   type CombatUnit,
@@ -110,7 +111,7 @@ const mapTradeReportRowToSummaryDto = (row: TradeReportRow) => {
 };
 
 const mapReportStateToDto = (tagsJson: string) => {
-  const tags = reportTagSchema.array().parse(JSON.parse(tagsJson));
+  const tags = baseReportSchema.shape.tags.parse(JSON.parse(tagsJson));
 
   return {
     isRead: tags.includes('read'),
@@ -387,53 +388,52 @@ export const mapBattleReportRowToDto = (
   });
 };
 
-export const mapAdventureReportRowToDto = (row: AdventureReportRow) =>
-  reportDtoSchema.parse({
-    ...mapBaseReportRowToDto(row),
-    type: 'adventure',
-    summary: mapAdventureReportRowToSummaryDto(row),
-    adventureId: row.adventure_id,
-    itemId: row.item_id,
-    itemAmount: row.item_amount,
-    healthBefore: row.health_before,
-    healthAfter: row.health_after,
-  });
+export const mapAdventureReportRowToDto = (
+  row: AdventureReportRow,
+): ReportDto => ({
+  ...mapBaseReportRowToDto(row),
+  type: 'adventure',
+  summary: mapAdventureReportRowToSummaryDto(row),
+  adventureId: row.adventure_id,
+  itemId: row.item_id,
+  itemAmount: row.item_amount,
+  healthBefore: row.health_before,
+  healthAfter: row.health_after,
+});
 
 export const mapMovementReportRowToDto = (
   row: MovementReportRow,
   movementUnits: z.infer<typeof movementReportUnitSchema>[],
-) =>
-  reportDtoSchema.parse({
-    ...mapBaseReportRowToDto(row),
-    type: 'movement',
-    summary: mapMovementReportRowToSummaryDto(row),
-    movement: {
-      id: row.movement_id,
-      tribe: row.movement_tribe,
-      originTileId: row.movement_origin_tile_id,
-      targetTileId: row.movement_target_tile_id,
-      movementType: row.movement_type,
-      units: movementUnits,
-    },
-  });
+): ReportDto => ({
+  ...mapBaseReportRowToDto(row),
+  type: 'movement',
+  summary: mapMovementReportRowToSummaryDto(row),
+  movement: {
+    id: row.movement_id,
+    tribe: row.movement_tribe,
+    originTileId: row.movement_origin_tile_id,
+    targetTileId: row.movement_target_tile_id,
+    movementType: row.movement_type,
+    units: movementUnits,
+  },
+});
 
-export const mapTradeReportRowToDto = (row: TradeReportRow) =>
-  reportDtoSchema.parse({
-    ...mapBaseReportRowToDto(row),
-    type: 'trade',
-    summary: mapTradeReportRowToSummaryDto(row),
-    trade: {
-      id: row.trade_id,
-      originTileId: row.trade_origin_tile_id,
-      targetTileId: row.trade_target_tile_id,
-      resources: [
-        row.trade_wood,
-        row.trade_clay,
-        row.trade_iron,
-        row.trade_wheat,
-      ],
-    },
-  });
+export const mapTradeReportRowToDto = (row: TradeReportRow): ReportDto => ({
+  ...mapBaseReportRowToDto(row),
+  type: 'trade',
+  summary: mapTradeReportRowToSummaryDto(row),
+  trade: {
+    id: row.trade_id,
+    originTileId: row.trade_origin_tile_id,
+    targetTileId: row.trade_target_tile_id,
+    resources: [
+      row.trade_wood,
+      row.trade_clay,
+      row.trade_iron,
+      row.trade_wheat,
+    ],
+  },
+});
 
 const mapExpeditionReportRowToSummaryDto = (
   row: HuntingPartyReportRow | GatheringExpeditionReportRow,
@@ -560,61 +560,61 @@ export const mapScoutingReportRowToDto = (
   });
 };
 
-export const mapUnitResearchReportRowToDto = (row: UnitResearchReportRow) =>
-  reportDtoSchema.parse({
-    ...mapBaseReportRowToDto(row),
-    type: 'unitResearch',
-    summary: {
-      villageId: row.village_id,
-      villageName: row.village_name,
-      villageCoordinates: { x: row.village_x, y: row.village_y },
-    },
-    unitId: row.unit_id,
-  });
+export const mapUnitResearchReportRowToDto = (
+  row: UnitResearchReportRow,
+): ReportDto => ({
+  ...mapBaseReportRowToDto(row),
+  type: 'unitResearch',
+  summary: {
+    villageId: row.village_id,
+    villageName: row.village_name,
+    villageCoordinates: { x: row.village_x, y: row.village_y },
+  },
+  unitId: row.unit_id,
+});
 
 export const mapUnitImprovementReportRowToDto = (
   row: UnitImprovementReportRow,
-) =>
-  reportDtoSchema.parse({
-    ...mapBaseReportRowToDto(row),
-    type: 'unitImprovement',
-    summary: {
-      villageId: row.village_id,
-      villageName: row.village_name,
-      villageCoordinates: { x: row.village_x, y: row.village_y },
-    },
-    unitId: row.unit_id,
-    level: row.level,
-  });
+): ReportDto => ({
+  ...mapBaseReportRowToDto(row),
+  type: 'unitImprovement',
+  summary: {
+    villageId: row.village_id,
+    villageName: row.village_name,
+    villageCoordinates: { x: row.village_x, y: row.village_y },
+  },
+  unitId: row.unit_id,
+  level: row.level,
+});
 
-export const mapVillageFoundedReportRowToDto = (row: VillageFoundedReportRow) =>
-  reportDtoSchema.parse({
-    ...mapBaseReportRowToDto(row),
-    type: 'villageFounded',
-    summary: {
-      originName: row.origin_name,
-      originCoordinates: { x: row.origin_x, y: row.origin_y },
-      targetName: row.target_name,
-      targetCoordinates: { x: row.target_x, y: row.target_y },
-    },
-    originTileId: row.origin_tile_id,
-    targetTileId: row.target_tile_id,
-  });
+export const mapVillageFoundedReportRowToDto = (
+  row: VillageFoundedReportRow,
+): ReportDto => ({
+  ...mapBaseReportRowToDto(row),
+  type: 'villageFounded',
+  summary: {
+    originName: row.origin_name,
+    originCoordinates: { x: row.origin_x, y: row.origin_y },
+    targetName: row.target_name,
+    targetCoordinates: { x: row.target_x, y: row.target_y },
+  },
+  originTileId: row.origin_tile_id,
+  targetTileId: row.target_tile_id,
+});
 
 export const mapScheduledConstructionCancellationReportRowToDto = (
   row: ScheduledConstructionCancellationReportRow,
-) =>
-  reportDtoSchema.parse({
-    ...mapBaseReportRowToDto(row),
-    type: 'scheduledConstructionCancellation',
-    summary: {
-      villageId: row.village_id,
-      villageName: row.village_name,
-      villageCoordinates: { x: row.village_x, y: row.village_y },
-    },
-    buildingId: row.building_id,
-    buildingFieldId: row.field_id,
-    level: row.level,
-    reason: row.reason,
-    reasonDetail: JSON.parse(row.reason_detail_json),
-  });
+): ReportDto => ({
+  ...mapBaseReportRowToDto(row),
+  type: 'scheduledConstructionCancellation',
+  summary: {
+    villageId: row.village_id,
+    villageName: row.village_name,
+    villageCoordinates: { x: row.village_x, y: row.village_y },
+  },
+  buildingId: row.building_id,
+  buildingFieldId: row.field_id,
+  level: row.level,
+  reason: row.reason,
+  reasonDetail: row.reason_detail_json,
+});

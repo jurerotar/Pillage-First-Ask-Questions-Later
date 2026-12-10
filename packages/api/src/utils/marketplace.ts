@@ -21,6 +21,7 @@ import {
   selectVillageMerchantStatsWithTargetByTileIdQuery,
 } from '../queries/marketplace-queries';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
+import { numberSchema } from './zod/primitive-schemas';
 
 const marketplaceVillageSchema = z.strictObject({
   id: villageSchema.shape.id,
@@ -31,8 +32,8 @@ const marketplaceVillageSchema = z.strictObject({
 
 const marketplaceVillageMerchantStatsSchema = z.strictObject({
   ...marketplaceVillageSchema.shape,
-  marketplaceLevel: z.number(),
-  usedMerchantAmount: z.number(),
+  marketplaceLevel: numberSchema,
+  usedMerchantAmount: numberSchema,
   effectsJson: z.string(),
 });
 
@@ -50,7 +51,7 @@ const marketplaceVillageMerchantStatsWithTargetSchema = z.strictObject({
 
 const merchantMovementStatsSchema = z.strictObject({
   tribe: tribeSchema,
-  mapSize: z.number(),
+  mapSize: numberSchema,
   speed: speedSchema,
 });
 

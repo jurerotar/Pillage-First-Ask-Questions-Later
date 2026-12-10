@@ -1,7 +1,13 @@
 import { z } from 'zod';
-import { tileTroopMovementDtoSchema } from '@pillage-first/types/dtos/troop-movement';
+import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
+import {
+  tileTroopMovementDtoSchema,
+  troopMovementStatsItemDtoSchema,
+} from '@pillage-first/types/dtos/troop-movement';
 import { jsonCoordinatesSchema } from '@pillage-first/types/models/coordinates';
 import { troopMovementTypeSchema } from '@pillage-first/types/models/game-event';
+import { playerSchema } from '@pillage-first/types/models/player';
+import { resourceBundleSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { troopSchema } from '@pillage-first/types/models/troop';
@@ -28,18 +34,28 @@ export const troopMovementValidationBodySchema = z
     { message: 'At least 1 troop must be selected', path: ['troops'] },
   );
 
+const troopMovementMetaSchema = z.object({
+  troops: z.array(troopSchema),
+  loot: resourceBundleSchema
+    .refine((amounts) => amounts.every((amount) => amount >= 0))
+    .optional(),
+});
+
 export const getVillageTroopMovementsRowSchema = z.strictObject({
   id: z.int().positive(),
   type: troopMovementTypeSchema,
-  starts_at: z.number(),
-  duration: z.number(),
-  resolves_at: z.number(),
-  meta: z.string(),
+  starts_at: baseEventDtoSchema.shape.startsAt,
+  duration: baseEventDtoSchema.shape.duration,
+  resolves_at: baseEventDtoSchema.shape.resolvesAt,
+  meta: z
+    .string()
+    .transform((value): unknown => JSON.parse(value))
+    .pipe(troopMovementMetaSchema),
   originating_village_id: positiveVillageIdSchema.nullable(),
   originating_village_name: villageSchema.shape.name.nullable(),
   originating_tile_id: tileIdSchema,
   player_id: z.int().positive(),
-  player_name: z.string(),
+  player_name: playerSchema.shape.name,
   player_tribe: tribeSchema,
   target_village_id: positiveVillageIdSchema.nullable(),
   target_village_name: villageSchema.shape.name.nullable(),
@@ -47,14 +63,8 @@ export const getVillageTroopMovementsRowSchema = z.strictObject({
 });
 
 export const getVillageTroopMovementStatsRowSchema = z.strictObject({
-  movement_type: z.enum([
-    'deploymentOutgoing',
-    'deploymentIncoming',
-    'offensiveMovementOutgoing',
-    'offensiveMovementIncoming',
-    'adventure',
-    'findNewVillage',
-  ]),
-  count: z.int().positive(),
-  earliest_resolves_at: z.number(),
+  movement_type: troopMovementStatsItemDtoSchema.shape.type,
+  count: troopMovementStatsItemDtoSchema.shape.count,
+  earliest_resolves_at:
+    troopMovementStatsItemDtoSchema.shape.earliestResolvesAt,
 });

@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import {
   calculateUnitResearchCost,
   calculateUnitResearchDuration,
@@ -17,6 +16,7 @@ import {
   isUnitInVillageTribe,
 } from '../../../utils/unit-event-validation';
 import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
+import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveUnitResearch: Resolver<GameEvent<'unitResearch'>> = (
@@ -72,7 +72,7 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
           $village_id: villageId,
           $type: 'unitResearch',
         },
-        schema: z.coerce.boolean(),
+        schema: coercedBooleanSchema,
       });
 
       if (hasOngoingUnitResearchEventsInThisVillage) {
@@ -86,7 +86,7 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
             $village_id: villageId,
             $unit_id: unitId,
           },
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         });
 
       if (hasAlreadyResearchedUnitsWithSameIdAndVillage) {
@@ -106,7 +106,7 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
     cost: () => {
       const isFreeUnitResearchEnabled = database.selectValue({
         sql: 'SELECT is_free_unit_research_enabled FROM developer_settings',
-        schema: z.coerce.boolean(),
+        schema: coercedBooleanSchema,
       });
 
       if (isFreeUnitResearchEnabled) {
@@ -119,7 +119,7 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
     duration: () => {
       const isInstantUnitResearchEnabled = database.selectValue({
         sql: 'SELECT is_instant_unit_research_enabled FROM developer_settings',
-        schema: z.coerce.boolean(),
+        schema: coercedBooleanSchema,
       });
 
       if (isInstantUnitResearchEnabled) {

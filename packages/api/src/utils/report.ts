@@ -18,6 +18,8 @@ import type {
 import {
   baseReportSchema,
   battleResultIdSchema,
+  movementReportSchema,
+  scoutingReportSchema,
 } from '@pillage-first/types/models/report';
 import type { Resources } from '@pillage-first/types/models/resource';
 import { resourceBundleSchema } from '@pillage-first/types/models/resource';
@@ -30,6 +32,9 @@ import {
   insertReportQuery,
   insertTradeReportQuery,
 } from '../queries/report-queries';
+
+const reportRowIdSchema = z.int();
+const conquestTargetSchema = z.enum(['village', 'oasis']);
 
 export type CreateNewReport = Pick<
   BaseReport,
@@ -201,7 +206,7 @@ export const insertReport = (
       $type: report.type,
       $outcome: report.outcome,
     },
-    schema: z.int(),
+    schema: baseReportSchema.shape.id,
   });
 
   if (reportId === undefined) {
@@ -324,7 +329,7 @@ export const insertGatheringExpeditionReport = (
       $loot_iron: report.loot[2],
       $loot_wheat: report.loot[3],
     },
-    schema: z.int(),
+    schema: reportRowIdSchema,
   })!;
 
   database.exec({
@@ -378,7 +383,7 @@ export const insertHuntingPartyReport = (
       $report_id: reportId,
       $village_tile_id: report.villageTileId,
     },
-    schema: z.int(),
+    schema: reportRowIdSchema,
   })!;
 
   database.exec({
@@ -609,7 +614,7 @@ export const insertMovementReport = (
       $target_tile_id: targetTileId,
       $movement_type: movementType,
     },
-    schema: z.int(),
+    schema: movementReportSchema.shape.movement.shape.id,
   })!;
 
   database.exec({
@@ -664,7 +669,7 @@ export const insertBattleReport = (
           t.id = $tile_id;
       `,
       bind: { $tile_id: report.targetTileId },
-      schema: z.enum(['village', 'oasis']),
+      schema: conquestTargetSchema,
     });
 
     if (target !== resolvedOutcome.conquest.target) {
@@ -727,7 +732,7 @@ export const insertBattleReport = (
       $defender_points: report.defenderPoints,
       $village_destroyed: Number(resolvedOutcome.villageDestroyed),
     },
-    schema: z.int(),
+    schema: reportRowIdSchema,
   })!;
 
   if (resolvedOutcome.conquest !== null) {
@@ -802,7 +807,7 @@ export const insertBattleReport = (
 
   const firstBattleParticipantId = database.selectValue({
     sql: 'SELECT COALESCE(MAX(id), 0) + 1 FROM battle_report_participants;',
-    schema: z.int(),
+    schema: reportRowIdSchema,
   })!;
 
   const participantRows = participants.map((participant, index) => ({
@@ -1168,7 +1173,7 @@ export const insertScoutingReport = (
       $item_id: report.itemId ?? null,
       $item_amount: report.itemAmount ?? null,
     },
-    schema: z.int(),
+    schema: scoutingReportSchema.shape.scouting.shape.id,
   })!;
 
   database.exec({

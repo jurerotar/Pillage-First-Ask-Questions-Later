@@ -3,7 +3,6 @@ import type {
   SAHPoolUtil,
   Sqlite3Static,
 } from '@sqlite.org/sqlite-wasm';
-import { z } from 'zod';
 import { env } from '@pillage-first/utils/env';
 import {
   type ErrorWithContext,
@@ -21,6 +20,7 @@ import {
   encodeAppVersionToDatabaseUserVersion,
   isSupportedDatabaseUserVersion,
 } from '@pillage-first/utils/version';
+import { numberSchema } from '../utils/zod/primitive-schemas';
 
 let sqlite3: Sqlite3Static | null = null;
 let opfsSahPool: SAHPoolUtil | null = null;
@@ -104,7 +104,7 @@ export const openWorkerDatabase = async (
 
     const version = dbFacade.selectValue({
       sql: 'PRAGMA user_version',
-      schema: z.number(),
+      schema: numberSchema,
     })!;
 
     databaseVersion = version;

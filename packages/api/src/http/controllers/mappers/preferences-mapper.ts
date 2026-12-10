@@ -1,9 +1,11 @@
 import type { z } from 'zod';
-import { preferencesSchema } from '@pillage-first/types/models/preferences';
+import type { preferencesSchema } from '@pillage-first/types/models/preferences';
 import type { getPreferencesSchema } from '../schemas/preferences-schemas';
 
-export const mapPreferences = (row: z.infer<typeof getPreferencesSchema>) => {
-  const dto = {
+export const mapPreferences = (
+  row: z.infer<typeof getPreferencesSchema>,
+): z.infer<typeof preferencesSchema> => {
+  return {
     isAccessibilityModeEnabled: Boolean(row.is_accessibility_mode_enabled),
     isReducedMotionModeEnabled: Boolean(row.is_reduced_motion_mode_enabled),
     shouldShowBuildingNames: Boolean(row.should_show_building_names),
@@ -33,6 +35,4 @@ export const mapPreferences = (row: z.infer<typeof getPreferencesSchema>) => {
       row.should_show_notifications_on_academy_research_completion,
     ),
   };
-
-  return preferencesSchema.parse(dto);
 };

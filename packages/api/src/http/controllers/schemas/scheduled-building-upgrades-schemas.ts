@@ -1,13 +1,15 @@
 import { z } from 'zod';
 import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
 import { buildingIdSchema } from '@pillage-first/types/models/building';
+import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
+import { numberSchema } from '../../../utils/zod/primitive-schemas';
 
 export const scheduledBuildingUpgradeSchema = z.strictObject({
-  id: z.number(),
+  id: numberSchema,
   buildingId: buildingIdSchema,
-  villageId: z.number(),
-  buildingFieldId: z.number(),
-  level: z.number(),
+  villageId: numberSchema,
+  buildingFieldId: numberSchema,
+  level: numberSchema,
 });
 
 export const scheduleBuildingUpgradeSchema = z
@@ -29,4 +31,15 @@ export const reorderScheduledBuildingUpgradesSchema = z.strictObject({
     .refine((ids) => new Set(ids).size === ids.length, {
       message: 'Scheduled upgrade IDs must be unique',
     }),
+});
+
+export const scheduledUpgradeBuildingRowSchema = z.strictObject({
+  buildingId: buildingFieldSchema.shape.buildingId,
+  level: buildingFieldSchema.shape.level,
+});
+
+export const scheduledUpgradeCancellationRowSchema = z.strictObject({
+  buildingId: buildingFieldSchema.shape.buildingId,
+  buildingFieldId: buildingFieldSchema.shape.id,
+  level: buildingFieldSchema.shape.level,
 });

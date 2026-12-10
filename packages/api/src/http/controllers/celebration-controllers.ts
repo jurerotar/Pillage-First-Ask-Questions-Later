@@ -4,11 +4,13 @@ import {
   calculateCulturePointsCelebrationDuration,
   calculateCulturePointsCelebrationReward,
 } from '@pillage-first/game-assets/utils/culture-points';
-import { culturePointsCelebrationTypeSchema } from '@pillage-first/types/models/celebration';
-import { speedSchema } from '@pillage-first/types/models/server';
-import type { DbFacade } from '@pillage-first/utils/facades/database';
+import {
+  celebrationSchema,
+  culturePointsCelebrationTypeSchema,
+} from '@pillage-first/types/models/celebration';
 import { completeCelebrationQuestsQuery } from '../../queries/quest-queries';
 import { requireVillageBuildingLevel } from '../../utils/buildings';
+import { getActiveCelebration } from '../../utils/celebration';
 import {
   addPlayerCulturePoints,
   calculatePlayerCulturePointsProduction,
@@ -17,44 +19,24 @@ import {
 import { subtractResourceSiteResourcesAt } from '../../utils/resource-site';
 import { getVillagePlayerId, getVillageTileId } from '../../utils/village';
 import { createController } from '../controller';
+import {
+  celebrationPathSchema,
+  celebrationSettingsRowSchema,
+} from './schemas/celebration-schemas';
 
-const celebrationPath = '/villages/:villageId/celebration';
-const celebrationPathSchema = z.strictObject({
-  villageId: z.coerce.number().int().positive(),
-});
-const celebrationSchema = z.strictObject({
-  celebrationType: culturePointsCelebrationTypeSchema,
-  endsAt: z.number(),
-});
-
-const getActiveCelebration = (
-  database: DbFacade,
-  villageId: number,
-  now: number,
-) => {
-  return (
-    database.selectObject({
-      sql: `
-      SELECT celebration_type AS celebrationType, celebration_ends_at AS endsAt
-      FROM villages
-      WHERE id = $village_id AND celebration_ends_at > $now;
-    `,
-      bind: { $village_id: villageId, $now: now },
-      schema: celebrationSchema,
-    }) ?? null
-  );
-};
-
-export const getVillageCelebration = createController(celebrationPath, {
-  summary: 'Get the active Town Hall celebration',
-  requestParams: { path: celebrationPathSchema },
-  response: celebrationSchema.nullable(),
-})(({ database, path: { villageId } }) => {
+export const getVillageCelebration = createController(
+  '/villages/:villageId/celebration',
+  {
+    summary: 'Get the active Town Hall celebration',
+    requestParams: { path: celebrationPathSchema },
+    response: celebrationSchema.nullable(),
+  },
+)(({ database, path: { villageId } }) => {
   return getActiveCelebration(database, villageId, Date.now());
 });
 
 export const startVillageCelebration = createController(
-  celebrationPath,
+  '/villages/:villageId/celebration',
   'post',
   {
     summary: 'Start a Town Hall celebration',
@@ -99,11 +81,7 @@ export const startVillageCelebration = createController(
         FROM servers s CROSS JOIN developer_settings d
         LIMIT 1;
       `,
-        schema: z.strictObject({
-          speed: speedSchema,
-          isFree: z.coerce.boolean(),
-          isInstant: z.coerce.boolean(),
-        }),
+        schema: celebrationSettingsRowSchema,
       })!;
 
       if (!isFree) {

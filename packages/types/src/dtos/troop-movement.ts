@@ -26,6 +26,13 @@ export const tileTroopMovementDtoSchema = z.strictObject({
   resolvesAt: z.number(),
 });
 
+export const troopMovementDisplayTroopsSchema = z.array(
+  z.strictObject({
+    unitId: unitIdSchema,
+    amount: z.union([z.int().nonnegative(), z.literal('?')]),
+  }),
+);
+
 const movementShape = {
   id: z.int().positive(),
   originatingVillageId: z.int().positive().nullable(),
@@ -36,12 +43,7 @@ const movementShape = {
   playerTribe: tribeSchema,
   startsAt: z.number(),
   resolvesAt: z.number(),
-  troops: z.array(
-    z.strictObject({
-      unitId: unitIdSchema,
-      amount: z.union([z.int().nonnegative(), z.literal('?')]),
-    }),
-  ),
+  troops: troopMovementDisplayTroopsSchema,
 };
 
 const targetedMovementShape = {

@@ -1,6 +1,5 @@
-import { z } from 'zod';
-import { oasisDtoSchema } from '@pillage-first/types/dtos/oasis';
-import {
+import type { z } from 'zod';
+import type {
   playerVillageDtoSchema,
   playerVillageListingDtoSchema,
   playerVillageWithPopulationDtoSchema,
@@ -30,7 +29,7 @@ export const mapPlayerVillage = (
     | 'resource_field_composition'
   >,
 ): z.infer<typeof playerVillageDtoSchema> => {
-  const dto = {
+  return {
     id: row.id,
     tileId: row.tile_id,
     coordinates: { x: row.coordinates_x, y: row.coordinates_y },
@@ -38,39 +37,31 @@ export const mapPlayerVillage = (
     slug: row.slug ?? `v-${row.id}`,
     resourceFieldComposition: row.resource_field_composition,
   };
-
-  return playerVillageDtoSchema.parse(dto);
 };
 
 export const mapPlayerVillageListing = (
   row: z.infer<typeof getVillagesByPlayerSchema>,
 ): z.infer<typeof playerVillageListingDtoSchema> => {
-  return playerVillageListingDtoSchema.parse({
+  return {
     ...mapPlayerVillage(row),
     population: row.population,
-  });
+  };
 };
 
 export const mapPlayerVillageWithPopulation = (
   row: z.infer<typeof getPlayerVillagesWithPopulationSchema>,
 ): z.infer<typeof playerVillageWithPopulationDtoSchema> => {
-  const occupiedOasis = z
-    .array(oasisDtoSchema)
-    .parse(JSON.parse(row.occupied_oasis_json));
-
-  const base = mapPlayerVillage(row);
-  const dto = {
-    ...base,
+  return {
+    ...mapPlayerVillage(row),
     population: row.population,
-    occupiedOasis,
+    occupiedOasis: row.occupied_oasis_json,
   };
-  return playerVillageWithPopulationDtoSchema.parse(dto);
 };
 
 export const mapVillageTroop = (
   row: z.infer<typeof getStationedTroopsByTileSchema>,
 ): z.infer<typeof villageTroopDtoSchema> => {
-  const dto = {
+  return {
     canRelocate: row.can_relocate === 1,
     unitId: row.unit_id,
     amount: row.amount,
@@ -78,56 +69,37 @@ export const mapVillageTroop = (
     sourceTileId: row.source_tile_id,
     sourceTileType: row.source_tile_type,
   };
-  return villageTroopDtoSchema.parse(dto);
 };
 
 export const mapVillageUnitCount = (
   row: z.infer<typeof getVillageUnitCountSchema>,
 ): z.infer<typeof villageUnitCountDtoSchema> => {
-  return villageUnitCountDtoSchema.parse({
+  return {
     atHome: row.at_home,
     inTransit: row.in_transit,
     stationedAway: row.stationed_away,
-  });
+  };
 };
 
 export const mapWoundedTroop = (
   row: z.infer<typeof getWoundedTroopsByVillageSchema>,
 ): z.infer<typeof woundedTroopDtoSchema> => {
-  return woundedTroopDtoSchema.parse({
+  return {
     unitId: row.unit_id,
     amount: row.amount,
     updatedAt: row.updated_at,
-  });
+  };
 };
 
 const mapSentReinforcement = (
   row: z.infer<typeof getSentReinforcementsByTileSchema>,
 ): z.infer<typeof sentReinforcementDtoSchema> => {
-  const dto = {
+  return {
     canRelocate: row.can_relocate === 1,
     targetType: row.target_type,
-    village: playerVillageDtoSchema.parse({
-      id: row.village_id,
-      tileId: row.tile_id,
-      coordinates: { x: row.coordinates_x, y: row.coordinates_y },
-      name: row.name,
-      slug: row.slug ?? `v-${row.village_id}`,
-      resourceFieldComposition: row.resource_field_composition,
-    }),
-    troops: [
-      mapVillageTroop({
-        can_relocate: row.can_relocate,
-        unit_id: row.unit_id,
-        amount: row.amount,
-        tile_id: row.tile_id,
-        source_tile_id: row.source_tile_id,
-        source_tile_type: row.source_tile_type,
-      }),
-    ],
+    village: mapPlayerVillage({ ...row, id: row.village_id }),
+    troops: [mapVillageTroop(row)],
   };
-
-  return sentReinforcementDtoSchema.parse(dto);
 };
 
 export const mapSentReinforcements = (
@@ -139,15 +111,14 @@ export const mapSentReinforcements = (
   >();
 
   for (const row of rows) {
-    const mapped = mapSentReinforcement(row);
-    const existing = groupedReinforcements.get(mapped.village.tileId);
+    const existing = groupedReinforcements.get(row.tile_id);
 
     if (existing) {
-      existing.troops.push(...mapped.troops);
+      existing.troops.push(mapVillageTroop(row));
       continue;
     }
 
-    groupedReinforcements.set(mapped.village.tileId, mapped);
+    groupedReinforcements.set(row.tile_id, mapSentReinforcement(row));
   }
 
   return [...groupedReinforcements.values()];

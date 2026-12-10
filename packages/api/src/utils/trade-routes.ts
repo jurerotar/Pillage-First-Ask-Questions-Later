@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { playerSchema } from '@pillage-first/types/models/player';
 import {
   type TradeRoute,
   tradeRouteSchema,
@@ -17,6 +18,7 @@ import {
   getMerchantAmount,
   getVillageMerchantStats,
 } from './marketplace';
+import { coercedBooleanSchema } from './zod/primitive-schemas';
 
 export const tradeRouteRowSchema = z.strictObject({
   ...tradeRouteSchema.shape,
@@ -28,13 +30,13 @@ export const tradeRouteRowSchema = z.strictObject({
     .string()
     .transform((value): unknown => JSON.parse(value))
     .pipe(tradeRouteSchema.shape.minimumResources),
-  paused: z.coerce.boolean(),
+  paused: coercedBooleanSchema,
 });
 
 const tradeRouteExecutionRowSchema = z.strictObject({
   ...tradeRouteRowSchema.omit({ nextAt: true }).shape,
-  sourcePlayerId: z.number(),
-  targetPlayerId: z.number(),
+  sourcePlayerId: playerSchema.shape.id,
+  targetPlayerId: playerSchema.shape.id,
 });
 
 export const getTradeRouteById = (database: DbFacade, routeId: number) => {

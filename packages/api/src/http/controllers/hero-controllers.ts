@@ -29,6 +29,7 @@ import {
 import { syncHeroAuctionState } from '../../utils/hero-auctions';
 import { updateResourceSiteResourcesAt } from '../../utils/resource-site';
 import { getVillageTileId } from '../../utils/village';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import {
   mapHero,
@@ -36,23 +37,15 @@ import {
   mapHeroLoadoutEntry,
 } from './mappers/hero-mapper';
 import {
+  equippedHeroItemRowSchema,
   getHeroInventorySchema,
   getHeroLoadoutSchema,
   getHeroSchema,
+  heroAdventureVillageRowSchema,
+  heroResourceProductionRowSchema,
+  heroSelectableAttributesRowSchema,
+  heroVillageRowSchema,
 } from './schemas/hero-schemas';
-
-const heroAdventureVillageRowSchema = z.strictObject({
-  health: z.number(),
-  isHeroStationedInOwnVillage: z.coerce.boolean(),
-  tileId: tileIdSchema,
-  sourceTileId: tileIdSchema,
-  villageId: villageSchema.shape.id,
-});
-
-const heroVillageRowSchema = z.strictObject({
-  ...heroProductionUpdateDtoSchema.shape,
-  villageId: villageSchema.shape.id,
-});
 
 export const getHero = createController('/me/hero', {
   summary: 'Get hero details',
@@ -261,10 +254,10 @@ export const changeHeroAttributes = createController(
   {
     summary: 'Change hero attributes',
     requestBody: z.strictObject({
-      attackPower: z.number().int().min(0).max(100),
-      resourceProduction: z.number().int().min(0).max(100),
-      attackBonus: z.number().int().min(0).max(100),
-      defenceBonus: z.number().int().min(0).max(100),
+      attackPower: numberSchema.int().min(0).max(100),
+      resourceProduction: numberSchema.int().min(0).max(100),
+      attackBonus: numberSchema.int().min(0).max(100),
+      defenceBonus: numberSchema.int().min(0).max(100),
     }),
     response: heroProductionUpdateDtoSchema,
   },
@@ -302,15 +295,7 @@ export const changeHeroAttributes = createController(
             p.id = $player_id
         `,
         bind: { $player_id: playerId },
-        schema: z.strictObject({
-          id: z.number(),
-          tribe: tribeSchema,
-          experience: z.number(),
-          attackPower: z.number(),
-          resourceProduction: z.number(),
-          attackBonus: z.number(),
-          defenceBonus: z.number(),
-        }),
+        schema: heroSelectableAttributesRowSchema,
       })!;
 
       const { level } = calculateHeroLevel(hero.experience);
@@ -446,10 +431,7 @@ export const changeHeroResourceToProduce = createController(
           p.id = $player_id
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({
-        resource_production: z.number(),
-        tribe: tribeSchema,
-      }),
+      schema: heroResourceProductionRowSchema,
     })!;
 
     updateResourceSiteResourcesAt(database, tileId, Date.now());
@@ -472,9 +454,9 @@ export const equipHeroItem = createController(
   {
     summary: 'Equip hero item',
     requestBody: z.strictObject({
-      itemId: z.number(),
+      itemId: numberSchema,
       slot: heroLoadoutSlotSchema,
-      amount: z.number(),
+      amount: numberSchema,
     }),
   },
 )(({ database, context: { playerId }, body: { itemId, slot, amount } }) => {
@@ -482,14 +464,14 @@ export const equipHeroItem = createController(
     const heroId = database.selectValue({
       sql: 'SELECT id FROM heroes WHERE player_id = $player_id',
       bind: { $player_id: playerId },
-      schema: z.number(),
+      schema: heroSchema.shape.id,
     })!;
 
     // 1. Get currently equipped item in this slot (if any)
     const currentlyEquipped = database.selectObject({
       sql: 'SELECT item_id, amount FROM hero_equipped_items WHERE hero_id = $hero_id AND slot = $slot',
       bind: { $hero_id: heroId, $slot: slot },
-      schema: z.strictObject({ item_id: z.number(), amount: z.number() }),
+      schema: equippedHeroItemRowSchema,
     });
 
     if (currentlyEquipped && currentlyEquipped.item_id !== itemId) {
@@ -635,13 +617,13 @@ export const unequipHeroItem = createController(
     const heroId = database.selectValue({
       sql: 'SELECT id FROM heroes WHERE player_id = $player_id',
       bind: { $player_id: playerId },
-      schema: z.number(),
+      schema: heroSchema.shape.id,
     })!;
 
     const equipped = database.selectObject({
       sql: 'SELECT item_id, amount FROM hero_equipped_items WHERE hero_id = $hero_id AND slot = $slot',
       bind: { $hero_id: heroId, $slot: slot },
-      schema: z.strictObject({ item_id: z.number(), amount: z.number() }),
+      schema: equippedHeroItemRowSchema,
     });
 
     if (equipped) {
@@ -682,15 +664,15 @@ export const unequipHeroItem = createController(
 export const useHeroItem = createController('/me/hero/item', 'post', {
   summary: 'Use hero item',
   requestBody: z.strictObject({
-    itemId: z.number(),
-    amount: z.number(),
+    itemId: numberSchema,
+    amount: numberSchema,
   }),
 })(({ database, context: { playerId }, body: { itemId, amount } }) => {
   database.transaction(() => {
     const heroId = database.selectValue({
       sql: 'SELECT id FROM heroes WHERE player_id = $player_id',
       bind: { $player_id: playerId },
-      schema: z.number(),
+      schema: heroSchema.shape.id,
     })!;
 
     // Check inventory
@@ -698,7 +680,7 @@ export const useHeroItem = createController('/me/hero/item', 'post', {
       database.selectValue({
         sql: 'SELECT amount FROM hero_inventory WHERE hero_id = $hero_id AND item_id = $itemId',
         bind: { $hero_id: heroId, $itemId: itemId },
-        schema: z.number(),
+        schema: heroInventoryEntryDtoSchema.shape.amount,
       }) ?? 0;
 
     if (inventoryAmount < amount) {
@@ -758,7 +740,7 @@ export const useHeroItem = createController('/me/hero/item', 'post', {
       const villageId = database.selectValue({
         sql: 'SELECT village_id FROM heroes WHERE player_id = $player_id',
         bind: { $player_id: playerId },
-        schema: z.number(),
+        schema: heroSchema.shape.villageId,
       })!;
 
       updateResourceSiteResourcesAt(

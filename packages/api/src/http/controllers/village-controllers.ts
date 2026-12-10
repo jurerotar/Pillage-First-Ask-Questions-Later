@@ -25,6 +25,7 @@ import {
   updatePlayerCulturePointsAt,
 } from '../../utils/culture-points';
 import { getVillagePlayerId } from '../../utils/village';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import {
   mapOccupiableOasisRowToDto,
@@ -101,7 +102,7 @@ export const getGatherersHutExpeditions = createController(
     bind: {
       $village_id: villageId,
     },
-    schema: z.number(),
+    schema: gatherersHutExpeditionsSchema.shape.completed,
   })!;
 
   return gatherersHutExpeditionsSchema.parse({
@@ -175,7 +176,7 @@ export const rearrangeBuildingFields = createController(
       bind: {
         $updates: JSON.stringify(updates),
       },
-      schema: z.number(),
+      schema: numberSchema,
     })!;
 
     if (invalidSourceFieldCount > 0) {

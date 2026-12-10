@@ -8,6 +8,7 @@ import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { encodeAppVersionToDatabaseUserVersion } from '@pillage-first/utils/version';
 import { insertNpcOasisProductionBonusesQuery } from '../../queries/oasis-queries';
 import { completeGatheredResourceQuestsQuery } from '../../queries/quest-queries';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import createEffectsIndexes from '../indexes/effects-indexes.sql?raw';
 import createBattleReportBuildingsTable from '../schemas/battle-report-buildings-schema.sql?raw';
 import createBattleReportCapturedAnimalsTable from '../schemas/battle-report-captured-animals-schema.sql?raw';
@@ -364,7 +365,7 @@ export const upgradeDb = (
             ) AS village_count;
         `,
         bind: { $player_id: PLAYER_ID },
-        schema: z.number(),
+        schema: numberSchema,
       })!;
 
       tx.exec({
@@ -423,7 +424,7 @@ export const upgradeDb = (
       // Earlier migrations create this table using the current schema.
       const hasCelebrationsHeld = tx.selectValue({
         sql: "SELECT COUNT(*) FROM pragma_table_info('culture_points') WHERE name = 'celebrations_held';",
-        schema: z.number(),
+        schema: numberSchema,
       });
 
       if (!hasCelebrationsHeld) {
@@ -483,7 +484,7 @@ export const upgradeDb = (
         tx.selectValue({
           sql: "SELECT COUNT(*) FROM pragma_table_info($table) WHERE name = 'player_id';",
           bind: { $table: table },
-          schema: z.number(),
+          schema: numberSchema,
         });
 
       if (!hasPlayerId('quests')) {
@@ -536,7 +537,7 @@ export const upgradeDb = (
       // Older migrations create trade_routes using the current schema.
       const hasMinimumResources = tx.selectValue({
         sql: "SELECT COUNT(*) FROM pragma_table_info('trade_routes') WHERE name = 'minimum_resources';",
-        schema: z.number(),
+        schema: numberSchema,
       });
 
       if (!hasMinimumResources) {
@@ -548,7 +549,7 @@ export const upgradeDb = (
 
       const hasMinimumMerchants = tx.selectValue({
         sql: "SELECT COUNT(*) FROM pragma_table_info('trade_routes') WHERE name = 'minimum_merchants';",
-        schema: z.number(),
+        schema: numberSchema,
       });
 
       if (!hasMinimumMerchants) {
@@ -684,11 +685,11 @@ export const upgradeDb = (
               AND JSON_EXTRACT(meta, '$.cageAmount') IS NOT NULL;
           `,
           schema: z.strictObject({
-            id: z.number(),
+            id: numberSchema,
             type: z.string(),
-            village_id: z.number().nullable(),
-            starts_at: z.number(),
-            duration: z.number(),
+            village_id: numberSchema.nullable(),
+            starts_at: numberSchema,
+            duration: numberSchema,
             meta: z.string(),
             amount: z.int().positive(),
           }),
@@ -773,7 +774,7 @@ export const upgradeDb = (
 
         const nextLegacyTick = tx.selectValue({
           sql: "SELECT MIN(resolves_at) FROM events WHERE type = 'heroHealthRegeneration';",
-          schema: z.number().nullable(),
+          schema: numberSchema.nullable(),
         });
 
         const now = Date.now();
@@ -785,10 +786,10 @@ export const upgradeDb = (
             WHERE health BETWEEN 1 AND 99 AND health_regeneration > 0;
           `,
           schema: z.strictObject({
-            id: z.number(),
-            player_id: z.number(),
-            health_regeneration: z.number(),
-            speed: z.number(),
+            id: numberSchema,
+            player_id: numberSchema,
+            health_regeneration: numberSchema,
+            speed: numberSchema,
           }),
         });
 
@@ -878,7 +879,7 @@ export const upgradeDb = (
           FROM gathering_expedition_reports ger
           JOIN reports r ON r.id = ger.report_id;
         `,
-        schema: z.number(),
+        schema: numberSchema,
       })!;
 
       tx.exec({

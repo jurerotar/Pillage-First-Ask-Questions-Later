@@ -5,16 +5,17 @@ import {
   getNextLoyaltyIncreaseAt,
 } from '@pillage-first/game-assets/utils/loyalty';
 import type { TileLoyaltyDto } from '@pillage-first/types/dtos/loyalty';
-import { speedSchema } from '@pillage-first/types/models/server';
+import { tileLoyaltyDtoSchema } from '@pillage-first/types/dtos/loyalty';
+import { serverSchema, speedSchema } from '@pillage-first/types/models/server';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectTileLoyaltyQuery } from '../queries/loyalty-queries';
 
 const loyaltyRowSchema = z.strictObject({
-  serverCreatedAt: z.number(),
+  serverCreatedAt: serverSchema.shape.createdAt,
   speed: speedSchema,
-  loyalty: z.number(),
-  nextLoyaltyIncreaseAt: z.number().nullable(),
-  loyaltyIncreaseAmount: z.number(),
+  loyalty: tileLoyaltyDtoSchema.shape.loyalty,
+  nextLoyaltyIncreaseAt: tileLoyaltyDtoSchema.shape.nextLoyaltyIncreaseAt,
+  loyaltyIncreaseAmount: tileLoyaltyDtoSchema.shape.loyaltyIncreaseAmount,
 });
 
 const selectLoyalty = (database: DbFacade, tileId: number) => {

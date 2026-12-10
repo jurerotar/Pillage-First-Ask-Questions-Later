@@ -19,6 +19,7 @@ import { addPlayerCulturePoints } from '../../utils/culture-points';
 import { addHeroExperience } from '../../utils/hero';
 import { addResourceSiteResourcesAt } from '../../utils/resource-site';
 import { getVillageTileId } from '../../utils/village';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import { mapQuestRowToDto } from './mappers/quest-mapper';
 import { getQuestsRowSchema } from './schemas/quest-schemas';
@@ -55,7 +56,7 @@ export const getCollectableQuestCount = createController(
       }),
     },
     response: z.strictObject({
-      collectableQuestCount: z.number(),
+      collectableQuestCount: numberSchema,
     }),
   },
 )(({ database, context: { playerId }, query: { villageId } }) => {
@@ -65,7 +66,7 @@ export const getCollectableQuestCount = createController(
       $village_id: villageId,
       $player_id: playerId,
     },
-    schema: z.number(),
+    schema: numberSchema,
   })!;
 
   return {
@@ -78,7 +79,7 @@ export const collectQuest = createController(
   'post',
   {
     summary: 'Collect quest reward',
-    requestBody: z.strictObject({ villageId: z.number().int().positive() }),
+    requestBody: z.strictObject({ villageId: numberSchema.int().positive() }),
     requestParams: {
       path: z.strictObject({
         questId: questIdSchema,
@@ -101,7 +102,7 @@ export const collectQuest = createController(
           $village_id: villageId,
           $player_id: playerId,
         },
-        schema: z.number(),
+        schema: numberSchema,
       });
 
       if (collectedQuestId === undefined) {

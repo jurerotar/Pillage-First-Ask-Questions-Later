@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { EventApiNotificationEvent } from '@pillage-first/types/api-events';
+import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectNextEventQuery } from '../../../queries/event-queries';
@@ -10,13 +11,13 @@ import {
 import { resolveEvent } from '../resolve-event';
 import type { SchedulerDataSource } from './scheduler';
 
-const getPastEventIdsSchema = z.number();
+const getPastEventIdsSchema = baseEventDtoSchema.shape.id;
 const FETCH_BATCH_SIZE = 64;
 export const COMMIT_BATCH_SIZE = 1_024;
 
 const getNextEventSchema = z.strictObject({
-  id: z.number(),
-  resolvesAt: z.number(),
+  id: baseEventDtoSchema.shape.id,
+  resolvesAt: baseEventDtoSchema.shape.resolvesAt,
 });
 
 export const createSchedulerDataSource = (

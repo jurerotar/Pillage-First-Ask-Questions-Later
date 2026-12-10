@@ -1,11 +1,6 @@
 import { z } from 'zod';
 import { createController } from '../controller';
-
-const trapperCageStatsDtoSchema = z.strictObject({
-  total: z.number(),
-  free: z.number(),
-  occupied: z.number(),
-});
+import { trapperCageStatsDtoSchema } from './schemas/trapper-schemas';
 
 export const getTrapperCageStats = createController(
   '/villages/:villageId/trapper-cages',

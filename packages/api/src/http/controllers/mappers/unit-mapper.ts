@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import {
+import type {
   researchedUnitDtoSchema,
   unitImprovementDtoSchema,
 } from '@pillage-first/types/dtos/unit';
@@ -8,12 +8,11 @@ import type { getResearchedUnitsRowSchema } from '../schemas/unit-research-schem
 
 export const mapUnitImprovementRowToDto = (
   row: z.infer<typeof getUnitImprovementsRowSchema>,
-) =>
-  unitImprovementDtoSchema.parse({
-    unitId: row.unit_id,
-    level: row.level,
-  });
+): z.infer<typeof unitImprovementDtoSchema> => ({
+  unitId: row.unit_id,
+  level: row.level,
+});
 
 export const mapResearchedUnitRowToDto = (
   row: z.infer<typeof getResearchedUnitsRowSchema>,
-) => researchedUnitDtoSchema.parse({ unitId: row.unit_id });
+): z.infer<typeof researchedUnitDtoSchema> => ({ unitId: row.unit_id });

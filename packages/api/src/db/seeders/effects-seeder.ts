@@ -17,6 +17,7 @@ import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { isVillageEffect } from '@pillage-first/utils/guards/effect';
 import { selectNpcOasisProductionBonusesQuery } from '../../queries/oasis-queries';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 
 const heroEffectsFactory = (server: Server, tileId: number): HeroEffect[] => {
@@ -160,7 +161,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     sql: 'SELECT effect, id FROM effect_ids',
     schema: z.strictObject({
       effect: effectIdSchema,
-      id: z.number(),
+      id: numberSchema,
     }),
   });
 
@@ -174,7 +175,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     sql: 'SELECT type, id FROM effect_type_ids',
     schema: z.strictObject({
       type: effectTypeSchema,
-      id: z.number(),
+      id: numberSchema,
     }),
   });
   const effectTypeIds = new Map(
@@ -187,7 +188,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     sql: 'SELECT scope, id FROM effect_scope_ids',
     schema: z.strictObject({
       scope: effectScopeSchema,
-      id: z.number(),
+      id: numberSchema,
     }),
   });
 
@@ -201,7 +202,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     sql: 'SELECT source, id FROM effect_source_ids',
     schema: z.strictObject({
       source: effectSourceSchema,
-      id: z.number(),
+      id: numberSchema,
     }),
   });
   const effectSourceIds = new Map(
@@ -249,11 +250,11 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     sql: selectNpcOasisProductionBonusesQuery,
     bind: { $player_id: PLAYER_ID },
     schema: z.strictObject({
-      effect_id: z.number(),
-      value: z.number(),
-      type_id: z.number(),
-      scope_id: z.number(),
-      source_id: z.number(),
+      effect_id: numberSchema,
+      value: numberSchema,
+      type_id: numberSchema,
+      scope_id: numberSchema,
+      source_id: numberSchema,
       tile_id: villageSchema.shape.tileId,
       source_specifier: tileIdSchema,
     }),

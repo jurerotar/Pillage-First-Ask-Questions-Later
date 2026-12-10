@@ -3,6 +3,7 @@ import {
   type Resources,
   resourcesSchema,
 } from '@pillage-first/types/models/resource';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { calculateCurrentAmount } from '@pillage-first/utils/game/calculate-current-resources';
@@ -35,7 +36,7 @@ type CalculateResourceSiteResourcesAtReturn = {
 
 const resourceSiteStateSchema = z.strictObject({
   ...resourcesSchema.shape,
-  last_updated_at: z.number(),
+  last_updated_at: villageSchema.shape.lastUpdatedAt,
 });
 
 export const calculateResourceSiteResourcesAt = (

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { buildingIdSchema } from '@pillage-first/types/models/building';
+import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
+import { playerSchema } from '@pillage-first/types/models/player';
 import { resourceSchema } from '@pillage-first/types/models/resource';
 import {
   oasisBonusTypeSchema,
@@ -9,11 +10,12 @@ import {
   nullableVillageIdSchema,
   villageSchema,
 } from '@pillage-first/types/models/village';
+import { numberSchema } from '../../../utils/zod/primitive-schemas';
 
-export const buildingFieldRowSchema = z.strictObject({
-  field_id: z.number(),
-  building_id: buildingIdSchema,
-  level: z.number(),
+const buildingFieldRowSchema = z.strictObject({
+  field_id: buildingFieldSchema.shape.id,
+  building_id: buildingFieldSchema.shape.buildingId,
+  level: buildingFieldSchema.shape.level,
 });
 
 // Note: response schemas have moved to @pillage-first/types/dtos. This file should
@@ -30,14 +32,16 @@ export const getVillageBySlugSchema = z.strictObject({
   resource_field_composition: villageSchema.shape.resourceFieldComposition,
   last_updated_at: villageSchema.shape.lastUpdatedAt,
   ...villageSchema.shape.resources.shape,
-  // JSON string aggregated in SQL, mapping is handled in controller mapper
-  building_fields: z.string(),
+  building_fields: z
+    .string()
+    .transform((value): unknown => JSON.parse(value))
+    .pipe(z.array(buildingFieldRowSchema)),
 });
 
 export const getOccupiableOasisInRangeRowSchema = z.strictObject({
   tile_id: tileIdSchema,
-  tile_coordinates_x: z.number(),
-  tile_coordinates_y: z.number(),
+  tile_coordinates_x: numberSchema,
+  tile_coordinates_y: numberSchema,
   resource: resourceSchema,
   bonus_type: oasisBonusTypeSchema,
   occupying_village_id: nullableVillageIdSchema,
@@ -47,7 +51,7 @@ export const getOccupiableOasisInRangeRowSchema = z.strictObject({
     villageSchema.shape.coordinates.shape.y.nullable(),
   occupying_village_name: villageSchema.shape.name.nullable(),
   occupying_village_slug: villageSchema.shape.slug.nullable(),
-  occupying_player_id: z.number().nullable(),
-  occupying_player_name: z.string().nullable(),
-  occupying_player_slug: z.string().nullable(),
+  occupying_player_id: playerSchema.shape.id.nullable(),
+  occupying_player_name: playerSchema.shape.name.nullable(),
+  occupying_player_slug: playerSchema.shape.slug.nullable(),
 });

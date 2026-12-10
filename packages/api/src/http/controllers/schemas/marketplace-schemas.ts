@@ -6,6 +6,7 @@ import {
   tradeRouteScheduleSchema,
   tradeRouteSchema,
 } from '@pillage-first/types/models/trade-route';
+import { numberSchema } from '../../../utils/zod/primitive-schemas';
 
 const resourceTransferPayloadSchema = z.strictObject({
   targetTileId: tileIdSchema,
@@ -14,7 +15,7 @@ const resourceTransferPayloadSchema = z.strictObject({
 
 export const transferResourcesBodySchema = z.strictObject({
   ...resourceTransferPayloadSchema.shape,
-  repeatCount: z.number().int().min(1).max(5).optional(),
+  repeatCount: numberSchema.int().min(1).max(5).optional(),
 });
 
 export const createTradeRouteBodySchema = z

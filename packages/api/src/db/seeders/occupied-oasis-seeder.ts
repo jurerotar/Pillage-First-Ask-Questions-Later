@@ -4,17 +4,18 @@ import type { Server } from '@pillage-first/types/models/server';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 
 const occupiedOasisVillageRowSchema = z.strictObject({
   id: villageSchema.shape.id,
   ...villageSchema.shape.coordinates.shape,
-  hero_mansion_level: z.number(),
+  hero_mansion_level: numberSchema,
 });
 
 const oasisSchema = z.strictObject({
-  id: z.number(),
-  x: z.number(),
-  y: z.number(),
+  id: numberSchema,
+  x: numberSchema,
+  y: numberSchema,
 });
 
 const getOasisSlots = (heroMansionLevel: number): number => {

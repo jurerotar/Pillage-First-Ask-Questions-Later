@@ -16,6 +16,7 @@ import {
   seededRandomArrayElement,
   seededRandomIntFromInterval,
 } from '@pillage-first/utils/random';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 import {
   type GeneratedOasisBonus,
@@ -423,7 +424,7 @@ export const tilesSeeder = (
     sql: 'SELECT resource_field_composition, id FROM resource_field_composition_ids;',
     schema: z.strictObject({
       resource_field_composition: resourceFieldCompositionSchema,
-      id: z.number(),
+      id: numberSchema,
     }),
   });
 
@@ -435,7 +436,7 @@ export const tilesSeeder = (
     sql: 'SELECT type, id FROM tile_type_ids;',
     schema: z.strictObject({
       type: tileTypeSchema,
-      id: z.number(),
+      id: numberSchema,
     }),
   });
 

@@ -22,6 +22,7 @@ import {
   updateFarmListNameQuery,
   updateFarmListVillageQuery,
 } from '../../queries/farm-list-queries';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import {
   farmListSchema,
@@ -143,7 +144,7 @@ export const addTileToFarmList = createController(
     const count = database.selectValue({
       sql: selectFarmListTileCountQuery,
       bind: { $farm_list_id: farmListId },
-      schema: z.number(),
+      schema: farmListDtoSchema.shape.targetCount,
     })!;
 
     if (count >= 100) {
@@ -203,7 +204,7 @@ export const cloneFarmList = createController(
       }),
     },
     requestBody: z.strictObject({
-      villageId: z.number(),
+      villageId: numberSchema,
     }),
   },
 )(({ database, path: { farmListId }, body: { villageId } }) => {
@@ -211,7 +212,7 @@ export const cloneFarmList = createController(
     const sourceFarmList = database.selectValue({
       sql: selectFarmListNameQuery,
       bind: { $farm_list_id: farmListId },
-      schema: z.string(),
+      schema: farmListDtoSchema.shape.name,
     })!;
 
     database.exec({
@@ -221,7 +222,7 @@ export const cloneFarmList = createController(
 
     const clonedFarmListId = database.selectValue({
       sql: selectLastInsertedRowIdQuery,
-      schema: z.number(),
+      schema: farmListDtoSchema.shape.id,
     })!;
 
     database.exec({

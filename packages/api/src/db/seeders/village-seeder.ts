@@ -1,10 +1,10 @@
 import { type PRNGFunction, prngMulberry32 } from 'ts-seedrandom';
-import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import {
   npcVillageNameAdjectives,
   npcVillageNameNouns,
 } from '@pillage-first/game-assets/village';
+import { playerSchema } from '@pillage-first/types/models/player';
 import type { Server } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { VillageSize } from '@pillage-first/types/models/village';
@@ -15,6 +15,7 @@ import {
   seededRandomArrayElement,
   seededRandomIntFromInterval,
 } from '@pillage-first/utils/random';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 import { getVillageSize } from '../utils/village-size';
 
@@ -131,7 +132,7 @@ export const villageSeeder = (database: DbFacade, server: Server): void => {
     bind: {
       $player_id: PLAYER_ID,
     },
-    schema: z.number(),
+    schema: playerSchema.shape.id,
   });
 
   const occupiableTileIds = database.selectValues({
@@ -143,7 +144,7 @@ export const villageSeeder = (database: DbFacade, server: Server): void => {
         t.type_id = (SELECT id FROM tile_type_ids WHERE type = 'free')
         AND NOT (t.x = 0 AND t.y = 0);
     `,
-    schema: z.number(),
+    schema: numberSchema,
   });
 
   const getOccupiableFieldByIndex = (index: number): OccupiableField => {

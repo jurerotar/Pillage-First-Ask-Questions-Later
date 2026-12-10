@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import {
   assertBuildingConstructionRequirementsAreMet,
@@ -6,6 +5,7 @@ import {
   validateBuildingQueue,
 } from '../../../utils/buildings';
 import { getVillageTileId } from '../../../utils/village';
+import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveBuildingConstruction: Resolver<
@@ -61,7 +61,7 @@ export const buildingConstructionResolver =
             $village_id: villageId,
             $building_field_id: buildingFieldId,
           },
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         });
 
         if (isBuildingFieldOccupied) {

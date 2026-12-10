@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  playerVillageWithPopulationDtoSchema,
+  villageUnitCountDtoSchema,
+  woundedTroopDtoSchema,
+} from '@pillage-first/types/dtos/player';
 import { tileIdSchema, tileTypeSchema } from '@pillage-first/types/models/tile';
 import { troopSchema } from '@pillage-first/types/models/troop';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
@@ -6,6 +11,7 @@ import {
   nullableVillageIdSchema,
   villageSchema,
 } from '@pillage-first/types/models/village';
+import { numberSchema } from '../../../utils/zod/primitive-schemas';
 
 export const getVillagesByPlayerSchema = z.strictObject({
   id: villageSchema.shape.id,
@@ -14,7 +20,7 @@ export const getVillagesByPlayerSchema = z.strictObject({
   coordinates_y: villageSchema.shape.coordinates.shape.y,
   name: villageSchema.shape.name,
   slug: villageSchema.shape.slug.nullable(),
-  population: z.number(),
+  population: numberSchema,
   resource_field_composition: villageSchema.shape.resourceFieldComposition,
 });
 
@@ -26,29 +32,32 @@ export const getPlayerVillagesWithPopulationSchema = z.strictObject({
   name: villageSchema.shape.name,
   slug: villageSchema.shape.slug.nullable(),
   resource_field_composition: villageSchema.shape.resourceFieldComposition,
-  population: z.number(),
-  occupied_oasis_json: z.string(),
+  population: numberSchema,
+  occupied_oasis_json: z
+    .string()
+    .transform((value): unknown => JSON.parse(value))
+    .pipe(playerVillageWithPopulationDtoSchema.shape.occupiedOasis),
 });
 
 export const getStationedTroopsByTileSchema = z.strictObject({
   can_relocate: z.union([z.literal(0), z.literal(1)]),
   unit_id: unitIdSchema,
-  amount: z.number().min(1),
+  amount: numberSchema.min(1),
   tile_id: tileIdSchema,
   source_tile_id: tileIdSchema,
   source_tile_type: tileTypeSchema.nullable(),
 });
 
 export const getVillageUnitCountSchema = z.strictObject({
-  at_home: z.number().min(0),
-  in_transit: z.number().min(0),
-  stationed_away: z.number().min(0),
+  at_home: villageUnitCountDtoSchema.shape.atHome.min(0),
+  in_transit: villageUnitCountDtoSchema.shape.inTransit.min(0),
+  stationed_away: villageUnitCountDtoSchema.shape.stationedAway.min(0),
 });
 
 export const getWoundedTroopsByVillageSchema = z.strictObject({
   unit_id: unitIdSchema,
-  amount: z.number().min(1),
-  updated_at: z.number(),
+  amount: numberSchema.min(1),
+  updated_at: woundedTroopDtoSchema.shape.updatedAt,
 });
 
 export const getSentReinforcementsByTileSchema = z.strictObject({
@@ -62,7 +71,7 @@ export const getSentReinforcementsByTileSchema = z.strictObject({
   slug: villageSchema.shape.slug.nullable(),
   resource_field_composition: villageSchema.shape.resourceFieldComposition,
   unit_id: unitIdSchema,
-  amount: z.number().min(1),
+  amount: numberSchema.min(1),
   source_tile_id: tileIdSchema,
   source_tile_type: tileTypeSchema.nullable(),
 });
@@ -85,7 +94,7 @@ export const stationedVillageRowSchema = z.strictObject({
   stationedVillageId: nullableVillageIdSchema,
 });
 
-export const troopAmountSchema = z.number().nullable();
+export const troopAmountSchema = numberSchema.nullable();
 
 const reinforcementTileIdSchema = z.coerce.number().pipe(tileIdSchema);
 

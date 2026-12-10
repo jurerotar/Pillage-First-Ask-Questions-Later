@@ -5,6 +5,7 @@ import {
   natureUnitIdSchema,
 } from '@pillage-first/types/models/unit';
 import { selectOasesByAnimalsQuery } from '../../queries/oasis-animal-finder-queries';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import { mapOasisWithAnimalsRowToDto } from './mappers/oasis-finder-mapper';
 import { getOasesWithAnimalsRowSchema } from './schemas/oasis-animal-finder-schemas';
@@ -15,12 +16,12 @@ export const getOasesWithAnimals = createController(
   {
     summary: 'Find unoccupied oasis tiles with specific nature troop amounts',
     requestBody: z.strictObject({
-      x: z.number(),
-      y: z.number(),
+      x: numberSchema,
+      y: numberSchema,
       animalFilters: z.array(
         z.strictObject({
           animal: natureUnitIdSchema,
-          amount: z.number().min(1),
+          amount: numberSchema.min(1),
         }),
       ),
     }),

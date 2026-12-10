@@ -5,11 +5,12 @@ import {
   villageSchema,
 } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 import { getVillageSize } from '../utils/village-size';
 
 const VillageSelectResultRowSchema = z.strictObject({
-  id: z.number(),
+  id: numberSchema,
   ...villageSchema.shape.coordinates.shape,
 });
 

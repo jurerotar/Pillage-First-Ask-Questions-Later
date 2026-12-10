@@ -33,7 +33,12 @@ describe('village-controllers', () => {
       }),
     );
 
-    expect(result).toMatchObject({ slug: village });
+    expect(result).toMatchObject({
+      slug: village,
+      buildingFields: expect.arrayContaining([
+        expect.objectContaining({ id: 1 }),
+      ]),
+    });
   });
 
   test('getOccupiableOasisInRange should return occupiable oasis in range', async () => {

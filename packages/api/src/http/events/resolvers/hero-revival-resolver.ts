@@ -6,13 +6,25 @@ import {
   calculateHeroRevivalTime,
 } from '@pillage-first/game-assets/utils/hero';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
+import { heroSchema } from '@pillage-first/types/models/hero';
 import { speedSchema } from '@pillage-first/types/models/server';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { insertHeroEffectsQuery } from '../../../queries/effect-queries';
 import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { addTroops } from '../../../utils/troops';
+import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
+
+const heroRevivalTribeRowSchema = z.strictObject({
+  experience: heroSchema.shape.stats.shape.experience,
+  tribe: playableTribeSchema,
+});
+
+const heroRevivalSpeedRowSchema = z.strictObject({
+  experience: heroSchema.shape.stats.shape.experience,
+  speed: speedSchema,
+});
 
 const heroVillageRowSchema = z.strictObject({
   villageId: villageSchema.shape.id,
@@ -73,7 +85,7 @@ export const heroRevivalResolver = defineEventResolver<'heroRevival'>(
       const isHeroAlive = database.selectValue({
         sql: 'SELECT health > 0 FROM heroes WHERE player_id = $player_id;',
         bind: { $player_id: PLAYER_ID },
-        schema: z.coerce.boolean(),
+        schema: coercedBooleanSchema,
       });
 
       if (isHeroAlive) {
@@ -83,7 +95,7 @@ export const heroRevivalResolver = defineEventResolver<'heroRevival'>(
     cost: () => {
       const isFreeHeroReviveEnabled = database.selectValue({
         sql: 'SELECT is_free_hero_revive_enabled FROM developer_settings',
-        schema: z.coerce.boolean(),
+        schema: coercedBooleanSchema,
       });
 
       if (isFreeHeroReviveEnabled) {
@@ -103,10 +115,7 @@ export const heroRevivalResolver = defineEventResolver<'heroRevival'>(
             h.player_id = $player_id;
         `,
         bind: { $player_id: PLAYER_ID },
-        schema: z.strictObject({
-          experience: z.number(),
-          tribe: playableTribeSchema,
-        }),
+        schema: heroRevivalTribeRowSchema,
       })!;
 
       const { level } = calculateHeroLevel(experience);
@@ -116,7 +125,7 @@ export const heroRevivalResolver = defineEventResolver<'heroRevival'>(
     duration: () => {
       const isInstantHeroReviveEnabled = database.selectValue({
         sql: 'SELECT is_instant_hero_revive_enabled FROM developer_settings',
-        schema: z.coerce.boolean(),
+        schema: coercedBooleanSchema,
       });
 
       if (isInstantHeroReviveEnabled) {
@@ -135,10 +144,7 @@ export const heroRevivalResolver = defineEventResolver<'heroRevival'>(
             h.player_id = $player_id;
         `,
         bind: { $player_id: PLAYER_ID },
-        schema: z.strictObject({
-          experience: z.number(),
-          speed: speedSchema,
-        }),
+        schema: heroRevivalSpeedRowSchema,
       })!;
       const { level } = calculateHeroLevel(experience);
 

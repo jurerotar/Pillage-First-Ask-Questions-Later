@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { unitIdSchema } from '@pillage-first/types/models/unit';
+import { unitImprovementDtoSchema } from '@pillage-first/types/dtos/unit';
 
 export const getUnitImprovementsRowSchema = z.strictObject({
-  unit_id: unitIdSchema,
-  level: z.number(),
+  unit_id: unitImprovementDtoSchema.shape.unitId,
+  level: unitImprovementDtoSchema.shape.level,
 });

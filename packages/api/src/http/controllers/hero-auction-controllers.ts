@@ -11,6 +11,7 @@ import {
   getHeroAuctionSellListingRows,
   sellHeroItem,
 } from '../../utils/hero-auctions';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import {
   mapHeroAuctionBuyListing,
@@ -63,8 +64,8 @@ export const sellHeroAuctionItem = createController(
   {
     summary: 'Sell hero item on auction',
     requestBody: z.strictObject({
-      itemId: z.number(),
-      amount: z.number().int().positive(),
+      itemId: numberSchema,
+      amount: numberSchema.int().positive(),
       mode: z.enum(['instant', 'auction']),
     }),
   },

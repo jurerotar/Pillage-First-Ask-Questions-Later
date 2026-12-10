@@ -5,9 +5,18 @@ import {
   calculateAdventurePointsEarnedBetween,
   calculateNextAdventurePointIncreaseAt,
 } from '@pillage-first/game-assets/utils/adventures';
-import { speedSchema } from '@pillage-first/types/models/server';
+import { heroSchema } from '@pillage-first/types/models/hero';
+import { heroAdventuresSchema } from '@pillage-first/types/models/hero-adventures';
+import { serverSchema, speedSchema } from '@pillage-first/types/models/server';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
+import { numberSchema } from './zod/primitive-schemas';
+
+const adventureDurationRowSchema = z.strictObject({
+  seed: serverSchema.shape.seed,
+  speed: numberSchema,
+  completed: heroAdventuresSchema.shape.completed,
+});
 
 export const calculateAdventureDuration = (
   database: DbFacade,
@@ -47,11 +56,7 @@ export const calculateAdventureDuration = (
       $player_id: PLAYER_ID,
       $completed_adventure_count_modifier: completedAdventureCountModifier,
     },
-    schema: z.strictObject({
-      seed: z.string(),
-      speed: z.number(),
-      completed: z.number(),
-    }),
+    schema: adventureDurationRowSchema,
   })!;
 
   const adventurePrng = prngMulberry32(`${seed}${completed}`);
@@ -63,10 +68,10 @@ export const calculateAdventureDuration = (
 };
 
 const heroAdventureStateSchema = z.strictObject({
-  available: z.number(),
-  completed: z.number(),
-  lastUpdatedAt: z.number(),
-  createdAt: z.number(),
+  available: heroAdventuresSchema.shape.available,
+  completed: heroAdventuresSchema.shape.completed,
+  lastUpdatedAt: numberSchema,
+  createdAt: numberSchema,
   speed: speedSchema,
 });
 
@@ -123,7 +128,7 @@ export const getPlayerHeroAdventureStateAt = (
     bind: {
       $player_id: playerId,
     },
-    schema: z.number(),
+    schema: heroSchema.shape.id,
   })!;
 
   return getHeroAdventureStateAt(database, heroId, timestamp);

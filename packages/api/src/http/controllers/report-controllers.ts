@@ -7,12 +7,11 @@ import {
   reportListingDtoSchema,
   reportScopeSchema,
 } from '@pillage-first/types/dtos/report';
-import { buildingIdSchema } from '@pillage-first/types/models/building';
-import { reportTagSchema } from '@pillage-first/types/models/report';
+import {
+  movementReportUnitSchema,
+  reportTagSchema,
+} from '@pillage-first/types/models/report';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
-import { tribeSchema } from '@pillage-first/types/models/tribe';
-import { unitIdSchema } from '@pillage-first/types/models/unit';
-import { villageSchema } from '@pillage-first/types/models/village';
 import {
   deleteReportQuery,
   deleteReportTagsQuery,
@@ -59,26 +58,16 @@ import {
   huntingPartyReportRowSchema,
   movementReportRowSchema,
   scheduledConstructionCancellationReportRowSchema,
+  scoutingAttackerUnitRowSchema,
+  scoutingDefenderRowSchema,
   scoutingReportRowSchema,
+  scoutingStructureRowSchema,
   tradeReportRowSchema,
   unitImprovementReportRowSchema,
   unitResearchReportRowSchema,
   unreadReportCountSchema,
   villageFoundedReportRowSchema,
 } from './schemas/report-schemas';
-
-const scoutingDefenderRowSchema = z.strictObject({
-  role: z.enum(['defender', 'reinforcement']),
-  tileId: tileIdSchema,
-  unitId: unitIdSchema,
-  amount: z.int(),
-  tribe: tribeSchema,
-  playerName: z.string(),
-  playerSlug: z.string(),
-  villageName: villageSchema.shape.name,
-  x: z.int(),
-  y: z.int(),
-});
 
 export const getReports = createController('/reports', {
   summary: 'Get player reports',
@@ -214,7 +203,7 @@ export const getReport = createController('/reports/:reportId', {
         WHERE mru.movement_report_id = $movement_report_id;
       `,
       bind: { $movement_report_id: row.movement_id },
-      schema: z.strictObject({ unitId: unitIdSchema, amount: z.int() }),
+      schema: movementReportUnitSchema,
     });
 
     return mapMovementReportRowToDto(row, movementUnits);
@@ -230,7 +219,7 @@ export const getReport = createController('/reports/:reportId', {
     const units = database.selectObjects({
       sql: 'SELECT ui.unit AS unitId, hpru.amount FROM hunting_party_report_units hpru JOIN unit_ids ui ON ui.id = hpru.unit_id WHERE hpru.hunting_party_report_id = $report_detail_id;',
       bind: { $report_detail_id: row.expedition_id },
-      schema: z.strictObject({ unitId: unitIdSchema, amount: z.int() }),
+      schema: movementReportUnitSchema,
     });
 
     return mapHuntingPartyReportRowToDto(row, units);
@@ -246,7 +235,7 @@ export const getReport = createController('/reports/:reportId', {
     const units = database.selectObjects({
       sql: 'SELECT ui.unit AS unitId, geru.amount FROM gathering_expedition_report_units geru JOIN unit_ids ui ON ui.id = geru.unit_id WHERE geru.gathering_expedition_report_id = $report_detail_id;',
       bind: { $report_detail_id: row.expedition_id },
-      schema: z.strictObject({ unitId: unitIdSchema, amount: z.int() }),
+      schema: movementReportUnitSchema,
     });
 
     return mapGatheringExpeditionReportRowToDto(row, units);
@@ -262,11 +251,7 @@ export const getReport = createController('/reports/:reportId', {
     const attackerUnits = database.selectObjects({
       sql: 'SELECT ui.unit AS unitId, srau.amount_before AS amountBefore, srau.amount_after AS amountAfter FROM scouting_report_attacker_units srau JOIN unit_ids ui ON ui.id = srau.unit_id WHERE srau.scouting_report_id = $id;',
       bind: { $id: row.scouting_id },
-      schema: z.strictObject({
-        unitId: unitIdSchema,
-        amountBefore: z.int(),
-        amountAfter: z.int(),
-      }),
+      schema: scoutingAttackerUnitRowSchema,
     });
 
     if (!row.successful) {
@@ -291,7 +276,7 @@ export const getReport = createController('/reports/:reportId', {
     const structures = database.selectObjects({
       sql: 'SELECT bi.building AS buildingId, srs.level FROM scouting_report_structures srs JOIN building_ids bi ON bi.id = srs.building_id WHERE srs.scouting_report_id = $id;',
       bind: { $id: row.scouting_id },
-      schema: z.strictObject({ buildingId: buildingIdSchema, level: z.int() }),
+      schema: scoutingStructureRowSchema,
     });
 
     return mapScoutingReportRowToDto(row, attackerUnits, units, structures);

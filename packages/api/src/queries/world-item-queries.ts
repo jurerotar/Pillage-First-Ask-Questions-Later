@@ -1,6 +1,8 @@
-export const createSelectArtifactsAroundVillageQuery = (
-  artifactIds: number[],
-) => `
+import { artifacts } from '@pillage-first/game-assets/items';
+
+const artifactIds = artifacts.map((item) => item.id);
+
+export const selectArtifactsAroundVillageQuery = `
   SELECT
     wi.item_id,
     t.x,

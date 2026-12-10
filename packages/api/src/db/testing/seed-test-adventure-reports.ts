@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { baseReportSchema } from '@pillage-first/types/models/report';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 
 export const seedTestAdventureReports = (
@@ -24,7 +24,7 @@ export const seedTestAdventureReports = (
       $timestamp: timestamp,
       $timestamp_step: timestampStep,
     },
-    schema: z.int(),
+    schema: baseReportSchema.shape.id,
   });
 
   database.exec({

@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { unitIdSchema } from '@pillage-first/types/models/unit';
+import { researchedUnitDtoSchema } from '@pillage-first/types/dtos/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 
 export const getResearchedUnitsRowSchema = z.strictObject({
-  unit_id: unitIdSchema,
-  village_id: z.number(),
+  unit_id: researchedUnitDtoSchema.shape.unitId,
+  village_id: villageSchema.shape.id,
 });

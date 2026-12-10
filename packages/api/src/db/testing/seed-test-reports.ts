@@ -4,6 +4,7 @@ import {
   type ReportScope,
   reportFilterNameByScope,
 } from '@pillage-first/types/dtos/report';
+import { playerSchema } from '@pillage-first/types/models/player';
 import {
   integerVillageIdSchema,
   villageSchema,
@@ -221,8 +222,8 @@ export const createScoutingIntelligenceFixture = (database: DbFacade) => {
       tile_id: z.int(),
       player_id: villageSchema.shape.playerId.int(),
       village_name: villageSchema.shape.name,
-      player_name: z.string(),
-      player_slug: z.string(),
+      player_name: playerSchema.shape.name,
+      player_slug: playerSchema.shape.slug,
       x: z.int(),
       y: z.int(),
     }),
