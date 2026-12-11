@@ -1,9 +1,14 @@
 import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { woundedTroopDtoSchema } from '@pillage-first/types/dtos/player';
 import type { TroopMovementEvent } from '@pillage-first/types/models/game-event';
 import { tileIdSchema, tileTypeSchema } from '@pillage-first/types/models/tile';
 import type { Troop } from '@pillage-first/types/models/troop';
-import { type Unit, unitIdSchema } from '@pillage-first/types/models/unit';
+import type { Unit } from '@pillage-first/types/models/unit';
+import {
+  nullableVillageIdSchema,
+  villageSchema,
+} from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   isAdventureTroopMovementEvent,
@@ -20,6 +25,35 @@ import {
   getPlayerCulturePointsRequirementContext,
 } from './culture-points';
 import { getVillagePlayerId } from './village';
+import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
+
+const oasisOccupationTargetRowSchema = z.strictObject({
+  is_oasis: coercedBooleanSchema,
+  is_occupied_by_you: coercedBooleanSchema,
+});
+
+const oasisOccupationSlotsRowSchema = z.strictObject({
+  occupiedOases: numberSchema,
+  occupiedOasisSlots: numberSchema.nullable(),
+});
+
+const woundedTroopStateRowSchema = z.strictObject({
+  amount: woundedTroopDtoSchema.shape.amount,
+  updated_at: woundedTroopDtoSchema.shape.updatedAt,
+});
+
+const woundedTroopRowSchema = z.strictObject({
+  unit_id: woundedTroopDtoSchema.shape.unitId,
+  ...woundedTroopStateRowSchema.shape,
+});
+
+const troopTargetRowSchema = z.strictObject({
+  tile_id: tileIdSchema,
+  tile_type: tileTypeSchema,
+  current_village_tile_id: villageSchema.shape.tileId,
+  owning_village_id: nullableVillageIdSchema,
+  is_player_target: coercedBooleanSchema.nullable(),
+});
 
 const WOUNDED_TROOP_DECAY_RATE_PER_DAY = 0.1;
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
@@ -235,10 +269,7 @@ export const getWoundedTroopAmountAt = (
       $village_id: villageId,
       $unit_id: unitId,
     },
-    schema: z.strictObject({
-      amount: z.number(),
-      updated_at: z.number(),
-    }),
+    schema: woundedTroopStateRowSchema,
   });
 
   if (!troop) {
@@ -272,11 +303,7 @@ export const materializeWoundedTroopsAt = (
     bind: {
       $village_id: villageId,
     },
-    schema: z.strictObject({
-      unit_id: unitIdSchema,
-      amount: z.number(),
-      updated_at: z.number(),
-    }),
+    schema: woundedTroopRowSchema,
   });
 
   for (const woundedTroop of woundedTroops) {
@@ -468,7 +495,7 @@ export const validateTroopMovement = (
           hero_adventures
         LIMIT 1;
       `,
-      schema: z.coerce.boolean(),
+      schema: coercedBooleanSchema,
     });
 
     if (!hasAvailableAdventure) {
@@ -489,7 +516,7 @@ export const validateTroopMovement = (
       ) AS tile_exists;
     `,
     bind: { $target_tile_id: targetTileId },
-    schema: z.coerce.boolean(),
+    schema: coercedBooleanSchema,
   });
 
   if (!tileExists) {
@@ -514,7 +541,7 @@ export const validateTroopMovement = (
         ) AS is_village_or_oasis;
       `,
       bind: { $target_tile_id: targetTileId },
-      schema: z.coerce.boolean(),
+      schema: coercedBooleanSchema,
     });
 
     if (!isVillageOrOasis) {
@@ -540,7 +567,7 @@ export const validateTroopMovement = (
         ) AS is_unoccupied;
       `,
       bind: { $target_tile_id: targetTileId },
-      schema: z.coerce.boolean(),
+      schema: coercedBooleanSchema,
     });
 
     if (!isUnoccupied) {
@@ -559,7 +586,7 @@ export const validateTroopMovement = (
         ) AS is_already_on_the_way;
       `,
       bind: { $target_tile_id: targetTileId },
-      schema: z.coerce.boolean(),
+      schema: coercedBooleanSchema,
     });
 
     if (isSettlersAlreadyOnTheWay) {
@@ -619,10 +646,7 @@ export const validateTroopMovement = (
           t.id = $target_tile_id;
       `,
       bind: { $target_tile_id: targetTileId, $village_id: villageId },
-      schema: z.strictObject({
-        is_oasis: z.coerce.boolean(),
-        is_occupied_by_you: z.coerce.boolean(),
-      }),
+      schema: oasisOccupationTargetRowSchema,
     });
 
     if (!oasisStatus?.is_oasis) {
@@ -662,10 +686,7 @@ export const validateTroopMovement = (
         bind: {
           $village_id: villageId,
         },
-        schema: z.strictObject({
-          occupiedOases: z.number(),
-          occupiedOasisSlots: z.number().nullable(),
-        }),
+        schema: oasisOccupationSlotsRowSchema,
       })!;
 
       if (occupiedOases >= (occupiedOasisSlots ?? 0)) {
@@ -720,13 +741,7 @@ export const validateTroopMovement = (
         $village_id: villageId,
         $player_id: PLAYER_ID,
       },
-      schema: z.strictObject({
-        tile_id: tileIdSchema,
-        tile_type: tileTypeSchema,
-        current_village_tile_id: tileIdSchema,
-        owning_village_id: z.number().nullable(),
-        is_player_target: z.coerce.boolean().nullable(),
-      }),
+      schema: troopTargetRowSchema,
     });
 
     if (targetVillageInfo?.owning_village_id === null) {

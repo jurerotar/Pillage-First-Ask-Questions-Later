@@ -5,17 +5,37 @@ import {
   calculateGatherersHutPartySize,
 } from '@pillage-first/game-assets/utils/gatherers-hut';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
+import { villageTroopDtoSchema } from '@pillage-first/types/dtos/player';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import { speedSchema } from '@pillage-first/types/models/server';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { gatherersHutExpeditionsSchema } from '@pillage-first/types/models/gatherers-hut-expeditions';
+import { serverSchema, speedSchema } from '@pillage-first/types/models/server';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { requireVillageBuildingLevel } from '../../../utils/buildings';
 import { assessGatheredResourceCountQuestCompletion } from '../../../utils/quests';
 import { insertGatheringExpeditionReport } from '../../../utils/report';
 import { addResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { addTroops, removeTroops } from '../../../utils/troops';
+import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
+
+const gatheringDurationRowSchema = z.strictObject({
+  seed: serverSchema.shape.seed,
+  speed: speedSchema,
+  completedGatheringTripCount: gatherersHutExpeditionsSchema.shape.completed,
+});
+
+const gatheringVillageTribeRowSchema = z.strictObject({
+  villageTileId: villageSchema.shape.tileId,
+  playerTribe: playableTribeSchema,
+});
+
+const gatheringVillageRowSchema = z.strictObject({
+  tile_id: villageSchema.shape.tileId,
+  player_id: villageSchema.shape.playerId,
+  tribe_id: z.int(),
+});
 
 const resolveGatherersHutGatheringTrip: Resolver<
   GameEvent<'gatherersHutGatheringTrip'>
@@ -45,11 +65,7 @@ const resolveGatherersHutGatheringTrip: Resolver<
       WHERE v.id = $village_id;
     `,
     bind: { $village_id: villageId },
-    schema: z.strictObject({
-      tile_id: tileIdSchema,
-      player_id: z.number(),
-      tribe_id: z.int(),
-    }),
+    schema: gatheringVillageRowSchema,
   })!;
 
   addResourceSiteResourcesAt(database, village.tile_id, resolvesAt, loot);
@@ -119,7 +135,7 @@ export const gatherersHutGatheringTripResolver =
             $village_id: villageId,
             $type: 'gatherersHutGatheringTrip',
           },
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         });
 
         if (hasOngoingGatheringTrip) {
@@ -139,10 +155,7 @@ export const gatherersHutGatheringTripResolver =
               v.id = $village_id;
           `,
           bind: { $village_id: villageId },
-          schema: z.strictObject({
-            villageTileId: tileIdSchema,
-            playerTribe: playableTribeSchema,
-          }),
+          schema: gatheringVillageTribeRowSchema,
         })!;
 
         let troopAmount = 0;
@@ -201,7 +214,7 @@ export const gatherersHutGatheringTripResolver =
                 $unit_id: unitId,
                 $tile_id: villageTileId,
               },
-              schema: z.number(),
+              schema: villageTroopDtoSchema.shape.amount,
             }) ?? 0;
 
           if (amount > availableTroops) {
@@ -242,7 +255,7 @@ export const gatherersHutGatheringTripResolver =
             ),
             $tile_id: villageTileId,
           },
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         })!;
 
         if (hasUnavailableTroops) {
@@ -252,7 +265,7 @@ export const gatherersHutGatheringTripResolver =
       duration: () => {
         const isInstantUnitTravelEnabled = database.selectValue({
           sql: 'SELECT is_instant_unit_travel_enabled FROM developer_settings',
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         });
 
         if (isInstantUnitTravelEnabled) {
@@ -286,11 +299,7 @@ export const gatherersHutGatheringTripResolver =
             bind: {
               $village_id: event.villageId,
             },
-            schema: z.strictObject({
-              seed: z.string(),
-              speed: speedSchema,
-              completedGatheringTripCount: z.number(),
-            }),
+            schema: gatheringDurationRowSchema,
           })!;
 
         return calculateGatherersHutGatheringDuration(

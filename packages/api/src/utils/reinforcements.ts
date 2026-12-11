@@ -1,6 +1,6 @@
-import { z } from 'zod';
 import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import type { Troop } from '@pillage-first/types/models/troop';
+import { nullableVillageIdSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { troopAmountSchema } from '../http/controllers/schemas/player-schemas';
 import type { CreateEvents } from '../http/events/resolver';
@@ -9,6 +9,7 @@ import { selectTroopAmountQuery } from '../queries/player-queries';
 import { selectVillageIdByTileIdQuery } from '../queries/village-queries';
 import { updateResourceSiteResourcesAt } from './resource-site';
 import { addTroops, removeTroops } from './troops';
+import { coercedBooleanSchema } from './zod/primitive-schemas';
 
 export type ReinforcementTroopSelection = Pick<Troop, 'unitId' | 'amount'>;
 
@@ -107,7 +108,7 @@ const assertTroopsAvailable = (database: DbFacade, troops: Troop[]) => {
       );
     `,
     bind: { $troops: JSON.stringify(troops) },
-    schema: z.coerce.boolean(),
+    schema: coercedBooleanSchema,
   })!;
 
   if (hasUnavailableTroops) {
@@ -160,7 +161,7 @@ export const returnStationedTroops = (
   const eventVillageId = database.selectValue({
     sql: selectVillageIdByTileIdQuery,
     bind: { $tile_id: targetTileId },
-    schema: z.number().nullable(),
+    schema: nullableVillageIdSchema,
   })!;
 
   if (eventVillageId === null) {

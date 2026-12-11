@@ -6,6 +6,10 @@ import {
   type ReportType,
   reportTypeSchema,
 } from '@pillage-first/types/models/report';
+import {
+  integerVillageIdSchema,
+  villageSchema,
+} from '@pillage-first/types/models/village';
 import { createControllerArgs } from '../../http/controllers/__tests__/utils/controller-args';
 import {
   getReportGenerationSettings,
@@ -27,9 +31,9 @@ describe('report generation settings', () => {
     const [origin, target] = database.selectObjects({
       sql: 'SELECT id, tile_id, player_id FROM villages ORDER BY id LIMIT 2;',
       schema: z.strictObject({
-        id: z.int(),
+        id: integerVillageIdSchema,
         tile_id: z.int(),
-        player_id: z.int(),
+        player_id: villageSchema.shape.playerId.int(),
       }),
     });
 
@@ -154,12 +158,16 @@ describe('report generation settings', () => {
 
     const origin = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE player_id = 1 LIMIT 1;',
-      schema: z.object({ id: z.int(), tile_id: z.int() }),
+      schema: z.object({ id: integerVillageIdSchema, tile_id: z.int() }),
     })!;
 
     const target = database.selectObject({
       sql: 'SELECT id, tile_id, player_id FROM villages WHERE player_id != 1 LIMIT 1;',
-      schema: z.object({ id: z.int(), tile_id: z.int(), player_id: z.int() }),
+      schema: z.object({
+        id: integerVillageIdSchema,
+        tile_id: z.int(),
+        player_id: villageSchema.shape.playerId.int(),
+      }),
     })!;
 
     const trade = {
@@ -272,7 +280,7 @@ describe('report generation settings', () => {
 
       const otherVillageId = database.selectValue({
         sql: 'SELECT id FROM villages WHERE player_id != 1 LIMIT 1;',
-        schema: z.int(),
+        schema: integerVillageIdSchema,
       })!;
 
       expect(
@@ -296,9 +304,9 @@ describe('report generation settings', () => {
     const village = database.selectObject({
       sql: 'SELECT id, tile_id, player_id FROM villages WHERE player_id = 1 ORDER BY id LIMIT 1;',
       schema: z.strictObject({
-        id: z.int(),
+        id: integerVillageIdSchema,
         tile_id: z.int(),
-        player_id: z.int(),
+        player_id: villageSchema.shape.playerId.int(),
       }),
     })!;
 

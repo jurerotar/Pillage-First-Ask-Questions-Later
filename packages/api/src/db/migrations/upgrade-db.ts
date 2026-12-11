@@ -6,7 +6,9 @@ import { calculateHealthRegenerationInterval } from '@pillage-first/game-assets/
 import { env } from '@pillage-first/utils/env';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { encodeAppVersionToDatabaseUserVersion } from '@pillage-first/utils/version';
+import { insertNpcOasisProductionBonusesQuery } from '../../queries/oasis-queries';
 import { completeGatheredResourceQuestsQuery } from '../../queries/quest-queries';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import createEffectsIndexes from '../indexes/effects-indexes.sql?raw';
 import createBattleReportBuildingsTable from '../schemas/battle-report-buildings-schema.sql?raw';
 import createBattleReportCapturedAnimalsTable from '../schemas/battle-report-captured-animals-schema.sql?raw';
@@ -33,6 +35,7 @@ import createReportOutcomeIdsTable from '../schemas/lookup-tables/report-outcome
 import createReportTypeIdsTable from '../schemas/lookup-tables/report-type-ids-schema.sql?raw';
 import createVillageConquestFailureReasonIdsTable from '../schemas/lookup-tables/village-conquest-failure-reason-ids-schema.sql?raw';
 import createMovementReportUnitsTable from '../schemas/movement-report-units-schema.sql?raw';
+import createNotificationPreferencesTable from '../schemas/notification-preferences-schema.sql?raw';
 import createQuestsTable from '../schemas/quests-schema.sql?raw';
 import createReportGenerationSettingsTable from '../schemas/report-generation-settings-schema.sql?raw';
 import createReportTagsTable from '../schemas/report-tags-schema.sql?raw';
@@ -144,32 +147,6 @@ export const upgradeDb = (
       databaseVersion,
     );
   };
-
-  migrate('0.4.69', (db) => {
-    db.exec({
-      sql: `
-        UPDATE events
-        SET
-          meta = JSON_SET(
-            COALESCE(meta, '{}'),
-            '$.repeatRemaining',
-            COALESCE(JSON_EXTRACT(meta, '$.repeatRemaining'), 0),
-            '$.repeatResources',
-            JSON(COALESCE(
-              JSON_EXTRACT(meta, '$.repeatResources'),
-              JSON_EXTRACT(meta, '$.resources'),
-              '{"wood":0,"clay":0,"iron":0,"wheat":0}'
-            ))
-          )
-        WHERE
-          type = 'resourceTransfer'
-          AND (
-            JSON_TYPE(meta, '$.repeatRemaining') IS NULL
-            OR JSON_TYPE(meta, '$.repeatResources') IS NULL
-          );
-      `,
-    });
-  });
 
   migrate('0.4.70', (db) => {
     db.transaction((tx) => {
@@ -389,7 +366,7 @@ export const upgradeDb = (
             ) AS village_count;
         `,
         bind: { $player_id: PLAYER_ID },
-        schema: z.number(),
+        schema: numberSchema,
       })!;
 
       tx.exec({
@@ -448,7 +425,7 @@ export const upgradeDb = (
       // Earlier migrations create this table using the current schema.
       const hasCelebrationsHeld = tx.selectValue({
         sql: "SELECT COUNT(*) FROM pragma_table_info('culture_points') WHERE name = 'celebrations_held';",
-        schema: z.number(),
+        schema: numberSchema,
       });
 
       if (!hasCelebrationsHeld) {
@@ -508,7 +485,7 @@ export const upgradeDb = (
         tx.selectValue({
           sql: "SELECT COUNT(*) FROM pragma_table_info($table) WHERE name = 'player_id';",
           bind: { $table: table },
-          schema: z.number(),
+          schema: numberSchema,
         });
 
       if (!hasPlayerId('quests')) {
@@ -561,7 +538,7 @@ export const upgradeDb = (
       // Older migrations create trade_routes using the current schema.
       const hasMinimumResources = tx.selectValue({
         sql: "SELECT COUNT(*) FROM pragma_table_info('trade_routes') WHERE name = 'minimum_resources';",
-        schema: z.number(),
+        schema: numberSchema,
       });
 
       if (!hasMinimumResources) {
@@ -573,7 +550,7 @@ export const upgradeDb = (
 
       const hasMinimumMerchants = tx.selectValue({
         sql: "SELECT COUNT(*) FROM pragma_table_info('trade_routes') WHERE name = 'minimum_merchants';",
-        schema: z.number(),
+        schema: numberSchema,
       });
 
       if (!hasMinimumMerchants) {
@@ -709,11 +686,11 @@ export const upgradeDb = (
               AND JSON_EXTRACT(meta, '$.cageAmount') IS NOT NULL;
           `,
           schema: z.strictObject({
-            id: z.number(),
+            id: numberSchema,
             type: z.string(),
-            village_id: z.number().nullable(),
-            starts_at: z.number(),
-            duration: z.number(),
+            village_id: numberSchema.nullable(),
+            starts_at: numberSchema,
+            duration: numberSchema,
             meta: z.string(),
             amount: z.int().positive(),
           }),
@@ -798,7 +775,7 @@ export const upgradeDb = (
 
         const nextLegacyTick = tx.selectValue({
           sql: "SELECT MIN(resolves_at) FROM events WHERE type = 'heroHealthRegeneration';",
-          schema: z.number().nullable(),
+          schema: numberSchema.nullable(),
         });
 
         const now = Date.now();
@@ -810,10 +787,10 @@ export const upgradeDb = (
             WHERE health BETWEEN 1 AND 99 AND health_regeneration > 0;
           `,
           schema: z.strictObject({
-            id: z.number(),
-            player_id: z.number(),
-            health_regeneration: z.number(),
-            speed: z.number(),
+            id: numberSchema,
+            player_id: numberSchema,
+            health_regeneration: numberSchema,
+            speed: numberSchema,
           }),
         });
 
@@ -903,7 +880,7 @@ export const upgradeDb = (
           FROM gathering_expedition_reports ger
           JOIN reports r ON r.id = ger.report_id;
         `,
-        schema: z.number(),
+        schema: numberSchema,
       })!;
 
       tx.exec({
@@ -1093,6 +1070,25 @@ export const upgradeDb = (
     } finally {
       db.exec({ sql: 'PRAGMA foreign_keys = ON;' });
     }
+  });
+
+  migrate('0.4.89', (db) => {
+    db.transaction((tx) => {
+      tx.exec({
+        sql: insertNpcOasisProductionBonusesQuery,
+        bind: { $player_id: PLAYER_ID },
+      });
+
+      tx.execMulti({
+        sql: `
+          ALTER TABLE preferences DROP COLUMN should_show_notifications_on_building_upgrade_completion;
+          ALTER TABLE preferences DROP COLUMN should_show_notifications_on_unit_upgrade_completion;
+          ALTER TABLE preferences DROP COLUMN should_show_notifications_on_academy_research_completion;
+        `,
+      });
+
+      tx.execMulti({ sql: createNotificationPreferencesTable });
+    });
   });
 
   // If all migrations passed, bump it to current version

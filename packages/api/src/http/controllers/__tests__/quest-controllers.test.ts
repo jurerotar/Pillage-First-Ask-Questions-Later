@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { assessQueuedTroopCountQuestCompletion } from '../../../utils/quests';
 import {
   collectQuest,
@@ -15,7 +16,7 @@ describe('quest-controllers', () => {
 
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages LIMIT 1',
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     const quests = getQuests(
@@ -50,7 +51,7 @@ describe('quest-controllers', () => {
 
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages WHERE player_id = 1 LIMIT 1;',
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     database.execMulti({
@@ -159,7 +160,7 @@ describe('quest-controllers', () => {
 
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages LIMIT 1',
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     // 1. Initially, let's see how many collectable quests there are for this village
@@ -230,7 +231,7 @@ describe('quest-controllers', () => {
 
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages LIMIT 1',
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     const questId = 'gatheredResourceCount-1';

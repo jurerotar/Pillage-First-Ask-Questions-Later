@@ -16,10 +16,11 @@ import {
 } from '../worker/notification-port';
 import { subtractResourceSiteResourcesAt } from './resource-site';
 import { getVillageTileId } from './village';
+import { numberSchema } from './zod/primitive-schemas';
 
 const createEventsSchema = z.strictObject({
-  id: z.number(),
-  resolvesAt: z.number(),
+  id: numberSchema,
+  resolvesAt: numberSchema,
 });
 
 export const createEvents = <T extends GameEventType>(

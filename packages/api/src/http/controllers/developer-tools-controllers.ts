@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { calculateHeroLevel } from '@pillage-first/game-assets/utils/hero';
 import { developerSettingsSchema } from '@pillage-first/types/models/developer-settings';
 import type { GameEventType } from '@pillage-first/types/models/game-event';
+import { heroSchema } from '@pillage-first/types/models/hero';
 import { resourceSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { materializeHeroAdventurePointsAt } from '../../utils/adventures';
@@ -14,6 +15,7 @@ import {
   subtractResourceSiteResourcesAt,
 } from '../../utils/resource-site';
 import { getVillageTileId } from '../../utils/village';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import { triggerKick } from '../events/scheduler/scheduler-signal';
 import { mapDeveloperSettingsRowToDto } from './mappers/developer-tools-mapper';
@@ -183,7 +185,7 @@ export const levelUpHero = createController(
   const currentExperience = database.selectValue({
     sql: 'SELECT experience FROM heroes WHERE id = $hero_id',
     bind: { $hero_id: heroId },
-    schema: z.number(),
+    schema: heroSchema.shape.stats.shape.experience,
   })!;
 
   const { expToNextLevel } = calculateHeroLevel(currentExperience);
@@ -214,8 +216,8 @@ export const spawnHeroItem = createController(
       }),
     },
     requestBody: z.strictObject({
-      itemId: z.number(),
-      amount: z.number(),
+      itemId: numberSchema,
+      amount: numberSchema,
     }),
   },
 )(({ database, body: { itemId, amount }, path: { heroId } }) => {
@@ -248,7 +250,7 @@ export const updateVillageResources = createController(
     },
     requestBody: z.strictObject({
       resource: resourceSchema,
-      amount: z.number(),
+      amount: numberSchema,
       direction: z.enum(['add', 'subtract']),
     }),
   },
@@ -348,7 +350,7 @@ export const killHero = createController(
         unit_id = (SELECT id FROM unit_ids WHERE unit = 'HERO')
         AND tile_id = source_tile_id
     `,
-    schema: z.number().optional(),
+    schema: numberSchema,
   });
 
   if (!heroInTroops) {
@@ -391,7 +393,7 @@ export const adjustVillageLoyalty = createController(
     requestParams: {
       path: z.strictObject({ tileId: z.coerce.number().pipe(tileIdSchema) }),
     },
-    requestBody: z.strictObject({ amount: z.number() }),
+    requestBody: z.strictObject({ amount: numberSchema }),
   },
 )(({ database, path: { tileId }, body: { amount } }) => {
   adjustLoyalty(database, tileId, amount);

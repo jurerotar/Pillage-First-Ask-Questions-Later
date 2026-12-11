@@ -3,7 +3,7 @@ import {
   calculateHealthRegenerationInterval,
   getHeroHealthAt,
 } from '@pillage-first/game-assets/utils/hero';
-import {
+import type {
   heroAuctionBuyListingDtoSchema,
   heroAuctionHistoryEntryDtoSchema,
   heroAuctionSellListingDtoSchema,
@@ -81,55 +81,55 @@ export const mapHero = (row: z.infer<typeof getHeroSchema>): Hero => {
 export const mapHeroLoadoutEntry = (
   row: z.infer<typeof getHeroLoadoutSchema>,
 ): z.infer<typeof heroLoadoutEntryDtoSchema> => {
-  return heroLoadoutEntryDtoSchema.parse({
+  return {
     itemId: row.item_id,
     slot: row.slot,
     amount: row.amount,
-  });
+  };
 };
 
 export const mapHeroInventoryEntry = (
   row: z.infer<typeof getHeroInventorySchema>,
 ): z.infer<typeof heroInventoryEntryDtoSchema> => {
-  return heroInventoryEntryDtoSchema.parse({
+  return {
     id: row.item_id,
     amount: row.amount,
-  });
+  };
 };
 
 export const mapHeroAuctionBuyListing = (
   row: z.infer<typeof getHeroAuctionBuyListingSchema>,
 ): z.infer<typeof heroAuctionBuyListingDtoSchema> => {
-  return heroAuctionBuyListingDtoSchema.parse({
+  return {
     id: row.id,
     itemId: row.item_id,
     amount: row.amount,
     price: row.price,
     expiresAt: row.expires_at,
-  });
+  };
 };
 
 export const mapHeroAuctionSellListing = (
   row: z.infer<typeof getHeroAuctionSellListingSchema>,
 ): z.infer<typeof heroAuctionSellListingDtoSchema> => {
-  return heroAuctionSellListingDtoSchema.parse({
+  return {
     id: row.id,
     itemId: row.item_id,
     amount: row.amount,
     price: row.price,
     sellsAt: row.sells_at,
-  });
+  };
 };
 
 export const mapHeroAuctionHistoryEntry = (
   row: z.infer<typeof getHeroAuctionHistoryEntrySchema>,
 ): z.infer<typeof heroAuctionHistoryEntryDtoSchema> => {
-  return heroAuctionHistoryEntryDtoSchema.parse({
+  return {
     id: row.id,
     type: row.type,
     itemId: row.item_id,
     amount: row.amount,
     price: row.price,
     completedAt: row.completed_at,
-  });
+  };
 };

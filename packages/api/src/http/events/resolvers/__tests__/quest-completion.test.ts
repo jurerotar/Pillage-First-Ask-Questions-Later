@@ -12,7 +12,7 @@ import {
   createHuntersLodgeHuntEventMock,
 } from '@pillage-first/mocks/event';
 import type { Building } from '@pillage-first/types/models/building';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectGatheredResourceCountQuery } from '../../../../queries/quest-queries';
 import { createEvents } from '../../../../utils/create-event';
@@ -406,7 +406,7 @@ describe('quest completion on building level up', () => {
       const tileId = database.selectValue({
         sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
         bind: { $village_id: villageId },
-        schema: tileIdSchema,
+        schema: villageSchema.shape.tileId,
       })!;
 
       const resolveExpedition = (resolvesAt: number, amount: number) =>

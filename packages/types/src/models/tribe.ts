@@ -26,6 +26,6 @@ export const futurePlayableTribeSchema = z.enum(FUTURE_PLAYABLE_TRIBES);
 
 export const npcOnlyTribeSchema = z.enum(NPC_ONLY_TRIBES);
 
-export const tribeSchema = z.enum(TRIBES).meta({ id: 'Tribe' });
+export const tribeSchema = z.enum(TRIBES);
 
 export type Tribe = z.infer<typeof tribeSchema>;

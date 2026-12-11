@@ -9,6 +9,7 @@ import {
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { calculateCulturePointsCelebrationDuration } from '@pillage-first/game-assets/utils/culture-points';
 import { serverMock } from '@pillage-first/mocks/server';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { createControllerArgs } from '../../http/controllers/__tests__/utils/controller-args';
 import {
   getVillageCelebration,
@@ -22,7 +23,7 @@ test('celebrations complete global milestones on start and preserve completion t
   const villageId = database.selectValue({
     sql: 'SELECT id FROM villages WHERE player_id = $player_id LIMIT 1',
     bind: { $player_id: PLAYER_ID },
-    schema: z.number(),
+    schema: villageSchema.shape.id,
   })!;
 
   setTestBuildingLevel(database, villageId, 'TOWN_HALL', 10);

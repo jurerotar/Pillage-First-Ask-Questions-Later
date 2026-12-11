@@ -4,13 +4,21 @@ import {
   calculateCulturePointsForBuildingField,
   calculateCulturePointsRequirementForVillageCount,
 } from '@pillage-first/game-assets/utils/culture-points';
-import { buildingIdSchema } from '@pillage-first/types/models/building';
+import { villageCulturePointsDtoSchema } from '@pillage-first/types/dtos/village';
+import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
 import { culturePointsRequirementSpeedSchema } from '@pillage-first/types/models/server';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { numberSchema } from './zod/primitive-schemas';
+
+const villageCulturePointsRequirementRowSchema = z.strictObject({
+  villageCount: numberSchema,
+  pendingVillageCount: numberSchema,
+  culturePointsRequirementSpeed: culturePointsRequirementSpeedSchema,
+});
 
 const buildingCulturePointsRowSchema = z.strictObject({
-  building_id: buildingIdSchema,
-  level: z.number(),
+  building_id: buildingFieldSchema.shape.buildingId,
+  level: buildingFieldSchema.shape.level,
 });
 
 export const calculateVillageCulturePointsProduction = (
@@ -94,7 +102,7 @@ export const calculatePlayerCulturePointsAt = (
       $timestamp: timestamp,
       $player_id: playerId,
     },
-    schema: z.number(),
+    schema: villageCulturePointsDtoSchema.shape.culturePoints,
   });
 };
 
@@ -121,7 +129,7 @@ export const updatePlayerCulturePointsAt = (
       $timestamp: timestamp,
       $player_id: playerId,
     },
-    schema: z.number(),
+    schema: villageCulturePointsDtoSchema.shape.culturePoints,
   });
 };
 
@@ -179,11 +187,7 @@ export const getPlayerCulturePointsRequirementContext = (
         LIMIT 1;
       `,
       bind: { $player_id: playerId },
-      schema: z.strictObject({
-        villageCount: z.number(),
-        pendingVillageCount: z.number(),
-        culturePointsRequirementSpeed: culturePointsRequirementSpeedSchema,
-      }),
+      schema: villageCulturePointsRequirementRowSchema,
     })!;
 
   return {

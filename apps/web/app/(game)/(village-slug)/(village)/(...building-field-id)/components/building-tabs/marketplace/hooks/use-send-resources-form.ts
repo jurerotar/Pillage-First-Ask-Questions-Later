@@ -2,7 +2,6 @@ import { useMutation } from '@tanstack/react-query';
 import { use, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
@@ -11,6 +10,7 @@ import {
   currentVillageCacheKey,
   eventsCacheKey,
 } from 'app/(game)/constants/query-keys';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 import {
@@ -34,6 +34,7 @@ export const useSendResourcesForm = ({
   onSuccess,
 }: UseSendResourcesFormOptions = {}) => {
   const { t } = useTranslation();
+  const gameToast = useGameToast();
   const { apiClient } = use(ApiContext);
   const { currentVillage } = useCurrentVillage();
   const currentVillageState = use(CurrentVillageLiveResourcesSnapshotContext);
@@ -157,7 +158,9 @@ export const useSendResourcesForm = ({
         targetVillageId: initialTargetVillage?.id,
       });
       setIsConfirmationOpen(false);
-      toast.success(t('Resource transfer started'));
+      gameToast('resource-transfer-started', t('Resource transfer started'), {
+        variant: 'success',
+      });
 
       await invalidateQueries(context, [
         [currentVillageCacheKey],
@@ -167,7 +170,11 @@ export const useSendResourcesForm = ({
       onSuccess?.();
     },
     onError: () => {
-      toast.error(t('Resource transfer could not be started'));
+      gameToast(
+        'resource-transfer-failed',
+        t('Resource transfer could not be started'),
+        { variant: 'error' },
+      );
     },
   });
 

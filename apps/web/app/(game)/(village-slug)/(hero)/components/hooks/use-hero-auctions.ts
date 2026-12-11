@@ -1,7 +1,6 @@
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
 import {
   heroAuctionBuyListingsCacheKey,
@@ -9,6 +8,7 @@ import {
   heroAuctionSellListingsCacheKey,
   heroInventoryCacheKey,
 } from 'app/(game)/constants/query-keys';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 
@@ -21,6 +21,7 @@ type SellHeroItemArgs = {
 export const useHeroAuctionBuyListings = () => {
   const { apiClient } = use(ApiContext);
   const { t } = useTranslation();
+  const gameToast = useGameToast();
 
   const { data: buyListings } = useSuspenseQuery({
     queryKey: [heroAuctionBuyListingsCacheKey],
@@ -53,7 +54,9 @@ export const useHeroAuctionBuyListings = () => {
       ]);
 
       if (!boughtListing) {
-        toast.success(t('Item bought'));
+        gameToast('hero-auction-item-bought', t('Item bought'), {
+          variant: 'success',
+        });
         return;
       }
 
@@ -62,11 +65,13 @@ export const useHeroAuctionBuyListings = () => {
         count: boughtListing.amount,
       });
 
-      toast.success(
+      gameToast(
+        'hero-auction-item-bought',
         t('Bought {{count}} {{itemName}}', {
           count: boughtListing.amount,
           itemName,
         }),
+        { variant: 'success' },
       );
     },
   });

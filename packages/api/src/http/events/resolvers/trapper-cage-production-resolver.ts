@@ -1,13 +1,17 @@
-import { z } from 'zod';
 import {
   calculateTrapperCapacity,
   TRAPPER_CAGE_BASE_DURATION,
   TRAPPER_CAGE_COST,
 } from '@pillage-first/game-assets/utils/trapper';
+import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { mapResourceBundle } from '@pillage-first/types/models/resource';
 import { speedSchema } from '@pillage-first/types/models/server';
 import { requireVillageBuildingLevel } from '../../../utils/buildings';
+import {
+  coercedBooleanSchema,
+  numberSchema,
+} from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveTrapperCageProduction: Resolver<
@@ -53,7 +57,7 @@ export const trapperCageProductionResolver =
           bind: {
             $village_id: villageId,
           },
-          schema: z.number(),
+          schema: numberSchema,
         })!;
 
         const queuedCageAmount =
@@ -69,7 +73,7 @@ export const trapperCageProductionResolver =
             bind: {
               $village_id: villageId,
             },
-            schema: z.number(),
+            schema: numberSchema,
           }) ?? 0;
 
         const capacity = calculateTrapperCapacity(trapperLevel);
@@ -81,7 +85,7 @@ export const trapperCageProductionResolver =
       cost: () => {
         const isFreeUnitTrainingEnabled = database.selectValue({
           sql: 'SELECT is_free_unit_training_enabled FROM developer_settings',
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         });
 
         if (isFreeUnitTrainingEnabled) {
@@ -96,7 +100,7 @@ export const trapperCageProductionResolver =
       duration: () => {
         const isInstantUnitTrainingEnabled = database.selectValue({
           sql: 'SELECT is_instant_unit_training_enabled FROM developer_settings',
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         });
 
         if (isInstantUnitTrainingEnabled) {
@@ -127,7 +131,7 @@ export const trapperCageProductionResolver =
             $village_id: villageId,
             $now: now,
           },
-          schema: z.number(),
+          schema: baseEventDtoSchema.shape.resolvesAt,
         })!;
       },
     }),

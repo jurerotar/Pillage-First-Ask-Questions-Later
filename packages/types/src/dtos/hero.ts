@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { heroLoadoutSlotSchema } from '../models/hero-loadout';
 
 export const heroProductionUpdateDtoSchema = z.strictObject({
-  tileId: tileIdSchema,
-  villageSlug: z.string(),
+  tileId: villageSchema.shape.tileId,
+  villageSlug: villageSchema.shape.slug,
 });
 
 export const heroLoadoutEntryDtoSchema = z.strictObject({

@@ -3,11 +3,9 @@ import type {
   ScheduledBuildingConstructionCancellationReason,
   ScheduledBuildingConstructionCancelledNotificationEvent,
 } from '@pillage-first/types/api-events';
-import {
-  type Building,
-  buildingIdSchema,
-} from '@pillage-first/types/models/building';
+import type { Building } from '@pillage-first/types/models/building';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
+import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
 import type {
   ScheduledConstructionCancellationReasonDetail,
   ScheduledConstructionCancellationReport,
@@ -37,13 +35,19 @@ import {
 import { insertScheduledConstructionCancellationReport } from './report';
 import { calculateResourceSiteResourcesAt } from './resource-site';
 import { getVillageTileId } from './village';
+import { numberSchema } from './zod/primitive-schemas';
+
+const villageBuildingLevelRowSchema = z.strictObject({
+  buildingId: buildingFieldSchema.shape.buildingId,
+  level: buildingFieldSchema.shape.level,
+});
 
 const scheduledBuildingUpgradeRowSchema = z.strictObject({
-  id: z.number(),
-  buildingId: buildingIdSchema,
-  villageId: z.number(),
-  buildingFieldId: z.number(),
-  level: z.number(),
+  id: numberSchema,
+  buildingId: buildingFieldSchema.shape.buildingId,
+  villageId: numberSchema,
+  buildingFieldId: buildingFieldSchema.shape.id,
+  level: buildingFieldSchema.shape.level,
 });
 
 export type ScheduledBuildingUpgradeRow = z.infer<
@@ -227,10 +231,7 @@ const getMissingRequirementsCancellationDetail = (
       GROUP BY bi.building;
     `,
     bind: { $village_id: scheduledUpgrade.villageId },
-    schema: z.strictObject({
-      buildingId: buildingIdSchema,
-      level: z.number(),
-    }),
+    schema: villageBuildingLevelRowSchema,
   });
 
   const currentLevelByBuildingId = new Map(

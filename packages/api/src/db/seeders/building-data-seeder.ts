@@ -11,6 +11,7 @@ import {
 } from '@pillage-first/types/models/effect';
 import { TRIBES, type Tribe } from '@pillage-first/types/models/tribe';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 
 type BuildingDataRow = [
@@ -109,7 +110,7 @@ export const buildingDataSeeder = (database: DbFacade): void => {
     sql: 'SELECT effect, id FROM effect_ids',
     schema: z.strictObject({
       effect: effectIdSchema,
-      id: z.number(),
+      id: numberSchema,
     }),
   });
 

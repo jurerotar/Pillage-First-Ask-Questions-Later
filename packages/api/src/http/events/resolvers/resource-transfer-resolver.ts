@@ -1,6 +1,6 @@
-import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
+import { villageSchema } from '@pillage-first/types/models/village';
 import {
   getMarketplaceVillage,
   getMarketplaceVillageByTileId,
@@ -92,7 +92,7 @@ const resolveResourceTransfer: Resolver<GameEvent<'resourceTransfer'>> = (
       $target_village_id: targetVillageId,
       $player_id: PLAYER_ID,
     },
-    schema: z.number(),
+    schema: villageSchema.shape.id,
   });
 
   const ownsOriginVillage = playerVillageIds.some((id) => id === villageId);

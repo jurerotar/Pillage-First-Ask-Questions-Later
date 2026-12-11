@@ -15,8 +15,10 @@ import {
   unitIdSchema,
 } from '@pillage-first/types/models/unit';
 import type { VillageSize } from '@pillage-first/types/models/village';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 import { getVillageSize } from '../utils/village-size';
 
@@ -696,7 +698,7 @@ export const troopSeeder = (database: DbFacade, server: Server): void => {
 
   const unitIdRows = database.selectObjects({
     sql: 'SELECT id, unit FROM unit_ids',
-    schema: z.strictObject({ id: z.number(), unit: unitIdSchema }),
+    schema: z.strictObject({ id: numberSchema, unit: unitIdSchema }),
   });
 
   const unitIdMap = new Map<UnitId, number>(
@@ -718,11 +720,10 @@ export const troopSeeder = (database: DbFacade, server: Server): void => {
           INNER JOIN tiles ON villages.tile_id = tiles.id;
     `,
     schema: z.strictObject({
-      player_id: z.number(),
+      player_id: villageSchema.shape.playerId,
       tribe: tribeSchema,
-      tile_id: tileIdSchema,
-      x: z.number(),
-      y: z.number(),
+      tile_id: villageSchema.shape.tileId,
+      ...villageSchema.shape.coordinates.shape,
     }),
   });
 

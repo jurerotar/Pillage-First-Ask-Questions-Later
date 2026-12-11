@@ -2,10 +2,10 @@ import { resolve } from 'node:path';
 import faroRollupPlugin from '@grafana/faro-rollup-plugin';
 import mdx from '@mdx-js/rollup';
 import tailwindcss from '@tailwindcss/vite';
+import { ReactRouterPWAPlugin } from '@vite-pwa/react-router';
 import { reactIconsSprite } from 'react-icons-sprite/vite';
 import { defineConfig as defineViteConfig, mergeConfig } from 'vite';
 import devtoolsJson from 'vite-plugin-devtools-json';
-import { type ManifestOptions, VitePWA } from 'vite-plugin-pwa';
 import { defineConfig as defineVitestConfig } from 'vitest/config';
 import { reactRouter } from '@react-router/dev/vite';
 import repoPackageJson from '../../package.json' with { type: 'json' };
@@ -18,14 +18,16 @@ const graphicsVersion =
 
 const isInTestMode = process.env.VITEST === 'true';
 const isDeployingToMaster = process.env.HEAD === 'master';
+const reactRouterPlugin = reactRouter();
 
-const manifest: Partial<ManifestOptions> = {
+const manifest = {
   name: 'Pillage First! (Ask Questions Later)',
   short_name: 'Pillage First!',
   description:
     'Pillage First! (Ask Questions Later) is an open-source, single-player, strategy game inspired by Travian. Build villages, manage resources, train troops, start adventures and wage war in persistent, offline-first game worlds.',
-  start_url: '/',
-  display: 'standalone',
+  id: '/',
+  start_url: '/game-worlds',
+  display: 'standalone' as const,
   background_color: '#111111',
   theme_color: '#ffffff',
   icons: [
@@ -33,13 +35,13 @@ const manifest: Partial<ManifestOptions> = {
       src: `/favicon/web-app-manifest-192x192.png?v=${graphicsVersion}`,
       sizes: '192x192',
       type: 'image/png',
-      purpose: 'maskable',
+      purpose: 'any maskable',
     },
     {
       src: `/favicon/web-app-manifest-512x512.png?v=${graphicsVersion}`,
       sizes: '512x512',
       type: 'image/png',
-      purpose: 'maskable',
+      purpose: 'any maskable',
     },
   ],
   scope: '/',
@@ -67,22 +69,50 @@ const viteConfig = defineViteConfig({
         include: /\.mdx$/u,
       }),
     !isInTestMode && devtoolsJson(),
-    !isInTestMode && reactRouter(),
+    !isInTestMode && reactRouterPlugin,
     !isInTestMode && tailwindcss(),
     !isInTestMode &&
-      VitePWA({
+      ReactRouterPWAPlugin(reactRouterPlugin, {
         registerType: 'autoUpdate',
         manifest,
-        outDir: 'build/client',
-        workbox: {
+        // The adapter treats versioned icon URLs as literal file paths.
+        includeManifestIcons: false,
+        generateSW: {
+          globPatterns: [
+            '**/*.{js,css,wasm,data}',
+            '__spa-fallback.html',
+            'game-worlds/index.html',
+            'game/**/*.html',
+            'graphic-packs/default/**/*',
+            'react-icons-sprite-*.svg',
+          ],
+          // Graphics URLs use ?v= for HTTP caching. Workbox tracks revisions separately.
+          ignoreURLParametersMatching: [/^utm_/u, /^fbclid$/u, /^v$/u],
           // Our workers open SQLite directly through the SAH pool VFS.
           // TODO: This is fixed in SQLite v3.55.0, remove once that's released
           globIgnores: ['**/build.json', '**/sqlite3-worker1-*.js'],
-        },
-        injectManifest: {
-          swSrc: 'app/sw.ts',
-          swDest: 'sw.js',
-          globIgnores: ['**/*.html', '**/build.json'],
+          runtimeCaching: [
+            {
+              urlPattern: ({ request, sameOrigin, url }) =>
+                sameOrigin &&
+                request.mode === 'navigate' &&
+                url.pathname === '/game-worlds',
+              handler: 'NetworkOnly',
+              options: {
+                precacheFallback: { fallbackURL: '/game-worlds/index.html' },
+              },
+            },
+            {
+              urlPattern: ({ request, sameOrigin, url }) =>
+                sameOrigin &&
+                request.mode === 'navigate' &&
+                /^\/(?:game|game-worlds)(?:\/|$)/u.test(url.pathname),
+              handler: 'NetworkOnly',
+              options: {
+                precacheFallback: { fallbackURL: '/__spa-fallback.html' },
+              },
+            },
+          ],
         },
       }),
     isDeployingToMaster &&

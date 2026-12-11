@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { BuildingConstructionQueueFullError } from '@pillage-first/utils/errors';
 import { selectRelevantActiveBuildingConstructionExistsQuery } from '../../queries/event-queries';
 import {
@@ -19,11 +18,18 @@ import {
   removeScheduledBuildingUpgradeChain,
   selectScheduledBuildingUpgrades,
 } from '../../utils/scheduled-building-upgrades';
+import { nullableBuildingLevelSchema } from '../../utils/zod/building-schemas';
+import {
+  coercedBooleanSchema,
+  numberSchema,
+} from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import {
   reorderScheduledBuildingUpgradesSchema,
   scheduleBuildingUpgradeSchema,
   scheduledBuildingUpgradeSchema,
+  scheduledUpgradeBuildingRowSchema,
+  scheduledUpgradeCancellationRowSchema,
 } from './schemas/scheduled-building-upgrades-schemas';
 
 export const getScheduledBuildingUpgrades = createController(
@@ -59,7 +65,7 @@ export const scheduleBuildingUpgrade = createController(
         $village_id: villageId,
         $building_field_id: buildingFieldId,
       },
-      schema: z.coerce.boolean(),
+      schema: coercedBooleanSchema,
     })!;
 
     if (!hasActiveRelevantConstruction) {
@@ -71,7 +77,7 @@ export const scheduleBuildingUpgrade = createController(
     const activeAndScheduledCount = db.selectValue({
       sql: selectActiveAndScheduledBuildingConstructionCountQuery,
       bind: { $village_id: villageId },
-      schema: z.number(),
+      schema: numberSchema,
     })!;
 
     if (activeAndScheduledCount >= 5) {
@@ -85,7 +91,7 @@ export const scheduleBuildingUpgrade = createController(
         $building_field_id: buildingFieldId,
         $building_id: buildingId,
       },
-      schema: z.number().nullable(),
+      schema: nullableBuildingLevelSchema,
     });
 
     if (level !== (currentVirtualLevel ?? 0) + 1) {
@@ -98,10 +104,7 @@ export const scheduleBuildingUpgrade = createController(
         $village_id: villageId,
         $building_field_id: buildingFieldId,
       },
-      schema: z.strictObject({
-        buildingId: buildingIdSchema,
-        level: z.number(),
-      }),
+      schema: scheduledUpgradeBuildingRowSchema,
     });
 
     if (existingBuilding && existingBuilding.buildingId !== buildingId) {
@@ -111,7 +114,7 @@ export const scheduleBuildingUpgrade = createController(
           $village_id: villageId,
           $building_field_id: buildingFieldId,
         },
-        schema: z.coerce.boolean(),
+        schema: coercedBooleanSchema,
       })!;
 
       if (
@@ -213,11 +216,7 @@ export const cancelScheduledBuildingUpgrade = createController(
     const cancelled = db.selectObject({
       sql: selectScheduledBuildingUpgradeCancellationTargetQuery,
       bind: { $id: scheduledUpgradeId, $village_id: villageId },
-      schema: z.strictObject({
-        buildingId: buildingIdSchema,
-        buildingFieldId: z.number(),
-        level: z.number(),
-      }),
+      schema: scheduledUpgradeCancellationRowSchema,
     });
 
     if (!cancelled) {

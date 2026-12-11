@@ -1,6 +1,9 @@
-import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
+import {
+  nullableVillageIdSchema,
+  villageSchema,
+} from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
 import { selectTargetVillageIdByTileIdQuery } from '../../../queries/troop-movement-queries';
@@ -25,7 +28,7 @@ const resolveRaidMovement: Resolver<GameEvent<'troopMovementRaid'>> = (
     database.selectValue({
       sql: selectTargetVillageIdByTileIdQuery,
       bind: { $target_tile_id: targetTileId },
-      schema: z.number().nullable(),
+      schema: nullableVillageIdSchema,
     }) ?? null;
 
   if (targetVillageId !== null) {
@@ -70,7 +73,7 @@ const resolveRaidMovement: Resolver<GameEvent<'troopMovementRaid'>> = (
   const targetVillageIds = database.selectValues({
     sql: selectPlayerVillageIdByTileIdQuery,
     bind: { $tile_id: targetTileId, $player_id: PLAYER_ID },
-    schema: z.number(),
+    schema: villageSchema.shape.id,
   });
 
   return {

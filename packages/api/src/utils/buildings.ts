@@ -11,12 +11,15 @@ import {
   buildingIdSchema,
 } from '@pillage-first/types/models/building';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
+import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
 import { speedSchema } from '@pillage-first/types/models/server';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
-import type { Village } from '@pillage-first/types/models/village';
+import {
+  type Village,
+  villageSchema,
+} from '@pillage-first/types/models/village';
 import { BuildingConstructionQueueFullError } from '@pillage-first/utils/errors';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { assessBuildingRequirements } from '@pillage-first/utils/game/building-requirements';
@@ -32,7 +35,9 @@ import {
   selectVillageTileIdQuery,
 } from '../queries/village-queries';
 import { demolishBuilding } from './village';
+import { nullableBuildingLevelSchema } from './zod/building-schemas';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
+import { coercedBooleanSchema } from './zod/primitive-schemas';
 
 export const getVillageBuildingLevel = (
   database: DbFacade,
@@ -45,7 +50,7 @@ export const getVillageBuildingLevel = (
       $village_id: villageId,
       $building_id: buildingId,
     },
-    schema: z.number().nullable(),
+    schema: nullableBuildingLevelSchema,
   }) ?? 0;
 
 export const requireVillageBuildingLevel = (
@@ -87,7 +92,7 @@ export const validateDowngrade = (database: DbFacade, villageId: number) => {
     bind: {
       $village_id: villageId,
     },
-    schema: z.coerce.boolean(),
+    schema: coercedBooleanSchema,
   });
 
   if (hasOngoingDowngradeEvent) {
@@ -134,7 +139,7 @@ export const validateBuildingQueue = (
       $village_id: villageId,
       $building_field_id: buildingFieldId,
     },
-    schema: z.coerce.boolean(),
+    schema: coercedBooleanSchema,
   })!;
 
   if (hasOngoingBuildingEvent) {
@@ -149,7 +154,7 @@ export const getBuildingChangeDuration = (
 ) => {
   const isInstantBuildingConstructionEnabled = database.selectValue({
     sql: 'SELECT is_instant_building_construction_enabled FROM developer_settings',
-    schema: z.coerce.boolean(),
+    schema: coercedBooleanSchema,
   });
 
   if (isInstantBuildingConstructionEnabled) {
@@ -183,7 +188,7 @@ export const getBuildingChangeDuration = (
     bind: {
       $village_id: villageId,
     },
-    schema: tileIdSchema,
+    schema: villageSchema.shape.tileId,
   })!;
 
   const { total } = calculateComputedEffect(
@@ -322,7 +327,7 @@ export const removeBuildingPlaceholder = (
       $building_field_id: buildingFieldId,
       $building_id: buildingId,
     },
-    schema: z.coerce.boolean(),
+    schema: coercedBooleanSchema,
   })!;
 
   if (!hasMatchingPlaceholder) {
@@ -359,8 +364,8 @@ export const removeBuildingPlaceholder = (
 };
 
 const buildingLevelRowSchema = z.strictObject({
-  buildingId: buildingIdSchema,
-  level: z.number(),
+  buildingId: buildingFieldSchema.shape.buildingId,
+  level: buildingFieldSchema.shape.level,
 });
 
 export const assessBuildingConstructionRequirements = (
@@ -478,7 +483,7 @@ export const getBuildingLevelChangeCost = (
 
   const isFreeBuildingConstructionEnabled = database.selectValue({
     sql: 'SELECT is_free_building_construction_enabled FROM developer_settings',
-    schema: z.coerce.boolean(),
+    schema: coercedBooleanSchema,
   });
 
   if (isFreeBuildingConstructionEnabled) {

@@ -4,9 +4,11 @@ import type {
   GameEvent,
   TroopMovementEventType,
 } from '@pillage-first/types/models/game-event';
+import { heroSchema } from '@pillage-first/types/models/hero';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { type UnitId, unitIdSchema } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   calculateLootableCarryCapacity,
@@ -23,6 +25,15 @@ import { subtractResourceSiteResourcesAt } from './resource-site';
 import { removeTroops, validateTroopMovement } from './troops';
 import { getVillageTileId } from './village';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
+import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
+
+const battleReportParticipantRowSchema = z.strictObject({
+  role: z.enum(['attacker', 'defender', 'reinforcement']),
+  tile_id: tileIdSchema,
+  player_id: villageSchema.shape.playerId.nullable(),
+  unit_id: unitIdSchema.nullable(),
+  amount: numberSchema.nullable(),
+});
 
 type BattleReportParticipant = CreateNewBattleReport['attacker'];
 type BattleReportUnit = CreateNewBattleReport['attacker']['units'][number];
@@ -120,13 +131,7 @@ const getBattleReportParticipants = (
       $origin_tile_id: originTileId,
       $target_tile_id: targetTileId,
     },
-    schema: z.strictObject({
-      role: z.enum(['attacker', 'defender', 'reinforcement']),
-      tile_id: tileIdSchema,
-      player_id: z.number().nullable(),
-      unit_id: unitIdSchema.nullable(),
-      amount: z.number().nullable(),
-    }),
+    schema: battleReportParticipantRowSchema,
   });
 
   const participantsByRoleAndTileId = new Map<
@@ -246,7 +251,7 @@ export const getMovementDuration = (
 ) => {
   const isInstantUnitTravelEnabled = database.selectValue({
     sql: 'SELECT is_instant_unit_travel_enabled FROM developer_settings',
-    schema: z.coerce.boolean(),
+    schema: coercedBooleanSchema,
   })!;
 
   if (isInstantUnitTravelEnabled) {
@@ -272,12 +277,12 @@ export const getTravelDuration = (
 
   const mapSize = database.selectValue({
     sql: selectServerMapSizeQuery,
-    schema: z.number(),
+    schema: numberSchema,
   })!;
 
   const heroSpeed = database.selectValue({
     sql: selectHeroSpeedQuery,
-    schema: z.number(),
+    schema: heroSchema.shape.stats.shape.speed,
   })!;
 
   return calculateTravelDuration({

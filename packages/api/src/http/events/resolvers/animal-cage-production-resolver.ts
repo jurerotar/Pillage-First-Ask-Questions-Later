@@ -1,14 +1,15 @@
-import { z } from 'zod';
 import {
   ANIMAL_CAGE_BASE_DURATION,
   ANIMAL_CAGE_COST,
   ANIMAL_CAGE_ITEM_ID,
 } from '@pillage-first/game-assets/utils/hunters-lodge';
+import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { mapResourceBundle } from '@pillage-first/types/models/resource';
 import { speedSchema } from '@pillage-first/types/models/server';
 import { insertHeroItemIntoHeroInventoryQuery } from '../../../queries/hero-queries';
 import { requireVillageBuildingLevel } from '../../../utils/buildings';
+import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveAnimalCageProduction: Resolver<
@@ -45,7 +46,7 @@ export const animalCageProductionResolver =
       cost: () => {
         const isFreeUnitTrainingEnabled = database.selectValue({
           sql: 'SELECT is_free_unit_training_enabled FROM developer_settings',
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         });
 
         if (isFreeUnitTrainingEnabled) {
@@ -60,7 +61,7 @@ export const animalCageProductionResolver =
       duration: () => {
         const isInstantUnitTrainingEnabled = database.selectValue({
           sql: 'SELECT is_instant_unit_training_enabled FROM developer_settings',
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         });
 
         if (isInstantUnitTrainingEnabled) {
@@ -91,7 +92,7 @@ export const animalCageProductionResolver =
             $village_id: villageId,
             $now: now,
           },
-          schema: z.number(),
+          schema: baseEventDtoSchema.shape.resolvesAt,
         })!;
       },
     }),

@@ -7,6 +7,7 @@ import {
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { speedSchema } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { randomArrayElement } from '@pillage-first/utils/random';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { selectVillageAndFirstOasisTileIdsQuery } from '../../../queries/map-queries';
@@ -17,7 +18,14 @@ import {
 } from '../../../utils/quests';
 import { insertHuntingPartyReport } from '../../../utils/report';
 import { addTroops } from '../../../utils/troops';
+import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
+
+const huntingVillageRowSchema = z.strictObject({
+  villageTileId: villageSchema.shape.tileId,
+  playerId: villageSchema.shape.playerId,
+  sourceTileId: tileIdSchema,
+});
 
 const resolveHuntersLodgeHunt: Resolver<GameEvent<'huntersLodgeHunt'>> = (
   database,
@@ -30,11 +38,7 @@ const resolveHuntersLodgeHunt: Resolver<GameEvent<'huntersLodgeHunt'>> = (
     bind: {
       $village_id: villageId,
     },
-    schema: z.strictObject({
-      villageTileId: tileIdSchema,
-      playerId: z.number(),
-      sourceTileId: tileIdSchema,
-    }),
+    schema: huntingVillageRowSchema,
   })!;
 
   const catchableAnimals = getHunterLodgeCatchableAnimals(huntingPartyLevel);
@@ -111,7 +115,7 @@ export const huntersLodgeHuntResolver = defineEventResolver<'huntersLodgeHunt'>(
           $village_id: villageId,
           $type: 'huntersLodgeHunt',
         },
-        schema: z.coerce.boolean(),
+        schema: coercedBooleanSchema,
       });
 
       if (hasOngoingHunt) {
@@ -121,7 +125,7 @@ export const huntersLodgeHuntResolver = defineEventResolver<'huntersLodgeHunt'>(
     cost: () => {
       const isFreeHuntingPartiesEnabled = database.selectValue({
         sql: 'SELECT is_free_hunting_parties_enabled FROM developer_settings',
-        schema: z.coerce.boolean(),
+        schema: coercedBooleanSchema,
       });
 
       if (isFreeHuntingPartiesEnabled) {
@@ -133,7 +137,7 @@ export const huntersLodgeHuntResolver = defineEventResolver<'huntersLodgeHunt'>(
     duration: () => {
       const isInstantUnitTravelEnabled = database.selectValue({
         sql: 'SELECT is_instant_unit_travel_enabled FROM developer_settings',
-        schema: z.coerce.boolean(),
+        schema: coercedBooleanSchema,
       });
 
       if (isInstantUnitTravelEnabled) {

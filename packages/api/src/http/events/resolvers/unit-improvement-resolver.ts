@@ -1,10 +1,11 @@
-import { z } from 'zod';
 import {
   calculateUnitUpgradeCostForLevel,
   calculateUnitUpgradeDurationForLevel,
 } from '@pillage-first/game-assets/utils/units';
+import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
+import { unitImprovementDtoSchema } from '@pillage-first/types/dtos/unit';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
@@ -12,6 +13,7 @@ import { selectVillageTileIdQuery } from '../../../queries/village-queries';
 import { requireVillageBuildingLevel } from '../../../utils/buildings';
 import { insertUnitImprovementReport } from '../../../utils/report';
 import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
+import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveUnitImprovement: Resolver<GameEvent<'unitImprovement'>> = (
@@ -43,7 +45,7 @@ const resolveUnitImprovement: Resolver<GameEvent<'unitImprovement'>> = (
   const playerVillageIds = database.selectValues({
     sql: 'SELECT id FROM villages WHERE player_id = (SELECT player_id FROM villages WHERE id = $village_id);',
     bind: { $village_id: villageId },
-    schema: z.number(),
+    schema: villageSchema.shape.id,
   });
 
   insertUnitImprovementReport(database, {
@@ -79,7 +81,7 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
             $village_id: villageId,
             $type: 'unitImprovement',
           },
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         },
       );
 
@@ -121,7 +123,7 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
           $village_id: villageId,
           $unit_id: event.unitId,
         },
-        schema: z.number(),
+        schema: unitImprovementDtoSchema.shape.level,
       })!;
 
       if (currentUnitUpgradeLevel >= level) {
@@ -131,7 +133,7 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
     cost: () => {
       const isFreeUnitImprovementEnabled = database.selectValue({
         sql: 'SELECT is_free_unit_improvement_enabled FROM developer_settings',
-        schema: z.coerce.boolean(),
+        schema: coercedBooleanSchema,
       });
 
       if (isFreeUnitImprovementEnabled) {
@@ -144,7 +146,7 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
     duration: () => {
       const isInstantUnitImprovementEnabled = database.selectValue({
         sql: 'SELECT is_instant_unit_improvement_enabled FROM developer_settings',
-        schema: z.coerce.boolean(),
+        schema: coercedBooleanSchema,
       });
 
       if (isInstantUnitImprovementEnabled) {
@@ -166,7 +168,7 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
         bind: {
           $village_id: villageId,
         },
-        schema: tileIdSchema,
+        schema: villageSchema.shape.tileId,
       })!;
 
       const { total: unitImprovementDurationModifier } =
@@ -195,7 +197,7 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
           $unit_id: unitId,
           $now: now,
         },
-        schema: z.number(),
+        schema: baseEventDtoSchema.shape.resolvesAt,
       })!;
 
       return lastResolvesAtForThisUnitId;

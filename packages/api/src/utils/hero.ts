@@ -7,10 +7,12 @@ import {
   getHeroHealthAt,
 } from '@pillage-first/game-assets/utils/hero';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
+import { heroInventoryEntryDtoSchema } from '@pillage-first/types/dtos/hero';
 import type { ResourceProductionEffectId } from '@pillage-first/types/models/effect';
 import {
   type HeroResourceToProduce,
   heroResourceToProduceSchema,
+  heroSchema,
 } from '@pillage-first/types/models/hero';
 import type { Resource } from '@pillage-first/types/models/resource';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
@@ -29,6 +31,23 @@ import {
 } from '../queries/hero-queries';
 import { updateResourceSiteResourcesAt } from './resource-site';
 import { getVillageTileId } from './village';
+import { numberSchema } from './zod/primitive-schemas';
+
+const heroHealthRegenerationRowSchema = z.strictObject({
+  health: heroSchema.shape.stats.shape.health,
+  nextHealthRegenerationAt: heroSchema.shape.nextHealthRegenerationAt,
+  healthRegeneration: heroSchema.shape.stats.shape.healthRegeneration,
+  speed: numberSchema,
+});
+
+const heroAttackPowerRowSchema = z.strictObject({
+  attack_power: heroSchema.shape.selectableAttributes.shape.attackPower,
+  tribe: tribeSchema,
+});
+
+const equippedItemIdRowSchema = z.strictObject({
+  item_id: heroInventoryEntryDtoSchema.shape.id,
+});
 
 const resourceProductionEffectIds = [
   'woodProduction',
@@ -54,7 +73,7 @@ export const getHeroIdByPlayerId = (
   return database.selectValue({
     sql: selectHeroIdByPlayerIdQuery,
     bind: { $player_id: playerId },
-    schema: z.number(),
+    schema: heroSchema.shape.id,
   })!;
 };
 
@@ -70,7 +89,7 @@ export const getHeroInventoryAmount = (
         $hero_id: heroId,
         $item_id: itemId,
       },
-      schema: z.number(),
+      schema: heroInventoryEntryDtoSchema.shape.amount,
     }) ?? 0
   );
 };
@@ -138,7 +157,7 @@ const getHeroEquipmentBonuses = (database: DbFacade, heroId: number) => {
   const equippedItems = database.selectObjects({
     sql: 'SELECT item_id FROM hero_equipped_items WHERE hero_id = $hero_id',
     bind: { $hero_id: heroId },
-    schema: z.strictObject({ item_id: z.number() }),
+    schema: equippedItemIdRowSchema,
   });
 
   return calculateHeroEquipmentBonuses(
@@ -171,12 +190,7 @@ export const getHeroHealthStateAt = (
         WHERE heroes.id = $hero_id;
       `,
       bind: { $hero_id: heroId },
-      schema: z.strictObject({
-        health: z.number(),
-        nextHealthRegenerationAt: z.number().nullable(),
-        healthRegeneration: z.number(),
-        speed: z.number(),
-      }),
+      schema: heroHealthRegenerationRowSchema,
     })!;
 
   const interval = calculateHealthRegenerationInterval(
@@ -209,10 +223,7 @@ export const updateHeroEquipmentBonuses = (
         h.id = $hero_id
     `,
     bind: { $hero_id: heroId },
-    schema: z.strictObject({
-      attack_power: z.number(),
-      tribe: tribeSchema,
-    }),
+    schema: heroAttackPowerRowSchema,
   })!;
 
   const equipmentBonuses = getHeroEquipmentBonuses(database, heroId);
@@ -293,7 +304,7 @@ export const onHeroDeath = (database: DbFacade, timestamp: number) => {
   const villageId = database.selectValue({
     sql: 'SELECT village_id FROM heroes WHERE player_id = $player_id;',
     bind: { $player_id: PLAYER_ID },
-    schema: z.number(),
+    schema: heroSchema.shape.villageId,
   })!;
 
   updateResourceSiteResourcesAt(

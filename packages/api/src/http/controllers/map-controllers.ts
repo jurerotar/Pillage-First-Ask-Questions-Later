@@ -16,6 +16,7 @@ import {
   selectTileTroopsQuery,
 } from '../../queries/map-queries';
 import { selectServerMapSizeQuery } from '../../queries/server-queries';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import {
   mapMarker,
@@ -115,7 +116,7 @@ export const getTiles = createController('/tiles', {
 
   const mapSize = database.selectValue({
     sql: selectServerMapSizeQuery,
-    schema: z.number(),
+    schema: numberSchema,
   })!;
 
   const { totalTiles } = calculateGridLayout(mapSize);

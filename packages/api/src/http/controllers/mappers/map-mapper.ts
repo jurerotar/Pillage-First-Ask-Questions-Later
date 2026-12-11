@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import {
+import type {
   mapMarkerDtoSchema,
   mapTileDtoSchema,
   mapTileOasisBonusDtoSchema,
@@ -15,15 +15,11 @@ import type {
 export const mapTile = (
   row: z.infer<typeof getTilesSchema>,
 ): z.infer<typeof mapTileDtoSchema> => {
-  const isOccupiableTile = row.type === 'free';
-  const isOccupied = row.player_id !== null;
-
-  // Compute owner and ownerVillage consistently
-  const owner = isOccupied
-    ? row.player_id !== null &&
-      row.player_name !== null &&
-      row.player_tribe !== null &&
-      row.player_faction !== null
+  const owner =
+    row.player_id !== null &&
+    row.player_name !== null &&
+    row.player_tribe !== null &&
+    row.player_faction !== null
       ? {
           id: row.player_id,
           name: row.player_name,
@@ -31,80 +27,73 @@ export const mapTile = (
           tribe: row.player_tribe,
           faction: row.player_faction,
         }
-      : null
-    : null;
+      : null;
 
-  const ownerVillage = isOccupied
-    ? row.village_id !== null &&
-      row.village_name !== null &&
-      row.population !== null
+  const ownerVillage =
+    row.player_id !== null &&
+    row.village_id !== null &&
+    row.village_name !== null &&
+    row.population !== null
       ? {
           id: row.village_id,
           name: row.village_name,
           slug: row.village_slug ?? '',
           population: row.population,
         }
-      : null
-    : null;
+      : null;
 
-  if (isOccupiableTile) {
-    const dto = {
-      id: row.id,
-      type: 'free' as const,
-      coordinates: { x: row.coordinates_x, y: row.coordinates_y },
-      owner,
-      ownerVillage,
-      attributes: {
-        // RFC should be present for free tiles; coalesce to a valid default if missing
-        resourceFieldComposition: row.rfc ?? '4446',
-      },
-    };
-    return mapTileDtoSchema.parse(dto);
-  }
-
-  const dto = {
+  const base = {
     id: row.id,
-    type: 'oasis' as const,
     coordinates: { x: row.coordinates_x, y: row.coordinates_y },
     owner,
     ownerVillage,
+  };
+
+  if (row.type === 'free') {
+    return {
+      ...base,
+      type: 'free',
+      attributes: { resourceFieldComposition: row.rfc ?? '4446' },
+    };
+  }
+
+  return {
+    ...base,
+    type: 'oasis',
     attributes: {
       oasisGraphics: row.oasis_graphics ?? 0,
       bonusType: row.oasis_bonus_type,
     },
   };
-
-  return mapTileDtoSchema.parse(dto);
 };
 
 export const mapTileTroop = (
   row: z.infer<typeof getTileTroopsSchema>,
 ): z.infer<typeof mapTileTroopDtoSchema> => {
-  const dto = {
+  return {
     unitId: row.unit_id,
     amount: row.amount,
     tileId: row.tile_id,
     sourceTileId: row.source_tile_id,
   };
-  return mapTileTroopDtoSchema.parse(dto);
 };
 
 export const mapTileOasisBonus = (
   row: z.infer<typeof getTileOasisBonusesSchema>,
 ): z.infer<typeof mapTileOasisBonusDtoSchema> => {
-  return mapTileOasisBonusDtoSchema.parse({
+  return {
     resource: row.resource,
     bonus: row.bonus,
-  });
+  };
 };
 
 export const mapMarker = (
   row: z.infer<typeof getMapMarkersSchema>,
 ): z.infer<typeof mapMarkerDtoSchema> => {
-  return mapMarkerDtoSchema.parse({
+  return {
     icon: row.icon,
     tileId: row.tile_id,
     description: row.description,
     color: row.color,
-  });
+  };
 };

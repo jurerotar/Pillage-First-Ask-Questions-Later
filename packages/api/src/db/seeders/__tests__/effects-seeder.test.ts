@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { calculateTotalPopulationForLevel } from '@pillage-first/game-assets/utils/buildings';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { resourceSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { prepareTestDatabase } from '../../testing';
 
 describe('effectsSeeder', () => {
@@ -177,7 +179,7 @@ describe('effectsSeeder', () => {
     }
   });
 
-  test('seeds oasis base resource effects without oasis bonus effects', async () => {
+  test('seeds base resource effects on every oasis tile', async () => {
     using database = await prepareTestDatabase();
 
     const oasisTileCount = database.selectValue({
@@ -191,13 +193,68 @@ describe('effectsSeeder', () => {
     });
 
     expect(oasisBaseEffects).toBe(oasisTileCount * 6);
+  });
 
-    const oasisEffects = database.selectValue({
-      sql: "SELECT COUNT(*) FROM effects WHERE source_id = (SELECT id FROM effect_source_ids WHERE source = 'oasis') AND type_id = (SELECT id FROM effect_type_ids WHERE type = 'bonus');",
-      schema: z.number(),
+  test('seeds production bonuses for the villages that own NPC oases', async () => {
+    using database = await prepareTestDatabase();
+
+    const occupiedOases = database.selectObjects({
+      sql: `
+        SELECT v.tile_id, o.tile_id AS oasis_tile_id, ri.resource, o.bonus,
+          COALESCE((
+            SELECT MAX(bf.level)
+            FROM building_fields bf
+              JOIN building_ids bi ON bi.id = bf.building_id
+            WHERE bf.village_id = v.id AND bi.building = 'WATERWORKS'
+          ), 0) AS waterworks_level
+        FROM oasis o
+          JOIN villages v ON v.id = o.village_id
+          JOIN resource_ids ri ON ri.id = o.resource_id
+        WHERE v.player_id <> $player_id
+        ORDER BY v.tile_id, o.tile_id, ri.resource;
+      `,
+      bind: { $player_id: PLAYER_ID },
+      schema: z.strictObject({
+        tile_id: villageSchema.shape.tileId,
+        oasis_tile_id: tileIdSchema,
+        resource: resourceSchema,
+        bonus: z.number(),
+        waterworks_level: z.number(),
+      }),
     });
 
-    expect(oasisEffects).toBe(0);
+    const effects = database.selectObjects({
+      sql: `
+        SELECT e.tile_id, e.source_specifier AS oasis_tile_id, ei.effect, e.value, es.scope
+        FROM effects e
+          JOIN effect_ids ei ON ei.id = e.effect_id
+          JOIN effect_scope_ids es ON es.id = e.scope_id
+          JOIN effect_type_ids et ON et.id = e.type_id
+          JOIN effect_source_ids eso ON eso.id = e.source_id
+        WHERE et.type = 'bonus' AND eso.source = 'oasis'
+        ORDER BY e.tile_id, e.source_specifier, ei.effect;
+      `,
+      schema: z.strictObject({
+        tile_id: tileIdSchema,
+        oasis_tile_id: tileIdSchema,
+        effect: z.string(),
+        value: z.number(),
+        scope: z.string(),
+      }),
+    });
+
+    expect(occupiedOases.length).toBeGreaterThan(0);
+    expect(effects).toEqual(
+      occupiedOases.map(
+        ({ tile_id, oasis_tile_id, resource, bonus, waterworks_level }) => ({
+          tile_id,
+          oasis_tile_id,
+          effect: `${resource}Production`,
+          value: 1 + (bonus / 100) * (1 + 0.05 * waterworks_level),
+          scope: 'village',
+        }),
+      ),
+    );
   });
 
   test('oasis base production effects match oasis type', async () => {

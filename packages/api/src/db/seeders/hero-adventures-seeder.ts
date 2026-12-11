@@ -1,11 +1,11 @@
-import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { serverSchema } from '@pillage-first/types/models/server';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 
 export const heroAdventuresSeeder = (database: DbFacade): void => {
   const serverCreatedAt = database.selectValue({
     sql: 'SELECT created_at FROM servers LIMIT 1;',
-    schema: z.number(),
+    schema: serverSchema.shape.createdAt,
   })!;
 
   database.exec({

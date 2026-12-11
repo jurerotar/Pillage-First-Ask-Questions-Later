@@ -1,9 +1,14 @@
 import type { z } from 'zod';
-import { preferencesSchema } from '@pillage-first/types/models/preferences';
-import type { getPreferencesSchema } from '../schemas/preferences-schemas';
+import type { preferencesSchema } from '@pillage-first/types/models/preferences';
+import type {
+  getPreferencesSchema,
+  notificationPreferencesListRowSchema,
+} from '../schemas/preferences-schemas';
 
-export const mapPreferences = (row: z.infer<typeof getPreferencesSchema>) => {
-  const dto = {
+export const mapPreferences = (
+  row: z.infer<typeof getPreferencesSchema>,
+): z.infer<typeof preferencesSchema> => {
+  return {
     isAccessibilityModeEnabled: Boolean(row.is_accessibility_mode_enabled),
     isReducedMotionModeEnabled: Boolean(row.is_reduced_motion_mode_enabled),
     shouldShowBuildingNames: Boolean(row.should_show_building_names),
@@ -23,16 +28,13 @@ export const mapPreferences = (row: z.infer<typeof getPreferencesSchema>) => {
       row.is_developer_tools_console_enabled,
     ),
     villageSort: row.village_sort,
-    shouldShowNotificationsOnBuildingUpgradeCompletion: Boolean(
-      row.should_show_notifications_on_building_upgrade_completion,
-    ),
-    shouldShowNotificationsOnUnitUpgradeCompletion: Boolean(
-      row.should_show_notifications_on_unit_upgrade_completion,
-    ),
-    shouldShowNotificationsOnAcademyResearchCompletion: Boolean(
-      row.should_show_notifications_on_academy_research_completion,
-    ),
   };
-
-  return preferencesSchema.parse(dto);
 };
+
+export const mapNotificationPreference = (
+  row: z.infer<typeof notificationPreferencesListRowSchema>,
+) => ({
+  notificationId: row.notification_id,
+  browserEnabled: row.is_browser_notification_enabled,
+  toastEnabled: row.is_toast_enabled,
+});

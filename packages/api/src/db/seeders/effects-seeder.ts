@@ -13,8 +13,11 @@ import {
 } from '@pillage-first/types/models/effect';
 import type { Server } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { isVillageEffect } from '@pillage-first/utils/guards/effect';
+import { selectNpcOasisProductionBonusesQuery } from '../../queries/oasis-queries';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 
 const heroEffectsFactory = (server: Server, tileId: number): HeroEffect[] => {
@@ -158,7 +161,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     sql: 'SELECT effect, id FROM effect_ids',
     schema: z.strictObject({
       effect: effectIdSchema,
-      id: z.number(),
+      id: numberSchema,
     }),
   });
 
@@ -172,7 +175,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     sql: 'SELECT type, id FROM effect_type_ids',
     schema: z.strictObject({
       type: effectTypeSchema,
-      id: z.number(),
+      id: numberSchema,
     }),
   });
   const effectTypeIds = new Map(
@@ -185,7 +188,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     sql: 'SELECT scope, id FROM effect_scope_ids',
     schema: z.strictObject({
       scope: effectScopeSchema,
-      id: z.number(),
+      id: numberSchema,
     }),
   });
 
@@ -199,7 +202,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     sql: 'SELECT source, id FROM effect_source_ids',
     schema: z.strictObject({
       source: effectSourceSchema,
-      id: z.number(),
+      id: numberSchema,
     }),
   });
   const effectSourceIds = new Map(
@@ -218,7 +221,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     bind: {
       $player_id: PLAYER_ID,
     },
-    schema: tileIdSchema,
+    schema: villageSchema.shape.tileId,
   })!;
 
   const effectsToInsert: EffectToInsert[] = [];
@@ -241,6 +244,32 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
       tileId,
       effect.sourceSpecifier,
     ] satisfies EffectToInsert);
+  }
+
+  const npcOasisBonuses = database.selectObjects({
+    sql: selectNpcOasisProductionBonusesQuery,
+    bind: { $player_id: PLAYER_ID },
+    schema: z.strictObject({
+      effect_id: numberSchema,
+      value: numberSchema,
+      type_id: numberSchema,
+      scope_id: numberSchema,
+      source_id: numberSchema,
+      tile_id: villageSchema.shape.tileId,
+      source_specifier: tileIdSchema,
+    }),
+  });
+
+  for (const bonus of npcOasisBonuses) {
+    effectsToInsert.push([
+      bonus.effect_id,
+      bonus.value,
+      bonus.type_id,
+      bonus.scope_id,
+      bonus.source_id,
+      bonus.tile_id,
+      bonus.source_specifier,
+    ]);
   }
 
   const wheatProductionEffectId = effectIds.get('wheatProduction')!;

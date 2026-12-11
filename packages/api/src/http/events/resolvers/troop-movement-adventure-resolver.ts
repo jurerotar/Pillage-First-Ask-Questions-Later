@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { adventureLootTable } from '@pillage-first/game-assets/loot-tables';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
+import { heroSchema } from '@pillage-first/types/models/hero';
+import { playerSchema } from '@pillage-first/types/models/player';
+import { adventureReportSchema } from '@pillage-first/types/models/report';
 import { rollLootTable } from '@pillage-first/utils/loot-table';
 import { insertHeroItemIntoHeroInventoryQuery } from '../../../queries/hero-queries';
 import {
@@ -24,7 +27,15 @@ import { insertAdventureReport } from '../../../utils/report';
 import { getMovementDuration } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
 import { getVillagePlayerId } from '../../../utils/village';
+import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
+
+const heroAdventureContextRowSchema = z.strictObject({
+  heroId: heroSchema.shape.id,
+  playerId: playerSchema.shape.id,
+  damageReduction: heroSchema.shape.stats.shape.damageReduction,
+  adventureId: adventureReportSchema.shape.adventureId,
+});
 
 const resolveAdventureMovement: Resolver<
   GameEvent<'troopMovementAdventure'>
@@ -35,12 +46,7 @@ const resolveAdventureMovement: Resolver<
     database.selectObject({
       sql: selectHeroAdventureContextByVillageIdQuery,
       bind: { $village_id: villageId },
-      schema: z.strictObject({
-        heroId: z.number(),
-        playerId: z.number(),
-        damageReduction: z.number(),
-        adventureId: z.int(),
-      }),
+      schema: heroAdventureContextRowSchema,
     })!;
 
   const {
@@ -156,7 +162,7 @@ export const adventureMovementResolver =
             ) AS is_hero_home;
           `,
           bind: { $player_id: PLAYER_ID },
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         });
 
         if (!isHeroHome) {
@@ -173,7 +179,7 @@ export const adventureMovementResolver =
           bind: {
             $player_id: PLAYER_ID,
           },
-          schema: z.number(),
+          schema: heroSchema.shape.id,
         })!;
 
         const { available } = materializeHeroAdventurePointsAt(

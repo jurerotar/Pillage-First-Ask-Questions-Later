@@ -1,14 +1,12 @@
 import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { buildingFieldsFactory } from '@pillage-first/game-assets/village';
-import {
-  type Building,
-  buildingIdSchema,
-} from '@pillage-first/types/models/building';
-import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
+import type { Building } from '@pillage-first/types/models/building';
 import type { Server } from '@pillage-first/types/models/server';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { buildingIdRowSchema } from '../../utils/zod/building-schemas';
 import { batchInsert } from '../utils/batch-insert';
 import { getVillageSize } from '../utils/village-size';
 
@@ -27,7 +25,7 @@ export const buildingFieldsSeeder = (
 ): void => {
   const buildingIdRows = database.selectObjects({
     sql: 'SELECT id, building FROM building_ids',
-    schema: z.strictObject({ id: z.number(), building: buildingIdSchema }),
+    schema: buildingIdRowSchema,
   });
 
   const buildingIdMap = new Map<Building['id'], number>(
@@ -51,12 +49,11 @@ export const buildingFieldsSeeder = (
           JOIN tribe_ids ti ON p.tribe_id = ti.id;
     `,
     schema: z.strictObject({
-      village_id: z.number(),
-      x: z.number(),
-      y: z.number(),
-      resource_field_composition: resourceFieldCompositionSchema,
+      village_id: villageSchema.shape.id,
+      ...villageSchema.shape.coordinates.shape,
+      resource_field_composition: villageSchema.shape.resourceFieldComposition,
       tribe: tribeSchema,
-      player_id: z.number(),
+      player_id: villageSchema.shape.playerId,
     }),
   });
 

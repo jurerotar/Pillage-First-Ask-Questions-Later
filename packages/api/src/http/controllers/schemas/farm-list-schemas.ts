@@ -1,23 +1,18 @@
 import { z } from 'zod';
+import { farmListDtoSchema } from '@pillage-first/types/dtos/farm-list';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { numberSchema } from '../../../utils/zod/primitive-schemas';
 
-export const farmListSchema = z.strictObject({
-  id: z.number(),
-  name: z.string(),
-  villageId: z.number(),
-  targetCount: z.number(),
-});
+export const farmListSchema = farmListDtoSchema;
 
 export const updateFarmListSchema = z.strictObject({
   name: z.string().min(1).optional(),
-  villageId: z.number().optional(),
+  villageId: numberSchema.optional(),
 });
 
-export const farmListTileRowSchema = z
-  .strictObject({
-    tile_id: tileIdSchema,
-  })
-  .meta({ id: 'FarmListTileRow' });
+export const farmListTileRowSchema = z.strictObject({
+  tile_id: tileIdSchema,
+});
 
 export const createFarmListSchema = z.strictObject({
   name: z.string().min(1),

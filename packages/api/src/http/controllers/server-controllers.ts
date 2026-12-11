@@ -20,9 +20,7 @@ export const getSerializedServerDatabase = createController(
   '/server/database',
   {
     summary: 'Serialize the active game world database',
-    response: z
-      .instanceof(Uint8Array)
-      .meta({ type: 'string', format: 'binary' }),
+    response: z.instanceof(Uint8Array),
   },
 )(({ database }) => {
   return database.serialize();

@@ -6,6 +6,7 @@ import {
 import type { Server } from '@pillage-first/types/models/server';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 import { generateNpcPlayers, playerFactory } from './factories/player-factory';
 
@@ -21,7 +22,7 @@ export const playersSeeder = (database: DbFacade, server: Server): void => {
   const tribeIds = database.selectObjects({
     sql: 'SELECT id, tribe FROM tribe_ids',
     schema: z.strictObject({
-      id: z.number(),
+      id: numberSchema,
       tribe: tribeSchema,
     }),
   });
@@ -33,7 +34,7 @@ export const playersSeeder = (database: DbFacade, server: Server): void => {
   const factions = database.selectObjects({
     sql: 'SELECT id, faction FROM faction_ids',
     schema: z.strictObject({
-      id: z.number(),
+      id: numberSchema,
       faction: factionSchema,
     }),
   });

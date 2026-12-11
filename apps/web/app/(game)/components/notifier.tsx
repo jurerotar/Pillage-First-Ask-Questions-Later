@@ -1,7 +1,6 @@
 import type { TFunction } from 'i18next';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { calculateGatherersHutGatheringResources } from '@pillage-first/game-assets/utils/gatherers-hut';
 import type {
   ApiNotificationEvent,
@@ -29,9 +28,11 @@ import {
 } from '@pillage-first/utils/guards/event';
 import { tileIdToCoordinates } from '@pillage-first/utils/map';
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
-import { usePreferences } from 'app/(game)/(village-slug)/hooks/use-preferences';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { useApiWorker } from 'app/(game)/hooks/use-api-worker';
+import { isGameNotificationEnabled } from 'app/(game)/hooks/use-game-notification-preferences';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
+import { useGetNotificationPreference } from 'app/(game)/hooks/use-get-notification-preference';
 import { useNotificationPermission } from 'app/(game)/hooks/use-notification-permission';
 import { useTabFocus } from 'app/(game)/hooks/use-tab-focus';
 import {
@@ -43,14 +44,13 @@ import {
 
 type NotificationFactoryArgs = {
   t: TFunction;
-  serverName: string;
   mapSize: Server['configuration']['mapSize'];
   playerVillagesMap: Map<Village['id'], Village['name']>;
 };
 
 type NotificationInfo = {
   toastTitle: string;
-  notificationTitle?: string;
+  browserEnabledByDefault?: boolean;
   body?: string;
 };
 
@@ -59,6 +59,8 @@ const showBrowserNotification = async (
   options?: NotificationOptions,
 ): Promise<void> => {
   if (
+    !isGameNotificationEnabled('browser') ||
+    (!document.hidden && document.hasFocus()) ||
     !('Notification' in window) ||
     window.Notification.permission !== 'granted'
   ) {
@@ -69,6 +71,13 @@ const showBrowserNotification = async (
     'serviceWorker' in navigator && navigator.serviceWorker.controller
       ? await navigator.serviceWorker.getRegistration()
       : undefined;
+
+  if (
+    !isGameNotificationEnabled('browser') ||
+    (!document.hidden && document.hasFocus())
+  ) {
+    return;
+  }
 
   if (registration) {
     await registration.showNotification(title, options);
@@ -120,7 +129,7 @@ const getGatheredResourcesText = (
 
 const getEventResolvedInfo = (
   event: EventApiNotificationEvent,
-  { t, serverName, mapSize, playerVillagesMap }: NotificationFactoryArgs,
+  { t, mapSize, playerVillagesMap }: NotificationFactoryArgs,
 ): NotificationInfo | undefined => {
   if (isBuildingLevelChangeEvent(event)) {
     const villageName = playerVillagesMap.get(event.villageId)!;
@@ -140,7 +149,7 @@ const getEventResolvedInfo = (
 
     return {
       toastTitle,
-      notificationTitle: `${toastTitle} | Pillage First! - ${serverName}`,
+      browserEnabledByDefault: true,
       body: t(
         isDowngradeEvent
           ? '{{buildingName}} was downgraded to level {{level}} in {{villageName}}'
@@ -165,7 +174,7 @@ const getEventResolvedInfo = (
 
     return {
       toastTitle,
-      notificationTitle: `${toastTitle} | Pillage First! - ${serverName}`,
+      browserEnabledByDefault: true,
     };
   }
 
@@ -181,7 +190,7 @@ const getEventResolvedInfo = (
 
     return {
       toastTitle,
-      notificationTitle: `${toastTitle} | Pillage First! - ${serverName}`,
+      browserEnabledByDefault: true,
       body: t(
         '{{unitName}} was upgraded to level {{level}} in {{villageName}}',
         {
@@ -201,7 +210,6 @@ const getEventResolvedInfo = (
 
     return {
       toastTitle,
-      notificationTitle: `${toastTitle} | Pillage First! - ${serverName}`,
       body: t(
         'Troops relocated to coordinates ({{x}}|{{y}}) from {{villageName}}',
         {
@@ -221,7 +229,6 @@ const getEventResolvedInfo = (
 
     return {
       toastTitle,
-      notificationTitle: `${toastTitle} | Pillage First! - ${serverName}`,
       body: t(
         'Settlers from {{villageName}} found a new village at coordinates ({{x}}|{{y}})',
         {
@@ -508,8 +515,9 @@ type NotifierProps = {
 
 export const Notifier = ({ serverSlug }: NotifierProps) => {
   const { t } = useTranslation();
+  const gameToast = useGameToast();
+  const getNotificationPreference = useGetNotificationPreference();
   const { subscribeToApiWorkerNotifications } = useApiWorker(serverSlug);
-  const { preferences } = usePreferences();
   const notificationPermission = useNotificationPermission();
   const isTabFocused = useTabFocus();
   const { server, mapSize } = useServer();
@@ -522,18 +530,45 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
   }, [playerVillages]);
 
   useEffect(() => {
+    const notify = async (
+      id: string,
+      { toastTitle, body, browserEnabledByDefault = false }: NotificationInfo,
+      variant?: 'warning' | 'error',
+    ) => {
+      gameToast(id, toastTitle, {
+        description: body,
+        variant,
+        richColors: variant ? true : undefined,
+      });
+
+      if (
+        !isGameNotificationEnabled('browser') ||
+        notificationPermission !== 'granted' ||
+        isTabFocused
+      ) {
+        return;
+      }
+
+      const preference = getNotificationPreference(id);
+      if (preference?.browserEnabled ?? browserEnabledByDefault) {
+        await showBrowserNotification(
+          `${toastTitle} | Pillage First! - ${server.name}`,
+          { body },
+        );
+      }
+    };
+
     const handleMessage = async (event: MessageEvent<ApiNotificationEvent>) => {
       if (isEventCreatedNotificationMessageEvent(event)) {
         const { data } = event;
         const info = getEventCreatedInfo(data, {
           t,
-          serverName: server.name,
           mapSize,
           playerVillagesMap,
         });
 
         if (info) {
-          toast(info.toastTitle);
+          await notify(`event-started:${data.type}`, info);
         }
         return;
       }
@@ -542,18 +577,17 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
         isScheduledBuildingConstructionCancelledNotificationMessageEvent(event)
       ) {
         const { data } = event;
-        const { toastTitle, body } =
-          getScheduledBuildingConstructionCancelledInfo(data, {
-            t,
-            serverName: server.name,
-            mapSize,
-            playerVillagesMap,
-          });
-
-        toast.warning(toastTitle, {
-          description: body,
-          richColors: true,
+        const info = getScheduledBuildingConstructionCancelledInfo(data, {
+          t,
+          mapSize,
+          playerVillagesMap,
         });
+
+        await notify(
+          'scheduled-building-construction-cancelled',
+          info,
+          'warning',
+        );
         return;
       }
 
@@ -563,10 +597,11 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
           error: { message },
         } = data;
 
-        toast.error(t('An error has occurred'), {
-          description: message,
-          richColors: true,
-        });
+        await notify(
+          'game-error',
+          { toastTitle: t('An error has occurred'), body: message },
+          'error',
+        );
         return;
       }
 
@@ -578,7 +613,6 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
 
       const info = getEventResolvedInfo(data, {
         t,
-        serverName: server.name,
         mapSize,
         playerVillagesMap,
       });
@@ -587,35 +621,18 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
         return;
       }
 
-      const { toastTitle, notificationTitle, body } = info;
-
-      toast(toastTitle, { description: body });
-
-      if (notificationPermission !== 'granted' || isTabFocused) {
-        return;
-      }
-
-      const shouldShowNotification =
-        (isBuildingLevelChangeEvent(data) &&
-          preferences.shouldShowNotificationsOnBuildingUpgradeCompletion) ||
-        (isUnitImprovementEvent(data) &&
-          preferences.shouldShowNotificationsOnUnitUpgradeCompletion) ||
-        (isUnitResearchEvent(data) &&
-          preferences.shouldShowNotificationsOnAcademyResearchCompletion);
-
-      if (shouldShowNotification && notificationTitle) {
-        await showBrowserNotification(notificationTitle, { body });
-      }
+      await notify(`event-resolved:${data.type}`, info);
     };
 
     return subscribeToApiWorkerNotifications(handleMessage);
   }, [
+    gameToast,
+    getNotificationPreference,
     t,
     notificationPermission,
     isTabFocused,
     server,
     mapSize,
-    preferences,
     playerVillagesMap,
     subscribeToApiWorkerNotifications,
   ]);

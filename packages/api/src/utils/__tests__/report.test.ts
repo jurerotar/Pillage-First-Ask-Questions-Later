@@ -7,6 +7,10 @@ import {
   setTestWoundedTroopAmount,
 } from '@pillage-first/api/testing';
 import type { BattleUnit } from '@pillage-first/types/models/battle';
+import {
+  integerVillageIdSchema,
+  villageSchema,
+} from '@pillage-first/types/models/village';
 import { prepareReportsTestDatabase } from '../../db/testing/seed-test-reports';
 import {
   insertBattleReport,
@@ -19,7 +23,7 @@ test('movement reports return the parent report ID', async () => {
 
   const [origin, target] = database.selectObjects({
     sql: 'SELECT id, tile_id FROM villages ORDER BY id LIMIT 2;',
-    schema: z.strictObject({ id: z.int(), tile_id: z.int() }),
+    schema: z.strictObject({ id: integerVillageIdSchema, tile_id: z.int() }),
   });
 
   const reportId = insertMovementReport(database, {
@@ -125,9 +129,9 @@ describe(insertBattleReport, () => {
       const villages = database.selectObjects({
         sql: 'SELECT id, tile_id, player_id FROM villages ORDER BY id LIMIT 3;',
         schema: z.strictObject({
-          id: z.int(),
+          id: integerVillageIdSchema,
           tile_id: z.int(),
-          player_id: z.int(),
+          player_id: villageSchema.shape.playerId.int(),
         }),
       });
 

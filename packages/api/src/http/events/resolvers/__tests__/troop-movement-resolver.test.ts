@@ -20,6 +20,7 @@ import {
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
+import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   insertEffectQuery,
@@ -112,7 +113,7 @@ const getVillageTileId = (database: DbFacade, villageId: number) =>
   database.selectValue({
     sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
     bind: { $village_id: villageId },
-    schema: tileIdSchema,
+    schema: villageSchema.shape.tileId,
   })!;
 
 describe('oasis occupation movement', () => {
@@ -607,7 +608,7 @@ describe('relocation movement', () => {
     const sourceTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
       bind: { $village_id: sourceVillageId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     const targetVillageTileId = database.selectValue({
@@ -671,7 +672,7 @@ describe('reinforcement movement', () => {
     const sourceTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
       bind: { $village_id: sourceVillageId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     const targetVillageTileId = database.selectValue({
@@ -782,7 +783,7 @@ describe('reinforcement movement', () => {
     const sourceTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
       bind: { $village_id: sourceVillageId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     const targetVillageTileId = database.selectValue({
@@ -855,7 +856,7 @@ describe('reinforcement movement', () => {
     const sourceTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
       bind: { $village_id: sourceVillageId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     const targetVillageTileId = database.selectValue({
@@ -918,7 +919,7 @@ describe('reinforcement movement', () => {
     const sourceTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
       bind: { $village_id: sourceVillageId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     const targetOasisTileId = database.selectValue({
@@ -1088,7 +1089,7 @@ describe('find new village movement', () => {
     const newVillageId = database.selectValue({
       sql: 'SELECT id FROM villages WHERE tile_id = $tile_id;',
       bind: { $tile_id: targetTileId },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     expect(getTroopWheatProductionEffectValue(database, newVillageId)).toBe(0);
@@ -1132,10 +1133,10 @@ describe('find new village movement', () => {
       sql: 'SELECT id, name, slug, tile_id FROM villages WHERE tile_id = $tile_id;',
       bind: { $tile_id: targetTile.id },
       schema: z.strictObject({
-        id: z.number(),
-        name: z.string(),
-        slug: z.string(),
-        tile_id: tileIdSchema,
+        id: villageSchema.shape.id,
+        name: villageSchema.shape.name,
+        slug: villageSchema.shape.slug,
+        tile_id: villageSchema.shape.tileId,
       }),
     })!;
 
@@ -1353,7 +1354,10 @@ describe('attack movement', () => {
     const target = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE id != $village_id LIMIT 1;',
       bind: { $village_id: villageId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const resolvesAt = 5500;
@@ -1547,7 +1551,10 @@ describe('attack movement', () => {
     const target = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE id != $village_id LIMIT 1;',
       bind: { $village_id: villageId },
-      schema: z.strictObject({ id: z.number(), tile_id: tileIdSchema }),
+      schema: z.strictObject({
+        id: villageSchema.shape.id,
+        tile_id: villageSchema.shape.tileId,
+      }),
     })!;
 
     const resolvesAt = 5500;

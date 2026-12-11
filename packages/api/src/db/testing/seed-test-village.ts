@@ -1,7 +1,7 @@
-import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { Resources } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { integerVillageIdSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 
 export const setTestVillageResources = (
@@ -53,7 +53,7 @@ export const createTestVillage = (
       $tile_id: tileId,
       $player_id: playerId,
     },
-    schema: z.int(),
+    schema: integerVillageIdSchema,
   })!;
 
   if (resourceSite) {

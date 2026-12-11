@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { villageSchema } from '@pillage-first/types/models/village';
 import {
   insertEffectQuery,
   selectWheatProductionEffectIdQuery,
@@ -23,13 +23,13 @@ describe('statistics-controllers', () => {
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages WHERE player_id = $player_id LIMIT 1',
       bind: { $player_id: playerId },
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     const tileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
       bind: { $village_id: villageId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     const wheatEffectId = database.selectValue({
@@ -102,13 +102,13 @@ describe('statistics-controllers', () => {
 
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages LIMIT 1',
-      schema: z.number(),
+      schema: villageSchema.shape.id,
     })!;
 
     const tileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
       bind: { $village_id: villageId },
-      schema: tileIdSchema,
+      schema: villageSchema.shape.tileId,
     })!;
 
     const wheatEffectId = database.selectValue({

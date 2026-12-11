@@ -90,6 +90,45 @@ export const updateOasisEffectsForVillageQuery = `
     AND effects.source_specifier = o.tile_id;
 `;
 
+export const selectNpcOasisProductionBonusesQuery = `
+  SELECT
+    ei.id AS effect_id,
+    1 + (o.bonus / 100.0) * (
+      SELECT 1 + 0.05 * COALESCE(MAX(bf.level), 0)
+      FROM building_fields bf
+        JOIN building_ids bi ON bi.id = bf.building_id
+      WHERE bf.village_id = v.id
+        AND bi.building = 'WATERWORKS'
+    ) AS value,
+    et.id AS type_id,
+    es.id AS scope_id,
+    eso.id AS source_id,
+    v.tile_id,
+    o.tile_id AS source_specifier
+  FROM oasis o
+    JOIN villages v ON v.id = o.village_id
+    JOIN resource_ids ri ON ri.id = o.resource_id
+    JOIN effect_ids ei ON ei.effect = ri.resource || 'Production'
+    JOIN effect_type_ids et ON et.type = 'bonus'
+    JOIN effect_scope_ids es ON es.scope = 'village'
+    JOIN effect_source_ids eso ON eso.source = 'oasis'
+  WHERE v.player_id <> $player_id
+    AND NOT EXISTS (
+      SELECT 1 FROM effects e
+      WHERE e.tile_id = v.tile_id
+        AND e.effect_id = ei.id
+        AND e.scope_id = es.id
+        AND e.source_specifier = o.tile_id
+        AND e.source_id = eso.id
+        AND e.type_id = et.id
+    );
+`;
+
+export const insertNpcOasisProductionBonusesQuery = `
+  INSERT INTO effects (effect_id, value, type_id, scope_id, source_id, tile_id, source_specifier)
+  ${selectNpcOasisProductionBonusesQuery}
+`;
+
 export const deleteOasisEffectsQuery = `
   DELETE
   FROM

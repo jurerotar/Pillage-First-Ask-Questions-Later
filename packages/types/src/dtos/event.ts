@@ -13,16 +13,14 @@ import { troopSchema } from '../models/troop';
 import { unitIdSchema } from '../models/unit';
 
 // Base shape for API events; specific event types add extra fields via looseObject
-export const baseEventDtoSchema = z
-  .looseObject({
-    id: z.number(),
-    type: gameEventTypeSchema,
-    startsAt: z.number(),
-    duration: z.number(),
-    resolvesAt: z.number(),
-    villageId: z.number().nullable(),
-  })
-  .meta({ id: 'BaseEventDto' });
+export const baseEventDtoSchema = z.looseObject({
+  id: z.number(),
+  type: gameEventTypeSchema,
+  startsAt: z.number(),
+  duration: z.number(),
+  resolvesAt: z.number(),
+  villageId: z.number().nullable(),
+});
 
 const optionalTimingSchema = {
   startsAt: z.number().optional(),
@@ -90,93 +88,91 @@ const returnMovementTypeSchema = gameEventTypeSchema
   ])
   .or(z.literal('troopMovementReturnReinforcements'));
 
-export const createEventDtoSchema = z
-  .discriminatedUnion('type', [
-    z.strictObject({
-      type: z.literal('buildingConstruction'),
-      ...buildingEventSchema,
-    }),
-    z.strictObject({
-      type: z.literal('buildingLevelChange'),
-      ...buildingEventSchema,
-    }),
-    z.strictObject({
-      type: z.literal('buildingDestruction'),
-      ...buildingEventSchema,
-    }),
-    z.strictObject({
-      type: z.literal('troopTraining'),
-      ...villageEventSchema,
-      batchId: z.string().min(1),
-      amount: z.int().positive(),
-      unitId: unitIdSchema,
-      durationEffectId: troopTrainingDurationEffectIdSchema,
-      buildingId: buildingIdSchema,
-    }),
-    z.strictObject({
-      type: z.literal('unitResearch'),
-      ...villageEventSchema,
-      unitId: unitIdSchema,
-    }),
-    z.strictObject({
-      type: z.literal('unitImprovement'),
-      ...villageEventSchema,
-      unitId: unitIdSchema,
-      level: z.int().positive().max(20),
-    }),
-    z.strictObject({
-      type: z.literal('animalCageProduction'),
-      ...villageEventSchema,
-      batchId: z.string().min(1),
-      amount: z.int().positive(),
-    }),
-    z.strictObject({
-      type: z.literal('trapperCageProduction'),
-      ...villageEventSchema,
-      batchId: z.string().min(1),
-      amount: z.int().positive(),
-    }),
-    z.strictObject({
-      type: z.literal('huntersLodgeHunt'),
-      ...villageEventSchema,
-      huntingPartyLevel: z.int().positive(),
-    }),
-    z.strictObject({
-      type: z.literal('gatherersHutGatheringTrip'),
-      ...villageEventSchema,
-      troops: z.array(troopSchema).min(1),
-    }),
-    z.strictObject({
-      type: gameEventTypeSchema.extract([
-        'troopMovementReinforcements',
-        'troopMovementRelocation',
-        'troopMovementFindNewVillage',
-        'troopMovementAttack',
-        'troopMovementRaid',
-        'troopMovementOasisOccupation',
-        'troopMovementAdventure',
-      ]),
-      ...troopMovementEventSchema,
-      troops: z.array(troopSchema).min(1),
-    }),
-    z.strictObject({
-      type: z.literal('troopMovementReturn'),
-      ...troopMovementEventSchema,
-      originalMovementType: returnMovementTypeSchema,
-      loot: resourceBundleSchema.optional(),
-    }),
-    z.strictObject({
-      type: z.literal('heroRevival'),
-      ...villageEventSchema,
-    }),
-    z.strictObject({
-      type: z.literal('resourceTransfer'),
-      ...resourceTransferEventSchema,
-    }),
-    z.strictObject({
-      type: z.literal('tradeRoute'),
-      ...villageEventSchema,
-      tradeRouteId: z.int().positive(),
-    }),
-  ])
-  .meta({ id: 'CreateEventDto' });
+export const createEventDtoSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('buildingConstruction'),
+    ...buildingEventSchema,
+  }),
+  z.strictObject({
+    type: z.literal('buildingLevelChange'),
+    ...buildingEventSchema,
+  }),
+  z.strictObject({
+    type: z.literal('buildingDestruction'),
+    ...buildingEventSchema,
+  }),
+  z.strictObject({
+    type: z.literal('troopTraining'),
+    ...villageEventSchema,
+    batchId: z.string().min(1),
+    amount: z.int().positive(),
+    unitId: unitIdSchema,
+    durationEffectId: troopTrainingDurationEffectIdSchema,
+    buildingId: buildingIdSchema,
+  }),
+  z.strictObject({
+    type: z.literal('unitResearch'),
+    ...villageEventSchema,
+    unitId: unitIdSchema,
+  }),
+  z.strictObject({
+    type: z.literal('unitImprovement'),
+    ...villageEventSchema,
+    unitId: unitIdSchema,
+    level: z.int().positive().max(20),
+  }),
+  z.strictObject({
+    type: z.literal('animalCageProduction'),
+    ...villageEventSchema,
+    batchId: z.string().min(1),
+    amount: z.int().positive(),
+  }),
+  z.strictObject({
+    type: z.literal('trapperCageProduction'),
+    ...villageEventSchema,
+    batchId: z.string().min(1),
+    amount: z.int().positive(),
+  }),
+  z.strictObject({
+    type: z.literal('huntersLodgeHunt'),
+    ...villageEventSchema,
+    huntingPartyLevel: z.int().positive(),
+  }),
+  z.strictObject({
+    type: z.literal('gatherersHutGatheringTrip'),
+    ...villageEventSchema,
+    troops: z.array(troopSchema).min(1),
+  }),
+  z.strictObject({
+    type: gameEventTypeSchema.extract([
+      'troopMovementReinforcements',
+      'troopMovementRelocation',
+      'troopMovementFindNewVillage',
+      'troopMovementAttack',
+      'troopMovementRaid',
+      'troopMovementOasisOccupation',
+      'troopMovementAdventure',
+    ]),
+    ...troopMovementEventSchema,
+    troops: z.array(troopSchema).min(1),
+  }),
+  z.strictObject({
+    type: z.literal('troopMovementReturn'),
+    ...troopMovementEventSchema,
+    originalMovementType: returnMovementTypeSchema,
+    loot: resourceBundleSchema.optional(),
+  }),
+  z.strictObject({
+    type: z.literal('heroRevival'),
+    ...villageEventSchema,
+  }),
+  z.strictObject({
+    type: z.literal('resourceTransfer'),
+    ...resourceTransferEventSchema,
+  }),
+  z.strictObject({
+    type: z.literal('tradeRoute'),
+    ...villageEventSchema,
+    tradeRouteId: z.int().positive(),
+  }),
+]);

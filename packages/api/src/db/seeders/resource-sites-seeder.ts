@@ -1,14 +1,17 @@
 import { z } from 'zod';
 import type { Server } from '@pillage-first/types/models/server';
-import type { VillageSize } from '@pillage-first/types/models/village';
+import {
+  type VillageSize,
+  villageSchema,
+} from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 import { getVillageSize } from '../utils/village-size';
 
 const VillageSelectResultRowSchema = z.strictObject({
-  id: z.number(),
-  x: z.number(),
-  y: z.number(),
+  id: numberSchema,
+  ...villageSchema.shape.coordinates.shape,
 });
 
 const villageSizeToResourceAmountMap = new Map<VillageSize, number>([

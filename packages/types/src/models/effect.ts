@@ -2,42 +2,40 @@ import { z } from 'zod';
 import type { Tile } from './tile';
 import { tileIdSchema } from './tile';
 
-export const effectIdSchema = z
-  .enum([
-    'attack',
-    'defence',
-    'defenceBonus',
-    'infantryDefence',
-    'cavalryDefence',
-    'warehouseCapacity',
-    'granaryCapacity',
-    'unitSpeed',
-    'unitSpeedAfter20Fields',
-    'unitWheatConsumption',
-    'unitCarryCapacity',
-    'buildingDuration',
-    'unitResearchDuration',
-    'unitImprovementDuration',
-    'merchantSpeed',
-    'merchantCapacity',
-    'merchantAmount',
-    'crannyCapacity',
-    'trapperCapacity',
-    'revealedIncomingTroopsAmount',
-    'woodProduction',
-    'clayProduction',
-    'ironProduction',
-    'wheatProduction',
-    'residenceTrainingDuration',
-    'barracksTrainingDuration',
-    'greatBarracksTrainingDuration',
-    'stableTrainingDuration',
-    'greatStableTrainingDuration',
-    'workshopTrainingDuration',
-    'hospitalTrainingDuration',
-    'buildingDurability',
-  ])
-  .meta({ id: 'EffectId' });
+export const effectIdSchema = z.enum([
+  'attack',
+  'defence',
+  'defenceBonus',
+  'infantryDefence',
+  'cavalryDefence',
+  'warehouseCapacity',
+  'granaryCapacity',
+  'unitSpeed',
+  'unitSpeedAfter20Fields',
+  'unitWheatConsumption',
+  'unitCarryCapacity',
+  'buildingDuration',
+  'unitResearchDuration',
+  'unitImprovementDuration',
+  'merchantSpeed',
+  'merchantCapacity',
+  'merchantAmount',
+  'crannyCapacity',
+  'trapperCapacity',
+  'revealedIncomingTroopsAmount',
+  'woodProduction',
+  'clayProduction',
+  'ironProduction',
+  'wheatProduction',
+  'residenceTrainingDuration',
+  'barracksTrainingDuration',
+  'greatBarracksTrainingDuration',
+  'stableTrainingDuration',
+  'greatStableTrainingDuration',
+  'workshopTrainingDuration',
+  'hospitalTrainingDuration',
+  'buildingDurability',
+]);
 
 export type EffectId = z.infer<typeof effectIdSchema>;
 
@@ -55,29 +53,34 @@ export type TroopTrainingDurationEffectId = Extract<
 export type ResourceProductionEffectId = EffectId &
   ('woodProduction' | 'clayProduction' | 'ironProduction' | 'wheatProduction');
 
-export const effectScopeSchema = z
-  .enum(['kingdom', 'village', 'server'])
-  .meta({ id: 'EffectScope' });
-export const effectSourceSchema = z
-  .enum(['hero', 'oasis', 'artifact', 'building', 'tribe', 'server', 'troops'])
-  .meta({ id: 'EffectSource' });
-export const effectTypeSchema = z
-  .enum(['base', 'bonus', 'bonus-booster', 'fallback'])
-  .meta({ id: 'EffectType' });
+export const effectScopeSchema = z.enum(['kingdom', 'village', 'server']);
+export const effectSourceSchema = z.enum([
+  'hero',
+  'oasis',
+  'artifact',
+  'building',
+  'tribe',
+  'server',
+  'troops',
+]);
+export const effectTypeSchema = z.enum([
+  'base',
+  'bonus',
+  'bonus-booster',
+  'fallback',
+]);
 
 // Both scopes apply across the world. Server effects scale base values.
 
-export const effectSchema = z
-  .strictObject({
-    id: effectIdSchema,
-    value: z.number(),
-    type: effectTypeSchema,
-    scope: effectScopeSchema,
-    source: effectSourceSchema,
-    tileId: tileIdSchema.nullable().optional(),
-    sourceSpecifier: z.number().nullable(),
-  })
-  .meta({ id: 'Effect' });
+export const effectSchema = z.strictObject({
+  id: effectIdSchema,
+  value: z.number(),
+  type: effectTypeSchema,
+  scope: effectScopeSchema,
+  source: effectSourceSchema,
+  tileId: tileIdSchema.nullable().optional(),
+  sourceSpecifier: z.number().nullable(),
+});
 
 export type Effect = z.infer<typeof effectSchema>;
 

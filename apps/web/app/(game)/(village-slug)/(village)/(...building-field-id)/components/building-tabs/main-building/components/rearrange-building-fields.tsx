@@ -2,7 +2,6 @@ import { clsx } from 'clsx';
 import { type DragEvent, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { toast } from 'sonner';
 import type { Building } from '@pillage-first/types/models/building';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
 import { useDragImage } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/main-building/components/hooks/use-drag-image';
@@ -18,6 +17,7 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 
@@ -83,6 +83,7 @@ const areBuildingFieldSlotsEqual = (
 
 export const RearrangeBuildingFields = () => {
   const { t } = useTranslation();
+  const gameToast = useGameToast();
   const navigate = useNavigate();
   const { currentVillage } = useCurrentVillage();
   const { rearrangeBuildingFieldsAsync, isRearrangingBuildingFields } =
@@ -267,10 +268,16 @@ export const RearrangeBuildingFields = () => {
   const handleConfirm = async () => {
     try {
       await persistBuildingFieldSlots(buildingFieldSlots);
-      toast.success(t('Buildings rearranged'));
+      gameToast('buildings-rearranged', t('Buildings rearranged'), {
+        variant: 'success',
+      });
       await navigate('..', { relative: 'path' });
     } catch {
-      toast.error(t('Buildings could not be rearranged'));
+      gameToast(
+        'buildings-rearrange-failed',
+        t('Buildings could not be rearranged'),
+        { variant: 'error' },
+      );
     }
   };
 

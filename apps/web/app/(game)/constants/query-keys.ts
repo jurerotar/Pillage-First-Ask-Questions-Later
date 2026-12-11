@@ -8,6 +8,7 @@ export const heroAuctionSellListingsCacheKey = 'hero-auction-sell-listings';
 export const heroAuctionHistoryCacheKey = 'hero-auction-history';
 export const playersCacheKey = 'players';
 export const preferencesCacheKey = 'preferences';
+export const notificationPreferencesCacheKey = 'notification-preferences';
 export const questsCacheKey = 'quests';
 export const collectableQuestCountCacheKey = 'collectable-quests';
 export const reportListingsCacheKey = 'report-listings';

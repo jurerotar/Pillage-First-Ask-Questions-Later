@@ -1,9 +1,9 @@
-import { z } from 'zod';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
+import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { mapResourceBundle } from '@pillage-first/types/models/resource';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import {
   isAsclepeion,
@@ -34,6 +34,7 @@ import {
 } from '../../../utils/unit-event-validation';
 import { getVillagePlayerId, getVillageTileId } from '../../../utils/village';
 import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
+import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveTroopTraining: Resolver<GameEvent<'troopTraining'>> = (
@@ -127,7 +128,7 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
               $village_id: villageId,
               $unit_id: unitId,
             },
-            schema: z.coerce.boolean(),
+            schema: coercedBooleanSchema,
           });
 
           if (!isUnitResearched) {
@@ -193,7 +194,7 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
       cost: () => {
         const isFreeUnitTrainingEnabled = database.selectValue({
           sql: 'SELECT is_free_unit_training_enabled FROM developer_settings',
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         });
 
         if (isFreeUnitTrainingEnabled) {
@@ -228,13 +229,13 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
             $building_id: buildingId,
             $now: Date.now(),
           },
-          schema: z.number(),
+          schema: baseEventDtoSchema.shape.resolvesAt,
         })!;
       },
       duration: () => {
         const isInstantUnitTrainingEnabled = database.selectValue({
           sql: 'SELECT is_instant_unit_training_enabled FROM developer_settings',
-          schema: z.coerce.boolean(),
+          schema: coercedBooleanSchema,
         });
 
         if (isInstantUnitTrainingEnabled) {
@@ -254,7 +255,7 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
           bind: {
             $village_id: villageId,
           },
-          schema: tileIdSchema,
+          schema: villageSchema.shape.tileId,
         })!;
 
         const { total } = calculateComputedEffect(

@@ -120,7 +120,7 @@ export const createTradeRoute = createController(
         $interval: event.interval,
         $starts_at: startsAt,
       },
-      schema: z.number(),
+      schema: tradeRouteSchema.shape.id,
     })!;
 
     scheduleTradeRoute(createEvents, db, routeId, event.villageId, startsAt);

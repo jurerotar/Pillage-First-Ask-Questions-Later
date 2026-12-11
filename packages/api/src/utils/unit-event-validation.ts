@@ -1,8 +1,6 @@
 import { z } from 'zod';
-import {
-  type Building,
-  buildingIdSchema,
-} from '@pillage-first/types/models/building';
+import type { Building } from '@pillage-first/types/models/building';
+import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
 import type { TroopTrainingDurationEffectId } from '@pillage-first/types/models/effect';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
@@ -55,8 +53,8 @@ const troopTrainingDurationEffectIdByBuildingId = new Map<
 ]);
 
 const villageBuildingLevelRequirementSchema = z.strictObject({
-  buildingId: buildingIdSchema,
-  level: z.number(),
+  buildingId: buildingFieldSchema.shape.buildingId,
+  level: buildingFieldSchema.shape.level,
 });
 
 export const isUnitInVillageTribe = (

@@ -3,13 +3,12 @@ import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { newVillageQuestsFactory } from '@pillage-first/game-assets/quests';
 import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
 import { buildingFieldsFactory } from '@pillage-first/game-assets/village';
-import {
-  type Building,
-  buildingIdSchema,
-} from '@pillage-first/types/models/building';
+import type { Building } from '@pillage-first/types/models/building';
+import { coordinatesSchema } from '@pillage-first/types/models/coordinates';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
+import { villageSchema } from '@pillage-first/types/models/village';
 import {
   insertEffectQuery,
   selectWheatProductionEffectIdQuery,
@@ -30,7 +29,17 @@ import { insertVillageFoundedReport } from '../../../utils/report';
 import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { movementCreation } from '../../../utils/troop-movements';
 import { getVillageTileId } from '../../../utils/village';
+import { buildingIdRowSchema } from '../../../utils/zod/building-schemas';
+import { numberSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
+
+const newVillageFoundationTileRowSchema = z.strictObject({
+  id: numberSchema,
+  x: coordinatesSchema.shape.x,
+  y: coordinatesSchema.shape.y,
+  resourceFieldComposition: resourceFieldCompositionSchema,
+  tribe: playableTribeSchema,
+});
 
 const resolveFindNewVillageMovement: Resolver<
   GameEvent<'troopMovementFindNewVillage'>
@@ -48,13 +57,7 @@ const resolveFindNewVillageMovement: Resolver<
       $tile_id: targetTileId,
       $player_id: PLAYER_ID,
     },
-    schema: z.strictObject({
-      id: z.number(),
-      x: z.number(),
-      y: z.number(),
-      resourceFieldComposition: resourceFieldCompositionSchema,
-      tribe: playableTribeSchema,
-    }),
+    schema: newVillageFoundationTileRowSchema,
   })!;
 
   updatePlayerCulturePointsAt(database, resolvesAt, PLAYER_ID);
@@ -67,7 +70,7 @@ const resolveFindNewVillageMovement: Resolver<
       $tile_id: tileId,
       $player_id: PLAYER_ID,
     },
-    schema: z.number(),
+    schema: villageSchema.shape.id,
   })!;
 
   database.exec({
@@ -79,7 +82,7 @@ const resolveFindNewVillageMovement: Resolver<
 
   const buildingIdRows = database.selectObjects({
     sql: selectBuildingIdsQuery,
-    schema: z.strictObject({ id: z.number(), building: buildingIdSchema }),
+    schema: buildingIdRowSchema,
   });
 
   const buildingIdMap = new Map<Building['id'], number>(
@@ -94,7 +97,7 @@ const resolveFindNewVillageMovement: Resolver<
 
   const wheatProductionEffectId = database.selectValue({
     sql: selectWheatProductionEffectIdQuery,
-    schema: z.number(),
+    schema: numberSchema,
   })!;
 
   database.exec({

@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import { silverItem } from '@pillage-first/game-assets/items';
 import {
   calculateAuctionSellPrice,
@@ -33,6 +32,7 @@ import {
   getHeroIdByPlayerId,
   removeHeroInventoryItem,
 } from './hero';
+import { numberSchema } from './zod/primitive-schemas';
 
 const activeBuyListingCount = 100;
 const sellDuration = 24 * 60 * 60 * 1000;
@@ -71,7 +71,7 @@ export const refreshHeroAuctionBuyListings = (
 
   const activeListingAmount = database.selectValue({
     sql: selectHeroAuctionBuyListingCountQuery,
-    schema: z.number(),
+    schema: numberSchema,
   })!;
 
   createBuyListings(database, now, activeBuyListingCount - activeListingAmount);

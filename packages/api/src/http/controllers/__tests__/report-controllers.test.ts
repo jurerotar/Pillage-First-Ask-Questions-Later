@@ -4,6 +4,10 @@ import { seedTestAdventureReports } from '@pillage-first/api/testing';
 import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
 import type { BattleSiegeResult } from '@pillage-first/types/models/battle';
 import type { Tribe } from '@pillage-first/types/models/tribe';
+import {
+  integerVillageIdSchema,
+  villageSchema,
+} from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   createCombatOutcomeReport,
@@ -443,7 +447,7 @@ describe('report-controllers', () => {
 
     const villageId = database.selectValue({
       sql: 'SELECT id FROM villages ORDER BY id LIMIT 1;',
-      schema: z.int(),
+      schema: integerVillageIdSchema,
     })!;
 
     const unreadReports = getReports(
@@ -792,9 +796,9 @@ describe('research, improvement, founding, and construction cancellation reports
         JOIN tribe_ids ti ON ti.id = p.tribe_id
         WHERE ti.tribe = 'romans' ORDER BY v.id LIMIT 2;`,
       schema: z.strictObject({
-        id: z.int(),
+        id: integerVillageIdSchema,
         tile_id: z.int(),
-        name: z.string(),
+        name: villageSchema.shape.name,
         x: z.int(),
         y: z.int(),
       }),
@@ -1193,9 +1197,9 @@ describe('battle combat outcome reports', () => {
       const villages = database.selectObjects({
         sql: 'SELECT id, tile_id, player_id FROM villages ORDER BY id LIMIT 4;',
         schema: z.strictObject({
-          id: z.int(),
+          id: integerVillageIdSchema,
           tile_id: z.int(),
-          player_id: z.int(),
+          player_id: villageSchema.shape.playerId.int(),
         }),
       });
 
@@ -1678,7 +1682,7 @@ describe('battle combat outcome reports', () => {
       const villageId = database.selectValue({
         sql: 'SELECT id FROM villages WHERE tile_id = $tile_id;',
         bind: { $tile_id: tileId },
-        schema: z.int(),
+        schema: integerVillageIdSchema,
       })!;
 
       const ownerReportId = insertBattleReport(database, {

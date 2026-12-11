@@ -1,7 +1,6 @@
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import type { ReportScope } from '@pillage-first/types/dtos/report';
 import type { BaseReport, ReportTag } from '@pillage-first/types/models/report';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
@@ -10,6 +9,7 @@ import {
   reportsCacheKey,
   unreadReportCountQueryKey,
 } from 'app/(game)/constants/query-keys';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 
@@ -17,6 +17,7 @@ export const useReports = (scope: ReportScope = 'global') => {
   const { apiClient } = use(ApiContext);
   const { currentVillage } = useCurrentVillage();
   const { t } = useTranslation();
+  const gameToast = useGameToast();
 
   const { data: reports } = useSuspenseQuery({
     queryKey: [reportListingsCacheKey, currentVillage.id, scope],
@@ -83,10 +84,12 @@ export const useReports = (scope: ReportScope = 'global') => {
 
       await invalidateQueries(context, [[reportListingsCacheKey]]);
 
-      toast.success(
+      gameToast(
+        'reports-deleted',
         reportIds.length === 1
           ? t('Report deleted')
           : t('{{count}} reports deleted', { count: reportIds.length }),
+        { variant: 'success' },
       );
     },
   });

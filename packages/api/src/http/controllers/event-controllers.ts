@@ -9,7 +9,6 @@ import {
   type GameEvent,
   gameEventTypeSchema,
 } from '@pillage-first/types/models/game-event';
-import { unitIdSchema } from '@pillage-first/types/models/unit';
 import {
   deleteNextDemolitionEventQuery,
   deleteUnitImprovementEventsFromLevelQuery,
@@ -28,6 +27,7 @@ import { promoteNextScheduledBuildingUpgrade } from '../../utils/scheduled-build
 import { getVillageTileId } from '../../utils/village';
 import {
   baseEventRowSchema,
+  deletedUnitImprovementEventRowSchema,
   mapEventRowToTypedEvent,
 } from '../../utils/zod/event-schemas';
 import { createController } from '../controller';
@@ -235,11 +235,7 @@ export const cancelUnitImprovementEvent = createController(
         $unit_id: cancelledEvent.unitId,
         $level: cancelledEvent.level,
       },
-      schema: z.strictObject({
-        villageId: z.number(),
-        unitId: unitIdSchema,
-        level: z.number(),
-      }),
+      schema: deletedUnitImprovementEventRowSchema,
     });
 
     for (const cancelledEvent of cancelledEvents) {

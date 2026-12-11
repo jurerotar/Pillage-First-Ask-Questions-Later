@@ -1,27 +1,15 @@
 import type { z } from 'zod';
-import { occupiableOasisDtoSchema } from '@pillage-first/types/dtos/oasis';
-import { villageBySlugDtoSchema } from '@pillage-first/types/dtos/village';
-import {
-  buildingFieldRowSchema,
-  type getOccupiableOasisInRangeRowSchema,
-  type getVillageBySlugSchema,
+import type { occupiableOasisDtoSchema } from '@pillage-first/types/dtos/oasis';
+import type { Village } from '@pillage-first/types/models/village';
+import type {
+  getOccupiableOasisInRangeRowSchema,
+  getVillageBySlugSchema,
 } from '../schemas/village-schemas';
 
 export const mapVillageBySlug = (
   row: z.infer<typeof getVillageBySlugSchema>,
-) => {
-  // building_fields is a JSON string aggregated in SQL
-  let parsedBuildingFields: z.infer<typeof buildingFieldRowSchema>[] = [];
-  try {
-    const raw = row.building_fields ? JSON.parse(row.building_fields) : [];
-    parsedBuildingFields = Array.isArray(raw)
-      ? raw.map((it) => buildingFieldRowSchema.parse(it))
-      : [];
-  } catch {
-    parsedBuildingFields = [];
-  }
-
-  const dto = {
+): Village => {
+  return {
     id: row.id,
     tileId: row.tile_id,
     playerId: row.player_id,
@@ -39,20 +27,18 @@ export const mapVillageBySlug = (
       wheat: row.wheat,
     },
     resourceFieldComposition: row.resource_field_composition,
-    buildingFields: parsedBuildingFields.map((bf) => ({
+    buildingFields: row.building_fields.map((bf) => ({
       id: bf.field_id,
       buildingId: bf.building_id,
       level: bf.level,
     })),
   };
-
-  return villageBySlugDtoSchema.parse(dto);
 };
 
 export const mapOccupiableOasisRowToDto = (
   row: z.infer<typeof getOccupiableOasisInRangeRowSchema>,
-) => {
-  return occupiableOasisDtoSchema.parse({
+): z.infer<typeof occupiableOasisDtoSchema> => {
+  return {
     oasis: {
       id: row.tile_id,
       coordinates: { x: row.tile_coordinates_x, y: row.tile_coordinates_y },
@@ -85,5 +71,5 @@ export const mapOccupiableOasisRowToDto = (
             name: row.occupying_village_name,
             slug: row.occupying_village_slug,
           },
-  });
+  };
 };
