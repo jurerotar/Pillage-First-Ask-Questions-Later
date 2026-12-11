@@ -25,7 +25,8 @@ const manifest = {
   short_name: 'Pillage First!',
   description:
     'Pillage First! (Ask Questions Later) is an open-source, single-player, strategy game inspired by Travian. Build villages, manage resources, train troops, start adventures and wage war in persistent, offline-first game worlds.',
-  start_url: '/',
+  id: '/',
+  start_url: '/game-worlds',
   display: 'standalone' as const,
   background_color: '#111111',
   theme_color: '#ffffff',
@@ -34,13 +35,13 @@ const manifest = {
       src: `/favicon/web-app-manifest-192x192.png?v=${graphicsVersion}`,
       sizes: '192x192',
       type: 'image/png',
-      purpose: 'maskable',
+      purpose: 'any maskable',
     },
     {
       src: `/favicon/web-app-manifest-512x512.png?v=${graphicsVersion}`,
       sizes: '512x512',
       type: 'image/png',
-      purpose: 'maskable',
+      purpose: 'any maskable',
     },
   ],
   scope: '/',
@@ -78,7 +79,10 @@ const viteConfig = defineViteConfig({
         includeManifestIcons: false,
         generateSW: {
           globPatterns: [
-            '**/*.{js,css,html,wasm,data}',
+            '**/*.{js,css,wasm,data}',
+            '__spa-fallback.html',
+            'game-worlds/index.html',
+            'game/**/*.html',
             'react-icons-sprite-*.svg',
           ],
           // Our workers open SQLite directly through the SAH pool VFS.
@@ -86,8 +90,20 @@ const viteConfig = defineViteConfig({
           globIgnores: ['**/build.json', '**/sqlite3-worker1-*.js'],
           runtimeCaching: [
             {
-              urlPattern: ({ request, sameOrigin }) =>
-                sameOrigin && request.mode === 'navigate',
+              urlPattern: ({ request, sameOrigin, url }) =>
+                sameOrigin &&
+                request.mode === 'navigate' &&
+                url.pathname === '/game-worlds',
+              handler: 'NetworkOnly',
+              options: {
+                precacheFallback: { fallbackURL: '/game-worlds/index.html' },
+              },
+            },
+            {
+              urlPattern: ({ request, sameOrigin, url }) =>
+                sameOrigin &&
+                request.mode === 'navigate' &&
+                /^\/(?:game|game-worlds)(?:\/|$)/u.test(url.pathname),
               handler: 'NetworkOnly',
               options: {
                 precacheFallback: { fallbackURL: '/__spa-fallback.html' },
