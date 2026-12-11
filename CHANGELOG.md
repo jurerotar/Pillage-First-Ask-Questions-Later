@@ -2,6 +2,10 @@
 
 #### Dec 8, 2026
 
+- [Feature] Added offline play for PWA installations. Once you've opened the installed app online, you can reopen it
+  offline and continue playing your saved worlds, including using the world map with the default graphics pack.
+  The installed app now opens directly to Game worlds.
+- [UIUXImprovement] Added the ability to disable in-game toasts.
 - [BugFix] Oases that start under NPC control now grant production bonuses to their owning villages.
 
 ## Version 0.4.88
