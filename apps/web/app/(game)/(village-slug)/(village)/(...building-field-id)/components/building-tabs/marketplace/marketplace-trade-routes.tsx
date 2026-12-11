@@ -9,7 +9,6 @@ import {
 import { useTranslation } from 'react-i18next';
 import { LuEllipsis } from 'react-icons/lu';
 import { Link } from 'react-router';
-import { toast } from 'sonner';
 import type { TradeRoute } from '@pillage-first/types/models/trade-route';
 import { formatNumber } from '@pillage-first/utils/format';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
@@ -23,6 +22,7 @@ import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-villa
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { tradeRoutesCacheKey } from 'app/(game)/constants/query-keys';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
@@ -182,6 +182,7 @@ const SavedTradeRoutes = ({
   routes: TradeRoute[];
 }) => {
   const { t } = useTranslation();
+  const gameToast = useGameToast();
   const { apiClient } = use(ApiContext);
   const { currentVillage } = useCurrentVillage();
   const { playerVillages } = usePlayerVillageListing();
@@ -215,14 +216,20 @@ const SavedTradeRoutes = ({
       });
     },
     onSuccess: async (_, __, ___, context) => {
-      toast.success(t('Trade route deleted'));
+      gameToast('trade-route-deleted', t('Trade route deleted'), {
+        variant: 'success',
+      });
 
       await invalidateQueries(context, [
         [tradeRoutesCacheKey, currentVillage.id],
       ]);
     },
     onError: () => {
-      toast.error(t('Trade route could not be deleted'));
+      gameToast(
+        'trade-route-delete-failed',
+        t('Trade route could not be deleted'),
+        { variant: 'error' },
+      );
     },
   });
 
@@ -234,8 +241,10 @@ const SavedTradeRoutes = ({
       });
     },
     onSuccess: async (_, route, ___, context) => {
-      toast.success(
+      gameToast(
+        route.paused ? 'trade-route-resumed' : 'trade-route-paused',
         route.paused ? t('Trade route resumed') : t('Trade route paused'),
+        { variant: 'success' },
       );
 
       await invalidateQueries(context, [
@@ -243,7 +252,11 @@ const SavedTradeRoutes = ({
       ]);
     },
     onError: () => {
-      toast.error(t('Trade route could not be updated'));
+      gameToast(
+        'trade-route-toggle-failed',
+        t('Trade route could not be updated'),
+        { variant: 'error' },
+      );
     },
   });
 
@@ -450,6 +463,7 @@ const SavedTradeRoutes = ({
 
 export const MarketplaceTradeRoutes = () => {
   const { t } = useTranslation();
+  const gameToast = useGameToast();
   const { apiClient } = use(ApiContext);
   const { currentVillage } = useCurrentVillage();
   const { playerVillages } = usePlayerVillageListing();
@@ -528,14 +542,20 @@ export const MarketplaceTradeRoutes = () => {
     },
     onSuccess: async (_, __, ___, context) => {
       createForm.reset(getDefaultTradeRouteFormValues());
-      toast.success(t('Trade route scheduled'));
+      gameToast('trade-route-scheduled', t('Trade route scheduled'), {
+        variant: 'success',
+      });
 
       await invalidateQueries(context, [
         [tradeRoutesCacheKey, currentVillage.id],
       ]);
     },
     onError: () => {
-      toast.error(t('Trade route could not be scheduled'));
+      gameToast(
+        'trade-route-schedule-failed',
+        t('Trade route could not be scheduled'),
+        { variant: 'error' },
+      );
     },
   });
 
@@ -564,14 +584,20 @@ export const MarketplaceTradeRoutes = () => {
     onSuccess: async (_, __, ___, context) => {
       setEditingTradeRoute(null);
       editForm.reset(getDefaultTradeRouteFormValues());
-      toast.success(t('Trade route updated'));
+      gameToast('trade-route-updated', t('Trade route updated'), {
+        variant: 'success',
+      });
 
       await invalidateQueries(context, [
         [tradeRoutesCacheKey, currentVillage.id],
       ]);
     },
     onError: () => {
-      toast.error(t('Trade route could not be updated'));
+      gameToast(
+        'trade-route-update-failed',
+        t('Trade route could not be updated'),
+        { variant: 'error' },
+      );
     },
   });
 

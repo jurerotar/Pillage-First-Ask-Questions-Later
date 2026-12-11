@@ -4,7 +4,6 @@ import { t } from 'i18next';
 import { use, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import {
   Section,
@@ -16,6 +15,7 @@ import {
   currentVillageCacheKey,
   villageListingCacheKey,
 } from 'app/(game)/constants/query-keys';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
@@ -40,6 +40,7 @@ const formSchema = z.strictObject({
 export const RenameVillage = () => {
   const { apiClient } = use(ApiContext);
   const { t } = useTranslation();
+  const gameToast = useGameToast();
   const { currentVillage } = useCurrentVillage();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -74,7 +75,9 @@ export const RenameVillage = () => {
         [currentVillageCacheKey, currentVillage.slug],
         [villageListingCacheKey],
       ]);
-      toast.success(t('Village renamed'));
+      gameToast('village-renamed', t('Village renamed'), {
+        variant: 'success',
+      });
     },
   });
 

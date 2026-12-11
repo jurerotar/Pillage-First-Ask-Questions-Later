@@ -1,14 +1,15 @@
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { use, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import type { MapMarker } from '@pillage-first/types/models/map-marker';
 import { mapMarkersCacheKey } from 'app/(game)/constants/query-keys';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 
 export const useMapMarkers = () => {
   const { t } = useTranslation();
+  const gameToast = useGameToast();
   const { apiClient } = use(ApiContext);
 
   const { data: mapMarkers } = useSuspenseQuery<MapMarker[]>({
@@ -47,8 +48,10 @@ export const useMapMarkers = () => {
     },
     onSuccess: async (_data, _vars, wasExistingMarker, context) => {
       await invalidateQueries(context, [[mapMarkersCacheKey]]);
-      toast.success(
+      gameToast(
+        wasExistingMarker ? 'map-marker-updated' : 'map-marker-created',
         wasExistingMarker ? t('Map marker updated') : t('Map marker created'),
+        { variant: 'success' },
       );
     },
   });
@@ -64,7 +67,9 @@ export const useMapMarkers = () => {
       },
       onSuccess: async (_data, _vars, _onMutateResult, context) => {
         await invalidateQueries(context, [[mapMarkersCacheKey]]);
-        toast.success(t('Map marker deleted'));
+        gameToast('map-marker-deleted', t('Map marker deleted'), {
+          variant: 'success',
+        });
       },
     });
 

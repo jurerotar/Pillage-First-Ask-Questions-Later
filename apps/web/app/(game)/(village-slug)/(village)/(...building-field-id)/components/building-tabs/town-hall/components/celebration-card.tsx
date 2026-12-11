@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import {
   CULTURE_POINTS_CELEBRATION_COSTS,
   calculateCulturePointsCelebrationDuration,
@@ -28,6 +27,7 @@ import {
   questsCacheKey,
   villageCelebrationCacheKey,
 } from 'app/(game)/constants/query-keys';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
@@ -45,6 +45,7 @@ export const CelebrationCard = ({
   townHallLevel,
 }: CelebrationCardProps) => {
   const { t } = useTranslation();
+  const gameToast = useGameToast();
   const { serverSpeed } = useServer();
   const { currentVillage } = useCurrentVillage();
   const { culturePoints } = useCulturePoints();
@@ -69,7 +70,9 @@ export const CelebrationCard = ({
         [collectableQuestCountCacheKey],
       ]);
 
-      toast.success(t('Celebration started'));
+      gameToast('celebration-started', t('Celebration started'), {
+        variant: 'success',
+      });
     },
   });
 

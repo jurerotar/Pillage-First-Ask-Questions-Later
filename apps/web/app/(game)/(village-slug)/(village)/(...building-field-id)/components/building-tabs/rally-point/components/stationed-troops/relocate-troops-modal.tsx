@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { Troop } from '@pillage-first/types/models/troop';
 import { useTroopSelectionForm } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/stationed-troops/hooks/use-troop-selection-form';
@@ -7,6 +6,7 @@ import { TroopSelectionForm } from 'app/(game)/(village-slug)/components/send-tr
 import type { BaseTroopFormValues } from 'app/(game)/(village-slug)/components/send-troops/utils/schema';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import {
   Dialog,
   DialogContent,
@@ -46,6 +46,7 @@ export const RelocateTroopsModal = (props: RelocateTroopsModalProps) => {
     mode === 'outgoing' ? (props as OutgoingRelocateTroopsModalProps) : null;
 
   const { t } = useTranslation();
+  const gameToast = useGameToast();
   const intl = useIntl();
   const { currentVillage } = useCurrentVillage();
   const { relocateReinforcements, relocateSentReinforcements } =
@@ -86,7 +87,8 @@ export const RelocateTroopsModal = (props: RelocateTroopsModalProps) => {
         },
         {
           onSuccess: () => {
-            toast(
+            gameToast(
+              'troops-joined-garrison',
               t("{{troops}} are now part of {{villageName}}'s garrison", {
                 troops: formattedTroopList,
                 villageName: currentVillage.name,
@@ -114,7 +116,8 @@ export const RelocateTroopsModal = (props: RelocateTroopsModalProps) => {
       },
       {
         onSuccess: () => {
-          toast(
+          gameToast(
+            'troops-joined-garrison',
             t("{{troops}} are now part of {{villageName}}'s garrison", {
               troops: formattedTroopList,
               villageName: outgoingProps.stationedVillageName,

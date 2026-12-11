@@ -3,9 +3,9 @@ import { useMutation } from '@tanstack/react-query';
 import { use, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { env } from '@pillage-first/utils/env';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { Button } from 'app/components/ui/button';
 import {
@@ -211,6 +211,7 @@ const uploadWorld = async (upload: PendingUpload): Promise<void> => {
 
 export const BugReportModal = ({ isOpen, onClose }: BugReportModalProps) => {
   const { t } = useTranslation();
+  const gameToast = useGameToast();
   const { server } = useServer();
   const { apiClient } = use(ApiContext);
   const form = useForm<BugReportFormValues>({
@@ -253,7 +254,9 @@ export const BugReportModal = ({ isOpen, onClose }: BugReportModalProps) => {
       pendingUpload.current = null;
       form.reset();
       onClose();
-      toast.success(t('Bug report submitted. Thank you!'));
+      gameToast('bug-report-submitted', t('Bug report submitted. Thank you!'), {
+        variant: 'success',
+      });
     },
     onError: () => {
       if (!pendingUpload.current?.report) {

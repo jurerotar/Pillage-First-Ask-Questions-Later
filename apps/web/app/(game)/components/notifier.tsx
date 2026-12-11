@@ -1,7 +1,6 @@
 import type { TFunction } from 'i18next';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { calculateGatherersHutGatheringResources } from '@pillage-first/game-assets/utils/gatherers-hut';
 import type {
   ApiNotificationEvent,
@@ -32,6 +31,7 @@ import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-pla
 import { usePreferences } from 'app/(game)/(village-slug)/hooks/use-preferences';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { useApiWorker } from 'app/(game)/hooks/use-api-worker';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { useNotificationPermission } from 'app/(game)/hooks/use-notification-permission';
 import { useTabFocus } from 'app/(game)/hooks/use-tab-focus';
 import {
@@ -508,6 +508,7 @@ type NotifierProps = {
 
 export const Notifier = ({ serverSlug }: NotifierProps) => {
   const { t } = useTranslation();
+  const gameToast = useGameToast();
   const { subscribeToApiWorkerNotifications } = useApiWorker(serverSlug);
   const { preferences } = usePreferences();
   const notificationPermission = useNotificationPermission();
@@ -533,7 +534,7 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
         });
 
         if (info) {
-          toast(info.toastTitle);
+          gameToast(`event-started:${data.type}`, info.toastTitle);
         }
         return;
       }
@@ -550,7 +551,8 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
             playerVillagesMap,
           });
 
-        toast.warning(toastTitle, {
+        gameToast('scheduled-building-construction-cancelled', toastTitle, {
+          variant: 'warning',
           description: body,
           richColors: true,
         });
@@ -563,7 +565,8 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
           error: { message },
         } = data;
 
-        toast.error(t('An error has occurred'), {
+        gameToast('game-error', t('An error has occurred'), {
+          variant: 'error',
           description: message,
           richColors: true,
         });
@@ -589,7 +592,9 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
 
       const { toastTitle, notificationTitle, body } = info;
 
-      toast(toastTitle, { description: body });
+      gameToast(`event-resolved:${data.type}`, toastTitle, {
+        description: body,
+      });
 
       if (notificationPermission !== 'granted' || isTabFocused) {
         return;
@@ -610,6 +615,7 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
 
     return subscribeToApiWorkerNotifications(handleMessage);
   }, [
+    gameToast,
     t,
     notificationPermission,
     isTabFocused,
