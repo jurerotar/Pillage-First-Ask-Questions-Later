@@ -83,8 +83,11 @@ const viteConfig = defineViteConfig({
             '__spa-fallback.html',
             'game-worlds/index.html',
             'game/**/*.html',
+            'graphic-packs/default/**/*',
             'react-icons-sprite-*.svg',
           ],
+          // Graphics URLs use ?v= for HTTP caching. Workbox tracks revisions separately.
+          ignoreURLParametersMatching: [/^utm_/u, /^fbclid$/u, /^v$/u],
           // Our workers open SQLite directly through the SAH pool VFS.
           // TODO: This is fixed in SQLite v3.55.0, remove once that's released
           globIgnores: ['**/build.json', '**/sqlite3-worker1-*.js'],
