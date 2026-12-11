@@ -6,11 +6,22 @@ import {
 } from '@pillage-first/types/models/preferences';
 import {
   createUpdatePreferenceQuery,
+  selectNotificationPreferencesQuery,
   selectPreferencesQuery,
+  upsertNotificationPreferenceQuery,
 } from '../../queries/preferences-queries';
 import { createController } from '../controller';
-import { mapPreferences } from './mappers/preferences-mapper';
-import { getPreferencesSchema } from './schemas/preferences-schemas';
+import {
+  mapNotificationPreference,
+  mapPreferences,
+} from './mappers/preferences-mapper';
+import {
+  getPreferencesSchema,
+  notificationPreferencePathSchema,
+  notificationPreferenceSchema,
+  notificationPreferencesListRowSchema,
+  updateNotificationPreferenceSchema,
+} from './schemas/preferences-schemas';
 
 export const getPreferences = createController('/me/preferences', {
   summary: 'Get player preferences',
@@ -54,6 +65,53 @@ export const updatePreference = createController(
       bind: {
         $player_id: playerId,
         $value: validatedValue,
+      },
+    });
+  },
+);
+
+export const getNotificationPreferences = createController(
+  '/me/notification-preferences',
+  {
+    summary: 'Get saved notification delivery preferences',
+    response: z.array(
+      notificationPreferenceSchema.extend({ notificationId: z.string() }),
+    ),
+  },
+)(({ database, context: { playerId } }) =>
+  database
+    .selectObjects({
+      sql: selectNotificationPreferencesQuery,
+      bind: { $player_id: playerId },
+      schema: notificationPreferencesListRowSchema,
+    })
+    .map(mapNotificationPreference),
+);
+
+export const updateNotificationPreference = createController(
+  '/me/notification-preferences/:notificationId',
+  'patch',
+  {
+    summary: 'Update delivery preferences for a notification',
+    requestParams: { path: notificationPreferencePathSchema },
+    requestBody: updateNotificationPreferenceSchema,
+  },
+)(
+  ({
+    database,
+    context: { playerId },
+    path: { notificationId },
+    body: { browserEnabled, toastEnabled },
+  }) => {
+    database.exec({
+      sql: upsertNotificationPreferenceQuery,
+      bind: {
+        $player_id: playerId,
+        $notification_id: notificationId,
+        $browser_enabled: browserEnabled ?? null,
+        $toast_enabled: toastEnabled ?? null,
+        $update_browser: browserEnabled !== undefined,
+        $update_toast: toastEnabled !== undefined,
       },
     });
   },

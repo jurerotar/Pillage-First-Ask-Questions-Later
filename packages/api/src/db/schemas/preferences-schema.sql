@@ -17,10 +17,5 @@ CREATE TABLE preferences
   is_developer_tools_console_enabled INTEGER NOT NULL CHECK (is_developer_tools_console_enabled IN (0,1)),
   village_sort TEXT NOT NULL DEFAULT 'alphabetic' CHECK (village_sort IN ('alphabetic', 'populationAsc', 'populationDesc')),
 
-  -- Notifications
-  should_show_notifications_on_building_upgrade_completion INTEGER NOT NULL CHECK (should_show_notifications_on_building_upgrade_completion IN (0,1)),
-  should_show_notifications_on_unit_upgrade_completion INTEGER NOT NULL CHECK (should_show_notifications_on_unit_upgrade_completion IN (0,1)),
-  should_show_notifications_on_academy_research_completion INTEGER NOT NULL CHECK (should_show_notifications_on_academy_research_completion IN (0,1)),
-
   FOREIGN KEY (player_id) REFERENCES players (id) ON DELETE CASCADE
 ) STRICT, WITHOUT ROWID;

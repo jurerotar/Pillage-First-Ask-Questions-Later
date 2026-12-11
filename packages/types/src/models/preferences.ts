@@ -24,9 +24,6 @@ export const preferencesSchema = z.strictObject({
   isAutomaticNavigationAfterSendUnitsEnabled: z.boolean(),
   isDeveloperToolsConsoleEnabled: z.boolean(),
   villageSort: villageSortSchema,
-  shouldShowNotificationsOnBuildingUpgradeCompletion: z.boolean(),
-  shouldShowNotificationsOnUnitUpgradeCompletion: z.boolean(),
-  shouldShowNotificationsOnAcademyResearchCompletion: z.boolean(),
 });
 
 export type Preferences = z.infer<typeof preferencesSchema>;
