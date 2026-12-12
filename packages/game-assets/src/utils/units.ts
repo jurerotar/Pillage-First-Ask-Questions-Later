@@ -22,6 +22,14 @@ export const getUnitDefinition = (unitId: Unit['id']): Unit => {
   return unitsMap.get(unitId)!;
 };
 
+// Nature units have a combat supply value and zero village upkeep.
+export const getUnitWheatUpkeep = ({
+  tribe,
+  unitWheatConsumption,
+}: Unit): number => {
+  return tribe === 'nature' ? 0 : unitWheatConsumption;
+};
+
 export const getUnitsByTribe = (tribe: Tribe): Unit[] => {
   switch (tribe) {
     case 'egyptians': {

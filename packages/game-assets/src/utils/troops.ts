@@ -1,14 +1,18 @@
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { Troop, TroopLike } from '@pillage-first/types/models/troop';
 import { units } from '../units';
-import { getUnitDefinition, getUnitsByTribeWithHero } from './units';
+import {
+  getUnitDefinition,
+  getUnitsByTribeWithHero,
+  getUnitWheatUpkeep,
+} from './units';
 
 export const calculateTotalUnitWheatConsumption = (troops: TroopLike[]) => {
   let totalWheatConsumption = 0;
 
   for (const { unitId, amount } of troops) {
-    const { unitWheatConsumption } = getUnitDefinition(unitId);
-    totalWheatConsumption += unitWheatConsumption * amount;
+    totalWheatConsumption +=
+      getUnitWheatUpkeep(getUnitDefinition(unitId)) * amount;
   }
 
   return totalWheatConsumption;

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { TroopLike } from '@pillage-first/types/models/troop';
 import {
   calculateTotalCarryCapacity,
   calculateTotalUnitWheatConsumption,
@@ -16,6 +17,15 @@ describe(calculateTotalUnitWheatConsumption, () => {
         { unitId: 'EQUITES_CAESARIS', amount: 3 },
       ]),
     ).toBe(10 + 3 * 4);
+  });
+
+  test('exempts animals from wheat upkeep in mixed groups', () => {
+    const troops: TroopLike[] = [
+      { unitId: 'WILD_BOAR', amount: 3 },
+      { unitId: 'LEGIONNAIRE', amount: 4 },
+    ];
+
+    expect(calculateTotalUnitWheatConsumption(troops)).toBe(4);
   });
 
   test('includes hero wheat consumption', () => {

@@ -846,7 +846,7 @@ describe('reinforcement movement', () => {
     expect(reinforcedHeroAmount).toBe(1);
   });
 
-  test('should move troop wheatProduction effects from origin village to target village', async () => {
+  test('moves regular troop upkeep without charging animal reinforcements', async () => {
     using database = await prepareTestDatabase();
 
     const sourceVillageId = 1;
@@ -893,6 +893,12 @@ describe('reinforcement movement', () => {
         {
           unitId: 'LEGIONNAIRE',
           amount: troopWheatConsumption,
+          tileId: sourceTileId,
+          sourceTileId,
+        },
+        {
+          unitId: 'WILD_BOAR',
+          amount: 2,
           tileId: sourceTileId,
           sourceTileId,
         },
@@ -959,6 +965,12 @@ describe('reinforcement movement', () => {
         {
           unitId: 'LEGIONNAIRE',
           amount: troopWheatConsumption,
+          tileId: sourceTileId,
+          sourceTileId,
+        },
+        {
+          unitId: 'WILD_BOAR',
+          amount: 2,
           tileId: sourceTileId,
           sourceTileId,
         },

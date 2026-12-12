@@ -373,6 +373,36 @@ describe(resolveCombat, () => {
     expect(result.statistics.defender.points).toBe(35);
   });
 
+  test('awards hero experience for Nature animals killed in a raid', () => {
+    const result = resolveCombat({
+      ...battle,
+      combatMode: 'raid',
+      attacker: {
+        ...battle.attacker,
+        heroStats: { ...participant.heroStats, attackPower: 100 },
+        troops: [
+          { unitId: 'LEGIONNAIRE', amount: 7, smithyImprovementLevel: 0 },
+          { unitId: 'HERO', amount: 1, smithyImprovementLevel: 0 },
+        ],
+      },
+      defender: {
+        ...battle.defender,
+        tribe: 'nature',
+        troops: [
+          { unitId: 'WILD_BOAR', amount: 11, smithyImprovementLevel: 0 },
+          { unitId: 'WOLF', amount: 4, smithyImprovementLevel: 0 },
+          { unitId: 'BEAR', amount: 5, smithyImprovementLevel: 0 },
+        ],
+      },
+    });
+
+    expect(result.statistics.defender).toMatchObject({
+      supplyBefore: 45,
+      supplyLost: 2,
+    });
+    expect(result.attacker.hero?.experienceGained).toBe(2);
+  });
+
   test('leaves defenders untouched when traps catch every attacker', () => {
     const result = resolveCombat({
       ...battle,

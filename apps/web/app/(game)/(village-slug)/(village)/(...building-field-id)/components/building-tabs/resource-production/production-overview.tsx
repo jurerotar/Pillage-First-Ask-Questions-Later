@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
-import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
+import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import type {
   Effect,
   ResourceProductionEffectId,
@@ -226,11 +226,6 @@ const getProductionBonusDelta = (
   return (bonusValue - 1) * bonusBoosterValue;
 };
 
-const getTroopWheatConsumption = ({ unitId, amount }: TroopLike): number => {
-  const { unitWheatConsumption } = getUnitDefinition(unitId);
-  return unitWheatConsumption * amount;
-};
-
 const applyUnitWheatConsumptionModifier = (
   wheatConsumption: number,
   unitWheatConsumptionModifier: number,
@@ -278,19 +273,13 @@ const getReinforcementConsumption = (
   currentVillageTileId: number,
   unitWheatConsumptionModifier: number,
 ): number => {
-  let total = 0;
+  const reinforcements = troops.filter(({ tileId, sourceTileId }) => {
+    return (
+      tileId === currentVillageTileId && sourceTileId !== currentVillageTileId
+    );
+  });
 
-  for (const troop of troops) {
-    if (troop.tileId !== currentVillageTileId) {
-      continue;
-    }
-
-    if (troop.sourceTileId === currentVillageTileId) {
-      continue;
-    }
-
-    total += getTroopWheatConsumption(troop);
-  }
+  const total = calculateTotalUnitWheatConsumption(reinforcements);
 
   return applyUnitWheatConsumptionModifier(total, unitWheatConsumptionModifier);
 };
@@ -309,9 +298,7 @@ const getOasisConsumption = (
       continue;
     }
 
-    for (const troop of sentReinforcement.troops) {
-      total += getTroopWheatConsumption(troop);
-    }
+    total += calculateTotalUnitWheatConsumption(sentReinforcement.troops);
   }
 
   return applyUnitWheatConsumptionModifier(total, unitWheatConsumptionModifier);

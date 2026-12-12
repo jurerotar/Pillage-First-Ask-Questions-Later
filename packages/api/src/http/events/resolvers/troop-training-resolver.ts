@@ -1,4 +1,7 @@
-import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
+import {
+  getUnitDefinition,
+  getUnitWheatUpkeep,
+} from '@pillage-first/game-assets/utils/units';
 import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { mapResourceBundle } from '@pillage-first/types/models/resource';
@@ -73,12 +76,12 @@ const resolveTroopTraining: Resolver<GameEvent<'troopTraining'>> = (
     },
   });
 
-  const { unitWheatConsumption } = getUnitDefinition(unitId);
+  const upkeep = getUnitWheatUpkeep(getUnitDefinition(unitId));
 
   database.exec({
     sql: updateWheatProductionByTroopsAndTileIdEffectQuery,
     bind: {
-      $increase_amount: unitWheatConsumption,
+      $increase_amount: upkeep,
       $tile_id: tileId,
     },
   });

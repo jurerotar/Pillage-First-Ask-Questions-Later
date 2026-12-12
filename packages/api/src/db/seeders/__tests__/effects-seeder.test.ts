@@ -144,12 +144,12 @@ describe('effectsSeeder', () => {
     const tileTroopConsumption = new Map<number, number>();
 
     for (const { tile_id, unit_id, amount } of troopRows) {
-      const { unitWheatConsumption } = getUnitDefinition(unit_id);
+      const { tribe, unitWheatConsumption } = getUnitDefinition(unit_id);
+      const upkeep = tribe === 'nature' ? 0 : unitWheatConsumption;
 
       tileTroopConsumption.set(
         tile_id,
-        (tileTroopConsumption.get(tile_id) ?? 0) +
-          unitWheatConsumption * amount,
+        (tileTroopConsumption.get(tile_id) ?? 0) + upkeep * amount,
       );
     }
 
