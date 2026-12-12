@@ -80,6 +80,14 @@ export const HeroAttributes = () => {
   const { level, percentToNextLevel } = calculateHeroLevel(experience);
   const gameWorldSpeed = server.configuration.speed;
   const effectiveHealthRegeneration = healthRegeneration * gameWorldSpeed;
+  const sharedProduction =
+    selectableAttributes.resourceProduction *
+    sharedProductionPerPoint *
+    gameWorldSpeed;
+  const focusedProduction =
+    selectableAttributes.resourceProduction *
+    focusedProductionPerPoint *
+    gameWorldSpeed;
 
   const [attributes, setAttributes] = useState(selectableAttributes);
 
@@ -357,39 +365,24 @@ export const HeroAttributes = () => {
                     <Icon type="wood" />
                     <Icon type="clay" />
                     <Icon type="iron" />
-                    <Icon type="wheat" /> +
-                    {selectableAttributes.resourceProduction *
-                      sharedProductionPerPoint *
-                      gameWorldSpeed}{' '}
-                    / h
+                    <Icon type="wheat" />
+                    <span>{`+${sharedProduction} / h`}</span>
                   </SelectItem>
                   <SelectItem value="wood">
-                    <Icon type="wood" /> +
-                    {selectableAttributes.resourceProduction *
-                      focusedProductionPerPoint *
-                      gameWorldSpeed}{' '}
-                    / h
+                    <Icon type="wood" />
+                    <span>{`+${focusedProduction} / h`}</span>
                   </SelectItem>
                   <SelectItem value="clay">
-                    <Icon type="clay" /> +
-                    {selectableAttributes.resourceProduction *
-                      focusedProductionPerPoint *
-                      gameWorldSpeed}{' '}
-                    / h
+                    <Icon type="clay" />
+                    <span>{`+${focusedProduction} / h`}</span>
                   </SelectItem>
                   <SelectItem value="iron">
-                    <Icon type="iron" /> +
-                    {selectableAttributes.resourceProduction *
-                      focusedProductionPerPoint *
-                      gameWorldSpeed}{' '}
-                    / h
+                    <Icon type="iron" />
+                    <span>{`+${focusedProduction} / h`}</span>
                   </SelectItem>
                   <SelectItem value="wheat">
-                    <Icon type="wheat" /> +
-                    {selectableAttributes.resourceProduction *
-                      focusedProductionPerPoint *
-                      gameWorldSpeed}{' '}
-                    / h
+                    <Icon type="wheat" />
+                    <span>{`+${focusedProduction} / h`}</span>
                   </SelectItem>
                 </SelectContent>
               </Select>
