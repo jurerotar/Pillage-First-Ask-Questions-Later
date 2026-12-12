@@ -41,45 +41,26 @@ const createReactRootErrorHandler =
   };
 
 const createCookies = async () => {
-  const [locale, skinVariant, colorScheme, timeOfDay] = await Promise.all([
-    getCookie(LOCALE_COOKIE_NAME),
-    getCookie(GRAPHICS_SKIN_VARIANT_COOKIE_NAME),
-    getCookie(UI_COLOR_SCHEME_COOKIE_NAME),
-    getCookie(GRAPHICS_TIME_OF_DAY_COOKIE_NAME),
-  ]);
+  const defaults = [
+    [LOCALE_COOKIE_NAME, 'en-US' satisfies AvailableLocale],
+    [GRAPHICS_SKIN_VARIANT_COOKIE_NAME, 'default' satisfies SkinVariant],
+    [UI_COLOR_SCHEME_COOKIE_NAME, 'light' satisfies UIColorScheme],
+    [GRAPHICS_TIME_OF_DAY_COOKIE_NAME, 'day' satisfies TimeOfDay],
+  ] as const;
 
-  const setters: Promise<void>[] = [];
-
-  if (locale === null) {
-    setters.push(
-      setCookie(LOCALE_COOKIE_NAME, 'en-US' satisfies AvailableLocale),
-    );
-  }
-
-  if (skinVariant === null) {
-    setters.push(
-      setCookie(
-        GRAPHICS_SKIN_VARIANT_COOKIE_NAME,
-        'default' satisfies SkinVariant,
-      ),
-    );
-  }
-
-  if (colorScheme === null) {
-    setters.push(
-      setCookie(UI_COLOR_SCHEME_COOKIE_NAME, 'light' satisfies UIColorScheme),
-    );
-  }
-
-  if (timeOfDay === null) {
-    setters.push(
-      setCookie(GRAPHICS_TIME_OF_DAY_COOKIE_NAME, 'day' satisfies TimeOfDay),
-    );
-  }
-
-  if (setters.length > 0) {
-    await Promise.all(setters);
-  }
+  await Promise.all(
+    defaults.map(async ([name, value]) => {
+      try {
+        if ((await getCookie(name)) === null) {
+          await setCookie(name, value);
+        }
+      } catch (error) {
+        reportError(error, 'Preference cookie initialization failed', {
+          cookieName: name,
+        });
+      }
+    }),
+  );
 };
 
 if (import.meta.env.PROD) {
