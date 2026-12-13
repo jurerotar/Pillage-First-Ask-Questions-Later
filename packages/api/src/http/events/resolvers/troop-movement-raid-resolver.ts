@@ -11,9 +11,11 @@ import {
   selectVillageIdByTileIdQuery,
 } from '../../../queries/village-queries';
 import {
-  movementCreation,
+  getMovementDuration,
+  getTravelDuration,
   resolveNoCombatOffensiveMovement,
 } from '../../../utils/troop-movements';
+import { removeTroops, validateTroopMovement } from '../../../utils/troops';
 import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
@@ -85,6 +87,22 @@ const resolveRaidMovement: Resolver<GameEvent<'troopMovementRaid'>> = (
 };
 
 export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
-  movementCreation,
+  (database, event) => ({
+    validate: (now) => {
+      const errors = validateTroopMovement(database, event, now);
+
+      if (errors.length > 0) {
+        throw new Error(errors[0]);
+      }
+    },
+    duration: () => {
+      return getMovementDuration(database, () =>
+        getTravelDuration(database, event),
+      );
+    },
+    afterInsert: () => {
+      removeTroops(database, event.troops);
+    },
+  }),
   resolveRaidMovement,
 );

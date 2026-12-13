@@ -18,7 +18,6 @@ import { selectTroopTravelDurationInputsQuery } from '../queries/effect-queries'
 import { selectCombatParticipantsQuery } from '../queries/troop-movement-queries';
 import { type CreateNewBattleReport, insertBattleReport } from './report';
 import { subtractResourceSiteResourcesAt } from './resource-site';
-import { removeTroops, validateTroopMovement } from './troops';
 import { getVillageTileId } from './village';
 import { combatParticipantRowSchema } from './zod/battle-schemas';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
@@ -253,24 +252,3 @@ export const getTravelDuration = (
     heroSpeed,
   });
 };
-
-export const movementCreation = (
-  database: DbFacade,
-  event: EventCreationArgs<TroopMovementEventType>,
-) => ({
-  validate: (now: number) => {
-    const errors = validateTroopMovement(database, event, now);
-
-    if (errors.length > 0) {
-      throw new Error(errors[0]);
-    }
-  },
-  duration: () => {
-    return getMovementDuration(database, () =>
-      getTravelDuration(database, event),
-    );
-  },
-  afterInsert: () => {
-    removeTroops(database, event.troops);
-  },
-});

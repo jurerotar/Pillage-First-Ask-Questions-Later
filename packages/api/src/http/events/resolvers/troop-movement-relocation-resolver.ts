@@ -4,8 +4,15 @@ import { selectRelocationTargetVillageIdByTileIdQuery } from '../../../queries/t
 import { relocateHero } from '../../../utils/hero';
 import { moveTroopWheatConsumption } from '../../../utils/reinforcements';
 import { insertMovementReport } from '../../../utils/report';
-import { movementCreation } from '../../../utils/troop-movements';
-import { addTroops } from '../../../utils/troops';
+import {
+  getMovementDuration,
+  getTravelDuration,
+} from '../../../utils/troop-movements';
+import {
+  addTroops,
+  removeTroops,
+  validateTroopMovement,
+} from '../../../utils/troops';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveRelocationMovement: Resolver<
@@ -53,6 +60,22 @@ const resolveRelocationMovement: Resolver<
 
 export const relocationMovementResolver =
   defineEventResolver<'troopMovementRelocation'>(
-    movementCreation,
+    (database, event) => ({
+      validate: (now) => {
+        const errors = validateTroopMovement(database, event, now);
+
+        if (errors.length > 0) {
+          throw new Error(errors[0]);
+        }
+      },
+      duration: () => {
+        return getMovementDuration(database, () =>
+          getTravelDuration(database, event),
+        );
+      },
+      afterInsert: () => {
+        removeTroops(database, event.troops);
+      },
+    }),
     resolveRelocationMovement,
   );

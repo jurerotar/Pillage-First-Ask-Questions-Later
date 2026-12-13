@@ -27,7 +27,11 @@ import {
 import { updatePlayerCulturePointsAt } from '../../../utils/culture-points';
 import { insertVillageFoundedReport } from '../../../utils/report';
 import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
-import { movementCreation } from '../../../utils/troop-movements';
+import {
+  getMovementDuration,
+  getTravelDuration,
+} from '../../../utils/troop-movements';
+import { removeTroops, validateTroopMovement } from '../../../utils/troops';
 import { getVillageTileId } from '../../../utils/village';
 import { buildingIdRowSchema } from '../../../utils/zod/building-schemas';
 import { numberSchema } from '../../../utils/zod/primitive-schemas';
@@ -213,6 +217,22 @@ const resolveFindNewVillageMovement: Resolver<
 
 export const findNewVillageMovementResolver =
   defineEventResolver<'troopMovementFindNewVillage'>(
-    movementCreation,
+    (database, event) => ({
+      validate: (now) => {
+        const errors = validateTroopMovement(database, event, now);
+
+        if (errors.length > 0) {
+          throw new Error(errors[0]);
+        }
+      },
+      duration: () => {
+        return getMovementDuration(database, () =>
+          getTravelDuration(database, event),
+        );
+      },
+      afterInsert: () => {
+        removeTroops(database, event.troops);
+      },
+    }),
     resolveFindNewVillageMovement,
   );

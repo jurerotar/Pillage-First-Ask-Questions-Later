@@ -5,8 +5,15 @@ import { villageSchema } from '@pillage-first/types/models/village';
 import { selectVillageIdAndTileIdQuery } from '../../../queries/village-queries';
 import { moveTroopWheatConsumption } from '../../../utils/reinforcements';
 import { insertMovementReport } from '../../../utils/report';
-import { movementCreation } from '../../../utils/troop-movements';
-import { addTroops } from '../../../utils/troops';
+import {
+  getMovementDuration,
+  getTravelDuration,
+} from '../../../utils/troop-movements';
+import {
+  addTroops,
+  removeTroops,
+  validateTroopMovement,
+} from '../../../utils/troops';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const reinforcementTargetRowSchema = z.strictObject({
@@ -61,6 +68,22 @@ const resolveReinforcementMovement: Resolver<
 
 export const reinforcementMovementResolver =
   defineEventResolver<'troopMovementReinforcements'>(
-    movementCreation,
+    (database, event) => ({
+      validate: (now) => {
+        const errors = validateTroopMovement(database, event, now);
+
+        if (errors.length > 0) {
+          throw new Error(errors[0]);
+        }
+      },
+      duration: () => {
+        return getMovementDuration(database, () =>
+          getTravelDuration(database, event),
+        );
+      },
+      afterInsert: () => {
+        removeTroops(database, event.troops);
+      },
+    }),
     resolveReinforcementMovement,
   );
