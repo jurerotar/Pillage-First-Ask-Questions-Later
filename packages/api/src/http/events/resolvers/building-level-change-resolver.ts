@@ -4,6 +4,7 @@ import {
 } from '@pillage-first/game-assets/utils/buildings';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
+import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   updateBuildingEffectQuery,
   updatePopulationEffectQuery,
@@ -24,20 +25,25 @@ import { promoteNextScheduledBuildingUpgrade } from '../../../utils/scheduled-bu
 import { getVillagePlayerId, getVillageTileId } from '../../../utils/village';
 import { defineEventResolver, type Resolver } from '../resolver';
 
-const resolveBuildingLevelChange: Resolver<GameEvent<'buildingLevelChange'>> = (
-  database,
-  args,
-  createEvents,
-) => {
-  const {
+export const applyBuildingLevelChange = (
+  database: DbFacade,
+  {
     buildingFieldId,
     level,
     buildingId,
     villageId,
     previousLevel,
     resolvesAt,
-  } = args;
-
+  }: Pick<
+    GameEvent<'buildingLevelChange'>,
+    | 'buildingFieldId'
+    | 'level'
+    | 'buildingId'
+    | 'villageId'
+    | 'previousLevel'
+    | 'resolvesAt'
+  >,
+) => {
   const tileId = getVillageTileId(database, villageId);
 
   if (buildingId === 'RESIDENCE') {
@@ -152,8 +158,6 @@ const resolveBuildingLevelChange: Resolver<GameEvent<'buildingLevelChange'>> = (
     updateOasisEffectsForVillage(database, villageId);
   }
 
-  const isLevelIncreasing = previousLevel < level;
-
   const hasCapacityEffects = effects.some(({ effectId }) => {
     return effectId === 'warehouseCapacity' || effectId === 'granaryCapacity';
   });
@@ -162,7 +166,25 @@ const resolveBuildingLevelChange: Resolver<GameEvent<'buildingLevelChange'>> = (
     updateResourceSiteResourcesAt(database, tileId, resolvesAt);
   }
 
-  if (isLevelIncreasing) {
+  return tileId;
+};
+
+const resolveBuildingLevelChange: Resolver<GameEvent<'buildingLevelChange'>> = (
+  database,
+  args,
+  createEvents,
+) => {
+  const {
+    buildingFieldId,
+    level,
+    buildingId,
+    villageId,
+    previousLevel,
+    resolvesAt,
+  } = args;
+
+  const tileId = applyBuildingLevelChange(database, args);
+  if (previousLevel < level) {
     assessBuildingQuestCompletion(
       database,
       villageId,

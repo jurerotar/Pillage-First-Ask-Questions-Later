@@ -34,6 +34,10 @@ import {
 } from '../queries/report-queries';
 
 const reportRowIdSchema = z.int();
+const battleParticipantIdSchema = z.strictObject({
+  id: reportRowIdSchema,
+  tile_id: tileIdSchema,
+});
 const conquestTargetSchema = z.enum(['village', 'oasis']);
 
 export type CreateNewReport = Pick<
@@ -805,42 +809,33 @@ export const insertBattleReport = (
     ...report.reinforcements,
   ];
 
-  const firstBattleParticipantId = database.selectValue({
-    sql: 'SELECT COALESCE(MAX(id), 0) + 1 FROM battle_report_participants;',
-    schema: reportRowIdSchema,
-  })!;
-
-  const participantRows = participants.map((participant, index) => ({
-    id: firstBattleParticipantId + index,
-    playerId: participant.playerId,
-    tileId: participant.tileId,
-  }));
-
-  database.exec({
+  const inserted = database.selectObjects({
     sql: `
-      INSERT INTO battle_report_participants (
-        id,
-        battle_id,
-        player_id,
-        tile_id
-      )
+      INSERT INTO battle_report_participants (battle_id, player_id, tile_id)
       SELECT
-        JSON_EXTRACT(participant.value, '$.id'),
         $battle_id,
-        JSON_EXTRACT(participant.value, '$.playerId'),
-        JSON_EXTRACT(participant.value, '$.tileId')
-      FROM jsonb_each($participants) AS participant;
+        json_extract(participant.value, '$[0]'),
+        json_extract(participant.value, '$[1]')
+      FROM jsonb_each($participants) AS participant
+      RETURNING id, tile_id;
     `,
     bind: {
       $battle_id: battleReportId,
-      $participants: JSON.stringify(participantRows),
+      $participants: JSON.stringify(
+        participants.map(({ playerId, tileId }) => [playerId, tileId]),
+      ),
     },
+    schema: battleParticipantIdSchema,
   });
 
-  const unitRows = participants.flatMap((participant, index) =>
+  // SQLite does not guarantee RETURNING order.
+  const participantIds = new Map(
+    inserted.map(({ tile_id, id }) => [tile_id, id]),
+  );
+  const unitRows = participants.flatMap((participant) =>
     participant.units.map((unit) => ({
       ...unit,
-      battleParticipantId: firstBattleParticipantId + index,
+      battleParticipantId: participantIds.get(participant.tileId)!,
     })),
   );
 
@@ -925,11 +920,11 @@ export const insertBattleReport = (
     });
   }
 
-  const heroes = participants.flatMap((participant, index) =>
+  const heroes = participants.flatMap((participant) =>
     participant.hero
       ? [
           {
-            battleParticipantId: firstBattleParticipantId + index,
+            battleParticipantId: participantIds.get(participant.tileId)!,
             ...participant.hero,
           },
         ]

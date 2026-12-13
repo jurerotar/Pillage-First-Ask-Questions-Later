@@ -1325,7 +1325,120 @@ describe('find new village movement', () => {
   });
 });
 
+const clearDefenses = (database: DbFacade, tile: number) => {
+  database.exec({
+    sql: 'DELETE FROM troops WHERE tile_id = $tile',
+    bind: { $tile: tile },
+  });
+  database.exec({
+    sql: `
+      UPDATE building_fields
+      SET level = 0
+      WHERE village_id = (SELECT id FROM villages WHERE tile_id = $tile)
+        AND (field_id = 40 OR building_id IN (
+          SELECT id FROM building_ids
+          WHERE building IN ('RESIDENCE', 'PALACE', 'COMMAND_CENTER')
+        ));
+    `,
+    bind: { $tile: tile },
+  });
+};
+
 describe('attack movement', () => {
+  test('a wiped-out attack records losses and releases upkeep without a return', async () => {
+    using database = await prepareTestDatabase();
+    const originTileId = getVillageTileId(database, 1);
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE id <> 1 LIMIT 1',
+      schema: tileIdSchema,
+    })!;
+    clearDefenses(database, targetTileId);
+    setTroopWheatProductionEffectValue(database, 1, 10);
+    const event = createTroopMovementAttackEventMock({
+      id: 9,
+      villageId: 1,
+      startsAt: 5000,
+      duration: 500,
+      originTileId,
+      targetTileId,
+      troops: [
+        {
+          unitId: 'LEGIONNAIRE',
+          amount: 1,
+          tileId: originTileId,
+          sourceTileId: originTileId,
+        },
+      ],
+    });
+    attackMovementResolver.resolve(database, event, createEvents);
+    expect(getTroopWheatProductionEffectValue(database, 1)).toBe(9);
+    expect(
+      database.selectValue({
+        sql: "SELECT count(*) FROM events WHERE type = 'troopMovementReturn'",
+        schema: z.number(),
+      }),
+    ).toBe(0);
+    expect(
+      database.selectValue({
+        sql: 'SELECT amount_after FROM battle_report_units ORDER BY battle_participant_id DESC LIMIT 1',
+        schema: z.number(),
+      }),
+    ).toBe(0);
+  });
+
+  test('a raid removes only reported casualties from stationed troops', async () => {
+    using database = await prepareTestDatabase();
+    const originTileId = getVillageTileId(database, 1);
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE id <> 1 LIMIT 1',
+      schema: tileIdSchema,
+    })!;
+    clearDefenses(database, targetTileId);
+    database.exec({
+      sql: `
+        INSERT INTO troops (tile_id, source_tile_id, unit_id, amount)
+        SELECT $tile, $tile, id, 20 FROM unit_ids WHERE unit = 'LEGIONNAIRE';
+      `,
+      bind: { $tile: targetTileId },
+    });
+    const event = createTroopMovementRaidEventMock({
+      id: 9,
+      villageId: 1,
+      startsAt: 5000,
+      duration: 500,
+      originTileId,
+      targetTileId,
+      troops: [
+        {
+          unitId: 'LEGIONNAIRE',
+          amount: 20,
+          tileId: originTileId,
+          sourceTileId: originTileId,
+        },
+      ],
+    });
+    raidMovementResolver.resolve(database, event, createEvents);
+    const survivors = database.selectValue({
+      sql: 'SELECT amount FROM troops WHERE tile_id = $tile',
+      bind: { $tile: targetTileId },
+      schema: z.number(),
+    })!;
+    expect(survivors).toBeGreaterThan(0);
+    expect(survivors).toBeLessThan(20);
+    expect(
+      database.selectValue({
+        sql: `
+          SELECT u.amount_after
+          FROM battle_report_units u
+          JOIN battle_report_participants p ON p.id = u.battle_participant_id
+          WHERE p.tile_id = $tile
+          ORDER BY p.id DESC LIMIT 1;
+        `,
+        bind: { $tile: targetTileId },
+        schema: z.number(),
+      }),
+    ).toBe(survivors);
+  });
   test('should create a return event starting at the attack resolution time', async () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
@@ -1342,6 +1455,7 @@ describe('attack movement', () => {
       targetTileId: getTileIdByCoordinates(database, { x: 0, y: 1 }),
     });
 
+    clearDefenses(database, mockEvent.targetTileId);
     attackMovementResolver.resolve(database, mockEvent, createEvents);
 
     const returnEventRow = database.selectObject({
@@ -1413,6 +1527,7 @@ describe('attack movement', () => {
       ],
     });
 
+    clearDefenses(database, mockEvent.targetTileId);
     attackMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({
@@ -1626,6 +1741,7 @@ describe('attack movement', () => {
       ],
     });
 
+    clearDefenses(database, mockEvent.targetTileId);
     attackMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({
@@ -1698,6 +1814,7 @@ describe('raid movement', () => {
       targetTileId: getTileIdByCoordinates(database, { x: 0, y: 1 }),
     });
 
+    clearDefenses(database, mockEvent.targetTileId);
     raidMovementResolver.resolve(database, mockEvent, createEvents);
 
     const returnEventRow = database.selectObject({
@@ -1774,6 +1891,7 @@ describe('raid movement', () => {
       ],
     });
 
+    clearDefenses(database, mockEvent.targetTileId);
     raidMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({
@@ -2001,6 +2119,7 @@ describe('raid movement', () => {
       ],
     });
 
+    clearDefenses(database, mockEvent.targetTileId);
     raidMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({
@@ -2125,6 +2244,7 @@ describe('raid movement', () => {
       ],
     });
 
+    clearDefenses(database, mockEvent.targetTileId);
     raidMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({

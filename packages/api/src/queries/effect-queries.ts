@@ -74,7 +74,7 @@ export const selectAllRelevantEffectsByIdQuery = `
   ${effectLookup};
 `;
 
-export const selectUnitSpeedRelevantEffectsQuery = `
+export const selectTravelContextQuery = `
   WITH wanted_effects AS NOT MATERIALIZED (
     SELECT id, effect AS effect_name FROM effect_ids
     WHERE effect IN ('unitSpeed', 'unitSpeedAfter20Fields')
@@ -90,7 +90,9 @@ export const selectUnitSpeedRelevantEffectsQuery = `
     WHERE e.scope_id IN (1, 3) AND e.effect_id = wanted.id
       AND e.tile_id IS NOT ${villageTile}
   )
-  ${effectJson}
+  ${effectJson} AS effects,
+    (SELECT map_size FROM servers LIMIT 1) AS mapSize,
+    (SELECT speed FROM heroes LIMIT 1) AS heroSpeed
   FROM relevant_effects e
     ${effectAttributes};
 `;
