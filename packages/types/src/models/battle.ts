@@ -6,16 +6,12 @@ import { tileIdSchema } from './tile';
 import { tribeSchema } from './tribe';
 import { natureUnitIdSchema, unitIdSchema } from './unit';
 
-export const battleStatisticsSchema = z
-  .strictObject({
-    points: z.int().nonnegative(),
-    supplyBefore: z.int().nonnegative(),
-    supplyLost: z.int().nonnegative(),
-    resourcesLost: z.int().nonnegative(),
-  })
-  .refine(({ supplyBefore, supplyLost }) => supplyLost <= supplyBefore, {
-    message: 'Lost supply cannot exceed initial supply',
-  });
+export const battleStatisticsSchema = z.strictObject({
+  points: z.int().nonnegative(),
+  supplyBefore: z.int().nonnegative(),
+  supplyLost: z.int().nonnegative(),
+  resourcesLost: z.int().nonnegative(),
+});
 
 export const battleUnitSchema = z.strictObject({
   unitId: unitIdSchema,

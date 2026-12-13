@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { resourcesSchema } from '@pillage-first/types/models/resource';
+import {
+  nonEmptyResourcesSchema,
+  resourcesSchema,
+} from '@pillage-first/types/models/resource';
 import {
   tradeRouteIntervalCheck,
   tradeRouteScheduleSchema,
@@ -13,7 +16,7 @@ const tradeRouteFormSchema = z
     startMinute: tradeRouteScheduleSchema.shape.startMinute.unwrap(),
     intervalMinutes: tradeRouteScheduleSchema.shape.intervalMinutes.unwrap(),
     targetVillageId: z.number().int().positive(),
-    resources: resourcesSchema,
+    resources: nonEmptyResourcesSchema,
     minimumResources: resourcesSchema,
     minimumMerchants: tradeRouteSchema.shape.minimumMerchants,
   })
@@ -32,10 +35,6 @@ export const createTradeRouteFormSchema = (
       ({ targetVillageId }) => targetVillageIds.includes(targetVillageId),
       { message: 'Select a target village', path: ['targetVillageId'] },
     )
-    .refine(({ resources }) => getTotalResources(resources) > 0, {
-      message: 'Trade route must include resources',
-      path: ['resources'],
-    })
     .refine(({ resources }) => getTotalResources(resources) <= totalCapacity, {
       message: 'Not enough merchant capacity',
       path: ['resources'],

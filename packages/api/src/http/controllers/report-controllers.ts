@@ -339,14 +339,13 @@ export const updateReports = createController('/reports', 'patch', {
   summary: 'Update reports',
   requestBody: z.strictObject({
     reportIds: z.array(z.int()).min(1),
-    tags: z
-      .partialRecord(reportTagSchema, z.boolean())
-      .refine(
-        (tags) => Object.keys(tags).length > 0,
-        'No tag updates provided',
-      ),
+    tags: z.partialRecord(reportTagSchema, z.boolean()),
   }),
 })(({ database, body: { reportIds, tags } }) => {
+  if (Object.keys(tags).length === 0) {
+    return;
+  }
+
   const bind = {
     $report_ids: JSON.stringify(reportIds),
     $tags: JSON.stringify(tags),
