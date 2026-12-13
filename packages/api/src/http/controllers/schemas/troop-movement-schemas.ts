@@ -36,9 +36,7 @@ export const troopMovementValidationBodySchema = z
 
 const troopMovementMetaSchema = z.object({
   troops: z.array(troopSchema),
-  loot: resourceBundleSchema
-    .refine((amounts) => amounts.every((amount) => amount >= 0))
-    .optional(),
+  loot: resourceBundleSchema.optional(),
 });
 
 export const getVillageTroopMovementsRowSchema = z.strictObject({

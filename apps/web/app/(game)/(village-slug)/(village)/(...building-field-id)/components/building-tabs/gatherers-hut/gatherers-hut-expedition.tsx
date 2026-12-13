@@ -263,17 +263,7 @@ export const GatherersHutExpedition = () => {
       .refine((data) => getSelectedTroopAmount(data.units) <= maxPartySize, {
         message: 'Selected units cannot exceed maximum party size',
         path: ['units'],
-      })
-      .refine(
-        (data) =>
-          data.units.every(({ selected, unitId }) => {
-            return selected === 0 || unitId !== 'HERO';
-          }),
-        {
-          message: 'Gathering expeditions cannot include the hero',
-          path: ['units'],
-        },
-      );
+      });
   }, [maxPartySize]);
 
   const form = useForm<
