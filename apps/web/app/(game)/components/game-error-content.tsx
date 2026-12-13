@@ -18,7 +18,7 @@ const ErrorMessage = ({ message }: { message: ReactNode }) => {
       <p
         ref={updateMessageRef}
         className={clsx(
-          'mt-1 whitespace-pre-wrap text-red-900',
+          'mt-1 whitespace-pre-wrap',
           !isExpanded && 'line-clamp-2',
         )}
       >
@@ -28,7 +28,7 @@ const ErrorMessage = ({ message }: { message: ReactNode }) => {
         <button
           type="button"
           onClick={() => setIsExpanded(true)}
-          className="mt-1 text-sm font-medium text-red-900 underline"
+          className="mt-1 text-sm font-medium underline"
         >
           see more
         </button>
@@ -59,7 +59,7 @@ export const GameErrorContent = ({
       <div
         role="alert"
         aria-live="assertive"
-        className="rounded-md border border-red-300 bg-red-50 p-2 text-red-900"
+        className="rounded-md border border-red-300 bg-red-50 p-2 text-red-900 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
       >
         <h1 className="text-lg font-medium">{title}</h1>
         <ErrorMessage message={message} />

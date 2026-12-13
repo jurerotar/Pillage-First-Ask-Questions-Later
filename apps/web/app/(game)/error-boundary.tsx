@@ -15,6 +15,8 @@ import {
 import { GameErrorContent } from 'app/(game)/components/game-error-content';
 import { HeadLinks } from 'app/components/head-links';
 import { ThemedDocument } from 'app/components/themed-document';
+import { Button } from 'app/components/ui/button';
+import { buttonVariants } from 'app/components/ui/cvas/button-cva';
 
 export const ErrorBoundary = () => {
   const error = useRouteError() as Error;
@@ -209,38 +211,39 @@ export const ErrorBoundary = () => {
           }
           actions={
             <>
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => window.location.reload()}
-                className="inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-gray-50"
               >
                 Refresh page
-              </button>
+              </Button>
               <Link
                 to="/"
-                className="inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-gray-50"
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
                 Return to homepage
               </Link>
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={copyDetails}
-                className="ml-auto inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-gray-50"
+                className="ml-auto"
                 title="Copy technical details to clipboard"
               >
                 Copy details
-              </button>
+              </Button>
             </>
           }
           technicalDetails={
             <details
               open
-              className="rounded-md border bg-white p-3"
+              className="rounded-md border bg-card p-3 text-card-foreground"
             >
               <summary className="cursor-pointer non-selectable font-medium">
                 Technical details
               </summary>
-              <pre className="mt-2 overflow-auto rounded bg-gray-50 p-2 text-xs">
+              <pre className="mt-2 overflow-auto rounded bg-muted p-2 text-xs">
                 {details}
               </pre>
             </details>
