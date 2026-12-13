@@ -6,8 +6,10 @@ import {
 } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
-import { selectTargetVillageIdByTileIdQuery } from '../../../queries/troop-movement-queries';
-import { selectPlayerVillageIdByTileIdQuery } from '../../../queries/village-queries';
+import {
+  selectPlayerVillageIdByTileIdQuery,
+  selectVillageIdByTileIdQuery,
+} from '../../../queries/village-queries';
 import {
   movementCreation,
   resolveNoCombatOffensiveMovement,
@@ -26,8 +28,8 @@ const resolveAttackMovement: Resolver<GameEvent<'troopMovementAttack'>> = (
 
   const targetVillageId =
     database.selectValue({
-      sql: selectTargetVillageIdByTileIdQuery,
-      bind: { $target_tile_id: targetTileId },
+      sql: selectVillageIdByTileIdQuery,
+      bind: { $tile_id: targetTileId },
       schema: nullableVillageIdSchema,
     }) ?? null;
 

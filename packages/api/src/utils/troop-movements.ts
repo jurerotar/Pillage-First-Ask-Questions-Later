@@ -6,9 +6,7 @@ import type {
 } from '@pillage-first/types/models/game-event';
 import { heroSchema } from '@pillage-first/types/models/hero';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
-import { type UnitId, unitIdSchema } from '@pillage-first/types/models/unit';
-import { villageSchema } from '@pillage-first/types/models/village';
+import type { UnitId } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   calculateLootableCarryCapacity,
@@ -17,54 +15,20 @@ import {
 import { calculateTravelDuration } from '@pillage-first/utils/game/troop-movement-duration';
 import type { EventCreationArgs } from '../http/events/resolver';
 import { selectTroopTravelDurationInputsQuery } from '../queries/effect-queries';
-import { selectBattleReportParticipantsByTargetTileIdQuery } from '../queries/troop-movement-queries';
+import { selectCombatParticipantsQuery } from '../queries/troop-movement-queries';
 import { type CreateNewBattleReport, insertBattleReport } from './report';
 import { subtractResourceSiteResourcesAt } from './resource-site';
 import { removeTroops, validateTroopMovement } from './troops';
 import { getVillageTileId } from './village';
+import { combatParticipantRowSchema } from './zod/battle-schemas';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
 import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
 
-const battleReportParticipantRowSchema = z.strictObject({
-  role: z.enum(['attacker', 'defender', 'reinforcement']),
-  tile_id: tileIdSchema,
-  player_id: villageSchema.shape.playerId.nullable(),
-  unit_id: unitIdSchema.nullable(),
-  amount: numberSchema.nullable(),
-});
-
 type BattleReportParticipant = CreateNewBattleReport['attacker'];
-type BattleReportUnit = CreateNewBattleReport['attacker']['units'][number];
 type BattleReportParticipantRole = 'attacker' | 'defender' | 'reinforcement';
 
 const emptyLoot = (): ResourceBundle => {
   return [0, 0, 0, 0];
-};
-
-const mapTroopsToBattleReportUnits = (
-  troops: (
-    | GameEvent<'troopMovementAttack'>
-    | GameEvent<'troopMovementRaid'>
-  )['troops'],
-): BattleReportUnit[] => {
-  const amountByUnitId = new Map<UnitId, number>();
-
-  for (const troop of troops) {
-    amountByUnitId.set(
-      troop.unitId,
-      (amountByUnitId.get(troop.unitId) ?? 0) + troop.amount,
-    );
-  }
-
-  return [...amountByUnitId.entries()].map(([unitId, amount]) => ({
-    unitId,
-    amountBefore: amount,
-    amountAfter: amount,
-    amountHospitalized: 0,
-    amountImprisoned: 0,
-    amountBandaged: 0,
-    amountConsumed: 0,
-  }));
 };
 
 const stealResourcesFromTarget = (
@@ -118,18 +82,27 @@ const stealResourcesFromTarget = (
 
 const getBattleReportParticipants = (
   database: DbFacade,
-  villageId: number,
-  originTileId: number,
-  targetTileId: number,
+  {
+    originTileId,
+    targetTileId,
+    troops,
+  }: GameEvent<'troopMovementAttack'> | GameEvent<'troopMovementRaid'>,
 ) => {
+  const amounts = new Map<UnitId, number>();
+  for (const { unitId, amount } of troops) {
+    amounts.set(unitId, (amounts.get(unitId) ?? 0) + amount);
+  }
+
   const rows = database.selectObjects({
-    sql: selectBattleReportParticipantsByTargetTileIdQuery,
+    sql: selectCombatParticipantsQuery,
     bind: {
-      $village_id: villageId,
+      $attackers: JSON.stringify(
+        Array.from(amounts, ([unitId, amount]) => ({ unitId, amount })),
+      ),
       $origin_tile_id: originTileId,
       $target_tile_id: targetTileId,
     },
-    schema: battleReportParticipantRowSchema,
+    schema: combatParticipantRowSchema,
   });
 
   const participantsByRoleAndTileId = new Map<
@@ -185,12 +158,10 @@ const insertNoCombatBattleReport = (
   args: GameEvent<'troopMovementAttack'> | GameEvent<'troopMovementRaid'>,
   loot: ResourceBundle,
 ) => {
-  const { villageId, resolvesAt, originTileId, targetTileId, troops } = args;
+  const { villageId, resolvesAt, originTileId, targetTileId } = args;
   const { attacker, defender, reinforcements } = getBattleReportParticipants(
     database,
-    villageId,
-    originTileId,
-    targetTileId,
+    args,
   );
 
   insertBattleReport(database, {
@@ -212,10 +183,7 @@ const insertNoCombatBattleReport = (
     capturedAnimals: [],
     stolenItems: [],
     siegeResults: [],
-    attacker: {
-      ...attacker,
-      units: mapTroopsToBattleReportUnits(troops),
-    },
+    attacker,
     defender,
     reinforcements,
   });

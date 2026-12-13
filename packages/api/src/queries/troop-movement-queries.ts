@@ -1,76 +1,64 @@
-export const selectTargetVillageIdByTileIdQuery = `
-  SELECT id
-  FROM villages
-  WHERE tile_id = $target_tile_id;
+export const selectCombatParticipantsQuery = `
+  WITH participants(role, tile_id, troop_id, unit_id, amount) AS (
+    SELECT 'attacker', $origin_tile_id, NULL, u.id, json_extract(a.value, '$.amount')
+    FROM jsonb_each($attackers) a
+    JOIN unit_ids u ON u.unit = json_extract(a.value, '$.unitId')
+    UNION ALL
+    SELECT 'defender', $target_tile_id, NULL, NULL, NULL
+    UNION ALL
+    SELECT
+      CASE WHEN source_tile_id = $target_tile_id THEN 'defender' ELSE 'reinforcement' END,
+      source_tile_id, id, unit_id, amount
+    FROM troops
+    WHERE tile_id = $target_tile_id
+  )
+  SELECT
+    c.role, c.tile_id, c.troop_id, c.amount, u.unit AS unit_id,
+    v.id AS village_id, p.id AS player_id, COALESCE(t.tribe, 'nature') AS tribe,
+    COALESCE(i.level, 0) AS improvement
+  FROM participants c
+  LEFT JOIN villages v ON v.tile_id = c.tile_id
+  LEFT JOIN players p ON p.id = COALESCE(
+    v.player_id,
+    (
+      SELECT player_id
+      FROM villages
+      WHERE c.role = 'defender'
+        AND id = (SELECT MAX(village_id) FROM oasis WHERE tile_id = $target_tile_id)
+    )
+  )
+  LEFT JOIN tribe_ids t ON t.id = p.tribe_id
+  LEFT JOIN unit_ids u ON u.id = c.unit_id
+  LEFT JOIN unit_improvements i ON i.player_id = p.id AND i.unit_id = c.unit_id;
 `;
 
-export const selectBattleReportParticipantsByTargetTileIdQuery = `
-  WITH
-    target_owner AS (
-      SELECT (
-        SELECT COALESCE(target_v.player_id, oasis_owner_v.player_id)
-        FROM
-          tiles t
-          LEFT JOIN villages target_v ON target_v.tile_id = t.id
-          LEFT JOIN villages oasis_owner_v ON oasis_owner_v.id = (
-            SELECT MAX(village_id)
-            FROM oasis
-            WHERE tile_id = t.id
-          )
-        WHERE t.id = $target_tile_id
-      ) AS player_id
-    ),
-    attacker AS (
-      SELECT
-        'attacker' AS role,
-        $origin_tile_id AS tile_id,
-        (
-          SELECT player_id
-          FROM villages
-          WHERE id = $village_id
-        ) AS player_id,
-        NULL AS unit_id,
-        NULL AS amount
-    ),
-    defender AS (
-      SELECT
-        'defender' AS role,
-        $target_tile_id AS tile_id,
-        target_owner.player_id,
-        ui.unit AS unit_id,
-        SUM(t.amount) AS amount
-      FROM
-        target_owner
-        LEFT JOIN troops t
-          ON t.tile_id = $target_tile_id
-          AND t.source_tile_id = $target_tile_id
-        LEFT JOIN unit_ids ui ON ui.id = t.unit_id
-      GROUP BY target_owner.player_id, ui.unit
-    ),
-    reinforcements AS (
-      SELECT
-        'reinforcement' AS role,
-        t.source_tile_id AS tile_id,
-        v.player_id,
-        ui.unit AS unit_id,
-        SUM(t.amount) AS amount
-      FROM
-        troops t
-        JOIN unit_ids ui ON ui.id = t.unit_id
-        LEFT JOIN villages v ON v.tile_id = t.source_tile_id
-      WHERE
-        t.tile_id = $target_tile_id
-        AND t.source_tile_id != $target_tile_id
-      GROUP BY t.source_tile_id, v.player_id, ui.unit
-    )
-  SELECT *
-  FROM attacker
-  UNION ALL
-  SELECT *
-  FROM defender
-  UNION ALL
-  SELECT *
-  FROM reinforcements;
+export const selectCombatDefensesQuery = `
+  SELECT
+    COALESCE(MAX(level) FILTER (WHERE field_id = 40), 0) AS wallLevel,
+    COALESCE(MAX(level) FILTER (
+      WHERE building IN ('RESIDENCE', 'PALACE', 'COMMAND_CENTER')
+    ), 0) AS residenceLevel,
+    COALESCE(MAX(level) FILTER (WHERE building = 'STONEMASON'), 0) AS stonemasonLevel
+  FROM building_fields
+  JOIN building_ids ON building_ids.id = building_fields.building_id
+  WHERE village_id = $village_id;
+`;
+
+export const selectCombatHeroQuery = `
+  SELECT
+    id,
+    base_attack_power AS attackPower,
+    damage_reduction AS damageReduction,
+    experience_modifier AS experienceModifier,
+    natarian_attack_bonus AS natarianAttackBonus,
+    attack_bonus AS attackBonus,
+    defence_bonus AS defenceBonus,
+    EXISTS (
+      SELECT 1 FROM hero_equipped_items
+      WHERE hero_id = heroes.id AND slot = 'horse'
+    ) AS mounted
+  FROM heroes
+  WHERE player_id = $player_id;
 `;
 
 export const selectHeroAdventureContextByVillageIdQuery = `
