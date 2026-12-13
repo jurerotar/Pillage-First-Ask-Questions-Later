@@ -52,13 +52,8 @@ export const baseTroopFormSchema = z
 
 export const foundNewVillageFormSchema = baseTroopFormSchema
   .refine(
-    (data) => {
-      const selectedUnits = data.units.filter((u) => u.selected > 0);
-      return (
-        selectedUnits.length > 0 &&
-        selectedUnits.every((u) => u.tier === 'settler')
-      );
-    },
+    ({ units }) =>
+      units.every(({ selected, tier }) => selected === 0 || tier === 'settler'),
     {
       message: 'Only settlers can be sent to found a new village',
       path: ['units'],

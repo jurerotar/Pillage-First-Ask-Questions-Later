@@ -19,16 +19,11 @@ const combatCatapultTargetSchema = z.strictObject({
   level: z.int().min(1).max(100),
 });
 
-const combatTroopSchema = z
-  .strictObject({
-    unitId: unitIdSchema,
-    amount: z.int().nonnegative(),
-    smithyImprovementLevel: improvementLevelSchema,
-  })
-  .refine(({ unitId, amount }) => unitId !== 'HERO' || amount <= 1, {
-    message: 'A contingent can include at most one hero',
-    path: ['amount'],
-  });
+const combatTroopSchema = z.strictObject({
+  unitId: unitIdSchema,
+  amount: z.int().nonnegative(),
+  smithyImprovementLevel: improvementLevelSchema,
+});
 
 export const combatHeroStatsSchema = z.strictObject({
   health: z.int().min(1).max(100),
