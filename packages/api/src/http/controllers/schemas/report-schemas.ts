@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  battleHeroOutcomeSchema,
   battleOutcomeSchema,
   battleSiegeResultSchema,
   battleStatisticsSchema,
@@ -13,6 +14,7 @@ import { playerSchema } from '@pillage-first/types/models/player';
 import {
   adventureReportSchema,
   baseReportSchema,
+  battleResultIdSchema,
   movementReportSchema,
   movementReportSummarySchema,
   reportSideSchema,
@@ -21,7 +23,10 @@ import {
   scoutingReportSchema,
   tradeReportSchema,
 } from '@pillage-first/types/models/report';
-import { resourcesSchema } from '@pillage-first/types/models/resource';
+import {
+  resourceBundleSchema,
+  resourcesSchema,
+} from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
@@ -365,4 +370,40 @@ export const scoutingDefenderRowSchema = z.strictObject({
   villageName: villageSchema.shape.name,
   x: z.int(),
   y: z.int(),
+});
+
+export const battleReportParticipantIdSchema = z.strictObject({
+  id: z.int(),
+  tile_id: tileIdSchema,
+});
+
+const battleReportParticipantInputSchema = z.strictObject({
+  playerId: z.int().positive().nullable(),
+  tileId: tileIdSchema,
+  units: z.array(battleUnitSchema),
+  hero: battleHeroOutcomeSchema.nullable(),
+});
+
+export const createNewBattleReportSchema = z.strictObject({
+  villageId: z.int().positive(),
+  timestamp: z.int().nonnegative(),
+  outcome: battleResultIdSchema,
+  originTileId: tileIdSchema,
+  targetTileId: tileIdSchema,
+  isRaid: z.boolean(),
+  loot: resourceBundleSchema,
+  attackerPoints: z.int().nonnegative(),
+  defenderPoints: z.int().nonnegative(),
+  loyaltyBefore: battleOutcomeSchema.shape.loyaltyBefore,
+  loyaltyAfter: battleOutcomeSchema.shape.loyaltyAfter,
+  conquest: battleOutcomeSchema.shape.conquest,
+  villageDestroyed: z.boolean(),
+  trapsDestroyed: z.int().nonnegative(),
+  rescuedUnits: battleOutcomeSchema.shape.rescuedUnits,
+  capturedAnimals: battleOutcomeSchema.shape.capturedAnimals,
+  stolenItems: battleOutcomeSchema.shape.stolenItems,
+  attacker: battleReportParticipantInputSchema,
+  defender: battleReportParticipantInputSchema,
+  reinforcements: z.array(battleReportParticipantInputSchema),
+  siegeResults: z.array(battleSiegeResultSchema),
 });
