@@ -16,9 +16,7 @@ import {
 } from '@pillage-first/utils/game/combat';
 import { calculateTravelDuration } from '@pillage-first/utils/game/troop-movement-duration';
 import type { EventCreationArgs } from '../http/events/resolver';
-import { selectUnitSpeedRelevantEffectsQuery } from '../queries/effect-queries';
-import { selectHeroSpeedQuery } from '../queries/hero-queries';
-import { selectServerMapSizeQuery } from '../queries/server-queries';
+import { selectTroopTravelDurationInputsQuery } from '../queries/effect-queries';
 import { selectBattleReportParticipantsByTargetTileIdQuery } from '../queries/troop-movement-queries';
 import { type CreateNewBattleReport, insertBattleReport } from './report';
 import { subtractResourceSiteResourcesAt } from './resource-site';
@@ -261,30 +259,23 @@ export const getMovementDuration = (
   return calculateDuration();
 };
 
+const troopTravelDurationInputsRowSchema = z.strictObject({
+  effects: apiEffectsJsonSchema,
+  mapSize: numberSchema,
+  heroSpeed: heroSchema.shape.stats.shape.speed,
+});
+
 export const getTravelDuration = (
   database: DbFacade,
   event: EventCreationArgs<TroopMovementEventType>,
 ) => {
   const { villageId, targetTileId, originTileId, troops } = event;
 
-  const effects = database.selectValue({
-    sql: selectUnitSpeedRelevantEffectsQuery,
-    bind: {
-      $village_id: villageId,
-    },
-    schema: apiEffectsJsonSchema,
+  const { effects, mapSize, heroSpeed } = database.selectObject({
+    sql: selectTroopTravelDurationInputsQuery,
+    bind: { $village_id: villageId },
+    schema: troopTravelDurationInputsRowSchema,
   })!;
-
-  const mapSize = database.selectValue({
-    sql: selectServerMapSizeQuery,
-    schema: numberSchema,
-  })!;
-
-  const heroSpeed = database.selectValue({
-    sql: selectHeroSpeedQuery,
-    schema: heroSchema.shape.stats.shape.speed,
-  })!;
-
   return calculateTravelDuration({
     targetTileId,
     originTileId,
