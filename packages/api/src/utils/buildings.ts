@@ -3,6 +3,7 @@ import {
   calculateBuildingCostForLevel,
   calculateBuildingDestructionDuration,
   calculateBuildingDurationForLevel,
+  calculatePopulationDifference,
   getBuildingDataForLevel,
   getBuildingDefinition,
 } from '@pillage-first/game-assets/utils/buildings';
@@ -27,6 +28,7 @@ import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-com
 import type { EventCreationArgs } from '../http/events/resolver';
 import {
   selectAllRelevantEffectsByIdQuery,
+  updateBuildingEffectQuery,
   updatePopulationEffectQuery,
 } from '../queries/effect-queries';
 import {
@@ -34,7 +36,15 @@ import {
   selectVillageBuildingLevelQuery,
   selectVillageTileIdQuery,
 } from '../queries/village-queries';
-import { demolishBuilding } from './village';
+import { updatePlayerCulturePointsAt } from './culture-points';
+import { materializeLoyaltyAt } from './loyalty';
+import { updateOasisEffectsForVillage } from './oasis';
+import { updateResourceSiteResourcesAt } from './resource-site';
+import {
+  demolishBuilding,
+  getVillagePlayerId,
+  getVillageTileId,
+} from './village';
 import { nullableBuildingLevelSchema } from './zod/building-schemas';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
 import { coercedBooleanSchema } from './zod/primitive-schemas';
@@ -492,4 +502,148 @@ export const getBuildingLevelChangeCost = (
 
   const { buildingId, level } = event;
   return calculateBuildingCostForLevel(buildingId, level);
+};
+
+export const applyBuildingLevelChange = (
+  database: DbFacade,
+  {
+    buildingFieldId,
+    level,
+    buildingId,
+    villageId,
+    previousLevel,
+    resolvesAt,
+  }: Pick<
+    GameEvent<'buildingLevelChange'>,
+    | 'buildingFieldId'
+    | 'level'
+    | 'buildingId'
+    | 'villageId'
+    | 'previousLevel'
+    | 'resolvesAt'
+  >,
+) => {
+  const tileId = getVillageTileId(database, villageId);
+
+  if (buildingId === 'RESIDENCE') {
+    materializeLoyaltyAt(database, tileId, resolvesAt);
+  }
+
+  updateResourceSiteResourcesAt(database, tileId, resolvesAt);
+
+  updatePlayerCulturePointsAt(
+    database,
+    resolvesAt,
+    getVillagePlayerId(database, villageId),
+  );
+
+  database.exec({
+    sql: `
+      UPDATE building_fields
+      SET level = $level
+      FROM building_ids bi
+      WHERE village_id = $village_id
+        AND field_id = $building_field_id
+        AND bi.id = building_fields.building_id
+        AND bi.building = $building_id;
+    `,
+    bind: {
+      $village_id: villageId,
+      $building_field_id: buildingFieldId,
+      $building_id: buildingId,
+      $level: level,
+    },
+  });
+
+  // Update population effect
+  const populationDifference = calculatePopulationDifference(
+    buildingId,
+    previousLevel,
+    level,
+  );
+
+  if (populationDifference !== 0) {
+    database.exec({
+      sql: updatePopulationEffectQuery,
+      bind: {
+        $village_id: villageId,
+        $value: populationDifference,
+      },
+    });
+  }
+
+  // Update effects
+  const tribe = database.selectValue({
+    sql: selectTribeByVillageId,
+    bind: { $village_id: villageId },
+    schema: tribeSchema,
+  })!;
+
+  const effects = getBuildingDefinition(buildingId).effects(tribe);
+
+  if (effects.length === 1 || effects.length >= 8) {
+    for (const { effectId, valuesPerLevel, type } of effects) {
+      database.exec({
+        sql: updateBuildingEffectQuery,
+        bind: {
+          $effect_id: effectId,
+          $value: valuesPerLevel[level],
+          $type: type,
+          $village_id: villageId,
+          $source_specifier: buildingFieldId,
+        },
+      });
+    }
+  } else {
+    database.exec({
+      sql: `
+        UPDATE effects
+        SET value = json_extract(effect.value, '$.value')
+        FROM
+          json_each($effects) AS effect
+          JOIN effect_ids
+            ON effect_ids.effect = json_extract(effect.value, '$.effectId')
+          JOIN effect_type_ids
+            ON effect_type_ids.type = json_extract(effect.value, '$.type')
+        WHERE
+          effects.effect_id = effect_ids.id
+          AND effects.type_id = effect_type_ids.id
+          AND effects.scope_id = (
+            SELECT id FROM effect_scope_ids WHERE scope = 'village'
+          )
+          AND effects.source_id = (
+            SELECT id FROM effect_source_ids WHERE source = 'building'
+          )
+          AND effects.tile_id = (
+            SELECT tile_id FROM villages WHERE id = $village_id
+          )
+          AND effects.source_specifier = $source_specifier;
+      `,
+      bind: {
+        $effects: JSON.stringify(
+          effects.map(({ effectId, valuesPerLevel, type }) => ({
+            effectId,
+            type,
+            value: valuesPerLevel[level],
+          })),
+        ),
+        $village_id: villageId,
+        $source_specifier: buildingFieldId,
+      },
+    });
+  }
+
+  if (buildingId === 'WATERWORKS') {
+    updateOasisEffectsForVillage(database, villageId);
+  }
+
+  const hasCapacityEffects = effects.some(({ effectId }) => {
+    return effectId === 'warehouseCapacity' || effectId === 'granaryCapacity';
+  });
+
+  if (level < previousLevel && hasCapacityEffects) {
+    updateResourceSiteResourcesAt(database, tileId, resolvesAt);
+  }
+
+  return tileId;
 };
