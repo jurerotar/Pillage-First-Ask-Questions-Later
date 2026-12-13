@@ -17,26 +17,15 @@ export const battleStatisticsSchema = z
     message: 'Lost supply cannot exceed initial supply',
   });
 
-export const battleUnitSchema = z
-  .strictObject({
-    unitId: unitIdSchema,
-    amountBefore: z.int().nonnegative(),
-    amountAfter: z.int().nonnegative(),
-    amountHospitalized: z.int().nonnegative(),
-    amountImprisoned: z.int().nonnegative(),
-    amountBandaged: z.int().nonnegative(),
-    amountConsumed: z.int().nonnegative(),
-  })
-  .refine(
-    (unit) =>
-      unit.amountAfter +
-        unit.amountHospitalized +
-        unit.amountImprisoned +
-        unit.amountBandaged +
-        unit.amountConsumed <=
-      unit.amountBefore,
-    { message: 'Unit outcomes cannot exceed the initial amount' },
-  );
+export const battleUnitSchema = z.strictObject({
+  unitId: unitIdSchema,
+  amountBefore: z.int().nonnegative(),
+  amountAfter: z.int().nonnegative(),
+  amountHospitalized: z.int().nonnegative(),
+  amountImprisoned: z.int().nonnegative(),
+  amountBandaged: z.int().nonnegative(),
+  amountConsumed: z.int().nonnegative(),
+});
 
 export const battleHeroOutcomeSchema = z.strictObject({
   heroId: z.int().positive(),
@@ -48,18 +37,14 @@ export const battleHeroOutcomeSchema = z.strictObject({
   ),
 });
 
-export const battleRescuedUnitSchema = z
-  .strictObject({
-    playerId: z.int().positive(),
-    homeTileId: tileIdSchema,
-    unitId: unitIdSchema,
-    // Freed includes troops that die during the rescue.
-    amountFreed: z.int().positive(),
-    amountDied: z.int().nonnegative(),
-  })
-  .refine(({ amountFreed, amountDied }) => amountDied <= amountFreed, {
-    message: 'Rescue deaths cannot exceed freed troops',
-  });
+export const battleRescuedUnitSchema = z.strictObject({
+  playerId: z.int().positive(),
+  homeTileId: tileIdSchema,
+  unitId: unitIdSchema,
+  // Freed includes troops that die during the rescue.
+  amountFreed: z.int().positive(),
+  amountDied: z.int().nonnegative(),
+});
 
 export const battleCapturedAnimalSchema = z.strictObject({
   unitId: natureUnitIdSchema,
@@ -134,36 +119,18 @@ export const battleDefenderSchema = z.strictObject({
   reinforcements: z.array(battleParticipantSchema),
 });
 
-export const battleOutcomeSchema = z
-  .strictObject({
-    loot: resourceBundleSchema,
-    totalCarryCapacity: z.int().nonnegative(),
-    loyaltyBefore: z.number().min(0).max(125).nullable(),
-    loyaltyAfter: z.number().min(0).max(125).nullable(),
-    conquest: battleConquestSchema.nullable(),
-    villageDestroyed: z.boolean(),
-    trapsDestroyed: z.int().nonnegative(),
-    rescuedUnits: z.array(battleRescuedUnitSchema),
-    capturedAnimals: z.array(battleCapturedAnimalSchema),
-    stolenItems: z.array(battleStolenItemSchema),
-  })
-  .refine(
-    ({ loyaltyBefore, loyaltyAfter, conquest }) => {
-      if (loyaltyBefore === null || loyaltyAfter === null) {
-        return loyaltyBefore === loyaltyAfter && !conquest?.succeeded;
-      }
-
-      return (
-        conquest !== null &&
-        loyaltyAfter <= loyaltyBefore &&
-        (!conquest.succeeded || loyaltyAfter === 0)
-      );
-    },
-    {
-      message:
-        'Loyalty values must describe the conquest attempt, with zero loyalty after success',
-    },
-  );
+export const battleOutcomeSchema = z.strictObject({
+  loot: resourceBundleSchema,
+  totalCarryCapacity: z.int().nonnegative(),
+  loyaltyBefore: z.number().min(0).max(125).nullable(),
+  loyaltyAfter: z.number().min(0).max(125).nullable(),
+  conquest: battleConquestSchema.nullable(),
+  villageDestroyed: z.boolean(),
+  trapsDestroyed: z.int().nonnegative(),
+  rescuedUnits: z.array(battleRescuedUnitSchema),
+  capturedAnimals: z.array(battleCapturedAnimalSchema),
+  stolenItems: z.array(battleStolenItemSchema),
+});
 
 export const battleSiegeResultSchema = z.strictObject({
   // Null only when there is no actual target.

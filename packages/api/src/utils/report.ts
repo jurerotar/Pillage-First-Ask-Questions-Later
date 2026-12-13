@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { battleOutcomeSchema } from '@pillage-first/types/models/battle';
 import type { Building } from '@pillage-first/types/models/building';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
@@ -593,20 +592,7 @@ export const insertBattleReport = (
 ): number | undefined => {
   const report = createNewBattleReportSchema.parse(input);
 
-  const resolvedOutcome = battleOutcomeSchema.parse({
-    loot: report.loot,
-    totalCarryCapacity: 0,
-    loyaltyBefore: report.loyaltyBefore,
-    loyaltyAfter: report.loyaltyAfter,
-    conquest: report.conquest,
-    villageDestroyed: report.villageDestroyed,
-    trapsDestroyed: report.trapsDestroyed,
-    rescuedUnits: report.rescuedUnits,
-    capturedAnimals: report.capturedAnimals,
-    stolenItems: report.stolenItems,
-  });
-
-  if (resolvedOutcome.conquest !== null) {
+  if (report.conquest !== null) {
     const target = database.selectValue({
       sql: `
         SELECT
@@ -621,7 +607,7 @@ export const insertBattleReport = (
       schema: conquestTargetSchema,
     });
 
-    if (target !== resolvedOutcome.conquest.target) {
+    if (target !== report.conquest.target) {
       throw new Error('Conquest target must match the target tile type');
     }
   }
@@ -679,12 +665,12 @@ export const insertBattleReport = (
       $loot_wheat: report.loot[3],
       $attacker_points: report.attackerPoints,
       $defender_points: report.defenderPoints,
-      $village_destroyed: Number(resolvedOutcome.villageDestroyed),
+      $village_destroyed: Number(report.villageDestroyed),
     },
     schema: reportRowIdSchema,
   })!;
 
-  if (resolvedOutcome.conquest !== null) {
+  if (report.conquest !== null) {
     database.exec({
       sql: `
         INSERT INTO battle_report_conquests (
@@ -716,26 +702,23 @@ export const insertBattleReport = (
       `,
       bind: {
         $battle_id: battleReportId,
-        $target: resolvedOutcome.conquest.target,
-        $loyalty_before: resolvedOutcome.loyaltyBefore,
-        $loyalty_after: resolvedOutcome.loyaltyAfter,
-        $succeeded: Number(resolvedOutcome.conquest.succeeded),
+        $target: report.conquest.target,
+        $loyalty_before: report.loyaltyBefore,
+        $loyalty_after: report.loyaltyAfter,
+        $succeeded: Number(report.conquest.succeeded),
         $village_failure_reason:
-          resolvedOutcome.conquest.target === 'village'
-            ? resolvedOutcome.conquest.failureReason
+          report.conquest.target === 'village'
+            ? report.conquest.failureReason
             : null,
         $oasis_failure_reason:
-          resolvedOutcome.conquest.target === 'oasis'
-            ? resolvedOutcome.conquest.failureReason
+          report.conquest.target === 'oasis'
+            ? report.conquest.failureReason
             : null,
       },
     });
   }
 
-  if (
-    resolvedOutcome.trapsDestroyed > 0 ||
-    resolvedOutcome.rescuedUnits.length > 0
-  ) {
+  if (report.trapsDestroyed > 0 || report.rescuedUnits.length > 0) {
     database.exec({
       sql: `
         INSERT INTO battle_report_rescues (battle_id, traps_destroyed)
@@ -743,7 +726,7 @@ export const insertBattleReport = (
       `,
       bind: {
         $battle_id: battleReportId,
-        $traps_destroyed: resolvedOutcome.trapsDestroyed,
+        $traps_destroyed: report.trapsDestroyed,
       },
     });
   }
@@ -918,7 +901,7 @@ export const insertBattleReport = (
     });
   }
 
-  if (resolvedOutcome.rescuedUnits.length > 0) {
+  if (report.rescuedUnits.length > 0) {
     database.exec({
       sql: `
         INSERT INTO battle_report_rescued_units (
@@ -946,12 +929,12 @@ export const insertBattleReport = (
       `,
       bind: {
         $battle_id: battleReportId,
-        $units: JSON.stringify(resolvedOutcome.rescuedUnits),
+        $units: JSON.stringify(report.rescuedUnits),
       },
     });
   }
 
-  if (resolvedOutcome.capturedAnimals.length > 0) {
+  if (report.capturedAnimals.length > 0) {
     database.exec({
       sql: `
         INSERT INTO battle_report_captured_animals (battle_id, unit_id, amount)
@@ -967,12 +950,12 @@ export const insertBattleReport = (
       `,
       bind: {
         $battle_id: battleReportId,
-        $units: JSON.stringify(resolvedOutcome.capturedAnimals),
+        $units: JSON.stringify(report.capturedAnimals),
       },
     });
   }
 
-  if (resolvedOutcome.stolenItems.length > 0) {
+  if (report.stolenItems.length > 0) {
     database.exec({
       sql: `
         INSERT INTO battle_report_stolen_items (battle_id, item_id, amount)
@@ -987,7 +970,7 @@ export const insertBattleReport = (
       `,
       bind: {
         $battle_id: battleReportId,
-        $items: JSON.stringify(resolvedOutcome.stolenItems),
+        $items: JSON.stringify(report.stolenItems),
       },
     });
   }
