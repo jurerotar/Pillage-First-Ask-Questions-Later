@@ -90,26 +90,18 @@ export const oasisCaptureFailureReasonSchema = z.enum([
   'loyalty-not-zero',
 ]);
 
-export const battleConquestSchema = z
-  .discriminatedUnion('target', [
-    z.strictObject({
-      target: z.literal('village'),
-      succeeded: z.boolean(),
-      failureReason: villageConquestFailureReasonSchema.nullable(),
-    }),
-    z.strictObject({
-      target: z.literal('oasis'),
-      succeeded: z.boolean(),
-      failureReason: oasisCaptureFailureReasonSchema.nullable(),
-    }),
-  ])
-  .refine(
-    ({ succeeded, failureReason }) => succeeded === (failureReason === null),
-    {
-      message:
-        'Failed conquests require a reason; successful conquests cannot have one',
-    },
-  );
+export const battleConquestSchema = z.discriminatedUnion('target', [
+  z.strictObject({
+    target: z.literal('village'),
+    succeeded: z.boolean(),
+    failureReason: villageConquestFailureReasonSchema.nullable(),
+  }),
+  z.strictObject({
+    target: z.literal('oasis'),
+    succeeded: z.boolean(),
+    failureReason: oasisCaptureFailureReasonSchema.nullable(),
+  }),
+]);
 
 export const battleTroopsSchema = z.strictObject({
   id: z.int().positive(),
@@ -173,95 +165,30 @@ export const battleOutcomeSchema = z
     },
   );
 
-export const battleSiegeResultSchema = z
-  .strictObject({
-    // Null only when there is no actual target.
-    fieldId: z.int().min(1).max(40).nullable(),
-    requestedBuildingId: buildingIdSchema.nullable(),
-    buildingId: buildingIdSchema.nullable(),
-    targeting: z.enum([
-      'selected',
-      'random',
-      'brewery',
-      'confusion',
-      'fallback',
-    ]),
-    outcome: z.enum([
-      'damaged',
-      'destroyed',
-      'undamaged',
-      'not-fired',
-      'no-target',
-    ]),
-    reason: z
-      .enum([
-        'insufficient-power',
-        'no-surviving-siege',
-        'raid',
-        'target-missing',
-      ])
-      .nullable(),
-    levelBefore: z.int().positive().nullable(),
-    levelAfter: z.int().nonnegative().nullable(),
-  })
-  .refine(
-    ({ targeting, requestedBuildingId, buildingId }) => {
-      switch (targeting) {
-        case 'selected':
-          return (
-            requestedBuildingId !== null &&
-            (buildingId === null || buildingId === requestedBuildingId)
-          );
-        case 'random':
-          return requestedBuildingId === null;
-        case 'fallback':
-          return requestedBuildingId !== null;
-        default:
-          return true;
-      }
-    },
-    { message: 'Siege targeting must match the requested building' },
-  )
-  .refine(
-    ({ buildingId, fieldId, levelBefore, levelAfter, outcome, reason }) => {
-      const hasTarget =
-        buildingId !== null &&
-        fieldId !== null &&
-        levelBefore !== null &&
-        levelAfter !== null;
-      const noTarget =
-        buildingId === null &&
-        fieldId === null &&
-        levelBefore === null &&
-        levelAfter === null;
-
-      switch (outcome) {
-        case 'damaged':
-          return (
-            hasTarget &&
-            levelAfter > 0 &&
-            levelAfter < levelBefore &&
-            reason === null
-          );
-        case 'destroyed':
-          return hasTarget && levelAfter === 0 && reason === null;
-        case 'undamaged':
-          return (
-            hasTarget &&
-            levelAfter === levelBefore &&
-            reason === 'insufficient-power'
-          );
-        case 'not-fired':
-          return (
-            (noTarget || (hasTarget && levelAfter === levelBefore)) &&
-            (reason === 'raid' || reason === 'no-surviving-siege')
-          );
-        case 'no-target':
-          return noTarget && reason === 'target-missing';
-      }
-    },
-    { message: 'Siege outcome must match its target, levels, and reason' },
-  );
+export const battleSiegeResultSchema = z.strictObject({
+  // Null only when there is no actual target.
+  fieldId: z.int().min(1).max(40).nullable(),
+  requestedBuildingId: buildingIdSchema.nullable(),
+  buildingId: buildingIdSchema.nullable(),
+  targeting: z.enum(['selected', 'random', 'brewery', 'confusion', 'fallback']),
+  outcome: z.enum([
+    'damaged',
+    'destroyed',
+    'undamaged',
+    'not-fired',
+    'no-target',
+  ]),
+  reason: z
+    .enum([
+      'insufficient-power',
+      'no-surviving-siege',
+      'raid',
+      'target-missing',
+    ])
+    .nullable(),
+  levelBefore: z.int().positive().nullable(),
+  levelAfter: z.int().nonnegative().nullable(),
+});
 
 export const battleSummarySchema = z.strictObject({
   isRaid: z.boolean(),
