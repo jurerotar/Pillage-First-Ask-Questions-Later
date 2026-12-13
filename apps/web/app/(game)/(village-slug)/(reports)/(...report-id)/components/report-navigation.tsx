@@ -97,28 +97,28 @@ export const ReportNavigationButtons = ({
     <div className="flex flex-1 items-center justify-between gap-2">
       <div className="flex items-center gap-1">
         <ReportNavigationButton
-          label={t('Previous unread')}
-          reportId={previousUnreadReportId}
+          label={t('Older unread')}
+          reportId={nextUnreadReportId}
         >
           <LuChevronsLeft />
         </ReportNavigationButton>
         <ReportNavigationButton
-          label={t('Previous')}
-          reportId={previousReportId}
+          label={t('Older')}
+          reportId={nextReportId}
         >
           <LuChevronLeft />
         </ReportNavigationButton>
       </div>
       <div className="flex items-center gap-1">
         <ReportNavigationButton
-          label={t('Next')}
-          reportId={nextReportId}
+          label={t('Newer')}
+          reportId={previousReportId}
         >
           <LuChevronRight />
         </ReportNavigationButton>
         <ReportNavigationButton
-          label={t('Next unread')}
-          reportId={nextUnreadReportId}
+          label={t('Newer unread')}
+          reportId={previousUnreadReportId}
         >
           <LuChevronsRight />
         </ReportNavigationButton>
