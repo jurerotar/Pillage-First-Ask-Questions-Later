@@ -226,7 +226,7 @@ export const getWallLevelAfterAttack = (
 
 export const calculateTroopStrength = (
   troops: readonly FightingTroop[],
-  hero: CombatHeroStats,
+  hero: CombatHeroStats | null,
   side: 'attacker' | 'defender',
 ) => {
   let infantry = 0;
@@ -239,13 +239,16 @@ export const calculateTroopStrength = (
     }
 
     if (definition.id === 'HERO') {
-      if (side === 'defender' || !hero.mounted) {
-        infantry += hero.attackPower;
+      const { mounted, attackPower, attackBonus, defenceBonus } = hero!;
+
+      if (side === 'defender' || !mounted) {
+        infantry += attackPower;
       }
-      if (side === 'defender' || hero.mounted) {
-        cavalry += hero.attackPower;
+      if (side === 'defender' || mounted) {
+        cavalry += attackPower;
       }
-      const bonus = side === 'attacker' ? hero.attackBonus : hero.defenceBonus;
+
+      const bonus = side === 'attacker' ? attackBonus : defenceBonus;
       heroMultiplier = 1 + bonus / 1000;
       continue;
     }

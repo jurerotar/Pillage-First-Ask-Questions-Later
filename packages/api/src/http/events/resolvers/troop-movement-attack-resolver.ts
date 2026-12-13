@@ -1,4 +1,5 @@
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { calculateTotalCarryCapacity } from '@pillage-first/game-assets/utils/troops';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import {
   nullableVillageIdSchema,
@@ -10,10 +11,10 @@ import {
   selectPlayerVillageIdByTileIdQuery,
   selectVillageIdByTileIdQuery,
 } from '../../../queries/village-queries';
+import { stealResourcesFromTarget } from '../../../utils/combat';
 import {
   getMovementDuration,
   getTravelDuration,
-  resolveNoCombatOffensiveMovement,
 } from '../../../utils/troop-movements';
 import { removeTroops, validateTroopMovement } from '../../../utils/troops';
 import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
@@ -56,10 +57,12 @@ const resolveAttackMovement: Resolver<GameEvent<'troopMovementAttack'>> = (
     }
   }
 
-  const loot = resolveNoCombatOffensiveMovement(
+  const loot = stealResourcesFromTarget(
     database,
-    args,
     targetVillageId,
+    targetTileId,
+    resolvesAt,
+    calculateTotalCarryCapacity(troops),
     crannyCapacity,
   );
 

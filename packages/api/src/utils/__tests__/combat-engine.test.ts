@@ -18,17 +18,19 @@ const participant = {
   ownerId: null,
   homeVillageId: null,
   tribe: 'romans',
-  heroStats: {
-    health: 100,
-    attackPower: 0,
-    damageReduction: 0,
-    experienceModifier: 0,
-    natarianAttackBonus: 0,
-    attackBonus: 0,
-    defenceBonus: 0,
-    mounted: false,
-  },
+  heroStats: null,
 } satisfies Omit<CombatParticipant, 'troops'>;
+
+const heroStats = {
+  health: 100,
+  attackPower: 0,
+  damageReduction: 0,
+  experienceModifier: 0,
+  natarianAttackBonus: 0,
+  attackBonus: 0,
+  defenceBonus: 0,
+  mounted: false,
+};
 
 const battle: CombatInput = {
   combatMode: 'attack',
@@ -57,6 +59,49 @@ const catapultBattle: CombatInput = {
 };
 
 describe(resolveCombat, () => {
+  test('requires hero stats only for a participating hero', () => {
+    const request = (
+      amount: number,
+      stats: CombatParticipant['heroStats'] = null,
+    ) =>
+      combatRequestDtoSchema.safeParse({
+        ...battle,
+        playerRole: 'attacker',
+        attacker: {
+          ...battle.attacker,
+          heroStats: stats,
+          troops: [{ unitId: 'HERO', amount, smithyImprovementLevel: 0 }],
+        },
+      });
+
+    expect(request(0).success).toBe(true);
+    expect(request(1, heroStats).success).toBe(true);
+    expect(request(0, heroStats).error?.issues).toMatchObject([
+      { path: ['attacker', 'heroStats'] },
+    ]);
+    expect(request(1).error?.issues).toMatchObject([
+      { path: ['attacker', 'heroStats'] },
+    ]);
+  });
+
+  test('rejects hero stats for defenders and reinforcements without heroes', () => {
+    const result = combatRequestDtoSchema.safeParse({
+      ...battle,
+      playerRole: 'defender',
+      defender: {
+        ...battle.defender,
+        heroStats,
+        reinforcements: [{ ...participant, id: 'ally', troops: [], heroStats }],
+      },
+    });
+
+    expect(result.error?.issues.map(({ path }) => path)).toEqual(
+      expect.arrayContaining([
+        ['defender', 'heroStats'],
+        ['defender', 'reinforcements', 0, 'heroStats'],
+      ]),
+    );
+  });
   test('reports two hits on the same simulated building using its remaining level', async () => {
     using database = await prepareTestDatabase();
     const body = combatRequestDtoSchema.parse({
@@ -379,7 +424,7 @@ describe(resolveCombat, () => {
       combatMode: 'raid',
       attacker: {
         ...battle.attacker,
-        heroStats: { ...participant.heroStats, attackPower: 100 },
+        heroStats: { ...heroStats, attackPower: 100 },
         troops: [
           { unitId: 'LEGIONNAIRE', amount: 7, smithyImprovementLevel: 0 },
           { unitId: 'HERO', amount: 1, smithyImprovementLevel: 0 },
@@ -431,7 +476,7 @@ describe(resolveCombat, () => {
       combatMode: 'raid',
       attacker: {
         ...battle.attacker,
-        heroStats: { ...participant.heroStats, attackPower: 1_000 },
+        heroStats: { ...heroStats, attackPower: 1_000 },
         troops,
       },
       defender: {
