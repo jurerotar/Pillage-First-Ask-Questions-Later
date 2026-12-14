@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { resourcesSchema } from '@pillage-first/types/models/resource';
+import {
+  nonEmptyResourcesSchema,
+  resourcesSchema,
+} from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import {
   tradeRouteIntervalCheck,
@@ -22,10 +25,7 @@ export const createTradeRouteBodySchema = z
   .strictObject({
     ...tradeRouteScheduleSchema.shape,
     ...resourceTransferPayloadSchema.shape,
-    resources: resourcesSchema.refine(
-      ({ wood, clay, iron, wheat }) => wood + clay + iron + wheat > 0,
-      { message: 'Trade route must include resources' },
-    ),
+    resources: nonEmptyResourcesSchema,
     minimumMerchants: tradeRouteSchema.shape.minimumMerchants,
     minimumResources: resourcesSchema,
   })

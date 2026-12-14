@@ -6,37 +6,22 @@ import { tileIdSchema } from './tile';
 import { tribeSchema } from './tribe';
 import { natureUnitIdSchema, unitIdSchema } from './unit';
 
-export const battleStatisticsSchema = z
-  .strictObject({
-    points: z.int().nonnegative(),
-    supplyBefore: z.int().nonnegative(),
-    supplyLost: z.int().nonnegative(),
-    resourcesLost: z.int().nonnegative(),
-  })
-  .refine(({ supplyBefore, supplyLost }) => supplyLost <= supplyBefore, {
-    message: 'Lost supply cannot exceed initial supply',
-  });
+export const battleStatisticsSchema = z.strictObject({
+  points: z.int().nonnegative(),
+  supplyBefore: z.int().nonnegative(),
+  supplyLost: z.int().nonnegative(),
+  resourcesLost: z.int().nonnegative(),
+});
 
-export const battleUnitSchema = z
-  .strictObject({
-    unitId: unitIdSchema,
-    amountBefore: z.int().nonnegative(),
-    amountAfter: z.int().nonnegative(),
-    amountHospitalized: z.int().nonnegative(),
-    amountImprisoned: z.int().nonnegative(),
-    amountBandaged: z.int().nonnegative(),
-    amountConsumed: z.int().nonnegative(),
-  })
-  .refine(
-    (unit) =>
-      unit.amountAfter +
-        unit.amountHospitalized +
-        unit.amountImprisoned +
-        unit.amountBandaged +
-        unit.amountConsumed <=
-      unit.amountBefore,
-    { message: 'Unit outcomes cannot exceed the initial amount' },
-  );
+export const battleUnitSchema = z.strictObject({
+  unitId: unitIdSchema,
+  amountBefore: z.int().nonnegative(),
+  amountAfter: z.int().nonnegative(),
+  amountHospitalized: z.int().nonnegative(),
+  amountImprisoned: z.int().nonnegative(),
+  amountBandaged: z.int().nonnegative(),
+  amountConsumed: z.int().nonnegative(),
+});
 
 export const battleHeroOutcomeSchema = z.strictObject({
   heroId: z.int().positive(),
@@ -48,18 +33,14 @@ export const battleHeroOutcomeSchema = z.strictObject({
   ),
 });
 
-export const battleRescuedUnitSchema = z
-  .strictObject({
-    playerId: z.int().positive(),
-    homeTileId: tileIdSchema,
-    unitId: unitIdSchema,
-    // Freed includes troops that die during the rescue.
-    amountFreed: z.int().positive(),
-    amountDied: z.int().nonnegative(),
-  })
-  .refine(({ amountFreed, amountDied }) => amountDied <= amountFreed, {
-    message: 'Rescue deaths cannot exceed freed troops',
-  });
+export const battleRescuedUnitSchema = z.strictObject({
+  playerId: z.int().positive(),
+  homeTileId: tileIdSchema,
+  unitId: unitIdSchema,
+  // Freed includes troops that die during the rescue.
+  amountFreed: z.int().positive(),
+  amountDied: z.int().nonnegative(),
+});
 
 export const battleCapturedAnimalSchema = z.strictObject({
   unitId: natureUnitIdSchema,
@@ -90,26 +71,18 @@ export const oasisCaptureFailureReasonSchema = z.enum([
   'loyalty-not-zero',
 ]);
 
-export const battleConquestSchema = z
-  .discriminatedUnion('target', [
-    z.strictObject({
-      target: z.literal('village'),
-      succeeded: z.boolean(),
-      failureReason: villageConquestFailureReasonSchema.nullable(),
-    }),
-    z.strictObject({
-      target: z.literal('oasis'),
-      succeeded: z.boolean(),
-      failureReason: oasisCaptureFailureReasonSchema.nullable(),
-    }),
-  ])
-  .refine(
-    ({ succeeded, failureReason }) => succeeded === (failureReason === null),
-    {
-      message:
-        'Failed conquests require a reason; successful conquests cannot have one',
-    },
-  );
+export const battleConquestSchema = z.discriminatedUnion('target', [
+  z.strictObject({
+    target: z.literal('village'),
+    succeeded: z.boolean(),
+    failureReason: villageConquestFailureReasonSchema.nullable(),
+  }),
+  z.strictObject({
+    target: z.literal('oasis'),
+    succeeded: z.boolean(),
+    failureReason: oasisCaptureFailureReasonSchema.nullable(),
+  }),
+]);
 
 export const battleTroopsSchema = z.strictObject({
   id: z.int().positive(),
@@ -142,126 +115,43 @@ export const battleDefenderSchema = z.strictObject({
   reinforcements: z.array(battleParticipantSchema),
 });
 
-export const battleOutcomeSchema = z
-  .strictObject({
-    loot: resourceBundleSchema,
-    totalCarryCapacity: z.int().nonnegative(),
-    loyaltyBefore: z.number().min(0).max(125).nullable(),
-    loyaltyAfter: z.number().min(0).max(125).nullable(),
-    conquest: battleConquestSchema.nullable(),
-    villageDestroyed: z.boolean(),
-    trapsDestroyed: z.int().nonnegative(),
-    rescuedUnits: z.array(battleRescuedUnitSchema),
-    capturedAnimals: z.array(battleCapturedAnimalSchema),
-    stolenItems: z.array(battleStolenItemSchema),
-  })
-  .refine(
-    ({ loyaltyBefore, loyaltyAfter, conquest }) => {
-      if (loyaltyBefore === null || loyaltyAfter === null) {
-        return loyaltyBefore === loyaltyAfter && !conquest?.succeeded;
-      }
+export const battleOutcomeSchema = z.strictObject({
+  loot: resourceBundleSchema,
+  totalCarryCapacity: z.int().nonnegative(),
+  loyaltyBefore: z.number().min(0).max(125).nullable(),
+  loyaltyAfter: z.number().min(0).max(125).nullable(),
+  conquest: battleConquestSchema.nullable(),
+  villageDestroyed: z.boolean(),
+  trapsDestroyed: z.int().nonnegative(),
+  rescuedUnits: z.array(battleRescuedUnitSchema),
+  capturedAnimals: z.array(battleCapturedAnimalSchema),
+  stolenItems: z.array(battleStolenItemSchema),
+});
 
-      return (
-        conquest !== null &&
-        loyaltyAfter <= loyaltyBefore &&
-        (!conquest.succeeded || loyaltyAfter === 0)
-      );
-    },
-    {
-      message:
-        'Loyalty values must describe the conquest attempt, with zero loyalty after success',
-    },
-  );
-
-export const battleSiegeResultSchema = z
-  .strictObject({
-    // Null only when there is no actual target.
-    fieldId: z.int().min(1).max(40).nullable(),
-    requestedBuildingId: buildingIdSchema.nullable(),
-    buildingId: buildingIdSchema.nullable(),
-    targeting: z.enum([
-      'selected',
-      'random',
-      'brewery',
-      'confusion',
-      'fallback',
-    ]),
-    outcome: z.enum([
-      'damaged',
-      'destroyed',
-      'undamaged',
-      'not-fired',
-      'no-target',
-    ]),
-    reason: z
-      .enum([
-        'insufficient-power',
-        'no-surviving-siege',
-        'raid',
-        'target-missing',
-      ])
-      .nullable(),
-    levelBefore: z.int().positive().nullable(),
-    levelAfter: z.int().nonnegative().nullable(),
-  })
-  .refine(
-    ({ targeting, requestedBuildingId, buildingId }) => {
-      switch (targeting) {
-        case 'selected':
-          return (
-            requestedBuildingId !== null &&
-            (buildingId === null || buildingId === requestedBuildingId)
-          );
-        case 'random':
-          return requestedBuildingId === null;
-        case 'fallback':
-          return requestedBuildingId !== null;
-        default:
-          return true;
-      }
-    },
-    { message: 'Siege targeting must match the requested building' },
-  )
-  .refine(
-    ({ buildingId, fieldId, levelBefore, levelAfter, outcome, reason }) => {
-      const hasTarget =
-        buildingId !== null &&
-        fieldId !== null &&
-        levelBefore !== null &&
-        levelAfter !== null;
-      const noTarget =
-        buildingId === null &&
-        fieldId === null &&
-        levelBefore === null &&
-        levelAfter === null;
-
-      switch (outcome) {
-        case 'damaged':
-          return (
-            hasTarget &&
-            levelAfter > 0 &&
-            levelAfter < levelBefore &&
-            reason === null
-          );
-        case 'destroyed':
-          return hasTarget && levelAfter === 0 && reason === null;
-        case 'undamaged':
-          return (
-            hasTarget &&
-            levelAfter === levelBefore &&
-            reason === 'insufficient-power'
-          );
-        case 'not-fired':
-          return (
-            (noTarget || (hasTarget && levelAfter === levelBefore)) &&
-            (reason === 'raid' || reason === 'no-surviving-siege')
-          );
-        case 'no-target':
-          return noTarget && reason === 'target-missing';
-      }
-    },
-    { message: 'Siege outcome must match its target, levels, and reason' },
-  );
+export const battleSiegeResultSchema = z.strictObject({
+  // Null only when there is no actual target.
+  fieldId: z.int().min(1).max(40).nullable(),
+  requestedBuildingId: buildingIdSchema.nullable(),
+  buildingId: buildingIdSchema.nullable(),
+  targeting: z.enum(['selected', 'random', 'brewery', 'confusion', 'fallback']),
+  outcome: z.enum([
+    'damaged',
+    'destroyed',
+    'undamaged',
+    'not-fired',
+    'no-target',
+  ]),
+  reason: z
+    .enum([
+      'insufficient-power',
+      'no-surviving-siege',
+      'raid',
+      'target-missing',
+    ])
+    .nullable(),
+  levelBefore: z.int().positive().nullable(),
+  levelAfter: z.int().nonnegative().nullable(),
+});
 
 export const battleSummarySchema = z.strictObject({
   isRaid: z.boolean(),

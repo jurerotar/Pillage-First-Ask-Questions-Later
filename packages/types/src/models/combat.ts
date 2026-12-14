@@ -19,16 +19,11 @@ const combatCatapultTargetSchema = z.strictObject({
   level: z.int().min(1).max(100),
 });
 
-const combatTroopSchema = z
-  .strictObject({
-    unitId: unitIdSchema,
-    amount: z.int().nonnegative(),
-    smithyImprovementLevel: improvementLevelSchema,
-  })
-  .refine(({ unitId, amount }) => unitId !== 'HERO' || amount <= 1, {
-    message: 'A contingent can include at most one hero',
-    path: ['amount'],
-  });
+const combatTroopSchema = z.strictObject({
+  unitId: unitIdSchema,
+  amount: z.int().nonnegative(),
+  smithyImprovementLevel: improvementLevelSchema,
+});
 
 export const combatHeroStatsSchema = z.strictObject({
   health: z.int().min(1).max(100),
@@ -43,15 +38,43 @@ export const combatHeroStatsSchema = z.strictObject({
   mounted: z.boolean(),
 });
 
-export const combatParticipantSchema = z.strictObject({
-  // Database player/village IDs; null denotes an unassigned simulator identity.
-  ownerId: playerSchema.shape.id.int().positive().nullable(),
-  homeVillageId: villageSchema.shape.id.int().positive().nullable(),
-  tribe: tribeSchema,
-  troops: z.array(combatTroopSchema),
-  // Stats only apply when this contingent includes a HERO troop.
-  heroStats: combatHeroStatsSchema,
-});
+export const combatParticipantSchema = z
+  .strictObject({
+    // Database player/village IDs; null denotes an unassigned simulator identity.
+    ownerId: playerSchema.shape.id.int().positive().nullable(),
+    homeVillageId: villageSchema.shape.id.int().positive().nullable(),
+    tribe: tribeSchema,
+    troops: z.array(combatTroopSchema),
+    // A zero-count HERO row does not participate.
+    heroStats: combatHeroStatsSchema.nullable(),
+  })
+  .superRefine(({ troops, heroStats }, ctx) => {
+    let heroes = 0;
+    for (const troop of troops) {
+      if (troop.unitId === 'HERO') {
+        heroes += troop.amount;
+      }
+    }
+
+    if ((heroes === 0) !== (heroStats === null)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['heroStats'],
+        message:
+          heroes === 0
+            ? 'Hero stats must be null when no hero participates'
+            : 'A participating hero requires stats',
+      });
+    }
+
+    if (heroes > 1) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['troops'],
+        message: 'A contingent can include at most one hero',
+      });
+    }
+  });
 
 const combatParticipantResultSchema = z.strictObject({
   ...battleTroopsSchema.omit({ id: true }).shape,
@@ -95,12 +118,10 @@ export const combatInputSchema = z
   .strictObject({
     combatMode: combatModeSchema,
     catapultTargets: z.array(combatCatapultTargetSchema).max(2).optional(),
-    attacker: z.strictObject({
-      ...combatParticipantSchema.shape,
+    attacker: combatParticipantSchema.safeExtend({
       village: combatAttackerVillageSchema,
     }),
-    defender: z.strictObject({
-      ...combatParticipantSchema.shape,
+    defender: combatParticipantSchema.safeExtend({
       village: combatDefenderVillageSchema.extend({
         wallLevel: combatDefenderVillageSchema.shape.wallLevel.max(20),
         residenceLevel:
@@ -108,8 +129,7 @@ export const combatInputSchema = z
         trapCount: combatDefenderVillageSchema.shape.trapCount.max(10_000),
       }),
       reinforcements: z.array(
-        z.strictObject({
-          ...combatParticipantSchema.shape,
+        combatParticipantSchema.safeExtend({
           id: z.string(),
           village: z.undefined().optional(),
         }),
@@ -128,23 +148,7 @@ export const combatInputSchema = z
     ];
 
     for (const { participant, path } of participants) {
-      let heroes = 0;
-
-      for (const troop of participant.troops) {
-        if (troop.unitId === 'HERO') {
-          heroes += troop.amount;
-        }
-      }
-
-      if (heroes > 1) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [...path, 'troops'],
-          message: 'A contingent can include at most one hero',
-        });
-      }
-
-      if (heroes === 0 || participant.ownerId === null) {
+      if (participant.heroStats === null || participant.ownerId === null) {
         continue;
       }
 

@@ -27,11 +27,14 @@ export const TroopTrainingQueue = ({
   return (
     <SectionContent>
       <Text as="h3">{buildingName}</Text>
-      {!doesBuildingExists &&
-        t(
-          'You need to build the {{buildingName}} before you can train troops.',
-          { buildingName },
-        )}
+      {!doesBuildingExists && (
+        <span>
+          {t(
+            'You need to build the {{buildingName}} before you can train troops.',
+            { buildingName },
+          )}
+        </span>
+      )}
       {doesBuildingExists && <TroopTrainingTable buildingId={buildingId} />}
     </SectionContent>
   );

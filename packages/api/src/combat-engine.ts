@@ -186,23 +186,27 @@ const resolveParticipant = (
   const heroTroop = troops.find(
     ({ definition, amount }) => definition.id === 'HERO' && amount > 0,
   );
-  const damage = Math.max(
-    0,
-    Math.round(lossRate * 100) - heroStats.damageReduction,
-  );
-  const hero: CombatResult['attacker']['hero'] = heroTroop
-    ? {
-        healthBefore: heroStats.health,
-        healthAfter:
-          heroTroop.fighting === 0
-            ? heroStats.health
-            : lossRate === 1 || damage >= 90
-              ? 0
-              : Math.max(0, heroStats.health - damage),
-        experienceGained: 0,
-        consumables: [],
-      }
-    : null;
+
+  let hero: CombatResult['attacker']['hero'] = null;
+
+  if (heroTroop && heroStats) {
+    const damage = Math.max(
+      0,
+      Math.round(lossRate * 100) - heroStats.damageReduction,
+    );
+
+    hero = {
+      healthBefore: heroStats.health,
+      healthAfter:
+        heroTroop.fighting === 0
+          ? heroStats.health
+          : lossRate === 1 || damage >= 90
+            ? 0
+            : Math.max(0, heroStats.health - damage),
+      experienceGained: 0,
+      consumables: [],
+    };
+  }
 
   const units: BattleUnit[] = troops.map(
     ({ definition, amount, amountImprisoned, fighting }) => {
@@ -264,6 +268,7 @@ export const resolveCombat = (
     troopAttack > 0 ? Math.round((cavalry / troopAttack) * 10_000) / 10_000 : 0;
 
   const natarianBonus =
+    attacker.heroStats &&
     defender.tribe === 'natars' &&
     attackingTroops.units.some(
       ({ definition, fighting }) => definition.id === 'HERO' && fighting > 0,
@@ -481,6 +486,7 @@ export const resolveCombat = (
   }
 
   if (
+    attacker.heroStats &&
     resolvedAttacker.hero &&
     attackingTroops.units.some(
       ({ definition, fighting }) => definition.id === 'HERO' && fighting > 0,
@@ -493,13 +499,15 @@ export const resolveCombat = (
   }
 
   for (const [index, { hero }] of resolvedDefenders.entries()) {
-    if (hero && defenderStatistics.supplyBefore > 0) {
+    const { heroStats } = defenders[index];
+
+    if (hero && heroStats && defenderStatistics.supplyBefore > 0) {
       const { supplyBefore } = statisticsByDefender[index];
 
       hero.experienceGained = Math.round(
         attackerStatistics.supplyLost *
           (supplyBefore / defenderStatistics.supplyBefore) *
-          (1 + defenders[index].heroStats.experienceModifier / 100),
+          (1 + heroStats.experienceModifier / 100),
       );
     }
   }

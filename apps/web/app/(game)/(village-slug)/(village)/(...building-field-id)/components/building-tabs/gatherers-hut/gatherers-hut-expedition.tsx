@@ -30,7 +30,10 @@ import {
 } from 'app/(game)/(village-slug)/components/send-troops/components/confirmation-modal';
 import { UnitSelectionActions } from 'app/(game)/(village-slug)/components/send-troops/components/unit-selection-actions';
 import { UnitSelector } from 'app/(game)/(village-slug)/components/send-troops/components/unit-selector';
-import { unitSelectionSchema } from 'app/(game)/(village-slug)/components/send-troops/utils/schema';
+import {
+  troopFormChecks,
+  unitSelectionSchema,
+} from 'app/(game)/(village-slug)/components/send-troops/utils/schema';
 import { createUnitSelections } from 'app/(game)/(village-slug)/components/send-troops/utils/troop-form';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useCreateEvent } from 'app/(game)/(village-slug)/hooks/use-create-event';
@@ -248,32 +251,11 @@ export const GatherersHutExpedition = () => {
       .strictObject({
         units: z.array(unitSelectionSchema),
       })
-      .refine((data) => data.units.some(({ selected }) => selected > 0), {
-        message: 'At least 1 troop must be selected',
-        path: ['units'],
-      })
-      .refine(
-        (data) =>
-          data.units.every(({ selected, available }) => selected <= available),
-        {
-          message: 'Selected units cannot exceed available count',
-          path: ['units'],
-        },
-      )
+      .check(...troopFormChecks)
       .refine((data) => getSelectedTroopAmount(data.units) <= maxPartySize, {
         message: 'Selected units cannot exceed maximum party size',
         path: ['units'],
-      })
-      .refine(
-        (data) =>
-          data.units.every(({ selected, unitId }) => {
-            return selected === 0 || unitId !== 'HERO';
-          }),
-        {
-          message: 'Gathering expeditions cannot include the hero',
-          path: ['units'],
-        },
-      );
+      });
   }, [maxPartySize]);
 
   const form = useForm<

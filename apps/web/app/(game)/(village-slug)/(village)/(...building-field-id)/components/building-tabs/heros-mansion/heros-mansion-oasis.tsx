@@ -83,7 +83,7 @@ const OasisBonusIcons = ({ oasis }: OasisBonusIconsProps) => {
         type={getOasisBonusIconType(oasis.resource, oasis.bonusType)}
         className="flex size-5"
       />
-      {getOasisBonusLabel(oasis.bonusType)}
+      <span>{getOasisBonusLabel(oasis.bonusType)}</span>
     </span>
   );
 };

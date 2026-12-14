@@ -1,10 +1,4 @@
 import { z } from 'zod';
-import {
-  battleHeroOutcomeSchema,
-  battleOutcomeSchema,
-  battleSiegeResultSchema,
-  battleUnitSchema,
-} from '@pillage-first/types/models/battle';
 import type { Building } from '@pillage-first/types/models/building';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
@@ -17,17 +11,18 @@ import type {
 } from '@pillage-first/types/models/report';
 import {
   baseReportSchema,
-  battleResultIdSchema,
   movementReportSchema,
   scoutingReportSchema,
 } from '@pillage-first/types/models/report';
 import type { Resources } from '@pillage-first/types/models/resource';
-import { resourceBundleSchema } from '@pillage-first/types/models/resource';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { UnitId } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import {
+  battleReportParticipantIdSchema,
+  createNewBattleReportSchema,
+} from '../http/controllers/schemas/report-schemas';
 import {
   insertReportQuery,
   insertTradeReportQuery,
@@ -144,53 +139,6 @@ type CreateNewScoutingReport = Pick<
   itemAmount?: number | null;
   defensiveStructures?: { buildingId: Building['id']; level: number }[];
 };
-
-const battleReportParticipantInputSchema = z.strictObject({
-  playerId: z.int().positive().nullable(),
-  tileId: tileIdSchema,
-  units: z.array(battleUnitSchema),
-  hero: battleHeroOutcomeSchema.nullable(),
-});
-
-const createNewBattleReportSchema = z
-  .strictObject({
-    villageId: z.int().positive(),
-    timestamp: z.int().nonnegative(),
-    outcome: battleResultIdSchema,
-    originTileId: tileIdSchema,
-    targetTileId: tileIdSchema,
-    isRaid: z.boolean(),
-    loot: resourceBundleSchema,
-    attackerPoints: z.int().nonnegative(),
-    defenderPoints: z.int().nonnegative(),
-    loyaltyBefore: battleOutcomeSchema.shape.loyaltyBefore,
-    loyaltyAfter: battleOutcomeSchema.shape.loyaltyAfter,
-    conquest: battleOutcomeSchema.shape.conquest,
-    villageDestroyed: z.boolean(),
-    trapsDestroyed: z.int().nonnegative(),
-    rescuedUnits: battleOutcomeSchema.shape.rescuedUnits,
-    capturedAnimals: battleOutcomeSchema.shape.capturedAnimals,
-    stolenItems: battleOutcomeSchema.shape.stolenItems,
-    attacker: battleReportParticipantInputSchema,
-    defender: battleReportParticipantInputSchema,
-    reinforcements: z.array(battleReportParticipantInputSchema),
-    siegeResults: z.array(battleSiegeResultSchema),
-  })
-  .refine(
-    ({ originTileId, targetTileId, attacker, defender, reinforcements }) =>
-      originTileId !== targetTileId &&
-      attacker.tileId === originTileId &&
-      defender.tileId === targetTileId &&
-      reinforcements.every(
-        ({ tileId }) => tileId !== originTileId && tileId !== targetTileId,
-      ) &&
-      new Set(reinforcements.map(({ tileId }) => tileId)).size ===
-        reinforcements.length,
-    {
-      message:
-        'Battle participants must match distinct origin, target, and reinforcement villages',
-    },
-  );
 
 export type CreateNewBattleReport = z.infer<typeof createNewBattleReportSchema>;
 
@@ -644,20 +592,7 @@ export const insertBattleReport = (
 ): number | undefined => {
   const report = createNewBattleReportSchema.parse(input);
 
-  const resolvedOutcome = battleOutcomeSchema.parse({
-    loot: report.loot,
-    totalCarryCapacity: 0,
-    loyaltyBefore: report.loyaltyBefore,
-    loyaltyAfter: report.loyaltyAfter,
-    conquest: report.conquest,
-    villageDestroyed: report.villageDestroyed,
-    trapsDestroyed: report.trapsDestroyed,
-    rescuedUnits: report.rescuedUnits,
-    capturedAnimals: report.capturedAnimals,
-    stolenItems: report.stolenItems,
-  });
-
-  if (resolvedOutcome.conquest !== null) {
+  if (report.conquest !== null) {
     const target = database.selectValue({
       sql: `
         SELECT
@@ -672,7 +607,7 @@ export const insertBattleReport = (
       schema: conquestTargetSchema,
     });
 
-    if (target !== resolvedOutcome.conquest.target) {
+    if (target !== report.conquest.target) {
       throw new Error('Conquest target must match the target tile type');
     }
   }
@@ -730,12 +665,12 @@ export const insertBattleReport = (
       $loot_wheat: report.loot[3],
       $attacker_points: report.attackerPoints,
       $defender_points: report.defenderPoints,
-      $village_destroyed: Number(resolvedOutcome.villageDestroyed),
+      $village_destroyed: Number(report.villageDestroyed),
     },
     schema: reportRowIdSchema,
   })!;
 
-  if (resolvedOutcome.conquest !== null) {
+  if (report.conquest !== null) {
     database.exec({
       sql: `
         INSERT INTO battle_report_conquests (
@@ -767,26 +702,23 @@ export const insertBattleReport = (
       `,
       bind: {
         $battle_id: battleReportId,
-        $target: resolvedOutcome.conquest.target,
-        $loyalty_before: resolvedOutcome.loyaltyBefore,
-        $loyalty_after: resolvedOutcome.loyaltyAfter,
-        $succeeded: Number(resolvedOutcome.conquest.succeeded),
+        $target: report.conquest.target,
+        $loyalty_before: report.loyaltyBefore,
+        $loyalty_after: report.loyaltyAfter,
+        $succeeded: Number(report.conquest.succeeded),
         $village_failure_reason:
-          resolvedOutcome.conquest.target === 'village'
-            ? resolvedOutcome.conquest.failureReason
+          report.conquest.target === 'village'
+            ? report.conquest.failureReason
             : null,
         $oasis_failure_reason:
-          resolvedOutcome.conquest.target === 'oasis'
-            ? resolvedOutcome.conquest.failureReason
+          report.conquest.target === 'oasis'
+            ? report.conquest.failureReason
             : null,
       },
     });
   }
 
-  if (
-    resolvedOutcome.trapsDestroyed > 0 ||
-    resolvedOutcome.rescuedUnits.length > 0
-  ) {
+  if (report.trapsDestroyed > 0 || report.rescuedUnits.length > 0) {
     database.exec({
       sql: `
         INSERT INTO battle_report_rescues (battle_id, traps_destroyed)
@@ -794,7 +726,7 @@ export const insertBattleReport = (
       `,
       bind: {
         $battle_id: battleReportId,
-        $traps_destroyed: resolvedOutcome.trapsDestroyed,
+        $traps_destroyed: report.trapsDestroyed,
       },
     });
   }
@@ -805,42 +737,33 @@ export const insertBattleReport = (
     ...report.reinforcements,
   ];
 
-  const firstBattleParticipantId = database.selectValue({
-    sql: 'SELECT COALESCE(MAX(id), 0) + 1 FROM battle_report_participants;',
-    schema: reportRowIdSchema,
-  })!;
-
-  const participantRows = participants.map((participant, index) => ({
-    id: firstBattleParticipantId + index,
-    playerId: participant.playerId,
-    tileId: participant.tileId,
-  }));
-
-  database.exec({
+  const inserted = database.selectObjects({
     sql: `
-      INSERT INTO battle_report_participants (
-        id,
-        battle_id,
-        player_id,
-        tile_id
-      )
+      INSERT INTO battle_report_participants (battle_id, player_id, tile_id)
       SELECT
-        JSON_EXTRACT(participant.value, '$.id'),
         $battle_id,
-        JSON_EXTRACT(participant.value, '$.playerId'),
-        JSON_EXTRACT(participant.value, '$.tileId')
-      FROM jsonb_each($participants) AS participant;
+        json_extract(participant.value, '$[0]'),
+        json_extract(participant.value, '$[1]')
+      FROM jsonb_each($participants) AS participant
+      RETURNING id, tile_id;
     `,
     bind: {
       $battle_id: battleReportId,
-      $participants: JSON.stringify(participantRows),
+      $participants: JSON.stringify(
+        participants.map(({ playerId, tileId }) => [playerId, tileId]),
+      ),
     },
+    schema: battleReportParticipantIdSchema,
   });
 
-  const unitRows = participants.flatMap((participant, index) =>
+  // SQLite does not guarantee RETURNING order.
+  const participantIds = new Map(
+    inserted.map(({ tile_id, id }) => [tile_id, id]),
+  );
+  const unitRows = participants.flatMap((participant) =>
     participant.units.map((unit) => ({
       ...unit,
-      battleParticipantId: firstBattleParticipantId + index,
+      battleParticipantId: participantIds.get(participant.tileId)!,
     })),
   );
 
@@ -925,11 +848,11 @@ export const insertBattleReport = (
     });
   }
 
-  const heroes = participants.flatMap((participant, index) =>
+  const heroes = participants.flatMap((participant) =>
     participant.hero
       ? [
           {
-            battleParticipantId: firstBattleParticipantId + index,
+            battleParticipantId: participantIds.get(participant.tileId)!,
             ...participant.hero,
           },
         ]
@@ -978,7 +901,7 @@ export const insertBattleReport = (
     });
   }
 
-  if (resolvedOutcome.rescuedUnits.length > 0) {
+  if (report.rescuedUnits.length > 0) {
     database.exec({
       sql: `
         INSERT INTO battle_report_rescued_units (
@@ -1006,12 +929,12 @@ export const insertBattleReport = (
       `,
       bind: {
         $battle_id: battleReportId,
-        $units: JSON.stringify(resolvedOutcome.rescuedUnits),
+        $units: JSON.stringify(report.rescuedUnits),
       },
     });
   }
 
-  if (resolvedOutcome.capturedAnimals.length > 0) {
+  if (report.capturedAnimals.length > 0) {
     database.exec({
       sql: `
         INSERT INTO battle_report_captured_animals (battle_id, unit_id, amount)
@@ -1027,12 +950,12 @@ export const insertBattleReport = (
       `,
       bind: {
         $battle_id: battleReportId,
-        $units: JSON.stringify(resolvedOutcome.capturedAnimals),
+        $units: JSON.stringify(report.capturedAnimals),
       },
     });
   }
 
-  if (resolvedOutcome.stolenItems.length > 0) {
+  if (report.stolenItems.length > 0) {
     database.exec({
       sql: `
         INSERT INTO battle_report_stolen_items (battle_id, item_id, amount)
@@ -1047,7 +970,7 @@ export const insertBattleReport = (
       `,
       bind: {
         $battle_id: battleReportId,
-        $items: JSON.stringify(resolvedOutcome.stolenItems),
+        $items: JSON.stringify(report.stolenItems),
       },
     });
   }

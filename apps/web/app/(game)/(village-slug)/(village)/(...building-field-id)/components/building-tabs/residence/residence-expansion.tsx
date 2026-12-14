@@ -171,7 +171,7 @@ const CulturePointRequirements = () => {
                   {isNextVillage && (
                     <span className="sr-only">{t('Next village')} </span>
                   )}
-                  {formatNumber(villageCount)}
+                  <span>{formatNumber(villageCount)}</span>
                 </TableCell>
                 <TableCell>
                   {formatNumber(

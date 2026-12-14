@@ -117,7 +117,7 @@ export const UnitTablePlayer = ({
           {!playerSlug && (
             <span className="text-muted-foreground">{playerName}</span>
           )}
-          {t(' from ')}
+          <span>{t(' from ')}</span>
           <Link
             to={`../map?x=${coordinates.x}&y=${coordinates.y}`}
             className="text-link"

@@ -10,11 +10,6 @@ const villageTargetTroopMovementTypeSchema = troopMovementTypeSchema.exclude([
   'troopMovementAdventure',
 ]);
 
-const lootSchema = resourceBundleSchema.refine(
-  (amounts) => amounts.every((amount) => amount >= 0),
-  'Loot amounts must be nonnegative',
-);
-
 export const tileTroopMovementDtoSchema = z.strictObject({
   id: z.int().positive(),
   type: villageTargetTroopMovementTypeSchema,
@@ -72,7 +67,7 @@ export const troopMovementItemDtoSchema = z.discriminatedUnion('type', [
   z.strictObject({
     ...targetedMovementShape,
     type: z.literal('troopMovementReturn'),
-    loot: lootSchema.optional(),
+    loot: resourceBundleSchema.optional(),
   }),
 ]);
 

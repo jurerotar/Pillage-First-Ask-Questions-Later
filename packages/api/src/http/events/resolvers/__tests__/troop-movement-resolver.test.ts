@@ -33,8 +33,6 @@ import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,
 } from '../../../../utils/zod/event-schemas';
-import { createControllerArgs } from '../../../controllers/__tests__/utils/controller-args';
-import { getReport } from '../../../controllers/report-controllers';
 import { adventureMovementResolver } from '../troop-movement-adventure-resolver';
 import { attackMovementResolver } from '../troop-movement-attack-resolver';
 import { findNewVillageMovementResolver } from '../troop-movement-find-new-village-resolver';
@@ -1359,7 +1357,7 @@ describe('attack movement', () => {
     );
   });
 
-  test('should loot target resources, create a battle report, and carry loot home on return', async () => {
+  test('should loot target resources and carry loot home on return', async () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
     const originTileId = getVillageTileId(database, villageId);
@@ -1428,97 +1426,6 @@ describe('attack movement', () => {
       wheat: 0,
     });
 
-    const battleReport = database.selectObject({
-      sql: `
-        SELECT
-          r.id,
-          r.village_id,
-          r.timestamp,
-          rti.report_type,
-          roi.report_outcome,
-          br.origin_tile_id,
-          br.target_tile_id,
-          br.is_raid,
-          br.loot_wood,
-          br.loot_clay,
-          br.loot_iron,
-          br.loot_wheat,
-          ui.unit AS attacker_unit_id,
-          bru.amount_before,
-          bru.amount_after
-        FROM reports r
-        JOIN report_type_ids rti ON rti.id = r.type_id
-        JOIN report_outcome_ids roi ON roi.id = r.report_outcome_id
-        JOIN battle_reports br ON br.report_id = r.id
-        JOIN battle_report_participants brp
-          ON brp.battle_id = br.id
-          AND brp.tile_id = br.origin_tile_id
-        JOIN battle_report_units bru ON bru.battle_participant_id = brp.id
-        JOIN unit_ids ui ON ui.id = bru.unit_id
-        WHERE rti.report_type = 'battle'
-        ORDER BY r.id DESC
-        LIMIT 1;
-      `,
-      schema: z.strictObject({
-        id: z.number(),
-        village_id: z.number(),
-        timestamp: z.number(),
-        report_type: reportTypeSchema,
-        report_outcome: reportOutcomeSchema,
-        origin_tile_id: tileIdSchema,
-        target_tile_id: tileIdSchema,
-        is_raid: z.number(),
-        loot_wood: resourcesSchema.shape.wood,
-        loot_clay: resourcesSchema.shape.clay,
-        loot_iron: resourcesSchema.shape.iron,
-        loot_wheat: resourcesSchema.shape.wheat,
-        attacker_unit_id: unitIdSchema,
-        amount_before: z.number(),
-        amount_after: z.number(),
-      }),
-    })!;
-
-    expect(battleReport).toStrictEqual({
-      id: battleReport.id,
-      village_id: villageId,
-      timestamp: resolvesAt,
-      report_type: 'battle',
-      report_outcome: 'attackerNoLoss',
-      origin_tile_id: originTileId,
-      target_tile_id: target.tile_id,
-      is_raid: 0,
-      loot_wood: 100,
-      loot_clay: 100,
-      loot_iron: 100,
-      loot_wheat: 100,
-      attacker_unit_id: 'LEGIONNAIRE',
-      amount_before: 10,
-      amount_after: 10,
-    });
-
-    const fullReport = getReport(
-      database,
-      createControllerArgs<'/reports/:reportId'>({
-        path: { reportId: battleReport.id },
-      }),
-    )!;
-
-    if (fullReport.type !== 'battle') {
-      throw new Error('Expected battle report');
-    }
-
-    expect(fullReport.battle.outcome.loot).toStrictEqual([100, 100, 100, 100]);
-    expect(fullReport.battle.attacker.troops.units).toContainEqual({
-      unitId: 'LEGIONNAIRE',
-      amountBefore: 10,
-      amountAfter: 10,
-      amountHospitalized: 0,
-      amountImprisoned: 0,
-      amountBandaged: 0,
-      amountConsumed: 0,
-    });
-    expect(fullReport.battle.defender.village.tileId).toBe(target.tile_id);
-
     const returnEventRow = database.selectObject({
       sql: "SELECT id, type, starts_at, duration, (starts_at + duration) AS resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn' LIMIT 1;",
       schema: baseEventRowSchema,
@@ -1527,6 +1434,10 @@ describe('attack movement', () => {
     const returnEvent = mapEventRowToTypedEvent(
       returnEventRow,
     ) as GameEvent<'troopMovementReturn'>;
+
+    expect(returnEvent.originalMovementType).toBe('troopMovementAttack');
+    expect(returnEvent.troops).toStrictEqual(mockEvent.troops);
+    expect(returnEvent.loot).toStrictEqual([100, 100, 100, 100]);
 
     database.exec({
       sql: `
@@ -1641,33 +1552,6 @@ describe('attack movement', () => {
       wheat: 25,
     });
 
-    const battleReport = database.selectObject({
-      sql: `
-        SELECT
-          br.loot_wood,
-          br.loot_clay,
-          br.loot_iron,
-          br.loot_wheat
-        FROM battle_reports br
-        JOIN reports r ON r.id = br.report_id
-        ORDER BY r.id DESC
-        LIMIT 1;
-      `,
-      schema: z.strictObject({
-        loot_wood: resourcesSchema.shape.wood,
-        loot_clay: resourcesSchema.shape.clay,
-        loot_iron: resourcesSchema.shape.iron,
-        loot_wheat: resourcesSchema.shape.wheat,
-      }),
-    })!;
-
-    expect(battleReport).toStrictEqual({
-      loot_wood: 75,
-      loot_clay: 75,
-      loot_iron: 75,
-      loot_wheat: 75,
-    });
-
     const returnEventRow = database.selectObject({
       sql: "SELECT id, type, starts_at, duration, (starts_at + duration) AS resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn' LIMIT 1;",
       schema: baseEventRowSchema,
@@ -1714,18 +1598,7 @@ describe('raid movement', () => {
       getVillageTileId(database, villageId),
     );
 
-    const battleReport = database.selectObject({
-      sql: `
-        SELECT br.is_raid
-        FROM battle_reports br
-        JOIN reports r ON r.id = br.report_id
-        ORDER BY r.id DESC
-        LIMIT 1;
-      `,
-      schema: z.strictObject({ is_raid: z.number() }),
-    })!;
-
-    expect(battleReport.is_raid).toBe(1);
+    expect(returnEvent.originalMovementType).toBe('troopMovementRaid');
   });
 
   test('should loot an oasis resource site and carry loot home on return', async () => {
@@ -1787,39 +1660,6 @@ describe('raid movement', () => {
       clay: 0,
       iron: 0,
       wheat: 200,
-    });
-
-    const battleReport = database.selectObject({
-      sql: `
-        SELECT
-          br.target_tile_id,
-          br.is_raid,
-          br.loot_wood,
-          br.loot_clay,
-          br.loot_iron,
-          br.loot_wheat
-        FROM battle_reports br
-        JOIN reports r ON r.id = br.report_id
-        ORDER BY r.id DESC
-        LIMIT 1;
-      `,
-      schema: z.strictObject({
-        target_tile_id: tileIdSchema,
-        is_raid: z.number(),
-        loot_wood: resourcesSchema.shape.wood,
-        loot_clay: resourcesSchema.shape.clay,
-        loot_iron: resourcesSchema.shape.iron,
-        loot_wheat: resourcesSchema.shape.wheat,
-      }),
-    })!;
-
-    expect(battleReport).toStrictEqual({
-      target_tile_id: targetOasisTileId,
-      is_raid: 1,
-      loot_wood: 80,
-      loot_clay: 20,
-      loot_iron: 0,
-      loot_wheat: 100,
     });
 
     const returnEventRow = database.selectObject({

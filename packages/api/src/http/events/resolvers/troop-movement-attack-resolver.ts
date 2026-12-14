@@ -1,4 +1,5 @@
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { calculateTotalCarryCapacity } from '@pillage-first/game-assets/utils/troops';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import {
   nullableVillageIdSchema,
@@ -6,12 +7,16 @@ import {
 } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
-import { selectTargetVillageIdByTileIdQuery } from '../../../queries/troop-movement-queries';
-import { selectPlayerVillageIdByTileIdQuery } from '../../../queries/village-queries';
 import {
-  movementCreation,
-  resolveNoCombatOffensiveMovement,
+  selectPlayerVillageIdByTileIdQuery,
+  selectVillageIdByTileIdQuery,
+} from '../../../queries/village-queries';
+import { stealResourcesFromTarget } from '../../../utils/combat';
+import {
+  getMovementDuration,
+  getTravelDuration,
 } from '../../../utils/troop-movements';
+import { removeTroops, validateTroopMovement } from '../../../utils/troops';
 import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
@@ -26,8 +31,8 @@ const resolveAttackMovement: Resolver<GameEvent<'troopMovementAttack'>> = (
 
   const targetVillageId =
     database.selectValue({
-      sql: selectTargetVillageIdByTileIdQuery,
-      bind: { $target_tile_id: targetTileId },
+      sql: selectVillageIdByTileIdQuery,
+      bind: { $tile_id: targetTileId },
       schema: nullableVillageIdSchema,
     }) ?? null;
 
@@ -52,10 +57,12 @@ const resolveAttackMovement: Resolver<GameEvent<'troopMovementAttack'>> = (
     }
   }
 
-  const loot = resolveNoCombatOffensiveMovement(
+  const loot = stealResourcesFromTarget(
     database,
-    args,
     targetVillageId,
+    targetTileId,
+    resolvesAt,
+    calculateTotalCarryCapacity(troops),
     crannyCapacity,
   );
 
@@ -84,6 +91,22 @@ const resolveAttackMovement: Resolver<GameEvent<'troopMovementAttack'>> = (
 
 export const attackMovementResolver =
   defineEventResolver<'troopMovementAttack'>(
-    movementCreation,
+    (database, event) => ({
+      validate: (now) => {
+        const errors = validateTroopMovement(database, event, now);
+
+        if (errors.length > 0) {
+          throw new Error(errors[0]);
+        }
+      },
+      duration: () => {
+        return getMovementDuration(database, () =>
+          getTravelDuration(database, event),
+        );
+      },
+      afterInsert: () => {
+        removeTroops(database, event.troops);
+      },
+    }),
     resolveAttackMovement,
   );

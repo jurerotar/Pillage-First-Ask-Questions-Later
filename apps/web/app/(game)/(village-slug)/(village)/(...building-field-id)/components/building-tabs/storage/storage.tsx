@@ -90,15 +90,17 @@ const StorageResource = ({
           </span>
         </span>
         <span className="text-sm tabular-nums">
-          {t('{{percent}}% filled', { percent: percentage(stored).toFixed(1) })}
+          <span>
+            {t('{{percent}}% filled', {
+              percent: percentage(stored).toFixed(1),
+            })}
+          </span>
           {totalIncoming > 0 && (
-            <>
-              {' '}
-              ·{' '}
-              {t('+{{percent}}% incoming', {
+            <span>
+              {` · ${t('+{{percent}}% incoming', {
                 percent: percentage(totalIncoming).toFixed(1),
-              })}
-            </>
+              })}`}
+            </span>
           )}
         </span>
       </div>
@@ -163,10 +165,10 @@ const StorageResource = ({
           ) : boundary === null ? (
             t('Storage will not fill at current production')
           ) : (
-            <>
+            <span>
               {hasNegativeProduction ? t('Empty in') : t('Full in')}{' '}
               <Countdown endsAt={boundary} />
-            </>
+            </span>
           )}
         </span>
       </div>

@@ -151,6 +151,16 @@ export const calculateSimulatorHeroStats = (
   };
 };
 
+const getParticipantHeroStats = ({
+  tribe,
+  troops,
+  heroStats,
+}: WithHeroFormValues<CombatParticipant>) => {
+  return troops.some(({ unitId, amount }) => unitId === 'HERO' && amount > 0)
+    ? calculateSimulatorHeroStats(tribe, heroStats)
+    : null;
+};
+
 export const toCombatSimulatorRequest = (
   state: CombatSimulatorFormState,
 ): CombatSimulatorRequest => ({
@@ -159,23 +169,14 @@ export const toCombatSimulatorRequest = (
   catapultTargets: getSimulatorCatapultSetup(state).targets,
   attacker: {
     ...state.attacker,
-    heroStats: calculateSimulatorHeroStats(
-      state.attacker.tribe,
-      state.attacker.heroStats,
-    ),
+    heroStats: getParticipantHeroStats(state.attacker),
   },
   defender: {
     ...state.defender,
-    heroStats: calculateSimulatorHeroStats(
-      state.defender.tribe,
-      state.defender.heroStats,
-    ),
+    heroStats: getParticipantHeroStats(state.defender),
     reinforcements: state.defender.reinforcements.map((reinforcement) => ({
       ...reinforcement,
-      heroStats: calculateSimulatorHeroStats(
-        reinforcement.tribe,
-        reinforcement.heroStats,
-      ),
+      heroStats: getParticipantHeroStats(reinforcement),
     })),
   },
 });
