@@ -1,5 +1,6 @@
 import { useHotkeys } from '@mantine/hooks';
 import { useLocation, useNavigate } from 'react-router';
+import { gameHotkey } from '../../../utils/game-hotkey';
 
 export const useReportShortcuts = (
   olderReportId: number | null,
@@ -8,37 +9,17 @@ export const useReportShortcuts = (
   const { search } = useLocation();
   const navigate = useNavigate();
 
-  const shortcut = (
-    key: string,
-    reportId?: number | null,
-  ): useHotkeys.Hotkey => [
-    key,
-    (event) => {
-      if (reportId === null || event.defaultPrevented || event.isComposing) {
-        return;
-      }
+  const openReport = (id: number | null) => {
+    if (id === null) {
+      return null;
+    }
 
-      if (
-        document.querySelector(
-          '[role="dialog"], [role="alertdialog"], [role="menu"], [data-slot="popover-content"]',
-        )
-      ) {
-        return;
-      }
-
-      event.preventDefault();
-      navigate({
-        pathname:
-          reportId === undefined ? '../reports' : `../reports/${reportId}`,
-        search,
-      });
-    },
-    { preventDefault: false },
-  ];
+    return () => navigate({ pathname: `../reports/${id}`, search });
+  };
 
   useHotkeys([
-    shortcut('ArrowLeft', olderReportId),
-    shortcut('ArrowRight', newerReportId),
-    shortcut('Escape'),
+    gameHotkey('ArrowLeft', openReport(olderReportId)),
+    gameHotkey('ArrowRight', openReport(newerReportId)),
+    gameHotkey('Escape', () => navigate({ pathname: '../reports', search })),
   ]);
 };
