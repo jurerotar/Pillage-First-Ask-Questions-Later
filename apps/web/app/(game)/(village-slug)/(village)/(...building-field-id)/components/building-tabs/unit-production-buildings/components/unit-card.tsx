@@ -710,10 +710,12 @@ export const UnitCost = () => {
             className="size-5"
             type={durationEffect}
           />
-          {formatTime(
-            baseRecruitmentDuration *
-              (troopTrainingConfig ? trainingDurationModifier : 1),
-          )}
+          <span>
+            {formatTime(
+              baseRecruitmentDuration *
+                (troopTrainingConfig ? trainingDurationModifier : 1),
+            )}
+          </span>
         </div>
       </div>
     </section>
@@ -852,7 +854,7 @@ export const UnitRecruitment = () => {
             className="size-5"
             type={durationEffect}
           />
-          {formattedDuration}
+          <span>{formattedDuration}</span>
         </div>
         <div className="flex gap-1 items-center">
           <Icon

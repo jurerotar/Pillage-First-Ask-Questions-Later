@@ -17,13 +17,15 @@ export const SiegeResultInformation = ({
   return (
     <div className="flex flex-col gap-1">
       <span>
-        {buildingName && !isDamageOutcome && `${buildingName}: `}
-        {t(`REPORTS.SIEGE.OUTCOMES.${result.outcome}`, {
-          buildingName,
-          before: result.levelBefore,
-          after: result.levelAfter,
-          level: result.levelAfter,
-        })}
+        {buildingName && !isDamageOutcome && <span>{`${buildingName}: `}</span>}
+        <span>
+          {t(`REPORTS.SIEGE.OUTCOMES.${result.outcome}`, {
+            buildingName,
+            before: result.levelBefore,
+            after: result.levelAfter,
+            level: result.levelAfter,
+          })}
+        </span>
       </span>
       {result.reason !== null && (
         <span className="text-muted-foreground">

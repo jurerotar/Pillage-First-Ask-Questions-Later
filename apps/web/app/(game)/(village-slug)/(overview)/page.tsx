@@ -163,11 +163,14 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
         <Separator orientation="horizontal" />
         <SectionContent>
           <Text as="h2">{t('Demolition')}</Text>
-          {!isMainBuildingAboveLevel10 &&
-            t(
-              'You need to upgrade the {{buildingName}} to level 10 before you can start demolishing buildings.',
-              { buildingName: mainBuildingName },
-            )}
+          {!isMainBuildingAboveLevel10 && (
+            <span>
+              {t(
+                'You need to upgrade the {{buildingName}} to level 10 before you can start demolishing buildings.',
+                { buildingName: mainBuildingName },
+              )}
+            </span>
+          )}
           {isMainBuildingAboveLevel10 && <MainBuildingDemolitionTable />}
         </SectionContent>
         <Separator orientation="horizontal" />
@@ -202,11 +205,14 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
         <Separator orientation="horizontal" />
         <SectionContent>
           <Text as="h2">{huntersLodgeName}</Text>
-          {!doesHuntersLodgeExist &&
-            t(
-              'You need to build the {{buildingName}} before you can start hunting parties.',
-              { buildingName: huntersLodgeName },
-            )}
+          {!doesHuntersLodgeExist && (
+            <span>
+              {t(
+                'You need to build the {{buildingName}} before you can start hunting parties.',
+                { buildingName: huntersLodgeName },
+              )}
+            </span>
+          )}
           {doesHuntersLodgeExist && <HuntersLodgeHuntingPartyTable />}
           {animalCageBatches.length > 0 && (
             <SectionContent>
@@ -233,51 +239,66 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
         <Separator orientation="horizontal" />
         <SectionContent>
           <Text as="h2">{gatherersHutName}</Text>
-          {!doesGatherersHutExist &&
-            t(
-              'You need to build the {{buildingName}} before you can start gathering expeditions.',
-              { buildingName: gatherersHutName },
-            )}
+          {!doesGatherersHutExist && (
+            <span>
+              {t(
+                'You need to build the {{buildingName}} before you can start gathering expeditions.',
+                { buildingName: gatherersHutName },
+              )}
+            </span>
+          )}
           {doesGatherersHutExist && <GatherersHutGatheringExpeditionTable />}
         </SectionContent>
         <Separator orientation="horizontal" />
         <SectionContent>
           <Text as="h2">{academyName}</Text>
-          {!doesAcademyExist &&
-            t(
-              'You need to build the {{buildingName}} before you can start research.',
-              { buildingName: academyName },
-            )}
+          {!doesAcademyExist && (
+            <span>
+              {t(
+                'You need to build the {{buildingName}} before you can start research.',
+                { buildingName: academyName },
+              )}
+            </span>
+          )}
           {doesAcademyExist && <AcademyResearchTable />}
         </SectionContent>
         <Separator orientation="horizontal" />
         <SectionContent>
           <Text as="h2">{smithyName}</Text>
-          {!doesSmithyExist &&
-            t(
-              'You need to build the {{buildingName}} before you can improve troops.',
-              { buildingName: smithyName },
-            )}
+          {!doesSmithyExist && (
+            <span>
+              {t(
+                'You need to build the {{buildingName}} before you can improve troops.',
+                { buildingName: smithyName },
+              )}
+            </span>
+          )}
           {doesSmithyExist && <SmithyImprovementTable />}
         </SectionContent>
         <Separator orientation="horizontal" />
         <SectionContent>
           <Text as="h2">{marketplaceName}</Text>
-          {!doesMarketplaceExist &&
-            t(
-              'You need to build the {{buildingName}} before you can dispatch merchants.',
-              { buildingName: marketplaceName },
-            )}
+          {!doesMarketplaceExist && (
+            <span>
+              {t(
+                'You need to build the {{buildingName}} before you can dispatch merchants.',
+                { buildingName: marketplaceName },
+              )}
+            </span>
+          )}
           {doesMarketplaceExist && <MerchantMovementTable />}
         </SectionContent>
         <Separator orientation="horizontal" />
         <SectionContent>
           <Text as="h2">{townHallName}</Text>
-          {!doesTownHallExist &&
-            t(
-              'You need to build the {{buildingName}} before you can organize celebrations.',
-              { buildingName: townHallName },
-            )}
+          {!doesTownHallExist && (
+            <span>
+              {t(
+                'You need to build the {{buildingName}} before you can organize celebrations.',
+                { buildingName: townHallName },
+              )}
+            </span>
+          )}
           {doesTownHallExist && <TownHallCelebrationTable />}
         </SectionContent>
         {tribe === 'teutons' && (
@@ -285,11 +306,14 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
             <Separator orientation="horizontal" />
             <Section>
               <Text as="h2">{breweryName}</Text>
-              {!doesBreweryExist &&
-                t(
-                  'You need to build the {{buildingName}} before you can organize celebrations.',
-                  { buildingName: breweryName },
-                )}
+              {!doesBreweryExist && (
+                <span>
+                  {t(
+                    'You need to build the {{buildingName}} before you can organize celebrations.',
+                    { buildingName: breweryName },
+                  )}
+                </span>
+              )}
               <Alert variant="warning">
                 {t('This section is still under development')}
               </Alert>
