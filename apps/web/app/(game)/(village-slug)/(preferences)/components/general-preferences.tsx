@@ -212,6 +212,7 @@ export const GeneralPreferences = () => {
           </Text>
           <div className="flex flex-1 justify-end items-center">
             <Switch
+              aria-label={t('Developer console')}
               onCheckedChange={() =>
                 updatePreference({
                   preferenceName: 'isDeveloperToolsConsoleEnabled',

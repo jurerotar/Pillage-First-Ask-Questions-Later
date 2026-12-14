@@ -30,8 +30,7 @@ const saveScreenshot = async (page: Page, name: string) => {
     await page.screenshot({
       type: 'png',
       style: `
-        li:has(> [aria-label="Developer tools"]),
-        li:has(> [aria-label="Report a bug"]) {
+        li:has(> [aria-label="Developer tools"]) {
           display: none !important;
         }
       `,
@@ -62,10 +61,10 @@ const disableDeveloperTools = async (page: Page) => {
   const preferencesUrl = page.url().replace('/resources', '/preferences');
   await gotoAndWaitForPageReady(page, preferencesUrl);
 
-  const developerConsoleSwitch = page
-    .getByText('Developer console', { exact: true })
-    .locator('xpath=ancestor::div[contains(@class, "flex gap-2")][1]')
-    .getByRole('switch');
+  const developerConsoleSwitch = page.getByRole('switch', {
+    name: 'Developer console',
+    exact: true,
+  });
 
   await developerConsoleSwitch.waitFor({
     state: 'visible',

@@ -1,3 +1,27 @@
+## Version 0.4.90
+
+#### Dec 14, 2026
+
+- [Feature] Added the ability to search for buildings across all construction categories.
+- [Feature] You can now open the combat simulator directly from an oasis on the map or from the animal finder.
+  The defending animals are automatically added to the simulator.
+- [Feature] Added the ability to enable or disable notifications for individual events. You can now also see how many
+  options you've selected in your preferences.
+- [Feature] You can now navigate between reports using the left and right arrow keys. Pressing Escape takes you
+  back to the reports list.
+- [UIUXImprovement] Added the ability to split resources evenly or clear all resource amounts at once in the Marketplace.
+- [UIUXImprovement] Clicking on a unit's research requirement now takes you directly to that unit in the Academy.
+- [UIUXImprovement] Oases owned by players now have a blue border on the map.
+- [UIUXImprovement] Added map coordinate controls for faster navigation through the game world map.
+- [UIUXImprovement] You'll now be warned if collecting a quest reward would cause you to exceed your storage capacity.
+- [UIUXImprovement] You'll now be asked to confirm before deleting a game world, report, trade route or farm list,
+  or abandoning an oasis.
+- [UIUXImprovement] Removed the in-game bug report form.
+- [BugFix] Fixed an issue where opening an unread report would remove it from the list of reports you could navigate
+  through. It now stays in the list until you return to the reports page.
+- [BugFix] Fixed an issue where animals didn't have any wheat consumption assigned to them.
+- [BugFix] Fixed an issue with dark mode styling on error pages.
+
 ## Version 0.4.89
 
 #### Dec 8, 2026
