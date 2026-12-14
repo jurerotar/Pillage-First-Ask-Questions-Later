@@ -5,14 +5,7 @@ import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useEventsByType } from 'app/(game)/(village-slug)/hooks/use-events-by-type';
 import { Button } from 'app/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from 'app/components/ui/dialog';
+import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
 import {
   Table,
   TableBody,
@@ -28,7 +21,6 @@ export const SmithyImprovementTable = () => {
   const { t } = useTranslation();
   const {
     isOpen: isCancelImprovementDialogOpen,
-    toggleModal: toggleCancelImprovementDialog,
     openModal,
     closeModal,
     data,
@@ -121,37 +113,19 @@ export const SmithyImprovementTable = () => {
         </TableBody>
       </Table>
       {eventIdToBeCancelled && (
-        <Dialog
+        <ConfirmationDialog
           open={isCancelImprovementDialogOpen}
-          onOpenChange={toggleCancelImprovementDialog}
+          title={t('Cancel unit improvement')}
+          description={t('Following upgrades will be canceled.')}
+          confirmLabel={t('Confirm')}
+          confirmVariant="default"
+          onClose={closeModal}
+          onConfirm={() =>
+            cancelUnitImprovement({ eventId: eventIdToBeCancelled })
+          }
         >
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>{t('Cancel unit improvement')}</DialogTitle>
-              <DialogDescription>
-                {t('Following upgrades will be canceled.')}
-              </DialogDescription>
-            </DialogHeader>
-            <ErrorBag errorBag={errorBag} />
-            <DialogFooter className="mt-4">
-              <Button
-                variant="outline"
-                type="button"
-                onClick={closeModal}
-              >
-                {t('Cancel')}
-              </Button>
-              <Button
-                onClick={() => {
-                  cancelUnitImprovement({ eventId: eventIdToBeCancelled });
-                  closeModal();
-                }}
-              >
-                {t('Confirm')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          <ErrorBag errorBag={errorBag} />
+        </ConfirmationDialog>
       )}
     </OverflowContainer>
   );

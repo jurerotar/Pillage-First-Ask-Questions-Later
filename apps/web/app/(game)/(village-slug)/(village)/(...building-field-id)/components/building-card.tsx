@@ -38,14 +38,7 @@ import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from 'app/components/ui/dialog';
+import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
 import { useDialog } from 'app/hooks/use-dialog';
 import { formatTime } from 'app/utils/time';
 
@@ -220,69 +213,6 @@ export const BuildingUnfinishedNotice = () => {
         'Building is not fully implemented, some functionality may be missing.',
       )}
     </Alert>
-  );
-};
-
-type BuildingScheduledConstructionConfirmationDialogProps = {
-  isOpen: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-};
-
-const BuildingScheduledConstructionConfirmationDialog = ({
-  isOpen,
-  onCancel,
-  onConfirm,
-}: BuildingScheduledConstructionConfirmationDialogProps) => {
-  const { t } = useTranslation();
-  const {
-    buildingConstructionReadinessAssessment,
-    shouldAllowUnmetRequirementsForScheduledConstruction,
-  } = use(BuildingCardContext);
-
-  if (
-    buildingConstructionReadinessAssessment?.canBuild ||
-    !shouldAllowUnmetRequirementsForScheduledConstruction
-  ) {
-    return null;
-  }
-
-  return (
-    <Dialog
-      open={isOpen}
-      onOpenChange={(open) => {
-        if (!open) {
-          onCancel();
-        }
-      }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('Confirm queued construction')}</DialogTitle>
-        </DialogHeader>
-        <DialogDescription>
-          <Alert variant="warning">
-            {t(
-              'This building does not currently meet all requirements. You may still schedule it, but construction will only start if all prerequisites are met.',
-            )}
-          </Alert>
-        </DialogDescription>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={onCancel}
-          >
-            {t('Cancel')}
-          </Button>
-          <Button
-            variant="confirm"
-            onClick={onConfirm}
-          >
-            {t('Confirm')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 };
 
@@ -656,6 +586,7 @@ const BuildingCardActionsUpgrade = ({
 };
 
 export const BuildingActions = () => {
+  const { t } = useTranslation();
   const {
     buildingId,
     building,
@@ -699,7 +630,6 @@ export const BuildingActions = () => {
     !canBuild && shouldAllowUnmetRequirementsForScheduledConstruction;
 
   const queueBuildingConstruction = async () => {
-    closeScheduledConstructionConfirmationModal();
     await navigateBack();
     startTransition(() => {
       constructBuilding();
@@ -736,13 +666,22 @@ export const BuildingActions = () => {
           buildingId={buildingId}
           onBuildingConstruction={onBuildingConstruction}
         />
-        <BuildingScheduledConstructionConfirmationDialog
-          isOpen={isScheduledConstructionConfirmationOpen}
-          onCancel={() => {
-            closeScheduledConstructionConfirmationModal();
-          }}
-          onConfirm={queueBuildingConstruction}
-        />
+        {shouldConfirmUnmetScheduledConstruction && (
+          <ConfirmationDialog
+            open={isScheduledConstructionConfirmationOpen}
+            title={t('Confirm queued construction')}
+            confirmVariant="confirm"
+            confirmLabel={t('Confirm')}
+            onClose={closeScheduledConstructionConfirmationModal}
+            onConfirm={queueBuildingConstruction}
+          >
+            <Alert variant="warning">
+              {t(
+                'This building does not currently meet all requirements. You may still schedule it, but construction will only start if all prerequisites are met.',
+              )}
+            </Alert>
+          </ConfirmationDialog>
+        )}
       </section>
     );
   }

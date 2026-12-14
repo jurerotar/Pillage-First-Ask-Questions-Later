@@ -13,8 +13,10 @@ import {
 type ConfirmationDialogProps = {
   open: boolean;
   title: string;
-  description: ReactNode;
+  description?: ReactNode;
   confirmLabel: string;
+  confirmVariant?: 'default' | 'confirm' | 'destructive';
+  footerActions?: ReactNode;
   confirmDisabled?: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -26,6 +28,8 @@ export const ConfirmationDialog = ({
   title,
   description,
   confirmLabel,
+  confirmVariant = 'destructive',
+  footerActions,
   confirmDisabled,
   onConfirm,
   onClose,
@@ -46,12 +50,15 @@ export const ConfirmationDialog = ({
       <DialogContent initialFocus={cancelRef}>
         <DialogHeader>
           <DialogTitle className="pr-6">{title}</DialogTitle>
-          <DialogDescription className="wrap-anywhere">
-            {description}
-          </DialogDescription>
+          {description && (
+            <DialogDescription className="wrap-anywhere">
+              {description}
+            </DialogDescription>
+          )}
         </DialogHeader>
+        {children}
         <DialogFooter className="flex-wrap">
-          {children}
+          {footerActions}
           <Button
             ref={cancelRef}
             variant="outline"
@@ -60,7 +67,7 @@ export const ConfirmationDialog = ({
             {t('Cancel')}
           </Button>
           <Button
-            variant="destructive"
+            variant={confirmVariant}
             disabled={confirmDisabled}
             onClick={() => {
               onClose();

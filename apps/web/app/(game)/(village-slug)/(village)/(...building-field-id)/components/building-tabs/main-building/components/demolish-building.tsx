@@ -19,14 +19,7 @@ import { usePreferences } from 'app/(game)/(village-slug)/hooks/use-preferences'
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from 'app/components/ui/dialog';
+import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
 import {
   Select,
   SelectContent,
@@ -181,8 +174,6 @@ export const DemolishBuilding = () => {
     if (preferences.isAutomaticNavigationAfterBuildingLevelChangeEnabled) {
       await navigate('..', { relative: 'path' });
     }
-
-    closeModal();
   };
 
   return (
@@ -282,34 +273,19 @@ export const DemolishBuilding = () => {
           </Button>
         </div>
 
-        <Dialog
+        <ConfirmationDialog
           open={isOpen}
-          onOpenChange={(open) => !open && closeModal()}
+          title={confirmationTitle}
+          description={t(
+            'This action is permanent and cannot be reversed except by re-constructing and re-upgrading the building.',
+          )}
+          confirmLabel={t('Confirm')}
+          confirmVariant="default"
+          onClose={closeModal}
+          onConfirm={onConfirm}
         >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{confirmationTitle}</DialogTitle>
-            </DialogHeader>
-
-            <DialogDescription>
-              {t(
-                'This action is permanent and cannot be reversed except by re-constructing and re-upgrading the building.',
-              )}
-            </DialogDescription>
-
-            <ErrorBag errorBag={confirmationConsequences} />
-
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={closeModal}
-              >
-                {t('Cancel')}
-              </Button>
-              <Button onClick={onConfirm}>{t('Confirm')}</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          <ErrorBag errorBag={confirmationConsequences} />
+        </ConfirmationDialog>
       </SectionContent>
     </Section>
   );

@@ -6,14 +6,7 @@ import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { useCancelDemolition } from 'app/(game)/(village-slug)/hooks/use-cancel-demolition';
 import { CurrentVillageBuildingQueueContext } from 'app/(game)/(village-slug)/providers/current-village-building-queue-context';
 import { Button } from 'app/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from 'app/components/ui/dialog';
+import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
 import {
   Table,
   TableBody,
@@ -28,7 +21,6 @@ export const MainBuildingDemolitionTable = () => {
   const { t } = useTranslation();
   const {
     isOpen: isCancelDemolitionDialogOpen,
-    toggleModal: toggleCancelDemolitionDialog,
     openModal,
     closeModal,
     data,
@@ -86,36 +78,15 @@ export const MainBuildingDemolitionTable = () => {
         </TableBody>
       </Table>
       {eventIdToBeCancelled && (
-        <Dialog
+        <ConfirmationDialog
           open={isCancelDemolitionDialogOpen}
-          onOpenChange={toggleCancelDemolitionDialog}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t('Cancel demolition')}</DialogTitle>
-              <DialogDescription>
-                {t('Are you sure you want to cancel this demolition?')}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="mt-4">
-              <Button
-                variant="outline"
-                type="button"
-                onClick={closeModal}
-              >
-                {t('Cancel')}
-              </Button>
-              <Button
-                onClick={() => {
-                  cancelDemolition();
-                  closeModal();
-                }}
-              >
-                {t('Confirm')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          title={t('Cancel demolition')}
+          description={t('Are you sure you want to cancel this demolition?')}
+          confirmLabel={t('Confirm')}
+          confirmVariant="default"
+          onClose={closeModal}
+          onConfirm={() => cancelDemolition()}
+        />
       )}
     </OverflowContainer>
   );
