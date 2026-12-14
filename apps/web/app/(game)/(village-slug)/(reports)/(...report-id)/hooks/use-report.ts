@@ -37,16 +37,7 @@ export const useReport = (reportId: BaseReport['id']) => {
       queryClient.setQueriesData<ReportListingDto[]>(
         {
           queryKey: [reportListingsCacheKey],
-          predicate: (query) => query.queryKey[2] === 'unread',
-        },
-        (reports) => reports?.filter(({ id }) => id !== reportId),
-      );
-
-      queryClient.setQueriesData<ReportListingDto[]>(
-        {
-          queryKey: [reportListingsCacheKey],
           predicate: ({ queryKey }) =>
-            queryKey[2] !== 'unread' &&
             queryKey[1] !== unreadReportCountQueryKey,
         },
         (reports) =>
