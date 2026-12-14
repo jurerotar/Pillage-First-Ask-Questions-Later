@@ -12,8 +12,11 @@ import { FormControl, FormField, FormItem } from 'app/components/ui/form';
 import { Input } from 'app/components/ui/input';
 import {
   clampResourceAmount,
+  emptyResources,
   getResourceInputMax,
+  getTotalResources,
   resourceTypes,
+  splitResourcesEvenly,
 } from '../utils/resources';
 import type { MarketplaceSendResourcesFormValues } from '../utils/schema';
 
@@ -36,6 +39,13 @@ export const ResourceSelector = ({
   const form = useFormContext<MarketplaceSendResourcesFormValues>();
   const resolvedAvailableLabel = availableLabel ?? t('Available');
 
+  const setResources = (resources: ResourcesType) => {
+    form.setValue('resources', resources, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+  };
+
   const setResourceAmount = (resource: Resource, value: number) => {
     form.setValue(`resources.${resource}`, value, { shouldValidate: true });
   };
@@ -56,6 +66,33 @@ export const ResourceSelector = ({
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="col-span-full flex justify-start gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={
+            totalCapacity <= 0 ||
+            !resourceTypes.some((resource) => availableResources[resource] >= 1)
+          }
+          onClick={() =>
+            setResources(
+              splitResourcesEvenly(availableResources, totalCapacity),
+            )
+          }
+        >
+          {t('Split evenly')}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={getTotalResources(selectedResources) === 0}
+          onClick={() => setResources({ ...emptyResources })}
+        >
+          {t('Clear')}
+        </Button>
+      </div>
       {resourceTypes.map((resource) => {
         const maxAmount = getResourceInputMax({
           availableResources,

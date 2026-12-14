@@ -28,6 +28,27 @@ export const getTotalResources = (resources: ResourcesType) => {
   return totalResources;
 };
 
+export const splitResourcesEvenly = (
+  available: ResourcesType,
+  totalCapacity: number,
+): ResourcesType => {
+  const amounts = { ...emptyResources };
+  let remaining = Math.max(0, Math.floor(totalCapacity));
+  // Allocate scarce resources first so their unused share goes to the others.
+  const byStock = resourceTypes.toSorted((a, b) => available[a] - available[b]);
+
+  for (const [index, resource] of byStock.entries()) {
+    const share = Math.ceil(remaining / (byStock.length - index));
+    amounts[resource] = Math.min(
+      share,
+      Math.max(0, Math.floor(available[resource])),
+    );
+    remaining -= amounts[resource];
+  }
+
+  return amounts;
+};
+
 export const getResourceInputMax = ({
   availableResources,
   selectedResources,
