@@ -1,3 +1,4 @@
+import { clsx } from 'clsx';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -8,10 +9,12 @@ import { Text } from 'app/components/text';
 
 type VillageBuildingLinkProps = {
   buildingId: Building['id'];
+  tab?: string;
 };
 
 export const VillageBuildingLink = ({
   buildingId,
+  tab,
 }: VillageBuildingLinkProps) => {
   const { t } = useTranslation();
   const { currentVillage } = useCurrentVillage();
@@ -33,7 +36,12 @@ export const VillageBuildingLink = ({
       >
         <Link
           relative="path"
-          to={`../${matchingBuildingField.id}`}
+          to={{
+            pathname: `../${matchingBuildingField.id}`,
+            search: clsx(
+              tab && matchingBuildingField.level > 0 && `?tab=${tab}`,
+            ),
+          }}
         >
           {buildingName}
         </Link>

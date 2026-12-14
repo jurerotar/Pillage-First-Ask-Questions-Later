@@ -659,6 +659,10 @@ export const UnitRequirements = () => {
               <Text>
                 <VillageBuildingLink
                   buildingId={assessedRequirement.buildingId}
+                  tab={clsx(
+                    assessedRequirement.buildingId === 'ACADEMY' &&
+                      'unit-research',
+                  )}
                 />{' '}
                 <span
                   className={clsx(
