@@ -191,17 +191,18 @@ export const ServerCard = ({ server }: ServerCardProps) => {
         confirmDisabled={isActionPending}
         onClose={cancelDeletion}
         onConfirm={() => deleteGameWorld({ server })}
-      >
-        <Button
-          className="mr-auto"
-          variant="outline"
-          disabled={isActionPending}
-          onClick={() => exportGameWorld({ server })}
-        >
-          <FaDownload />
-          {isExportGameWorldPending ? 'Exporting…' : 'Download backup'}
-        </Button>
-      </ConfirmationDialog>
+        footerActions={
+          <Button
+            className="mr-auto"
+            variant="outline"
+            disabled={isActionPending}
+            onClick={() => exportGameWorld({ server })}
+          >
+            <FaDownload />
+            {isExportGameWorldPending ? 'Exporting…' : 'Download backup'}
+          </Button>
+        }
+      />
       <ShareGameWorldDialog
         server={server}
         isOpen={isShareOpen}

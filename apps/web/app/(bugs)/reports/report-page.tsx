@@ -1,5 +1,7 @@
 import { Link, useParams } from 'react-router';
 import { Button } from 'app/components/ui/button';
+import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
+import { useDialog } from 'app/hooks/use-dialog';
 import { formatDate } from '../api';
 import { CopyableText } from '../components/copyable-text';
 import { useCloseReport } from './hooks/use-close-report';
@@ -12,6 +14,7 @@ export const ReportPage = ({ token }: { token: string }) => {
   const reportQuery = useReport(token, reportId);
   const closeReport = useCloseReport(token, reportId);
   const deleteReport = useDeleteReport(token, reportId);
+  const { isOpen, openModal, closeModal } = useDialog();
   const download = useDownloadWorld(token);
 
   const pending =
@@ -167,18 +170,19 @@ export const ReportPage = ({ token }: { token: string }) => {
           type="button"
           className="border-destructive text-destructive"
           disabled={pending}
-          onClick={() => {
-            if (
-              window.confirm(
-                'Delete this report and its uploaded game world? This cannot be undone.',
-              )
-            ) {
-              deleteReport.mutate();
-            }
-          }}
+          onClick={() => openModal()}
         >
           Delete report
         </Button>
+        <ConfirmationDialog
+          open={isOpen}
+          title="Delete bug report?"
+          description="This permanently deletes the report and its uploaded game world."
+          confirmLabel="Delete report"
+          confirmDisabled={pending}
+          onClose={closeModal}
+          onConfirm={() => deleteReport.mutate()}
+        />
         {pending && <span role="status">Working…</span>}
         {closeReport.error && (
           <p
