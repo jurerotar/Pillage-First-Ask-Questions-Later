@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { useMemo } from 'react';
+import { use, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuCheck } from 'react-icons/lu';
 import { getQuestRewards } from '@pillage-first/game-assets/utils/quests';
@@ -7,6 +7,7 @@ import type {
   Quest,
   QuestReward as QuestRewardType,
 } from '@pillage-first/types/models/quest';
+import { formatNumber } from '@pillage-first/utils/format';
 import {
   isHeroExperienceQuestReward,
   isQuestCollectable,
@@ -20,10 +21,48 @@ import {
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { useQuests } from 'app/(game)/(village-slug)/hooks/use-quests';
+import { CurrentVillageComputedEffectsContext } from 'app/(game)/(village-slug)/providers/current-village-computed-effects-context';
+import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { Text } from 'app/components/text';
+import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
 import { Pagination } from 'app/components/ui/pagination';
+
+const overflow = (stored: number, capacity: number, amount: number) => {
+  return Math.max(0, amount - Math.max(0, capacity - Math.floor(stored)));
+};
+
+const QuestOverflowWarning = ({ amount }: { amount: number }) => {
+  const { t } = useTranslation();
+  const { wood, clay, iron, wheat } = use(
+    CurrentVillageLiveResourcesSnapshotContext,
+  );
+  const { computedWarehouseCapacityEffect, computedGranaryCapacityEffect } =
+    use(CurrentVillageComputedEffectsContext);
+
+  const warehouse = computedWarehouseCapacityEffect.total;
+  const lost =
+    overflow(wood, warehouse, amount) +
+    overflow(clay, warehouse, amount) +
+    overflow(iron, warehouse, amount) +
+    overflow(wheat, computedGranaryCapacityEffect.total, amount);
+
+  if (lost === 0) {
+    return null;
+  }
+
+  return (
+    <Alert variant="warning">
+      {t(
+        'You’ll lose {{amount}} resources if you collect now. Free up storage space first.',
+        {
+          amount: formatNumber(lost),
+        },
+      )}
+    </Alert>
+  );
+};
 
 type QuestRewardProps = {
   reward: QuestRewardType;
@@ -141,6 +180,14 @@ const QuestListItem = ({
 
   const rewards = getQuestRewards(quest.id);
 
+  let resourceAmount = 0;
+
+  for (const reward of rewards) {
+    if (isResourceQuestReward(reward)) {
+      resourceAmount += reward.amount;
+    }
+  }
+
   return (
     <div className="relative border rounded-xs p-2 shadow-xs">
       <div className="flex flex-col gap-2">
@@ -202,6 +249,9 @@ const QuestListItem = ({
                 />
               ))}
             </div>
+          )}
+          {isCollectable && resourceAmount > 0 && (
+            <QuestOverflowWarning amount={resourceAmount} />
           )}
         </div>
 

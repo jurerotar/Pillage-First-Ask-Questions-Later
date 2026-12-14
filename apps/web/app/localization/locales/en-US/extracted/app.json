@@ -1056,6 +1056,7 @@
   "You need to build the {{buildingName}} before you can train troops.": "You need to build the {{buildingName}} before you can train troops.",
   "You need to research {{unitName}} at the {{academyName}} before you can begin training.": "You need to research {{unitName}} at the {{academyName}} before you can begin training.",
   "You need to upgrade the {{buildingName}} to level 10 before you can start demolishing buildings.": "You need to upgrade the {{buildingName}} to level 10 before you can start demolishing buildings.",
+  "You’ll lose {{amount}} resources if you collect now. Free up storage space first.": "You’ll lose {{amount}} resources if you collect now. Free up storage space first.",
   "You've blocked notifications for this site. To receive alerts, you'll need to re-enable them in your browser settings.": "You've blocked notifications for this site. To receive alerts, you'll need to re-enable them in your browser settings.",
   "You've not yet enabled notifications for this site. To receive alerts, you'll need to enable them by clicking on the \"Enable notifications\" button.": "You've not yet enabled notifications for this site. To receive alerts, you'll need to enable them by clicking on the \"Enable notifications\" button.",
   "Your current game world and browser details will be attached automatically.": "Your current game world and browser details will be attached automatically.",
