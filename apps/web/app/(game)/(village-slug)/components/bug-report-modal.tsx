@@ -358,9 +358,11 @@ export const BugReportModal = ({ isOpen, onClose }: BugReportModalProps) => {
               disabled={isSubmitting}
             >
               {isSubmitting && <Spinner className="mr-2" />}
-              {isSubmitting
-                ? t('Submitting bug report…')
-                : t('Submit bug report')}
+              <span>
+                {isSubmitting
+                  ? t('Submitting bug report…')
+                  : t('Submit bug report')}
+              </span>
             </Button>
           </DialogFooter>
         </form>

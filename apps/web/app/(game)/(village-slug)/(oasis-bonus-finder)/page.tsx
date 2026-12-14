@@ -155,14 +155,14 @@ const useOasisBonusItems = () => {
         value: oasisBonus,
         label: (
           <span className="inline-flex items-center gap-2">
-            {firstBonusValue}%
+            <span>{`${firstBonusValue}%`}</span>
             <Icon
               className="size-4"
               type={firstBonusResource}
             />
             {secondBonusValue && secondBonusResource && (
               <>
-                {firstBonusValue}%
+                <span>{`${secondBonusValue}%`}</span>
                 <Icon
                   className="size-4"
                   type={secondBonusResource}
@@ -423,7 +423,7 @@ const OasisBonusFinderPage = ({ params }: Route.ComponentProps) => {
                                     className="size-4"
                                     type="wheat"
                                   />
-                                  {t('Any cropper')}
+                                  <span>{t('Any cropper')}</span>
                                 </SelectItem>
                               );
                             }

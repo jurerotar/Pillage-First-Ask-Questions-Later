@@ -239,7 +239,7 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
                                   <Icon
                                     type={unitIdToUnitIconMapper(unit.id)}
                                   />
-                                  {t(`UNITS.${unit.id}.NAME`)}
+                                  <span>{t(`UNITS.${unit.id}.NAME`)}</span>
                                 </SelectItem>
                               ))}
                             </SelectContent>

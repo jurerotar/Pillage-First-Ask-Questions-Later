@@ -359,7 +359,7 @@ export const BattleParticipantTable = ({
             <Text>
               {t('Health')}: {troops.hero.healthBefore}% →{' '}
               {troops.hero.healthAfter}%{' '}
-              {troops.hero.healthAfter === 0 && t('(Died)')}
+              {troops.hero.healthAfter === 0 && <span>{t('(Died)')}</span>}
             </Text>
             <Text>
               {t('Experience gained')}:{' '}
@@ -427,12 +427,7 @@ const BattleInformationRow = ({
           : t('Village conquest')}
         : {outcome.conquest.succeeded ? t('Successful') : t('Unsuccessful')}
         {outcome.conquest.failureReason !== null && (
-          <>
-            .{' '}
-            {t(
-              `REPORTS.CONQUEST_FAILURE_REASONS.${outcome.conquest.failureReason}`,
-            )}
-          </>
+          <span>{`. ${t(`REPORTS.CONQUEST_FAILURE_REASONS.${outcome.conquest.failureReason}`)}`}</span>
         )}
       </>,
     );
@@ -700,16 +695,16 @@ export const MovementReportTable = () => {
             </Link>{' '}
             {t('to')}{' '}
             {targetPlayerName && targetPlayerSlug && (
-              <>
+              <span>
                 <Link
                   to={`../players/${targetPlayerSlug}`}
                   className="text-link"
                 >
                   {targetPlayerName}
                 </Link>{' '}
-              </>
+              </span>
             )}
-            {t('from')}{' '}
+            <span>{`${t('from')} `}</span>
             <Link
               to={`../map?x=${targetCoordinates.x}&y=${targetCoordinates.y}`}
               className="text-link"
