@@ -18,6 +18,7 @@ import {
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
+import { buildOasisSimulatorUrl } from 'app/(game)/(village-slug)/utils/combat-simulator-params';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { oasisAnimalFinderCacheKey } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
@@ -30,6 +31,7 @@ import {
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
+import { buttonVariants } from 'app/components/ui/cvas/button-cva';
 import {
   Form,
   FormControl,
@@ -80,6 +82,9 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
   });
 
   const { coordinates } = currentVillage;
+  const rallyPoint = currentVillage.buildingFields.find(
+    ({ buildingId, level }) => buildingId === 'RALLY_POINT' && level > 0,
+  );
 
   const x = Number.parseInt(searchParams.get('x')!, 10) ?? coordinates.x;
   const y = Number.parseInt(searchParams.get('y')!, 10) ?? coordinates.y;
@@ -325,6 +330,11 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
             </Text>
           )}
 
+          {isFetched && data.length > 0 && !rallyPoint && (
+            <Text className="text-muted-foreground">
+              {t('Build a level 1 Rally Point to use the combat simulator.')}
+            </Text>
+          )}
           <OverflowContainer>
             <Table>
               <TableHeader>
@@ -342,6 +352,11 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
                   <TableHeaderCell>
                     <Text>{t('Animals')}</Text>
                   </TableHeaderCell>
+                  {rallyPoint && (
+                    <TableHeaderCell>
+                      <Text>{t('Actions')}</Text>
+                    </TableHeaderCell>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -349,7 +364,7 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
                   <TableRow>
                     <TableCell
                       className="text-left"
-                      colSpan={5}
+                      colSpan={rallyPoint ? 6 : 5}
                     >
                       <Text>{t('Define your criteria and click search.')}</Text>
                     </TableCell>
@@ -416,6 +431,19 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
                             ))}
                           </Text>
                         </TableCell>
+                        {rallyPoint && (
+                          <TableCell>
+                            <Link
+                              className={buttonVariants({ size: 'fit' })}
+                              to={buildOasisSimulatorUrl(
+                                rallyPoint.id,
+                                animals,
+                              )}
+                            >
+                              {t('Simulate')}
+                            </Link>
+                          </TableCell>
+                        )}
                       </TableRow>
                     ),
                   )}

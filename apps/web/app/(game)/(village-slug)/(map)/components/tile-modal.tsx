@@ -42,10 +42,12 @@ import { useTileTroopMovements } from 'app/(game)/(village-slug)/hooks/use-tile-
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { useVillageTroopMovements } from 'app/(game)/(village-slug)/hooks/use-village-troop-movements';
 import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
+import { buildOasisSimulatorUrl } from 'app/(game)/(village-slug)/utils/combat-simulator-params';
 import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
+import { buttonVariants } from 'app/components/ui/cvas/button-cva';
 import {
   DialogContent,
   DialogDescription,
@@ -362,7 +364,13 @@ type OasisTileModalAnimalsProps = {
 };
 
 const OasisTileModalAnimals = ({ tile }: OasisTileModalAnimalsProps) => {
+  const { t } = useTranslation();
+  const { currentVillage } = useCurrentVillage();
   const { tileTroops } = useTileTroops(tile.id);
+
+  const rallyPoint = currentVillage.buildingFields.find(
+    ({ buildingId, level }) => buildingId === 'RALLY_POINT' && level > 0,
+  );
 
   return (
     <div className="flex flex-col flex-wrap gap-2">
@@ -378,6 +386,19 @@ const OasisTileModalAnimals = ({ tile }: OasisTileModalAnimalsProps) => {
           {amount}
         </span>
       ))}
+      <Text as="h3">{t('Actions')}</Text>
+      {rallyPoint ? (
+        <Link
+          className={buttonVariants({ variant: 'textLink' })}
+          to={buildOasisSimulatorUrl(rallyPoint.id, tileTroops)}
+        >
+          {t('Open in simulator')}
+        </Link>
+      ) : (
+        <Text className="text-muted-foreground">
+          {t('Build a level 1 Rally Point to use the combat simulator.')}
+        </Text>
+      )}
     </div>
   );
 };
