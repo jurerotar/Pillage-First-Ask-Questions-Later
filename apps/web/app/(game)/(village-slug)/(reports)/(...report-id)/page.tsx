@@ -47,6 +47,7 @@ import {
   ReportsBackButton,
 } from './components/report-navigation';
 import { useReport } from './hooks/use-report';
+import { useReportShortcuts } from './hooks/use-report-shortcuts';
 
 const ReportPage = ({ params }: Route.ComponentProps) => {
   const { reportId: reportIdParam, villageSlug, serverSlug } = params;
@@ -63,6 +64,7 @@ const ReportPage = ({ params }: Route.ComponentProps) => {
     previousUnreadReportId,
     nextUnreadReportId,
   } = useAdjacentReports(reportId, reports);
+  useReportShortcuts(nextReportId, previousReportId);
 
   const title = `${t('Report - {{reportId}}', { reportId })}  | Pillage First! - ${serverSlug} - ${villageSlug}`;
 
