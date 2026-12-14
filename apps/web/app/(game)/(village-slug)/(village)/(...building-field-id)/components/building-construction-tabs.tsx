@@ -1,5 +1,6 @@
-import { use, useMemo } from 'react';
+import { use, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LuSearch } from 'react-icons/lu';
 import { buildings } from '@pillage-first/game-assets/buildings';
 import type { Building } from '@pillage-first/types/models/building';
 import { partition } from '@pillage-first/utils/array';
@@ -23,18 +24,20 @@ import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { CurrentVillageBuildingQueueContext } from 'app/(game)/(village-slug)/providers/current-village-building-queue-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { Text } from 'app/components/text';
+import { Input } from 'app/components/ui/input';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
 
 const tabs = ['infrastructure', 'military', 'resources'];
 
-type BuildingCategoryPanelProps = {
-  buildingCategory: Building['category'];
-};
+type BuildingCategoryPanelProps =
+  | { buildingCategory: Building['category']; search?: never }
+  | { buildingCategory?: never; search: string };
 
 const BuildingConstructionList = ({
   buildingCategory,
+  search = '',
 }: BuildingCategoryPanelProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tribe = useTribe();
   const {
     buildingFieldId,
@@ -48,7 +51,12 @@ const BuildingConstructionList = ({
     getBuildingEventQueue(buildingFieldId).length > 0;
 
   const buildingsByCategory = useMemo(
-    () => buildings.filter(({ category }) => category === buildingCategory),
+    () =>
+      buildings.filter(({ category }) => {
+        return buildingCategory
+          ? category === buildingCategory
+          : category !== 'resource-production';
+      }),
     [buildingCategory],
   );
 
@@ -103,47 +111,68 @@ const BuildingConstructionList = ({
     return [...buildableBuildings, ...nonBuildableBuildings];
   }, [availableBuildings, assessments]);
 
-  const hasNoAvailableBuildings = availableBuildings.length === 0;
+  const query = search.normalize().toLocaleLowerCase(i18n.resolvedLanguage);
+
+  const visibleBuildings = sortedAvailableBuildings.filter(({ id }) => {
+    return (
+      !query ||
+      t(`BUILDINGS.${id}.NAME`, { defaultValue: '' })
+        .normalize()
+        .toLocaleLowerCase(i18n.resolvedLanguage)
+        .includes(query)
+    );
+  });
+
+  if (visibleBuildings.length === 0) {
+    return (
+      <SectionContent>
+        <Text>
+          {query
+            ? t('No buildings match your search.')
+            : t('No buildings available')}
+        </Text>
+      </SectionContent>
+    );
+  }
 
   return (
     <SectionContent>
-      {hasNoAvailableBuildings && <Text>{t('No buildings available')}</Text>}
-      {!hasNoAvailableBuildings && (
-        <section className="flex flex-col gap-2">
-          {sortedAvailableBuildings.map((building: Building) => (
-            <div
-              key={building.id}
-              className="p-2 border border-border"
+      <section className="flex flex-col gap-2">
+        {visibleBuildings.map((building: Building) => (
+          <div
+            key={building.id}
+            className="p-2 border border-border"
+          >
+            <BuildingCard
+              buildingId={building.id}
+              buildingInstanceNumber={nextInstanceNumberByBuildingId.get(
+                building.id,
+              )}
+              buildingConstructionReadinessAssessment={assessments.get(
+                building.id,
+              )}
+              shouldAllowUnmetRequirementsForScheduledConstruction={
+                shouldAllowUnmetRequirementsForScheduledConstruction
+              }
             >
-              <BuildingCard
-                buildingId={building.id}
-                buildingInstanceNumber={nextInstanceNumberByBuildingId.get(
-                  building.id,
-                )}
-                buildingConstructionReadinessAssessment={assessments.get(
-                  building.id,
-                )}
-                shouldAllowUnmetRequirementsForScheduledConstruction={
-                  shouldAllowUnmetRequirementsForScheduledConstruction
-                }
-              >
-                <BuildingOverview />
-                <BuildingUnfinishedNotice />
-                <BuildingBenefits />
-                <BuildingCost />
-                <BuildingRequirements />
-                <BuildingActions />
-              </BuildingCard>
-            </div>
-          ))}
-        </section>
-      )}
+              <BuildingOverview />
+              <BuildingUnfinishedNotice />
+              <BuildingBenefits />
+              <BuildingCost />
+              <BuildingRequirements />
+              <BuildingActions />
+            </BuildingCard>
+          </div>
+        ))}
+      </section>
     </SectionContent>
   );
 };
 
 export const BuildingConstructionTabs = () => {
   const { t } = useTranslation();
+  const [search, setSearch] = useState('');
+  const query = search.trim();
 
   const { tabIndex, navigateToTab } = useTabParam(
     tabs,
@@ -166,67 +195,87 @@ export const BuildingConstructionTabs = () => {
       <div className="flex justify-between items-center">
         <Text as="h1">{t('Construct new building')}</Text>
       </div>
-      <Tabs
-        value={tabs[tabIndex] ?? tabs[0]}
-        onValueChange={(value) => {
-          navigateToTab(value);
-        }}
-      >
-        <TabList>
-          <Tab value="infrastructure">{t('Infrastructure')}</Tab>
-          <Tab value="military">{t('Military')}</Tab>
-          <Tab value="resources">{t('Resources')}</Tab>
-        </TabList>
-        <TabPanel value="infrastructure">
-          <Section>
-            <SectionContent>
-              <InformationPopover ariaLabel={t('Infrastructure buildings')}>
-                <Text>
-                  {t(
-                    'Buildings focused on providing village services, growth and utility. They generally support administration and logistics rather than producing raw resources.',
-                  )}
-                </Text>
-              </InformationPopover>
-              <Text as="h2">{t('Infrastructure buildings')}</Text>
-            </SectionContent>
-            <SectionContent>
-              <BuildingConstructionList buildingCategory="infrastructure" />
-            </SectionContent>
-          </Section>
-        </TabPanel>
-        <TabPanel value="military">
-          <Section>
-            <SectionContent>
-              <InformationPopover ariaLabel={t('Military buildings')}>
-                <Text>
-                  {t(
-                    'Buildings focused on raising, upgrading and supporting armed forces and village defense. This category covers training, unit production, upgrades and defensive capabilities that increase a village’s combat effectiveness.',
-                  )}
-                </Text>
-              </InformationPopover>
-              <Text as="h2">{t('Military buildings')}</Text>
-            </SectionContent>
-            <SectionContent>
-              <BuildingConstructionList buildingCategory="military" />
-            </SectionContent>
-          </Section>
-        </TabPanel>
-        <TabPanel value="resources">
-          <Section>
-            <SectionContent>
-              <InformationPopover ariaLabel={t('Resource buildings')}>
-                <Text>
-                  {t('Buildings focused on improving village economy.')}
-                </Text>
-              </InformationPopover>
-              <Text as="h2">{t('Resource buildings')}</Text>
-            </SectionContent>
-            <SectionContent>
-              <BuildingConstructionList buildingCategory="resource-booster" />
-            </SectionContent>
-          </Section>
-        </TabPanel>
-      </Tabs>
+      <search className="relative w-64 max-w-full">
+        <LuSearch
+          aria-hidden="true"
+          className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          type="search"
+          className="pl-9!"
+          aria-label={t('Search buildings')}
+          placeholder={t('Search buildings...')}
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+        />
+      </search>
+      {query ? (
+        <Section>
+          <BuildingConstructionList search={query} />
+        </Section>
+      ) : (
+        <Tabs
+          value={tabs[tabIndex] ?? tabs[0]}
+          onValueChange={(value) => {
+            navigateToTab(value);
+          }}
+        >
+          <TabList>
+            <Tab value="infrastructure">{t('Infrastructure')}</Tab>
+            <Tab value="military">{t('Military')}</Tab>
+            <Tab value="resources">{t('Resources')}</Tab>
+          </TabList>
+          <TabPanel value="infrastructure">
+            <Section>
+              <SectionContent>
+                <InformationPopover ariaLabel={t('Infrastructure buildings')}>
+                  <Text>
+                    {t(
+                      'Buildings focused on providing village services, growth and utility. They generally support administration and logistics rather than producing raw resources.',
+                    )}
+                  </Text>
+                </InformationPopover>
+                <Text as="h2">{t('Infrastructure buildings')}</Text>
+              </SectionContent>
+              <SectionContent>
+                <BuildingConstructionList buildingCategory="infrastructure" />
+              </SectionContent>
+            </Section>
+          </TabPanel>
+          <TabPanel value="military">
+            <Section>
+              <SectionContent>
+                <InformationPopover ariaLabel={t('Military buildings')}>
+                  <Text>
+                    {t(
+                      'Buildings focused on raising, upgrading and supporting armed forces and village defense. This category covers training, unit production, upgrades and defensive capabilities that increase a village’s combat effectiveness.',
+                    )}
+                  </Text>
+                </InformationPopover>
+                <Text as="h2">{t('Military buildings')}</Text>
+              </SectionContent>
+              <SectionContent>
+                <BuildingConstructionList buildingCategory="military" />
+              </SectionContent>
+            </Section>
+          </TabPanel>
+          <TabPanel value="resources">
+            <Section>
+              <SectionContent>
+                <InformationPopover ariaLabel={t('Resource buildings')}>
+                  <Text>
+                    {t('Buildings focused on improving village economy.')}
+                  </Text>
+                </InformationPopover>
+                <Text as="h2">{t('Resource buildings')}</Text>
+              </SectionContent>
+              <SectionContent>
+                <BuildingConstructionList buildingCategory="resource-booster" />
+              </SectionContent>
+            </Section>
+          </TabPanel>
+        </Tabs>
+      )}
     </>
   );
 };
