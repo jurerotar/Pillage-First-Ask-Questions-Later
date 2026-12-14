@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import type { CellComponentProps } from 'react-window';
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { MapFilters } from '@pillage-first/types/models/map-filters';
 import type { MapMarker } from '@pillage-first/types/models/map-marker';
 import type { Preferences } from '@pillage-first/types/models/preferences';
@@ -79,7 +80,13 @@ const CellIcons = (props: CellIconsProps) => {
     return (
       <BorderIndicator
         className={tileIconClasses}
-        variant={tile.owner !== null ? 'red' : 'green'}
+        variant={
+          tile.owner === null
+            ? 'green'
+            : tile.owner.id === PLAYER_ID
+              ? 'blue'
+              : 'red'
+        }
       >
         <Icon
           type={getOasisBonusIconType(oasisResource, tile.attributes.bonusType)}
