@@ -17,6 +17,7 @@ import { reportGenerationSettingsCacheKey } from 'app/(game)/constants/query-key
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
+import { Badge } from 'app/components/ui/badge';
 import { Button } from 'app/components/ui/button';
 import { Checkbox } from 'app/components/ui/checkbox';
 import { Label } from 'app/components/ui/label';
@@ -116,6 +117,9 @@ export const ReportGenerationSettings = () => {
             variant="outline"
           >
             {t('Report generation')}
+            <Badge variant="secondary">
+              {selected.size}/{reportListingFilterSchema.options.length}
+            </Badge>
           </Button>
         }
       />
