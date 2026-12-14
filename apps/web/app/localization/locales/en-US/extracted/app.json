@@ -1078,7 +1078,7 @@
   "You need to build the {{buildingName}} before you can start hunting parties.": "You need to build the {{buildingName}} before you can start hunting parties.",
   "You need to build the {{buildingName}} before you can start research.": "You need to build the {{buildingName}} before you can start research.",
   "You need to build the {{buildingName}} before you can train troops.": "You need to build the {{buildingName}} before you can train troops.",
-  "You need to research {{unitName}} at the {{academyName}} before you can begin training.": "You need to research {{unitName}} at the {{academyName}} before you can begin training.",
+  "You need to research {{unitName}} at the <academy/> before you can begin training.": "You need to research {{unitName}} at the <academy/> before you can begin training.",
   "You need to upgrade the {{buildingName}} to level 10 before you can start demolishing buildings.": "You need to upgrade the {{buildingName}} to level 10 before you can start demolishing buildings.",
   "You’ll lose {{amount}} resources if you collect now. Free up storage space first.": "You’ll lose {{amount}} resources if you collect now. Free up storage space first.",
   "You've blocked notifications for this site. To receive alerts, you'll need to re-enable them in your browser settings.": "You've blocked notifications for this site. To receive alerts, you'll need to re-enable them in your browser settings.",
