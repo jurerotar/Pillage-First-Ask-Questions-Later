@@ -20,11 +20,13 @@ import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Badge } from 'app/components/ui/badge';
 import { Button } from 'app/components/ui/button';
+import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from 'app/components/ui/popover';
+import { useDialog } from 'app/hooks/use-dialog';
 import { useIntl } from 'app/hooks/use-intl';
 import { daysSince } from 'app/utils/time';
 
@@ -37,6 +39,11 @@ export const ServerCard = ({ server }: ServerCardProps) => {
   const lastOpened = server.lastOpenedAt ? new Date(server.lastOpenedAt) : null;
   const [isActionsOpen, setIsActionsOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const {
+    isOpen: isDeleteOpen,
+    openModal: requestDeletion,
+    closeModal: cancelDeletion,
+  } = useDialog();
   const {
     exportGameWorld,
     isExportGameWorldPending,
@@ -153,7 +160,7 @@ export const ServerCard = ({ server }: ServerCardProps) => {
               variant="ghost"
               onClick={() => {
                 setIsActionsOpen(false);
-                deleteGameWorld({ server });
+                requestDeletion();
               }}
             >
               {isDeleteGameWorldPending ? (
@@ -170,6 +177,31 @@ export const ServerCard = ({ server }: ServerCardProps) => {
           </div>
         </PopoverContent>
       </Popover>
+      <ConfirmationDialog
+        open={isDeleteOpen}
+        title="Delete game world?"
+        description={
+          <>
+            This permanently deletes <strong>{server.name}</strong> and all
+            progress in this world. Download a backup first if you want to keep
+            a copy.
+          </>
+        }
+        confirmLabel="Delete world"
+        confirmDisabled={isActionPending}
+        onClose={cancelDeletion}
+        onConfirm={() => deleteGameWorld({ server })}
+      >
+        <Button
+          className="mr-auto"
+          variant="outline"
+          disabled={isActionPending}
+          onClick={() => exportGameWorld({ server })}
+        >
+          <FaDownload />
+          {isExportGameWorldPending ? 'Exporting…' : 'Download backup'}
+        </Button>
+      </ConfirmationDialog>
       <ShareGameWorldDialog
         server={server}
         isOpen={isShareOpen}

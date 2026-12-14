@@ -20,6 +20,7 @@ import {
 } from 'app/components/icons/utils/icons';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
+import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
 import {
   Table,
   TableBody,
@@ -29,6 +30,7 @@ import {
   TableRow,
 } from 'app/components/ui/table';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
+import { useDialog } from 'app/hooks/use-dialog';
 
 const tabs = ['occupied-oasis', 'oasis-within-reach'];
 
@@ -95,6 +97,7 @@ type OccupiedOasisSlotProps = {
 const OccupiedOasisSlot = ({ occupiedOasis }: OccupiedOasisSlotProps) => {
   const { t } = useTranslation();
   const { abandonOasis } = useOccupiableOasisInRange();
+  const { isOpen, openModal, closeModal } = useDialog();
 
   const { x, y } = occupiedOasis.oasis.coordinates;
 
@@ -113,10 +116,23 @@ const OccupiedOasisSlot = ({ occupiedOasis }: OccupiedOasisSlotProps) => {
       <TableCell>
         <Button
           size="fit"
-          onClick={() => abandonOasis({ oasisTileId: occupiedOasis.oasis.id })}
+          onClick={() => openModal()}
         >
           {t('Abandon oasis')}
         </Button>
+        <ConfirmationDialog
+          open={isOpen}
+          title={t('Abandon oasis?')}
+          description={t(
+            'Abandoning the oasis at ({{x}} | {{y}}) will remove its resource production bonus.',
+            { x, y },
+          )}
+          confirmLabel={t('Abandon oasis')}
+          onClose={closeModal}
+          onConfirm={() =>
+            abandonOasis({ oasisTileId: occupiedOasis.oasis.id })
+          }
+        />
       </TableCell>
     </TableRow>
   );

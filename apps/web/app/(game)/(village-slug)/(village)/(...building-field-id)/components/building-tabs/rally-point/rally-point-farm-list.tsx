@@ -14,6 +14,7 @@ import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-pla
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
+import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
 import { useDialog } from 'app/hooks/use-dialog';
 
 export const RallyPointFarmList = () => {
@@ -30,6 +31,11 @@ export const RallyPointFarmList = () => {
     data: editModalData,
   } = useDialog<number>();
   const { farmLists, deleteFarmList } = useFarmLists();
+  const {
+    data: listToDelete,
+    openModal: requestDeletion,
+    closeModal: cancelDeletion,
+  } = useDialog<(typeof farmLists)[number]>();
   const { playerVillages } = usePlayerVillageListing();
 
   const farmListsByVillage = useMemo(() => {
@@ -105,10 +111,11 @@ export const RallyPointFarmList = () => {
                           variant="ghost"
                           size="icon"
                           className="size-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                          aria-label={t('Delete {{name}}', { name: list.name })}
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            deleteFarmList(list.id);
+                            requestDeletion(list);
                           }}
                         >
                           <LuTrash className="size-4" />
@@ -137,6 +144,19 @@ export const RallyPointFarmList = () => {
           </Button>
         </div>
       </SectionContent>
+      {listToDelete && (
+        <ConfirmationDialog
+          open
+          title={t('Delete farm list?')}
+          description={t(
+            'Deleting "{{name}}" will permanently remove the list and all its targets.',
+            { name: listToDelete.name },
+          )}
+          confirmLabel={t('Delete farm list')}
+          onClose={cancelDeletion}
+          onConfirm={() => deleteFarmList(listToDelete.id)}
+        />
+      )}
       <CreateFarmListModal
         isOpen={isCreateFarmListModalOpen}
         onClose={closeCreateFarmListModal}

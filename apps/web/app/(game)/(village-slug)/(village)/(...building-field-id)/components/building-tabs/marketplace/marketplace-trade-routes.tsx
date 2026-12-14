@@ -27,6 +27,7 @@ import { ApiContext } from 'app/(game)/providers/api-context';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
+import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
 import {
   Dialog,
   DialogContent,
@@ -48,6 +49,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useDialog } from 'app/hooks/use-dialog';
 import { invalidateQueries } from 'app/utils/react-query';
 import { formatTime } from 'app/utils/time';
 import { ResourceSelector } from './components/resource-selector';
@@ -206,6 +208,15 @@ const SavedTradeRoutes = ({
       villageRoutes,
     }));
   }, [routes, villageById]);
+
+  const {
+    data: routeToDelete,
+    openModal: requestDeletion,
+    closeModal: cancelDeletion,
+  } = useDialog<{
+    id: number;
+    destination: string;
+  }>();
 
   const { mutate: deleteTradeRoute, isPending } = useMutation({
     mutationFn: async (routeId: number) => {
@@ -439,7 +450,12 @@ const SavedTradeRoutes = ({
                                     size="sm"
                                     className="justify-start text-destructive"
                                     disabled={isPending || isPausePending}
-                                    onClick={() => deleteTradeRoute(route.id)}
+                                    onClick={() =>
+                                      requestDeletion({
+                                        id: route.id,
+                                        destination: village.name,
+                                      })
+                                    }
                                   >
                                     {t('Delete')}
                                   </Button>
@@ -456,6 +472,19 @@ const SavedTradeRoutes = ({
             </OverflowContainer>
           </div>
         ),
+      )}
+      {routeToDelete && (
+        <ConfirmationDialog
+          open
+          title={t('Delete trade route?')}
+          description={t(
+            'Deleting this route will stop future transfers to {{village}} on this schedule.',
+            { village: routeToDelete.destination },
+          )}
+          confirmLabel={t('Delete trade route')}
+          onClose={cancelDeletion}
+          onConfirm={() => deleteTradeRoute(routeToDelete.id)}
+        />
       )}
     </div>
   );
