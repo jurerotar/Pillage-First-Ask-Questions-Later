@@ -33,13 +33,15 @@ export const MapMarkers = () => {
         render={
           <button
             type="button"
-            className="pointer-events-auto inline-flex size-10 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:bg-accent md:size-12"
+            className="pointer-events-auto group inline-flex size-10 items-center justify-center rounded-md bg-background text-muted-foreground md:size-12"
             aria-label={t('Map markers')}
             data-tooltip-id="general-tooltip"
             data-tooltip-content={t('Map markers')}
             data-testid="map-markers-button"
           >
-            <LuList className="size-5" />
+            <span className="inline-flex size-8 items-center justify-center rounded-md border border-border transition-colors group-hover:bg-accent">
+              <LuList className="size-5" />
+            </span>
           </button>
         }
       />

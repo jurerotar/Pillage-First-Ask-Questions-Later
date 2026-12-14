@@ -52,6 +52,7 @@ import { Dialog } from 'app/components/ui/dialog';
 import { useDialog } from 'app/hooks/use-dialog';
 import { useWindowSize } from 'app/hooks/use-window-size';
 import { lazyWithRetry } from 'app/utils/imports';
+import { MapCoordinates } from './components/map-coordinates';
 import { TileTooltip } from './components/tile-tooltip';
 
 const TileDialog = lazyWithRetry(async () => ({
@@ -553,6 +554,12 @@ const MapPageContents = () => {
           overscanCount={1}
         />
       </div>
+      <MapCoordinates
+        grid={mapGrid?.element ?? null}
+        initialCenter={{ x: startingX, y: startingY }}
+        village={currentVillage.coordinates}
+        onJump={({ x, y }) => syncScroll(scrollLeft(x), scrollTop(y), 'smooth')}
+      />
       <MapFilters />
     </main>
   );
