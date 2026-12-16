@@ -13,10 +13,16 @@ export const getTroopMovementFilterCategory = (
     return 'adventure';
   }
 
+  // An adventure can return to the same tile it started from.
+  if (movement.type === 'troopMovementReturn') {
+    return movement.targetTileId === currentTileId
+      ? 'deploymentIncoming'
+      : 'deploymentOutgoing';
+  }
+
   if (
     movement.type === 'troopMovementReinforcements' ||
-    movement.type === 'troopMovementRelocation' ||
-    movement.type === 'troopMovementReturn'
+    movement.type === 'troopMovementRelocation'
   ) {
     return movement.originatingTileId !== currentTileId
       ? 'deploymentIncoming'

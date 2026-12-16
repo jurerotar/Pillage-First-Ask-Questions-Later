@@ -232,7 +232,10 @@ export const selectTroopMovementStatsByTileIdQuery = `
   FROM (
     -- Assign display categories to type/direction buckets, rather than every event.
     SELECT e.type,
-      JSON_EXTRACT(e.meta, '$.originTileId') != $tile_id AS incoming,
+      CASE WHEN e.type = 'troopMovementReturn'
+        THEN JSON_EXTRACT(e.meta, '$.targetTileId') = $tile_id
+        ELSE JSON_EXTRACT(e.meta, '$.originTileId') != $tile_id
+      END AS incoming,
       COUNT(*) AS count,
       MIN(e.resolves_at) AS earliest_resolves_at
     FROM events e

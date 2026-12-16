@@ -280,6 +280,34 @@ describe('troop-movement-controllers', () => {
     expect(selectValue).not.toHaveBeenCalled();
   });
 
+  test('counts a hero returning from an adventure on the home tile as incoming', async () => {
+    using database = await prepareTestDatabase();
+    database.exec({ sql: 'DELETE FROM events' });
+    const home = getPlayerVillage(database);
+
+    insertTroopMovementEvent(database, {
+      type: 'troopMovementReturn',
+      villageId: home.id,
+      originTileId: home.tile_id,
+      targetTileId: home.tile_id,
+      startsAt: 1000,
+      duration: 500,
+      troops: [{ unitId: 'HERO', amount: 1 }],
+      originalMovementType: 'troopMovementAdventure',
+    });
+
+    const stats = getVillageTroopMovementStats(
+      database,
+      createControllerArgs<'/tiles/:tileId/troop-movements/stats'>({
+        path: { tileId: home.tile_id },
+      }),
+    );
+
+    expect(stats).toStrictEqual([
+      { type: 'deploymentIncoming', count: 1, earliestResolvesAt: 1500 },
+    ]);
+  });
+
   test('returns use the actual departure tile and count as incoming at home', async () => {
     using database = await prepareTestDatabase();
 

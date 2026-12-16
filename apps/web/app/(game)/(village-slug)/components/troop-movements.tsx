@@ -1,6 +1,8 @@
 import { clsx } from 'clsx';
 import { Suspense, use, useMemo } from 'react';
 import { Link } from 'react-router';
+import type { TroopMovementFilterType } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/troop-movement-filters';
+import { getTroopMovementFilterCategory } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/utils/get-troop-movement-filter-category';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useEventsByType } from 'app/(game)/(village-slug)/hooks/use-events-by-type';
@@ -133,83 +135,28 @@ const GatherersHutGatheringTripMovement = () => {
   );
 };
 
-const partitionTroopMovementEvents = (
-  events: ReturnType<typeof useVillageTroopMovements>['troopMovements'],
-  currentVillageId: number,
-) => {
-  // Raid, attack, oasis-occupation
-  const outgoingOffensiveMovementEvents: typeof events = [];
-  // Relocation, reinforcement
-  const outgoingDeploymentMovementEvents: typeof events = [];
-  // Raid, attack
-  const incomingOffensiveMovementEvents: typeof events = [];
-  // Relocation, reinforcement, return
-  const incomingDeploymentMovementEvents: typeof events = [];
-  const adventureMovementEvents: typeof events = [];
-  const findNewVillageMovementEvents: typeof events = [];
-
-  for (const event of events) {
-    if (event.type === 'troopMovementFindNewVillage') {
-      findNewVillageMovementEvents.push(event);
-      continue;
-    }
-    if (event.type === 'troopMovementAdventure') {
-      adventureMovementEvents.push(event);
-      continue;
-    }
-    if (
-      event.type === 'troopMovementReinforcements' ||
-      event.type === 'troopMovementRelocation' ||
-      event.type === 'troopMovementReturn'
-    ) {
-      const isIncoming = event.originatingVillageId !== currentVillageId;
-
-      const target = isIncoming
-        ? incomingDeploymentMovementEvents
-        : outgoingDeploymentMovementEvents;
-      target.push(event);
-      continue;
-    }
-    if (
-      event.type === 'troopMovementAttack' ||
-      event.type === 'troopMovementRaid'
-    ) {
-      const isIncoming = event.originatingVillageId !== currentVillageId;
-
-      const target = isIncoming
-        ? incomingOffensiveMovementEvents
-        : outgoingOffensiveMovementEvents;
-      target.push(event);
-      continue;
-    }
-    if (event.type === 'troopMovementOasisOccupation') {
-      outgoingOffensiveMovementEvents.push(event);
-    }
-  }
-
-  return {
-    outgoingOffensiveMovementEvents,
-    outgoingDeploymentMovementEvents,
-    incomingOffensiveMovementEvents,
-    incomingDeploymentMovementEvents,
-    adventureMovementEvents,
-    findNewVillageMovementEvents,
-  };
-};
-
 const TroopMovementsContent = () => {
   const { currentVillage } = useCurrentVillage();
   const { troopMovements } = useVillageTroopMovements();
   const { areMobileDetailsVisible } = use(GameLayoutContext);
 
-  const {
-    findNewVillageMovementEvents,
-    outgoingOffensiveMovementEvents,
-    incomingOffensiveMovementEvents,
-    outgoingDeploymentMovementEvents,
-    incomingDeploymentMovementEvents,
-    adventureMovementEvents,
-  } = partitionTroopMovementEvents(troopMovements, currentVillage.id);
+  const movements: Record<TroopMovementFilterType, MovementEvent[]> = {
+    findNewVillage: [],
+    adventure: [],
+    deploymentOutgoing: [],
+    deploymentIncoming: [],
+    offensiveMovementOutgoing: [],
+    offensiveMovementIncoming: [],
+  };
+
+  for (const movement of troopMovements) {
+    const category = getTroopMovementFilterCategory(
+      movement,
+      currentVillage.tileId,
+    );
+
+    movements[category].push(movement);
+  }
 
   const rallyPoint = useMemo(() => {
     return currentVillage.buildingFields.find((field) => field.id === 39);
@@ -230,34 +177,34 @@ const TroopMovementsContent = () => {
     >
       <TroopMovement
         type="findNewVillage"
-        events={findNewVillageMovementEvents}
+        events={movements.findNewVillage}
         href={rallyPointLink}
       />
       <TroopMovement
         type="adventure"
-        events={adventureMovementEvents}
+        events={movements.adventure}
         href={rallyPointLink}
       />
       <HuntersLodgeHuntMovement />
       <GatherersHutGatheringTripMovement />
       <TroopMovement
         type="deploymentOutgoing"
-        events={outgoingDeploymentMovementEvents}
+        events={movements.deploymentOutgoing}
         href={rallyPointLink}
       />
       <TroopMovement
         type="deploymentIncoming"
-        events={incomingDeploymentMovementEvents}
+        events={movements.deploymentIncoming}
         href={rallyPointLink}
       />
       <TroopMovement
         type="offensiveMovementOutgoing"
-        events={outgoingOffensiveMovementEvents}
+        events={movements.offensiveMovementOutgoing}
         href={rallyPointLink}
       />
       <TroopMovement
         type="offensiveMovementIncoming"
-        events={incomingOffensiveMovementEvents}
+        events={movements.offensiveMovementIncoming}
         href={rallyPointLink}
       />
     </aside>
