@@ -46,6 +46,7 @@ export const mapTroopMovementRowToDto = (
 
   const base = {
     id: row.id,
+    category: row.category,
     originatingVillageId: row.originating_village_id,
     originatingVillageName: row.originating_village_name,
     originatingTileId: row.originating_tile_id,

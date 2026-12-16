@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import {
   tileTroopMovementDtoSchema,
+  troopMovementCategorySchema,
   troopMovementStatsItemDtoSchema,
 } from '@pillage-first/types/dtos/troop-movement';
 import { jsonCoordinatesSchema } from '@pillage-first/types/models/coordinates';
@@ -42,6 +43,7 @@ const troopMovementMetaSchema = z.object({
 export const getVillageTroopMovementsRowSchema = z.strictObject({
   id: z.int().positive(),
   type: troopMovementTypeSchema,
+  category: troopMovementCategorySchema,
   starts_at: baseEventDtoSchema.shape.startsAt,
   duration: baseEventDtoSchema.shape.duration,
   resolves_at: baseEventDtoSchema.shape.resolvesAt,

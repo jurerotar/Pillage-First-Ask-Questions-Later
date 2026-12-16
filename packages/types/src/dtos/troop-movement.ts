@@ -28,7 +28,19 @@ export const troopMovementDisplayTroopsSchema = z.array(
   }),
 );
 
+export const troopMovementCategorySchema = z.enum([
+  'deploymentOutgoing',
+  'deploymentIncoming',
+  'offensiveMovementOutgoing',
+  'offensiveMovementIncoming',
+  'adventure',
+  'findNewVillage',
+]);
+
+export type TroopMovementCategory = z.infer<typeof troopMovementCategorySchema>;
+
 const movementShape = {
+  category: troopMovementCategorySchema,
   id: z.int().positive(),
   originatingVillageId: z.int().positive().nullable(),
   originatingVillageName: z.string().nullable(),
@@ -74,14 +86,7 @@ export const troopMovementItemDtoSchema = z.discriminatedUnion('type', [
 export type TroopMovementItemDto = z.infer<typeof troopMovementItemDtoSchema>;
 
 export const troopMovementStatsItemDtoSchema = z.strictObject({
-  type: z.enum([
-    'deploymentOutgoing',
-    'deploymentIncoming',
-    'offensiveMovementOutgoing',
-    'offensiveMovementIncoming',
-    'adventure',
-    'findNewVillage',
-  ]),
+  type: troopMovementCategorySchema,
   count: z.int().positive(),
   earliestResolvesAt: z.number(),
 });

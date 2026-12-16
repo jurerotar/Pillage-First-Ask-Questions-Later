@@ -4,13 +4,12 @@ import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field
 import { TroopMovementFilters } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/troop-movement-filters';
 import { TroopMovementTable } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/troop-movement-table';
 import { useTroopMovementFilters } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/hooks/use-troop-movement-filters';
-import { getTroopMovementFilterCategory } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/utils/get-troop-movement-filter-category';
 import {
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
-import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
+import { useVillageTroopMovementStats } from 'app/(game)/(village-slug)/hooks/use-village-troop-movement-stats';
 import { useVillageTroopMovements } from 'app/(game)/(village-slug)/hooks/use-village-troop-movements';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { Text } from 'app/components/text';
@@ -18,7 +17,7 @@ import { Pagination } from 'app/components/ui/pagination';
 
 export const RallyPointTroopMovements = () => {
   const { t } = useTranslation();
-  const { currentVillage } = useCurrentVillage();
+  const stats = useVillageTroopMovementStats();
   const { troopMovements } = useVillageTroopMovements();
   const {
     filters: troopMovementFilters,
@@ -29,13 +28,8 @@ export const RallyPointTroopMovements = () => {
 
   const filteredTroopMovements = useMemo(() => {
     const activeFilters = new Set(troopMovementFilters);
-
-    return troopMovements.filter((movement) =>
-      activeFilters.has(
-        getTroopMovementFilterCategory(movement, currentVillage.tileId),
-      ),
-    );
-  }, [currentVillage.tileId, troopMovementFilters, troopMovements]);
+    return troopMovements.filter(({ category }) => activeFilters.has(category));
+  }, [troopMovementFilters, troopMovements]);
 
   const pagination = usePagination(filteredTroopMovements, 20, page);
 
@@ -54,6 +48,7 @@ export const RallyPointTroopMovements = () => {
       </SectionContent>
       <SectionContent>
         <TroopMovementFilters
+          stats={stats}
           troopMovementFilters={troopMovementFilters}
           onChange={onTroopMovementFiltersChange}
         />

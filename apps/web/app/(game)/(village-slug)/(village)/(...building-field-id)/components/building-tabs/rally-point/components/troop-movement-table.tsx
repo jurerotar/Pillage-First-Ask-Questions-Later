@@ -2,8 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { TroopMovementItemDto } from '@pillage-first/types/dtos/troop-movement';
 import { tileIdToCoordinates } from '@pillage-first/utils/map';
-import type { TroopMovementFilterType } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/troop-movement-filters';
-import { getTroopMovementFilterCategory } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/utils/get-troop-movement-filter-category';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import {
@@ -16,7 +14,9 @@ import {
 } from 'app/(game)/components/unit-table';
 import { CancelTroopMovementButton } from './cancel-troop-movement-button';
 
-const getMovementBackground = (category: TroopMovementFilterType): string => {
+const getMovementBackground = (
+  category: TroopMovementItemDto['category'],
+): string => {
   switch (category) {
     case 'deploymentOutgoing':
     case 'offensiveMovementOutgoing': {
@@ -86,11 +86,7 @@ export const TroopMovementTable = ({ movement }: TroopMovementTableProps) => {
   const { currentVillage } = useCurrentVillage();
   const { mapSize } = useServer();
 
-  const category = getTroopMovementFilterCategory(
-    movement,
-    currentVillage.tileId,
-  );
-
+  const { category } = movement;
   const showOrigin =
     category === 'deploymentIncoming' ||
     category === 'offensiveMovementIncoming';

@@ -1,5 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { LuListFilter } from 'react-icons/lu';
+import {
+  type TroopMovementCategory,
+  type TroopMovementStatsItemDto,
+  troopMovementCategorySchema,
+} from '@pillage-first/types/dtos/troop-movement';
 import { SectionContent } from 'app/(game)/(village-slug)/components/building-layout';
 import { icons } from 'app/components/icons/icons';
 import { Text } from 'app/components/text';
@@ -13,35 +18,23 @@ import {
   PopoverTrigger,
 } from 'app/components/ui/popover';
 
-export const troopMovementFilterTypes = [
-  'deploymentOutgoing',
-  'deploymentIncoming',
-  'offensiveMovementOutgoing',
-  'offensiveMovementIncoming',
-  'adventure',
-  'findNewVillage',
-] as const;
-
-export type TroopMovementFilterType = (typeof troopMovementFilterTypes)[number];
-
 type TroopMovementFiltersProps = {
-  troopMovementFilters: TroopMovementFilterType[];
-  onChange: (filters: TroopMovementFilterType[]) => void;
+  stats: ReadonlyMap<TroopMovementCategory, TroopMovementStatsItemDto>;
+  troopMovementFilters: TroopMovementCategory[];
+  onChange: (filters: TroopMovementCategory[]) => void;
 };
 
 export const TroopMovementFilters = ({
+  stats,
   troopMovementFilters,
   onChange,
 }: TroopMovementFiltersProps) => {
   const { t } = useTranslation();
   const activeFilters = new Set(troopMovementFilters);
 
-  const updateFilter = (
-    filter: TroopMovementFilterType,
-    isChecked: boolean,
-  ) => {
+  const updateFilter = (filter: TroopMovementCategory, isChecked: boolean) => {
     onChange(
-      troopMovementFilterTypes.filter((value) =>
+      troopMovementCategorySchema.options.filter((value) =>
         value === filter ? isChecked : activeFilters.has(value),
       ),
     );
@@ -67,10 +60,10 @@ export const TroopMovementFilters = ({
         />
         <PopoverContent
           align="start"
-          className="w-80 p-3"
+          className="w-96 max-w-[calc(100vw-2rem)] p-3"
         >
           <div className="grid gap-1">
-            {troopMovementFilterTypes.map((filter) => {
+            {troopMovementCategorySchema.options.map((filter) => {
               const Icon = icons[filter];
               const id = `troop-movement-filter-${filter}`;
 
@@ -85,10 +78,18 @@ export const TroopMovementFilters = ({
                     onCheckedChange={(checked) => updateFilter(filter, checked)}
                   />
                   <Label
-                    className="min-w-0 flex-1 cursor-pointer justify-between gap-3"
+                    className="min-w-0 flex-1 cursor-pointer gap-2"
                     htmlFor={id}
                   >
-                    <span className="truncate">{t(`ICONS.${filter}`)}</span>
+                    <span className="flex-1 leading-snug">
+                      {t(`ICONS.${filter}`)}
+                    </span>
+                    <Badge
+                      variant="secondary"
+                      className="tabular-nums"
+                    >
+                      {stats.get(filter)?.count ?? 0}
+                    </Badge>
                     <span className="text-muted-foreground grayscale">
                       <Icon className="size-4" />
                     </span>

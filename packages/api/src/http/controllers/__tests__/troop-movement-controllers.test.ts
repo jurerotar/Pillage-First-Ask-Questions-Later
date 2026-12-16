@@ -282,7 +282,9 @@ describe('troop-movement-controllers', () => {
 
   test('counts a hero returning from an adventure on the home tile as incoming', async () => {
     using database = await prepareTestDatabase();
+
     database.exec({ sql: 'DELETE FROM events' });
+
     const home = getPlayerVillage(database);
 
     insertTroopMovementEvent(database, {
@@ -295,6 +297,17 @@ describe('troop-movement-controllers', () => {
       troops: [{ unitId: 'HERO', amount: 1 }],
       originalMovementType: 'troopMovementAdventure',
     });
+
+    const movements = getVillageTroopMovements(
+      database,
+      createControllerArgs<'/tiles/:tileId/troop-movements'>({
+        path: { tileId: home.tile_id },
+      }),
+    );
+
+    expect(movements.map(({ category }) => category)).toStrictEqual([
+      'deploymentIncoming',
+    ]);
 
     const stats = getVillageTroopMovementStats(
       database,
@@ -743,53 +756,65 @@ describe('troop-movement-controllers', () => {
     ]);
   });
 
-  test('getVillageTroopMovementStats should group movements by direction and purpose', async () => {
+  test('movement categories agree with stats counts and earliest arrivals', async () => {
     using database = await prepareTestDatabase();
 
     database.exec({ sql: 'DELETE FROM events' });
 
-    const currentVillage = getPlayerVillage(database);
-    const targetVillage = createVillage(database, 'Stats Target');
+    const home = getPlayerVillage(database);
+    const away = createVillage(database, 'Stats Target');
 
-    insertTroopMovementEvent(database, {
-      type: 'troopMovementAttack',
-      villageId: currentVillage.id,
-      originTileId: currentVillage.tile_id,
-      targetTileId: targetVillage.tile_id,
-      startsAt: 1000,
-      duration: 500,
-    });
+    const cases = [
+      ['troopMovementAttack', home, away, 'offensiveMovementOutgoing'],
+      ['troopMovementReinforcements', away, home, 'deploymentIncoming'],
+      ['troopMovementRaid', away, home, 'offensiveMovementIncoming'],
+      ['troopMovementRelocation', home, away, 'deploymentOutgoing'],
+      ['troopMovementOasisOccupation', home, away, 'offensiveMovementOutgoing'],
+      ['troopMovementAdventure', home, away, 'adventure'],
+      ['troopMovementFindNewVillage', home, away, 'findNewVillage'],
+      ['troopMovementReturn', away, home, 'deploymentIncoming'],
+    ] as const;
 
-    insertTroopMovementEvent(database, {
-      type: 'troopMovementReinforcements',
-      villageId: targetVillage.id,
-      originTileId: targetVillage.tile_id,
-      targetTileId: currentVillage.tile_id,
-      startsAt: 2000,
-      duration: 700,
-    });
+    for (const [index, [type, origin, target]] of cases.entries()) {
+      insertTroopMovementEvent(database, {
+        type,
+        villageId: type === 'troopMovementReturn' ? target.id : origin.id,
+        originTileId: origin.tile_id,
+        targetTileId: target.tile_id,
+        startsAt: 1000,
+        duration: (index + 1) * 500,
+      });
+    }
 
-    const result = getVillageTroopMovementStats(
+    const path = { tileId: home.tile_id };
+
+    const movements = getVillageTroopMovements(
       database,
-      createControllerArgs<'/tiles/:tileId/troop-movements/stats'>({
-        path: { tileId: currentVillage.tile_id },
-      }),
+      createControllerArgs<'/tiles/:tileId/troop-movements'>({ path }),
     );
 
-    expect(result).toStrictEqual(
-      expect.arrayContaining([
-        {
-          type: 'offensiveMovementOutgoing',
-          count: 1,
-          earliestResolvesAt: 1500,
-        },
-        {
-          type: 'deploymentIncoming',
-          count: 1,
-          earliestResolvesAt: 2700,
-        },
-      ]),
+    expect(movements.map(({ category }) => category)).toStrictEqual(
+      cases.map(([, , , category]) => category),
     );
+
+    const stats = getVillageTroopMovementStats(
+      database,
+      createControllerArgs<'/tiles/:tileId/troop-movements/stats'>({ path }),
+    );
+
+    const categories = new Set(movements.map(({ category }) => category));
+
+    expect(stats).toHaveLength(categories.size);
+
+    for (const type of categories) {
+      const matching = movements.filter(({ category }) => category === type);
+
+      expect(stats).toContainEqual({
+        type,
+        count: matching.length,
+        earliestResolvesAt: matching[0].resolvesAt,
+      });
+    }
   });
 
   test('cancelTroopMovement should delete the movement and create a return movement', async () => {

@@ -1,13 +1,13 @@
 import {
-  type TroopMovementFilterType,
-  troopMovementFilterTypes,
-} from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/troop-movement-filters';
+  type TroopMovementCategory,
+  troopMovementCategorySchema,
+} from '@pillage-first/types/dtos/troop-movement';
 import { useFilters } from 'app/hooks/use-filters';
 
-const defaultFilters = [...troopMovementFilterTypes];
+const defaultFilters = troopMovementCategorySchema.options;
 
 export const useTroopMovementFilters = () => {
-  return useFilters<TroopMovementFilterType>({
+  return useFilters<TroopMovementCategory>({
     paramName: 'filters',
     defaultFilters,
   });
