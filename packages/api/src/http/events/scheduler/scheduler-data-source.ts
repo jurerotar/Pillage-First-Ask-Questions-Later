@@ -33,7 +33,6 @@ export const createSchedulerDataSource = (
     getNextEvent: () => {
       return (
         database.selectObject({
-          // Include events that became due after the last batch was read.
           sql: 'SELECT id, resolves_at AS resolvesAt FROM events ORDER BY resolves_at, id LIMIT 1;',
           schema: getNextEventSchema,
         }) ?? null
