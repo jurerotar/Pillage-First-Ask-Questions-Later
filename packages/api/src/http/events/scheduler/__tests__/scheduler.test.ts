@@ -5,6 +5,7 @@ import {
   kickSchedulerNow,
   resetSchedulerForTesting,
   type SchedulerDataSource,
+  scheduleIfDue,
   scheduleNextEvent,
 } from '../scheduler';
 import { triggerKick } from '../scheduler-signal';
@@ -88,6 +89,7 @@ describe('scheduler', () => {
   test('a rescan interrupts the batch and uses the new event order', () => {
     using context = setupSchedulerTest();
     const { source, processed } = context;
+    initScheduler(source);
 
     source.getPastEventIds
       .mockReturnValueOnce([1, 2])
@@ -102,6 +104,61 @@ describe('scheduler', () => {
     scheduleNextEvent(source);
 
     expect(processed.mock.calls).toStrictEqual([[1], [3], [2]]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test.each([
+    { kicks: [1, 2], expectedBatchSizes: [5, 1, 1, 2, 0] },
+    { kicks: [2], expectedBatchSizes: [5, 3, 0] },
+  ])(
+    'adapts fetch sizes after kicks on events $kicks',
+    ({ kicks, expectedBatchSizes }) => {
+      using context = setupSchedulerTest();
+      const { source, processed } = context;
+      initScheduler(source);
+      const pending = [1, 2, 3, 4, 5];
+      const batchSizes: number[] = [];
+
+      source.getPastEventIds.mockImplementation((_now, limit) => {
+        const batch = pending.slice(0, limit);
+        batchSizes.push(batch.length);
+        return batch;
+      });
+      processed.mockImplementation((id) => {
+        pending.shift();
+        if (kicks.includes(id)) {
+          triggerKick();
+        }
+      });
+
+      scheduleNextEvent(source);
+
+      expect(batchSizes).toStrictEqual(expectedBatchSizes);
+      expect(processed.mock.calls).toStrictEqual([[1], [2], [3], [4], [5]]);
+    },
+  );
+
+  test('kicks during a batch leave the next deadline armed without another scan', () => {
+    using context = setupSchedulerTest();
+    const { source, processed } = context;
+    initScheduler(source);
+
+    source.getPastEventIds.mockReturnValueOnce([1]);
+    source.getNextEvent.mockReturnValueOnce({ id: 2, resolvesAt: 2000 });
+    processed.mockImplementation(() => {
+      triggerKick();
+      triggerKick();
+    });
+
+    scheduleNextEvent(source);
+    vi.advanceTimersByTime(0);
+
+    expect(source.getPastEventIds).toHaveBeenCalledTimes(2);
+    expect(source.getNextEvent).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(1);
+
+    vi.advanceTimersByTime(1000);
+    expect(source.resolveEvent.mock.calls).toStrictEqual([[2]]);
   });
 
   test('initScheduler connects event kicks to scheduling', () => {
@@ -284,7 +341,7 @@ describe('scheduler', () => {
     expect(() => scheduleNextEvent(context.source)).toThrow(error);
   });
 
-  test('allows another scheduling run after a batch error', () => {
+  test('retries a failed batch on the next request', () => {
     using context = setupSchedulerTest();
 
     context.source.getPastEventIds.mockReturnValueOnce([1]);
@@ -296,7 +353,7 @@ describe('scheduler', () => {
 
     context.source.getPastEventIds.mockClear();
 
-    scheduleNextEvent(context.source);
+    scheduleIfDue(context.source);
 
     expect(context.source.getPastEventIds).toHaveBeenCalledTimes(1);
   });
@@ -339,5 +396,109 @@ describe('scheduler', () => {
     vi.advanceTimersByTime(2000);
 
     expect(context.source.resolveEvent.mock.calls).toStrictEqual([[1], [2]]);
+  });
+
+  test('slices long waits and resolves at the exact deadline', () => {
+    using context = setupSchedulerTest();
+
+    context.source.getNextEvent.mockReturnValueOnce({
+      id: 1,
+      resolvesAt: 61_000,
+    });
+
+    scheduleNextEvent(context.source);
+
+    vi.advanceTimersByTime(59_999);
+    expect(context.source.resolveEvent).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    expect(context.source.resolveEvent.mock.calls).toStrictEqual([[1]]);
+  });
+
+  test('recovers promptly after the wall clock jumps forward during sleep', () => {
+    using context = setupSchedulerTest();
+
+    context.source.getNextEvent.mockReturnValueOnce({
+      id: 1,
+      resolvesAt: 3_601_000,
+    });
+
+    scheduleNextEvent(context.source);
+
+    vi.setSystemTime(7_201_000);
+    vi.advanceTimersByTime(15_000);
+
+    expect(context.source.resolveEvent.mock.calls).toStrictEqual([[1]]);
+  });
+
+  test('runs an event that becomes due while earlier events are committing', () => {
+    using context = setupSchedulerTest();
+    const next = { id: 2, resolvesAt: 1003 };
+
+    context.source.getPastEventIds.mockReturnValueOnce([1]);
+    context.source.resolveEvents.mockImplementationOnce((ids) => {
+      for (const id of ids) {
+        context.processed(id);
+      }
+
+      vi.setSystemTime(1005);
+    });
+    context.source.getNextEvent.mockReturnValueOnce(next);
+
+    scheduleNextEvent(context.source);
+    vi.advanceTimersByTime(0);
+
+    expect(context.processed.mock.calls).toStrictEqual([[1]]);
+    expect(context.source.resolveEvent.mock.calls).toStrictEqual([[2]]);
+  });
+
+  test('skips database reads when idle or before the scheduled deadline', () => {
+    using context = setupSchedulerTest();
+    const { source } = context;
+
+    scheduleIfDue(source);
+    expect(source.getPastEventIds).not.toHaveBeenCalled();
+    expect(source.getNextEvent).not.toHaveBeenCalled();
+
+    source.getNextEvent.mockReturnValueOnce({ id: 1, resolvesAt: 61_000 });
+    scheduleNextEvent(source);
+    vi.advanceTimersByTime(59_999);
+    scheduleIfDue(source);
+
+    expect(source.getPastEventIds).toHaveBeenCalledTimes(1);
+    expect(source.getNextEvent).toHaveBeenCalledTimes(1);
+  });
+
+  test('catches up before a request and retires the old timer and deadline', () => {
+    using context = setupSchedulerTest();
+    const { source, processed } = context;
+
+    source.getNextEvent.mockReturnValueOnce({ id: 1, resolvesAt: 2000 });
+    scheduleNextEvent(source);
+    vi.setSystemTime(2000);
+    source.getPastEventIds.mockReturnValueOnce([1]);
+
+    scheduleIfDue(source);
+    expect(processed.mock.calls).toStrictEqual([[1]]);
+
+    source.getPastEventIds.mockClear();
+    scheduleIfDue(source);
+    vi.advanceTimersByTime(1000);
+    expect(source.getPastEventIds).not.toHaveBeenCalled();
+    expect(source.resolveEvent).not.toHaveBeenCalled();
+  });
+
+  test('consumes a pending kick before a request even when the old deadline is later', () => {
+    using context = setupSchedulerTest();
+    const { source, processed } = context;
+
+    source.getNextEvent.mockReturnValueOnce({ id: 1, resolvesAt: 2000 });
+    scheduleNextEvent(source);
+    kickSchedulerNow(source);
+    source.getPastEventIds.mockReturnValueOnce([2]);
+
+    scheduleIfDue(source);
+    expect(processed.mock.calls).toStrictEqual([[2]]);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

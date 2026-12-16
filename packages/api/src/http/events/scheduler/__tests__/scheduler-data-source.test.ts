@@ -152,6 +152,7 @@ test('getPastEventIds orders by resolution time, then ID', async () => {
     schema: z.number(),
   });
 
+  expect(context.source.getPastEventIds(3000, 1)).toStrictEqual([second]);
   expect(context.source.getPastEventIds(3000)).toStrictEqual([
     second,
     third,
@@ -219,50 +220,28 @@ test('rescans inside the transaction and resolves an inserted follow-up before t
   expect(transaction).toHaveBeenCalledTimes(1);
 });
 
-test('getNextEvent returns the earliest strictly future event', async () => {
+test('getNextEvent includes overdue events and breaks ties by ID', async () => {
   using context = await setup();
 
-  insertEvents(context.database, [
-    createTrapperCageProductionEventMock({
-      villageId: 1,
-      startsAt: 2000,
-      duration: 1000,
-    }),
-    createTrapperCageProductionEventMock({
-      villageId: 1,
-      startsAt: 0,
-      duration: 1000,
-    }),
-    createTrapperCageProductionEventMock({
-      villageId: 1,
-      startsAt: 1000,
-      duration: 1000,
-    }),
-  ]);
+  insertEvents(
+    context.database,
+    [2000, 0, 0].map((startsAt) =>
+      createTrapperCageProductionEventMock({
+        villageId: 1,
+        startsAt,
+        duration: 1000,
+      }),
+    ),
+  );
 
-  const id = context.database.selectValue({
-    sql: 'SELECT id FROM events WHERE resolves_at = 2000;',
-    schema: z.number(),
-  });
-
-  expect(context.source.getNextEvent(1000)).toStrictEqual({
-    id,
-    resolvesAt: 2000,
-  });
+  const [id] = context.source.getPastEventIds(1000);
+  expect(context.source.getNextEvent()).toStrictEqual({ id, resolvesAt: 1000 });
 });
 
-test('getNextEvent returns null when no future event exists', async () => {
+test('getNextEvent returns null for an empty queue', async () => {
   using context = await setup();
 
-  insertEvents(context.database, [
-    createTrapperCageProductionEventMock({
-      villageId: 1,
-      startsAt: 0,
-      duration: 1000,
-    }),
-  ]);
-
-  expect(context.source.getNextEvent(1000)).toBeNull();
+  expect(context.source.getNextEvent()).toBeNull();
 });
 
 test('single-event resolution commits its changes', async () => {

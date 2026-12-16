@@ -8,18 +8,22 @@ import {
 } from './scheduler-signal';
 
 export type SchedulerDataSource = {
-  getPastEventIds: (now: number) => GameEvent['id'][];
-  getNextEvent: (now: number) => Pick<GameEvent, 'id' | 'resolvesAt'> | null;
+  getPastEventIds: (now: number, limit?: number) => GameEvent['id'][];
+  getNextEvent: () => Pick<GameEvent, 'id' | 'resolvesAt'> | null;
   resolveEvent: (id: GameEvent['id']) => void;
   resolveEvents: (ids: Iterable<GameEvent['id']>) => void;
 };
 
+const MAX_TIMER_SLICE_MS = 15_000;
+
+let nextDeadline: number | null = null;
 let scheduledTimeout: ReturnType<typeof globalThis.setTimeout> | null = null;
 let pendingKickTimeout: ReturnType<typeof globalThis.setTimeout> | null = null;
 let schedulingInProgress = false;
-let shutdownController = new AbortController();
+let isCancelled = false;
 
 const clearScheduledTimeout = (): void => {
+  nextDeadline = null;
   if (scheduledTimeout !== null) {
     globalThis.clearTimeout(scheduledTimeout);
     scheduledTimeout = null;
@@ -38,14 +42,12 @@ export const resetSchedulerForTesting = (): void => {
   clearScheduledTimeout();
   clearPendingKickTimeout();
   schedulingInProgress = false;
-  shutdownController = new AbortController();
+  isCancelled = false;
   resetSchedulerSignalForTesting();
 };
 
 export const cancelScheduling = (): void => {
-  if (!shutdownController.signal.aborted) {
-    shutdownController.abort();
-  }
+  isCancelled = true;
 
   clearScheduledTimeout();
   clearPendingKickTimeout();
@@ -59,31 +61,69 @@ function* pendingEventIds(
   let pastEventIds = firstBatch;
 
   while (pastEventIds.length > 0) {
+    let nextLimit: number | undefined;
+
     for (const id of pastEventIds) {
-      if (shutdownController.signal.aborted) {
+      if (isCancelled) {
         return;
       }
 
       yield id;
 
       if (takeNeedsRescan()) {
+        // Avoid repeatedly fetching a full batch when the first event reorders it.
+        if (id === pastEventIds[0]) {
+          nextLimit = 1;
+        }
         break;
       }
     }
 
-    if (shutdownController.signal.aborted) {
+    if (isCancelled) {
       return;
     }
 
     // The resolver consumes this iterator inside its transaction, so this read
     // can see follow-ups inserted by events that have not been committed yet.
-    pastEventIds = dataSource.getPastEventIds(Date.now());
+    pastEventIds = dataSource.getPastEventIds(Date.now(), nextLimit);
   }
 }
 
+const armEventTimeout = (
+  dataSource: SchedulerDataSource,
+  next: Pick<GameEvent, 'id' | 'resolvesAt'>,
+): void => {
+  const delay = Math.min(
+    MAX_TIMER_SLICE_MS,
+    Math.max(0, next.resolvesAt - Date.now()),
+  );
+
+  scheduledTimeout = globalThis.setTimeout(() => {
+    scheduledTimeout = null;
+
+    if (isCancelled) {
+      return;
+    }
+
+    // The timer's elapsed time may differ from wall-clock time after sleep.
+    if (Date.now() < next.resolvesAt) {
+      armEventTimeout(dataSource, next);
+      return;
+    }
+
+    try {
+      dataSource.resolveEvent(next.id);
+    } catch (error) {
+      console.error(error);
+    }
+
+    scheduleNextEvent(dataSource);
+  }, delay);
+};
+
 export const scheduleNextEvent = (dataSource: SchedulerDataSource): void => {
   // If we've been canceled, bail out immediately.
-  if (shutdownController.signal.aborted) {
+  if (isCancelled) {
     return;
   }
 
@@ -105,41 +145,39 @@ export const scheduleNextEvent = (dataSource: SchedulerDataSource): void => {
       dataSource.resolveEvents(pendingEventIds(dataSource, pastEventIds));
     }
 
-    if (shutdownController.signal.aborted) {
+    if (isCancelled) {
       return;
     }
 
-    const next = dataSource.getNextEvent(Date.now());
+    const next = dataSource.getNextEvent();
 
     if (!next) {
       return;
     }
 
-    const delay = Math.max(0, next.resolvesAt - Date.now());
-    scheduledTimeout = globalThis.setTimeout(() => {
-      // Timeout fired — clear reference first
-      scheduledTimeout = null;
-
-      // Do nothing if we've been canceled in the meantime.
-      if (shutdownController.signal.aborted) {
-        return;
-      }
-
-      try {
-        dataSource.resolveEvent(next.id);
-      } catch (error) {
-        console.error(error);
-      }
-
-      scheduleNextEvent(dataSource);
-    }, delay);
+    nextDeadline = next.resolvesAt;
+    armEventTimeout(dataSource, next);
+  } catch (error) {
+    // Let the next request retry a failed scan without starting a timer loop.
+    nextDeadline = Date.now();
+    throw error;
   } finally {
     schedulingInProgress = false;
 
     // If a request arrived while we were finishing, consume and restart.
-    if (!shutdownController.signal.aborted && takeNeedsRescan()) {
+    if (!isCancelled && takeNeedsRescan()) {
       scheduleNextEvent(dataSource);
     }
+  }
+};
+
+export const scheduleIfDue = (dataSource: SchedulerDataSource): void => {
+  // A queued kick means a write may have moved the deadline earlier.
+  if (
+    pendingKickTimeout !== null ||
+    (nextDeadline !== null && Date.now() >= nextDeadline)
+  ) {
+    scheduleNextEvent(dataSource);
   }
 };
 
@@ -147,8 +185,8 @@ export const kickSchedulerNow = (dataSource: SchedulerDataSource): void => {
   // Always mark so scheduleNextEvent loop knows something changed.
   markNeedsRescan();
 
-  // If we've been canceled already, nothing to do.
-  if (shutdownController.signal.aborted) {
+  // An active scan consumes the flag between events or before it exits.
+  if (isCancelled || schedulingInProgress) {
     return;
   }
 
@@ -165,7 +203,7 @@ export const kickSchedulerNow = (dataSource: SchedulerDataSource): void => {
     pendingKickTimeout = null;
 
     // Defensive: do nothing if shutdown happened meanwhile
-    if (shutdownController.signal.aborted) {
+    if (isCancelled) {
       return;
     }
     // scheduleNextEvent has internal guards for schedulingInProgress

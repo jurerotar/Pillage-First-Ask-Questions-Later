@@ -3,7 +3,6 @@ import type { EventApiNotificationEvent } from '@pillage-first/types/api-events'
 import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { selectNextEventQuery } from '../../../queries/event-queries';
 import {
   areWorkerNotificationsEnabled,
   postWorkerMessage,
@@ -24,18 +23,17 @@ export const createSchedulerDataSource = (
   database: DbFacade,
 ): SchedulerDataSource => {
   return {
-    getPastEventIds: (now: number) => {
+    getPastEventIds: (now: number, limit = FETCH_BATCH_SIZE) => {
       return database.selectValues({
         sql: 'SELECT id FROM events WHERE resolves_at <= $now ORDER BY resolves_at, id LIMIT $limit;',
-        bind: { $now: now, $limit: FETCH_BATCH_SIZE },
+        bind: { $now: now, $limit: limit },
         schema: getPastEventIdsSchema,
       });
     },
-    getNextEvent: (now: number) => {
+    getNextEvent: () => {
       return (
         database.selectObject({
-          sql: selectNextEventQuery,
-          bind: { $now: now },
+          sql: 'SELECT id, resolves_at AS resolvesAt FROM events ORDER BY resolves_at, id LIMIT 1;',
           schema: getNextEventSchema,
         }) ?? null
       );
