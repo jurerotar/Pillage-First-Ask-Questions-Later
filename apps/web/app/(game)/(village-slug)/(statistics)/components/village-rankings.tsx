@@ -81,7 +81,8 @@ export const VillageRankings = () => {
                   <TableRow
                     key={id}
                     className={clsx(
-                      id === currentVillage.id && 'bg-gray-300/50',
+                      id === currentVillage.id &&
+                        'bg-success/15 hover:bg-success/20',
                     )}
                   >
                     <TableCell>

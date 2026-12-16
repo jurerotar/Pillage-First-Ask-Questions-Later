@@ -92,7 +92,9 @@ export const PopulationRankings = () => {
               ) => (
                 <TableRow
                   key={id}
-                  className={clsx(id === player.id && 'bg-gray-300/50')}
+                  className={clsx(
+                    id === player.id && 'bg-success/15 hover:bg-success/20',
+                  )}
                 >
                   <TableCell>
                     <Text className="text-sm font-medium">

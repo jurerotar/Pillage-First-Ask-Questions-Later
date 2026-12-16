@@ -165,7 +165,11 @@ const NavigationSideItem = ({
   );
 };
 
-const DesktopPopulation = () => {
+type PopulationLinkProps = {
+  mobile?: boolean;
+};
+
+const PopulationLink = ({ mobile = false }: PopulationLinkProps) => {
   const { computedWheatProductionEffect } = use(
     CurrentVillageComputedEffectsContext,
   );
@@ -173,15 +177,25 @@ const DesktopPopulation = () => {
   const { population } = computedWheatProductionEffect;
 
   return (
-    <div className="flex gap-2 justify-center items-center rounded-sm border border-[#f1f1f1] dark:border-border p-1 my-1">
+    <Link
+      to="statistics"
+      className={
+        mobile
+          ? 'inline-flex items-center justify-between bg-background dark:bg-muted px-0.5 absolute top-0 left-8 h-4 w-9 rounded-full border border-[#f1f1f1] dark:border-border shadow-md'
+          : 'flex gap-2 justify-center items-center rounded-sm border border-[#f1f1f1] dark:border-border p-1 my-1'
+      }
+    >
       <Icon
         type="population"
-        className="min-w-4"
+        shouldShowTooltip={false}
+        className={mobile ? 'size-3' : 'min-w-4'}
       />
-      <span className="text-foreground text-sm">
+      <span
+        className={clsx('text-foreground', mobile ? 'text-2xs' : 'text-sm')}
+      >
         {formatNumber(population)}
       </span>
-    </div>
+    </Link>
   );
 };
 
@@ -262,35 +276,22 @@ const DesktopCulturePointsProgress = () => {
 
 const VillageOverviewMobileItem = () => {
   const { t } = useTranslation();
-  const { computedWheatProductionEffect } = use(
-    CurrentVillageComputedEffectsContext,
-  );
-
-  const { population } = computedWheatProductionEffect;
-
   return (
-    <Link
-      to="overview"
-      tabIndex={0}
-      className="flex items-center justify-center shadow-md rounded-full p-2.5 border border-[#f1f1f1] dark:border-border relative bg-linear-to-t from-[#f2f2f2] to-[#ffffff] dark:from-muted/40 dark:to-muted/60 transition-[background-color,border-color,transform] active:scale-95"
-      aria-label={t('Village overview')}
-    >
-      <span className="flex items-center justify-center">
-        <PiListChecks className="text-2xl" />
-      </span>
-      <span className="inline-flex items-center justify-between bg-background dark:bg-muted px-0.5 absolute top-0 left-8 h-4 w-9 rounded-full border border-[#f1f1f1] dark:border-border shadow-md">
-        <Icon
-          type="population"
-          className="size-3"
-        />
-        <span className="text-foreground text-2xs">
-          {formatNumber(population)}
+    <div className="relative">
+      <Link
+        to="overview"
+        className="flex items-center justify-center shadow-md rounded-full p-2.5 border border-[#f1f1f1] dark:border-border relative bg-linear-to-t from-[#f2f2f2] to-[#ffffff] dark:from-muted/40 dark:to-muted/60 transition-[background-color,border-color,transform] active:scale-95"
+        aria-label={t('Village overview')}
+      >
+        <span className="flex items-center justify-center">
+          <PiListChecks className="text-2xl" />
         </span>
-      </span>
-      <Suspense fallback={null}>
-        <MobileCulturePointsProgress />
-      </Suspense>
-    </Link>
+        <Suspense fallback={null}>
+          <MobileCulturePointsProgress />
+        </Suspense>
+      </Link>
+      <PopulationLink mobile />
+    </div>
   );
 };
 
@@ -792,7 +793,7 @@ const TopNavigation = ({ onDeveloperToolsToggle }: TopNavigationProps) => {
               </ul>
             </nav>
             <div className="flex flex-1 justify-end gap-2">
-              <DesktopPopulation />
+              <PopulationLink />
               <Suspense fallback={null}>
                 <DesktopCulturePointsProgress />
               </Suspense>
