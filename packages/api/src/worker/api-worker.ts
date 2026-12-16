@@ -9,6 +9,8 @@ import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   cancelScheduling,
   initScheduler,
+  type SchedulerDataSource,
+  scheduleIfDue,
   scheduleNextEvent,
 } from '../http/events/scheduler/scheduler';
 import { createSchedulerDataSource } from '../http/events/scheduler/scheduler-data-source';
@@ -21,6 +23,19 @@ import {
 } from './notification-port';
 
 let dbFacade: DbFacade | null = null;
+let schedulerDataSource: SchedulerDataSource | null = null;
+
+const processDueEvents = (): void => {
+  if (!schedulerDataSource) {
+    return;
+  }
+
+  try {
+    scheduleIfDue(schedulerDataSource);
+  } catch (error) {
+    console.error(error);
+  }
+};
 
 const getInitializedDatabase = (): DbFacade => {
   if (dbFacade === null) {
@@ -49,10 +64,10 @@ globalThis.addEventListener('message', async (event: MessageEvent) => {
 
         dbFacade = await openWorkerDatabase(serverSlug);
 
-        const dataSource = createSchedulerDataSource(dbFacade);
+        schedulerDataSource = createSchedulerDataSource(dbFacade);
 
-        initScheduler(dataSource);
-        scheduleNextEvent(dataSource);
+        initScheduler(schedulerDataSource);
+        scheduleNextEvent(schedulerDataSource);
 
         postWorkerMessage(
           {
@@ -86,6 +101,8 @@ globalThis.addEventListener('message', async (event: MessageEvent) => {
 
       try {
         const database = getInitializedDatabase();
+        processDueEvents();
+
         const {
           controller,
           context,
@@ -139,6 +156,7 @@ globalThis.addEventListener('message', async (event: MessageEvent) => {
       }
 
       dbFacade = null;
+      schedulerDataSource = null;
 
       postWorkerMessage({ type: 'WORKER_CLOSE_SUCCESS' }, { force: true });
       break;
