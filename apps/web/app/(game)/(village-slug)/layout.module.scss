@@ -33,17 +33,11 @@
 
 // Map exits skip native capture of the full-screen tile grid.
 [data-from-map] {
-  animation: zoom-in-from-map 400ms ease-out;
+  animation: zoom-in-incoming 400ms ease-in-out;
 }
 
 [data-from-map='village'] {
   --zoom-in-scale: calc(0.55 * 0.55);
-}
-
-@keyframes zoom-in-from-map {
-  from {
-    transform: scale(var(--zoom-in-scale, 0.55));
-  }
 }
 
 [data-entering-view='true'] [data-village-view] {
