@@ -28,7 +28,9 @@
 }
 
 ::view-transition-group(game-view) {
-  animation: none;
+  animation-duration: 400ms;
+  animation-timing-function: ease-in-out;
+  overflow: clip;
 }
 
 ::view-transition-old(game-view) {
