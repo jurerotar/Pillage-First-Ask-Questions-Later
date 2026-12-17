@@ -1,4 +1,4 @@
-import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { use, useMemo } from 'react';
 import type { z } from 'zod';
 import type {
@@ -13,10 +13,10 @@ import { tilesCacheKey } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { useServer } from './use-server';
 
-const useTilesQueryOptions = () => {
+const useTiles = () => {
   const { apiClient } = use(ApiContext);
 
-  return {
+  const { data: tiles } = useSuspenseQuery({
     queryKey: [tilesCacheKey],
     queryFn: async () => {
       // TODO: This query is *really* heavy.
@@ -26,18 +26,7 @@ const useTilesQueryOptions = () => {
       return data;
     },
     staleTime: 1000,
-  };
-};
-
-export const usePrefetchTiles = () => {
-  const client = useQueryClient();
-  const options = useTilesQueryOptions();
-
-  return () => void client.prefetchQuery(options);
-};
-
-const useTiles = () => {
-  const { data: tiles } = useSuspenseQuery(useTilesQueryOptions());
+  });
 
   return {
     tiles,

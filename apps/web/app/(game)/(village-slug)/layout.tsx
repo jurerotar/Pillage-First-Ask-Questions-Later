@@ -58,7 +58,6 @@ import { useCollectableQuestCount } from 'app/(game)/(village-slug)/hooks/use-co
 import { useCulturePointsProgress } from 'app/(game)/(village-slug)/hooks/use-culture-points-progress';
 import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';
 import { useHeroAdventures } from 'app/(game)/(village-slug)/hooks/use-hero-adventures';
-import { usePrefetchTiles } from 'app/(game)/(village-slug)/hooks/use-map';
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
 import { usePreferences } from 'app/(game)/(village-slug)/hooks/use-preferences';
 import { useUnreadReportCount } from 'app/(game)/(village-slug)/hooks/use-unread-report-count';
@@ -539,7 +538,6 @@ const VillageNavigationItem = () => {
 };
 
 const MapNavigationItem = () => {
-  const prefetchTiles = usePrefetchTiles();
   const { t } = useTranslation();
 
   return (
@@ -549,7 +547,6 @@ const MapNavigationItem = () => {
       data-tooltip-content={t('Map')}
       to="map"
       prefetch="render"
-      onPointerDown={prefetchTiles}
     >
       <TbMap2 className="text-3xl" />
     </NavigationMainItem>
