@@ -1,0 +1,99 @@
+import { Callout } from '../../components/callout';
+import { DiscordButton } from '../../components/discord-button';
+import { ForkButton } from '../hosting-buttons';
+
+## What self-hosting means
+
+Netlify serves your copy of the game at its own web address. Anyone you share the link with can play
+your version, including any changes you've made to the rules. Each player gets their own single-player
+worlds. Sharing the link doesn't enable multiplayer or let friends join your world.
+
+Each player's browser stores their saves locally. To continue on another device, export the world
+and import it there. Self-hosting doesn't add cloud sync.
+
+## Deploy with Netlify
+
+Choose **Deploy to Netlify** to create a copy in your GitHub account. Sign in, confirm the repository name
+and let Netlify build the game. Once it's published, skip to [testing your world](#test-your-world).
+
+<Callout kind="tip" title="Want easy updates?">
+
+Choose **Fork on GitHub** so you can pull in new releases with **Sync fork**.
+The Netlify button creates an independent copy.
+
+</Callout>
+
+## Deploy from a GitHub fork
+
+### 1. Fork the game
+
+Choose your GitHub account as the owner. You can keep the default repository name and copy just the default branch.
+
+<ForkButton />
+
+### 2. Connect your fork to Netlify
+
+Open [Netlify's project importer](https://app.netlify.com/start), choose **GitHub** and give Netlify
+access to your fork. Select the repository under your own username and choose `master` as the production branch.
+
+<Callout kind="note" title="Check the build directories">
+
+If Netlify detects several apps, choose the web app.
+
+- **Base directory** — Leave this blank so Netlify runs the build from the repository root.
+- **Package directory** — Set this to `apps/web` if Netlify asks which app to deploy.
+
+</Callout>
+
+The included [netlify.toml](https://github.com/jurerotar/Pillage-First-Ask-Questions-Later/blob/master/netlify.toml)
+sets the Node.js and npm versions, copies the graphics and builds the game. It also tells Netlify to publish
+`apps/web/build/client`. You can leave the build command and publish directory to that file.
+
+Start the deployment and wait for Netlify to mark it as **Published**.
+
+## <span id="test-your-world" className="scroll-mt-24">Test your world</span>
+
+Open the production URL ending in
+`.netlify.app`. Create a game world, open it and refresh the page. You should return to your village.
+
+<Callout kind="warning" title="Build failed?">
+
+Check the deploy log for the path to `netlify.toml`. If Netlify missed the file,
+review the [monorepo settings](https://docs.netlify.com/build/configure-builds/monorepos/) and retry the deployment.
+
+</Callout>
+
+## Bring your saves with you
+
+Close the world on the old site, then open **Game worlds** and choose
+**Export game world** from your world's menu. Keep the downloaded `.sqlite3` file as a backup.
+
+<Callout kind="warning" title="Saves are tied to your domain">
+
+Your browser stores worlds separately for each domain.
+If you plan to use a custom domain, set it up before importing your worlds.
+
+</Callout>
+
+On your new site, choose **Import game world** and select the backup file.
+Repeat for each world you want to keep.
+
+## Update your copy
+
+Back up your worlds before updating. If you forked the game, choose **Sync fork** and then **Update branch** on GitHub.
+If you used **Deploy to Netlify**, your repository is an independent copy. Merge changes from the
+[original repository](https://github.com/jurerotar/Pillage-First-Ask-Questions-Later) into your production branch to update it.
+With automatic deploys enabled, Netlify rebuilds the site whenever your production branch changes.
+
+## Getting help
+
+For help with setup or a failed build, ask the community on Discord.
+Mention which deployment method you chose and share the first error from the Netlify deploy log.
+Remove any tokens or private details before posting.
+
+<DiscordButton showMemberCount={false}>Join the Pillage First! Discord</DiscordButton>
+
+## Licensing
+
+Pillage First! is open source under the GNU Affero General Public License (AGPL v3 or later).
+[Read the full license on GitHub](https://github.com/jurerotar/Pillage-First-Ask-Questions-Later/blob/master/LICENSE.md).
