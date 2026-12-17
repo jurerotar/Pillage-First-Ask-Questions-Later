@@ -416,7 +416,10 @@ const MapPageContents = () => {
   );
 
   return (
-    <main className="relative overflow-x-hidden overflow-y-hidden scrollbar-hidden">
+    <main
+      data-village-view="map"
+      className="relative overflow-x-hidden overflow-y-hidden scrollbar-hidden"
+    >
       <Dialog
         open={isTileModalOpened}
         onOpenChange={(open) => !open && closeTileModal()}

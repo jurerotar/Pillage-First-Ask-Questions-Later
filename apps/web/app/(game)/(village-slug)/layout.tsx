@@ -34,6 +34,8 @@ import {
   type NavLinkProps,
   Outlet,
   type ShouldRevalidateFunction,
+  useMatches,
+  useViewTransitionState,
 } from 'react-router';
 import {
   calculateHeroAttributePoints,
@@ -413,8 +415,16 @@ type NavigationMainItemProps = Omit<NavLinkProps, 'children'> & {
 };
 
 const NavigationMainItem = ({ children, ...rest }: NavigationMainItemProps) => {
+  const matches = useMatches();
+  const isSwitchingViews = matches.some(
+    ({ id }) =>
+      ['map-page', 'resources-page', 'village-page'].includes(id) &&
+      id !== `${rest.to}-page`,
+  );
+
   return (
     <NavLink
+      viewTransition={isSwitchingViews}
       data-tooltip-id="general-tooltip"
       data-tooltip-class-name="hidden lg:flex"
       data-tooltip-delay-show={TOOLTIP_DELAY_SHOW}
@@ -1010,6 +1020,8 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 const GameLayout = memo<Route.ComponentProps>(
   ({ params }) => {
     const { villageSlug } = params;
+    const transitioningWithMap = useViewTransitionState('map');
+    const transitioningWithVillage = useViewTransitionState('village');
     const isWiderThanLg = useMediaQuery('(min-width: 1024px)');
     const {
       isOpen: isDeveloperToolsOpen,
@@ -1018,7 +1030,10 @@ const GameLayout = memo<Route.ComponentProps>(
     } = useDialog();
 
     return (
-      <div className="[-webkit-touch-callout:none]">
+      <div
+        className="[-webkit-touch-callout:none]"
+        data-double-zoom={transitioningWithMap && transitioningWithVillage}
+      >
         <VillageSlugProvider villageSlug={villageSlug}>
           <CurrentVillageComputedEffectsProvider>
             <CurrentVillageLiveResourcesProvider>

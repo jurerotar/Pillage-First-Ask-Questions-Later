@@ -711,7 +711,10 @@ const OccupiedOccupiableTileModal = ({
         )}
         {isOwnedByPlayer && (
           <Text variant="link">
-            <Link to={`${getVillageBasePath(villageSlug!)}/resources`}>
+            <Link
+              to={`${getVillageBasePath(villageSlug!)}/resources`}
+              viewTransition
+            >
               {t('Enter village')}
             </Link>
           </Text>

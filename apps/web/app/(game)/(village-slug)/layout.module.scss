@@ -16,3 +16,69 @@
     }
   }
 }
+
+:root:has([data-village-view]) {
+  &::view-transition-old(root) {
+    display: none;
+  }
+
+  &::view-transition-group(root),
+  &::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:has([data-double-zoom='true']) {
+    --zoom-out-scale: calc(1.8 * 1.8);
+    --zoom-in-scale: calc(0.55 * 0.55);
+  }
+
+  [data-village-view='map'] {
+    view-transition-name: world-map;
+  }
+
+  ::view-transition-group(world-map) {
+    overflow: hidden;
+  }
+
+  [data-village-view='wide'] {
+    view-transition-name: wide-view;
+  }
+
+  [data-village-view='close'] {
+    view-transition-name: close-view;
+  }
+
+  ::view-transition-old(world-map),
+  ::view-transition-new(world-map),
+  ::view-transition-old(wide-view),
+  ::view-transition-new(wide-view) {
+    animation: zoom-in-outgoing 400ms ease-in-out both;
+  }
+
+  ::view-transition-new(close-view),
+  ::view-transition-old(close-view) {
+    animation: zoom-in-incoming 400ms ease-in-out both;
+  }
+
+  ::view-transition-new(world-map),
+  ::view-transition-new(wide-view),
+  ::view-transition-old(close-view) {
+    animation-direction: reverse;
+  }
+}
+
+@keyframes zoom-in-outgoing {
+  to {
+    transform: scale(var(--zoom-out-scale, 1.8));
+    opacity: 0;
+  }
+}
+
+@keyframes zoom-in-incoming {
+  from {
+    transform: scale(var(--zoom-in-scale, 0.55));
+    opacity: 0;
+  }
+}

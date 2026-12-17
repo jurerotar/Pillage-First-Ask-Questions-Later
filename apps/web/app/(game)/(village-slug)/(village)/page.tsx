@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useViewTransitionState } from 'react-router';
 import type { ITooltip as ReactTooltipProps } from 'react-tooltip';
 import type { BuildingField as BuildingFieldType } from '@pillage-first/types/models/building-field';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/(village)/+types/page';
@@ -51,6 +51,9 @@ const VillagePage = (props: Route.ComponentProps) => {
   const isVillagePageOpen = matches.some(
     (match) => match?.id === 'village-page',
   );
+
+  // Resources is the wider view only when switching to or from the village.
+  const transitioningWithVillage = useViewTransitionState('../village');
 
   const renderTooltip = useCallback(
     ({
@@ -116,7 +119,12 @@ const VillagePage = (props: Route.ComponentProps) => {
       />
       <main className="flex flex-col items-center justify-center mx-auto px-safe lg:px-0 lg:mt-20 lg:mb-0 max-h-[calc(100dvh-12rem)] standalone:max-h-[calc(100dvh-15rem)] h-screen lg:h-auto lg:max-h-none overflow-x-hidden">
         <VillageMapContext value={villageMapContextValue}>
-          <div className="relative aspect-16/10 scrollbar-hidden min-w-[460px] max-w-5xl w-full">
+          <div
+            className="relative aspect-16/10 scrollbar-hidden min-w-[460px] max-w-5xl w-full"
+            data-village-view={
+              isResourcesPageOpen && transitioningWithVillage ? 'wide' : 'close'
+            }
+          >
             {buildingFieldIds.map((buildingFieldId) => (
               <BuildingField
                 buildingField={buildingFieldById.get(buildingFieldId) ?? null}
@@ -127,6 +135,7 @@ const VillagePage = (props: Route.ComponentProps) => {
             {isResourcesPageOpen && (
               <Link
                 to="../village"
+                viewTransition
                 className="absolute text-xs lg:size-24 lg:text-sm left-1/2 top-1/2 size-14 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-red-500"
                 aria-label={t('Village')}
               >
