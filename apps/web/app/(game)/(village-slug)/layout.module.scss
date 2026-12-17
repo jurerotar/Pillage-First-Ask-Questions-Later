@@ -21,8 +21,7 @@
   view-transition-name: none;
 }
 
-:root:has([data-double-zoom='true']),
-:root:has([data-map-exit='village-page']) {
+:root:has([data-double-zoom='true']) {
   --zoom-out-scale: calc(1.8 * 1.8);
   --zoom-in-scale: calc(0.55 * 0.55);
 }
@@ -33,37 +32,44 @@
   pointer-events: none;
 }
 
-// Only resources and village use a native snapshot.
-[data-capture-view='true'] [data-village-view] {
-  view-transition-name: game-view;
+// Suppress the browser's default fade when visiting unrelated pages.
+:root:has([data-village-view])::view-transition-old(root),
+:root:not(:has([data-zoom]))::view-transition-old(resource-fields),
+:root:not(:has([data-zoom]))::view-transition-old(village-center) {
+  animation: none;
+  display: none;
 }
 
-:root:has([data-map-exit]) [data-village-view],
-[data-entering-view='true'] [data-village-view] {
-  animation: zoom-in-incoming 400ms ease-in-out both;
+// The outgoing layer is captured by React. Keep the destination live for Safari.
+[data-zoom='in'] [data-village-view] {
+  animation: zoom-in-incoming 400ms ease-in-out backwards;
 }
 
-[data-map-exit] [data-map-layer],
-::view-transition-old(game-view) {
+// The retained map needs a fresh animation when reversing mid-zoom.
+[data-map-exit] [data-map-layer] {
+  animation: zoom-in-map-exit 400ms ease-in-out both;
+}
+
+
+:root:has([data-zoom='in'])::view-transition-old(resource-fields) {
   animation: zoom-in-outgoing 400ms ease-in-out both;
 }
 
-:root:has([data-village-view='map'], [data-village-view='wide']) {
-  &::view-transition-old(game-view) {
-    animation-name: zoom-in-incoming;
-    animation-direction: reverse;
-  }
-
-  [data-entering-view='true'] [data-village-view] {
-    animation-name: zoom-in-outgoing;
-    animation-direction: reverse;
-  }
+:root:has([data-zoom='out'])::view-transition-old(resource-fields),
+:root:has([data-zoom='out'])::view-transition-old(village-center) {
+  animation: zoom-in-incoming 400ms ease-in-out reverse both;
 }
 
-@keyframes zoom-in-outgoing {
-  to {
-    transform: scale(var(--zoom-out-scale, 1.8));
-    opacity: 0;
+[data-zoom='out'] [data-village-view] {
+  animation: zoom-in-outgoing 400ms ease-in-out reverse backwards;
+}
+
+@each $animation in zoom-in-outgoing, zoom-in-map-exit {
+  @keyframes #{$animation} {
+    to {
+      transform: scale(var(--zoom-out-scale, 1.8));
+      opacity: 0;
+    }
   }
 }
 

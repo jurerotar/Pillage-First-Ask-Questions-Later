@@ -38,7 +38,6 @@ import {
   useLocation,
   useMatches,
   useOutlet,
-  useViewTransitionState,
 } from 'react-router';
 import {
   calculateHeroAttributePoints,
@@ -419,16 +418,8 @@ type NavigationMainItemProps = Omit<NavLinkProps, 'children'> & {
 };
 
 const NavigationMainItem = ({ children, ...rest }: NavigationMainItemProps) => {
-  const matches = useMatches();
-  const isSwitchingViews = matches.some(
-    ({ id }) =>
-      ['resources-page', 'village-page'].includes(id) &&
-      id !== `${rest.to}-page`,
-  );
-
   return (
     <NavLink
-      viewTransition={isSwitchingViews}
       data-tooltip-id="general-tooltip"
       data-tooltip-class-name="hidden lg:flex"
       data-tooltip-delay-show={TOOLTIP_DELAY_SHOW}
@@ -1023,41 +1014,59 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   return currentParams.villageSlug !== nextParams.villageSlug;
 };
 
+const zoomLevels = new Map([
+  ['map-page', 0],
+  ['resources-page', 1],
+  ['village-page', 2],
+]);
+
 // Keep the map in the same React tree slot until its exit animation finishes.
 const GameOutlet = () => {
   const outlet = useOutlet();
   const { key } = useLocation();
   const page = useMatches().at(-1)?.id;
+  const level = page ? zoomLevels.get(page) : undefined;
   const onMap = page === 'map-page';
-  const canZoom = page === 'village-page' || page === 'resources-page';
-  const [previous, setPrevious] = useState({
+  const [navigation, setNavigation] = useState({
     key,
-    onMap,
+    level,
+    steps: 0,
     map: onMap ? outlet : null,
   });
 
-  if (previous.key !== key) {
-    setPrevious({
+  if (navigation.key !== key) {
+    const steps =
+      level === undefined || navigation.level === undefined
+        ? 0
+        : level - navigation.level;
+    const retainMap = navigation.level === 0 && steps > 0;
+    setNavigation({
       key,
-      onMap,
-      map: onMap ? outlet : previous.onMap && canZoom ? previous.map : null,
+      level,
+      steps,
+      map: onMap ? outlet : retainMap ? navigation.map : null,
     });
   }
 
-  const exiting = !onMap && previous.map !== null;
+  const { steps, map } = navigation;
+  const exiting = !onMap && map !== null;
   useEffect(() => {
     if (!exiting) {
       return;
     }
     // Also release the grid if the browser cancels or disables the animation.
     const timeout = window.setTimeout(() => {
-      setPrevious((current) => ({ ...current, map: null }));
+      setNavigation((current) => ({ ...current, map: null }));
     }, 500);
     return () => window.clearTimeout(timeout);
   }, [exiting]);
 
   return (
-    <>
+    <div
+      className="contents"
+      data-zoom={steps > 0 ? 'in' : steps < 0 ? 'out' : undefined}
+      data-double-zoom={Math.abs(steps) === 2}
+    >
       {(onMap || exiting) && (
         <div
           data-map-exit={exiting ? page : undefined}
@@ -1068,37 +1077,21 @@ const GameOutlet = () => {
               event.target instanceof Element &&
               event.target.matches('[data-map-layer]')
             ) {
-              setPrevious((current) => ({ ...current, map: null }));
+              setNavigation((current) => ({ ...current, map: null }));
             }
           }}
         >
-          {onMap ? outlet : previous.map}
+          {onMap ? outlet : map}
         </div>
       )}
       {!onMap && outlet}
-    </>
+    </div>
   );
 };
 
 const GameLayout = memo<Route.ComponentProps>(
   ({ params }) => {
     const { villageSlug } = params;
-    const transitioningWithMap = useViewTransitionState('map');
-    const transitioningWithVillage = useViewTransitionState('village');
-    const isMapPage = useMatches().some(({ id }) => id === 'map-page');
-    const { key } = useLocation();
-    const [settledKey, setSettledKey] = useState(key);
-    const transitioning = transitioningWithMap || transitioningWithVillage;
-    // History navigation can replay a transition when leaving the map.
-    const enteringView =
-      transitioning &&
-      key !== settledKey &&
-      (!transitioningWithMap || isMapPage);
-    useEffect(() => {
-      if (!transitioning) {
-        setSettledKey(key);
-      }
-    }, [key, transitioning]);
     const isWiderThanLg = useMediaQuery('(min-width: 1024px)');
     const {
       isOpen: isDeveloperToolsOpen,
@@ -1107,12 +1100,7 @@ const GameLayout = memo<Route.ComponentProps>(
     } = useDialog();
 
     return (
-      <div
-        className="[-webkit-touch-callout:none]"
-        data-capture-view={transitioning && key === settledKey && !isMapPage}
-        data-entering-view={enteringView}
-        data-double-zoom={transitioningWithMap && transitioningWithVillage}
-      >
+      <div className="[-webkit-touch-callout:none]">
         <VillageSlugProvider villageSlug={villageSlug}>
           <CurrentVillageComputedEffectsProvider>
             <CurrentVillageLiveResourcesProvider>

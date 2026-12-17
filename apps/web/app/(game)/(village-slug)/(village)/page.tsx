@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, ViewTransition } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useViewTransitionState } from 'react-router';
+import { Link } from 'react-router';
 import type { ITooltip as ReactTooltipProps } from 'react-tooltip';
 import type { BuildingField as BuildingFieldType } from '@pillage-first/types/models/building-field';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/(village)/+types/page';
@@ -12,7 +12,6 @@ import { useMediaQuery } from 'app/(game)/(village-slug)/hooks/dom/use-media-que
 import { useBookmarks } from 'app/(game)/(village-slug)/hooks/use-bookmarks';
 import { usePreferences } from 'app/(game)/(village-slug)/hooks/use-preferences';
 import layoutStyles from 'app/(game)/(village-slug)/layout.module.scss';
-import { PageContents } from 'app/components/page-contents';
 import { Tooltip } from 'app/components/tooltip';
 
 const resourceViewBuildingFieldIds = Array.from(
@@ -51,9 +50,6 @@ const VillagePage = (props: Route.ComponentProps) => {
   const isVillagePageOpen = matches.some(
     (match) => match?.id === 'village-page',
   );
-
-  // Resources is the wider view only when switching to or from the village.
-  const transitioningWithVillage = useViewTransitionState('../village');
 
   const renderTooltip = useCallback(
     ({
@@ -106,7 +102,7 @@ const VillagePage = (props: Route.ComponentProps) => {
   );
 
   return (
-    <PageContents>
+    <>
       <title>{title}</title>
       <Tooltip
         anchorSelect="[data-building-field-id]"
@@ -117,35 +113,39 @@ const VillagePage = (props: Route.ComponentProps) => {
         hidden={!isWiderThanLg}
         render={renderTooltip}
       />
-      <main className="flex flex-col items-center justify-center mx-auto px-safe lg:px-0 lg:mt-20 lg:mb-0 max-h-[calc(100dvh-12rem)] standalone:max-h-[calc(100dvh-15rem)] h-screen lg:h-auto lg:max-h-none overflow-x-hidden">
-        <VillageMapContext value={villageMapContextValue}>
-          <div
-            className="relative aspect-16/10 scrollbar-hidden min-w-[460px] max-w-5xl w-full"
-            data-village-view={
-              isResourcesPageOpen && transitioningWithVillage ? 'wide' : 'close'
-            }
-          >
-            {buildingFieldIds.map((buildingFieldId) => (
-              <BuildingField
-                buildingField={buildingFieldById.get(buildingFieldId) ?? null}
-                buildingFieldId={buildingFieldId}
-                key={buildingFieldId}
-              />
-            ))}
-            {isResourcesPageOpen && (
-              <Link
-                to="../village"
-                viewTransition
-                className="absolute text-xs lg:size-24 lg:text-sm left-1/2 top-1/2 size-14 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-red-500"
-                aria-label={t('Village')}
-              >
-                Village
-              </Link>
-            )}
-          </div>
-        </VillageMapContext>
-      </main>
-    </PageContents>
+      <ViewTransition
+        key={isResourcesPageOpen ? 'resources' : 'village'}
+        default="none"
+        name={isResourcesPageOpen ? 'resource-fields' : 'village-center'}
+        exit="auto"
+      >
+        <main className="flex flex-col items-center justify-center mx-auto px-safe lg:px-0 lg:mt-20 lg:mb-0 max-h-[calc(100dvh-12rem)] standalone:max-h-[calc(100dvh-15rem)] h-screen lg:h-auto lg:max-h-none overflow-x-hidden">
+          <VillageMapContext value={villageMapContextValue}>
+            <div
+              className="relative aspect-16/10 scrollbar-hidden min-w-[460px] max-w-5xl w-full"
+              data-village-view={isResourcesPageOpen ? 'resources' : 'village'}
+            >
+              {buildingFieldIds.map((buildingFieldId) => (
+                <BuildingField
+                  buildingField={buildingFieldById.get(buildingFieldId) ?? null}
+                  buildingFieldId={buildingFieldId}
+                  key={buildingFieldId}
+                />
+              ))}
+              {isResourcesPageOpen && (
+                <Link
+                  to="../village"
+                  className="absolute text-xs lg:size-24 lg:text-sm left-1/2 top-1/2 size-14 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-red-500"
+                  aria-label={t('Village')}
+                >
+                  Village
+                </Link>
+              )}
+            </div>
+          </VillageMapContext>
+        </main>
+      </ViewTransition>
+    </>
   );
 };
 
