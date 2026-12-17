@@ -503,6 +503,8 @@ const MapPageContents = () => {
         key={tileSize}
         className="scrollbar-hidden bg-[#8EBF64] transition-[height] duration-300 ease-out lg:transition-none"
         gridRef={setMapGrid}
+        defaultScrollLeft={offsetX}
+        defaultScrollTop={offsetY}
         columnCount={gridSize}
         columnWidth={tileSize}
         rowCount={gridSize}
@@ -521,6 +523,7 @@ const MapPageContents = () => {
         <List
           className="scrollbar-hidden transition-[height] duration-300 ease-out lg:transition-none"
           listRef={setLeftMapRuler}
+          defaultScrollOffset={offsetY}
           rowHeight={tileSize}
           rowCount={gridSize}
           style={{
@@ -539,6 +542,7 @@ const MapPageContents = () => {
         <Grid
           className="scrollbar-hidden will-change-scroll"
           gridRef={setBottomMapRuler}
+          defaultScrollLeft={offsetX}
           columnWidth={tileSize}
           columnCount={gridSize}
           rowHeight={RULER_SIZE}
