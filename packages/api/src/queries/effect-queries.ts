@@ -29,7 +29,7 @@ const effectJson = `
 `;
 
 export const selectAllRelevantEffectsQuery = `
-  WITH relevant_effects AS MATERIALIZED (
+  WITH relevant_effects AS (
     SELECT * FROM effects WHERE tile_id = $tile_id
     UNION ALL
     SELECT * FROM effects
@@ -138,10 +138,10 @@ export const updatePopulationEffectQuery = `
   SET
     value = value - ($value)
   WHERE
-    effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
-    AND type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
-    AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
-    AND source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
+    effect_id = 1 /* wheatProduction */
+    AND type_id = 1 /* base */
+    AND scope_id = 2 /* village */
+    AND source_id = 1 /* building */
     AND tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
     AND source_specifier = 0;
 `;
@@ -164,7 +164,7 @@ export const deleteHeroEffectsQuery = `
   FROM
     effects
   WHERE
-    source_id = (SELECT id FROM effect_source_ids WHERE source = 'hero')
+    source_id = 2 /* hero */
     AND tile_id IN (
       SELECT villages.tile_id
       FROM
@@ -209,8 +209,8 @@ export const updateHeroVillageEffectsByVillageIdQuery = `
   UPDATE effects
   SET tile_id = (SELECT tile_id FROM villages WHERE id = $target_village_id)
   WHERE
-    source_id = (SELECT id FROM effect_source_ids WHERE source = 'hero')
-    AND scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
+    source_id = 2 /* hero */
+    AND scope_id = 2 /* village */
     AND tile_id = (SELECT tile_id FROM villages WHERE id = $current_village_id);
 `;
 
@@ -219,7 +219,7 @@ export const updateWheatProductionByTroopsAndTileIdEffectQuery = `
   SET
     value = value + $increase_amount
   WHERE
-    effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
-    AND source_id = (SELECT id FROM effect_source_ids WHERE source = 'troops')
+    effect_id = 1 /* wheatProduction */
+    AND source_id = 7 /* troops */
     AND tile_id = $tile_id;
 `;

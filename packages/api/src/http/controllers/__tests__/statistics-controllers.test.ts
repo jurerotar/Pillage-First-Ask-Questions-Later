@@ -15,6 +15,38 @@ import {
 import { createControllerArgs } from './utils/controller-args';
 
 describe('statistics-controllers', () => {
+  test('player rankings after a cursor match the rest of the full ranking', async () => {
+    using database = await prepareTestDatabase();
+    const rankings = (lastPlayerId?: number) =>
+      getPlayerRankings(
+        database,
+        createControllerArgs<'/statistics/players'>({
+          query: { lastPlayerId },
+        }),
+      );
+    const all = rankings();
+
+    expect(all.length).toBeGreaterThan(1);
+    expect(rankings(all[0].id)).toStrictEqual(all.slice(1));
+    expect(rankings(all.at(-1)!.id)).toStrictEqual([]);
+  });
+
+  test('village rankings after a cursor match the rest of the full ranking', async () => {
+    using database = await prepareTestDatabase();
+    const rankings = (lastVillageId?: number) =>
+      getVillageRankings(
+        database,
+        createControllerArgs<'/statistics/villages'>({
+          query: { lastVillageId },
+        }),
+      );
+    const all = rankings();
+
+    expect(all.length).toBeGreaterThan(1);
+    expect(rankings(all[0].id)).toStrictEqual(all.slice(1));
+    expect(rankings(all.at(-1)!.id)).toStrictEqual([]);
+  });
+
   test('getPlayerRankings should return correct population (only counting building base effects)', async () => {
     using database = await prepareTestDatabase();
 
@@ -176,11 +208,9 @@ describe('statistics-controllers', () => {
       createControllerArgs<'/statistics/overview'>({}),
     );
 
-    expect(overview).toMatchObject({
-      playerCount: expect.any(Number),
-      villageCount: expect.any(Number),
-      playersByTribe: expect.any(Object),
-      villagesByFaction: expect.any(Object),
-    });
+    expect(overview.playerCount).toBeTypeOf('number');
+    expect(overview.villageCount).toBeTypeOf('number');
+    expect(overview.playersByTribe).toBeInstanceOf(Object);
+    expect(overview.villagesByFaction).toBeInstanceOf(Object);
   });
 });

@@ -228,8 +228,8 @@ export const insertNewVillageQuestsQuery = `
 export const selectRelocationTargetVillageIdByTileIdQuery = `
   SELECT
     CASE
-      WHEN tt.type = 'free' THEN v.id
-      WHEN tt.type = 'oasis' THEN (
+      WHEN t.type_id = 1 /* free */ THEN v.id
+      WHEN t.type_id = 2 /* oasis */ THEN (
         SELECT MAX(o.village_id)
         FROM
           oasis o
@@ -239,7 +239,6 @@ export const selectRelocationTargetVillageIdByTileIdQuery = `
     END
   FROM
     tiles t
-      JOIN tile_type_ids tt ON tt.id = t.type_id
       LEFT JOIN villages v ON v.tile_id = t.id
   WHERE
     t.id = $tile_id;

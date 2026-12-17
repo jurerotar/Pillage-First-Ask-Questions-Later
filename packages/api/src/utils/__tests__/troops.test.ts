@@ -1,11 +1,40 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  prepareTestDatabase,
+  setTestWoundedTroopAmount,
+} from '@pillage-first/api/testing';
 import type { Troop } from '@pillage-first/types/models/troop';
 import type { Unit } from '@pillage-first/types/models/unit';
-import { addTroops, removeTroops } from '../troops';
+import { addTroops, removeTroops, removeWoundedTroops } from '../troops';
 
 describe('troop-queries', () => {
+  test('bulk wounded removals combine repeated units before deleting depleted rows', async () => {
+    using database = await prepareTestDatabase();
+    const villageId = database.selectValue({
+      sql: 'SELECT id FROM villages LIMIT 1',
+      schema: z.number(),
+    })!;
+    setTestWoundedTroopAmount(database, villageId, 'LEGIONNAIRE', 10, 1000);
+    setTestWoundedTroopAmount(database, villageId, 'PRAETORIAN', 20, 1000);
+
+    removeWoundedTroops(database, [
+      { villageId, unitId: 'LEGIONNAIRE', amount: 4 },
+      { villageId, unitId: 'PRAETORIAN', amount: 5 },
+      { villageId, unitId: 'LEGIONNAIRE', amount: 6 },
+    ]);
+
+    expect(
+      database.selectObjects({
+        sql: `SELECT unit, amount FROM wounded_troops
+        JOIN unit_ids ON unit_ids.id = wounded_troops.unit_id
+        WHERE village_id = $village_id AND unit IN ('LEGIONNAIRE', 'PRAETORIAN')`,
+        bind: { $village_id: villageId },
+        schema: z.object({ unit: z.string(), amount: z.number() }),
+      }),
+    ).toStrictEqual([{ unit: 'PRAETORIAN', amount: 15 }]);
+  });
+
   describe(addTroops, () => {
     test('should insert new troops', async () => {
       using database = await prepareTestDatabase();
@@ -327,7 +356,7 @@ describe('troop-queries', () => {
       expect(result).toBeUndefined();
     });
 
-    test('should handle multiple unit types in a single remove call', async () => {
+    test('should combine repeated entries when removing multiple unit types', async () => {
       using database = await prepareTestDatabase();
 
       const tileId = database.selectValue({
@@ -387,7 +416,13 @@ describe('troop-queries', () => {
         },
         {
           unitId: 'PRAETORIAN',
-          amount: 20,
+          amount: 8,
+          tileId,
+          sourceTileId,
+        },
+        {
+          unitId: 'PRAETORIAN',
+          amount: 12,
           tileId,
           sourceTileId,
         },

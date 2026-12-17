@@ -320,8 +320,8 @@ export const selectReportTypeQuery = `
   WHERE r.id = $report_id;
 `;
 
-const reportCte = `
-  WITH report AS MATERIALIZED (
+const reportBody = `
+  (
     SELECT
       r.id, r.village_id, r.timestamp,
       rty.report_type AS type,
@@ -339,13 +339,16 @@ const reportCte = `
   )
 `;
 
+const reportCte = `WITH report AS ${reportBody}`;
+
 const reportColumns = `
   r.id, r.village_id, r.timestamp,
   r.type, r.outcome, r.tags_json
 `;
 
+// Materialize once for the many participant and unit rows in a battle.
 export const selectBattleReportQuery = `
-  ${reportCte}
+  WITH report AS MATERIALIZED ${reportBody}
   SELECT
     ${reportColumns},
     b.is_raid AS battle_is_raid,

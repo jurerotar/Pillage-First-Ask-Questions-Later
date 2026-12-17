@@ -276,25 +276,16 @@ export const gatherersHutGatheringTripResolver =
           database.selectObject({
             sql: `
               SELECT
-                (
-                  SELECT seed
-                  FROM
-                    servers
-                  LIMIT 1
-                ) AS seed,
-                (
-                  SELECT speed
-                  FROM
-                    servers
-                  LIMIT 1
-                ) AS speed,
+                seed, speed,
                 COALESCE((
                   SELECT completed
                   FROM
                     gatherers_hut_expeditions
                   WHERE
                     village_id = $village_id
-                ), 0) AS completedGatheringTripCount;
+                ), 0) AS completedGatheringTripCount
+              FROM servers
+              LIMIT 1;
             `,
             bind: {
               $village_id: event.villageId,

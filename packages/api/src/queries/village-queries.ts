@@ -195,18 +195,17 @@ export const createRearrangeSourceFieldsTableQuery = `
     AND bf.building_id IS NOT NULL;
 `;
 
-export const selectInvalidRearrangeSourceFieldCountQuery = `
-  WITH updates_raw(field_id, building_text, source_field_id) AS (
+const validateRearrangement = `(
     SELECT
       CAST(value ->> '$.buildingFieldId' AS INTEGER),
       value ->> '$.buildingId',
       CAST(value ->> '$.sourceBuildingFieldId' AS INTEGER)
-    FROM JSON_EACH($updates)
+    FROM jsonb_each($updates)
   ),
   updates AS (
     SELECT ur.field_id, bi.id AS building_id, ur.source_field_id
     FROM updates_raw ur
-    LEFT JOIN building_ids bi ON bi.building = ur.building_text
+    JOIN building_ids bi ON bi.building = ur.building_text
     WHERE ur.field_id BETWEEN 19 AND 38
   )
   SELECT COUNT(*)
@@ -215,40 +214,28 @@ export const selectInvalidRearrangeSourceFieldCountQuery = `
     ON sf.field_id = u.source_field_id
     AND sf.building_id = u.building_id
   WHERE
-    u.building_id IS NOT NULL
-    AND (
-      u.source_field_id IS NULL
-      OR sf.field_id IS NULL
-    );
+    sf.field_id IS NULL;
+`;
+
+export const selectInvalidRearrangeSourceFieldCountQuery = `
+  WITH updates_raw(field_id, building_text, source_field_id) AS ${validateRearrangement}
+`;
+
+export const selectInvalidRearrangeSourceFieldCountMaterializedQuery = `
+  WITH updates_raw(field_id, building_text, source_field_id) AS MATERIALIZED ${validateRearrangement}
 `;
 
 export const deleteRearrangedBuildingFieldsQuery = `
-  WITH updates_raw(field_id, building_text, source_field_id) AS (
-    SELECT
-      CAST(value ->> '$.buildingFieldId' AS INTEGER),
-      value ->> '$.buildingId',
-      CAST(value ->> '$.sourceBuildingFieldId' AS INTEGER)
-    FROM JSON_EACH($updates)
-  ),
-  updates AS (
-    SELECT ur.field_id
-    FROM updates_raw ur
-    WHERE ur.field_id BETWEEN 19 AND 38
-  )
-  DELETE
-  FROM
-    building_fields
-  WHERE
-    village_id = $village_id
-    AND EXISTS (
-      SELECT 1
-      FROM updates u
-      WHERE u.field_id = building_fields.field_id
+  DELETE FROM building_fields
+  WHERE village_id = $village_id
+    AND field_id BETWEEN 19 AND 38
+    AND field_id IN (
+      SELECT CAST(value ->> '$.buildingFieldId' AS INTEGER)
+      FROM jsonb_each($updates)
     );
 `;
 
-export const insertRearrangedBuildingFieldsQuery = `
-  WITH updates_raw(field_id, building_text, source_field_id) AS (
+const restoreRearrangedFields = `(
     SELECT
       CAST(value ->> '$.buildingFieldId' AS INTEGER),
       value ->> '$.buildingId',
@@ -305,6 +292,14 @@ export const insertRearrangedBuildingFieldsQuery = `
   FROM new_occupied_state;
 `;
 
+export const insertRearrangedBuildingFieldsQuery = `
+  WITH updates_raw(field_id, building_text, source_field_id) AS ${restoreRearrangedFields}
+`;
+
+export const insertRearrangedBuildingFieldsMaterializedQuery = `
+  WITH updates_raw(field_id, building_text, source_field_id) AS MATERIALIZED ${restoreRearrangedFields}
+`;
+
 export const updateRearrangedBuildingFieldEventsQuery = `
   WITH updates_raw(field_id, building_text, source_field_id) AS MATERIALIZED (
     SELECT
@@ -359,55 +354,14 @@ export const updateRearrangedScheduledBuildingUpgradesQuery = `
 `;
 
 export const updateRearrangedBuildingFieldEffectsQuery = `
-  WITH updates_raw(field_id, building_text, source_field_id) AS (
+  -- Source fields have already been validated against the village snapshot.
+  WITH moved_fields AS MATERIALIZED (
     SELECT
-      CAST(value ->> '$.buildingFieldId' AS INTEGER),
-      value ->> '$.buildingId',
-      CAST(value ->> '$.sourceBuildingFieldId' AS INTEGER)
-    FROM JSON_EACH($updates)
-  ),
-  updates AS (
-    SELECT ur.field_id, bi.id AS building_id, ur.source_field_id
-    FROM updates_raw ur
-    LEFT JOIN building_ids bi ON bi.building = ur.building_text
-    WHERE ur.field_id BETWEEN 19 AND 38
-  ),
-  moved_fields AS (
-    SELECT
-      COALESCE(
-        (
-          SELECT sf.field_id
-          FROM temp_rearrange_source_fields sf
-          WHERE sf.field_id = u.source_field_id
-            AND sf.building_id = u.building_id
-          LIMIT 1
-        ),
-        (
-          SELECT sf.field_id
-          FROM temp_rearrange_source_fields sf
-          WHERE sf.building_id = u.building_id
-            AND EXISTS (
-              SELECT 1
-              FROM updates source_update
-              WHERE source_update.field_id = sf.field_id
-                AND (
-                  source_update.building_id IS NULL
-                  OR source_update.building_id <> sf.building_id
-                )
-            )
-          LIMIT 1
-        ),
-        (
-          SELECT sf.field_id
-          FROM temp_rearrange_source_fields sf
-          WHERE sf.field_id = u.field_id
-            AND sf.building_id = u.building_id
-          LIMIT 1
-        )
-      ) AS source_field_id,
-      u.field_id AS target_field_id
-    FROM updates u
-    WHERE u.building_id IS NOT NULL
+      CAST(value ->> '$.sourceBuildingFieldId' AS INTEGER) AS source_field_id,
+      CAST(value ->> '$.buildingFieldId' AS INTEGER) AS target_field_id
+    FROM jsonb_each($updates)
+    WHERE CAST(value ->> '$.buildingFieldId' AS INTEGER) BETWEEN 19 AND 38
+      AND value ->> '$.buildingId' IS NOT NULL
   )
   UPDATE effects
   SET source_specifier = (

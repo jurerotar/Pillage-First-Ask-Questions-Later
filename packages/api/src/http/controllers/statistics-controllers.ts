@@ -7,6 +7,8 @@ import {
 import type { Faction } from '@pillage-first/types/models/faction';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import {
+  selectAllPlayerRankingsQuery,
+  selectAllVillageRankingsQuery,
   selectPlayerRankingsQuery,
   selectPlayerStatsByTribeAndFactionQuery,
   selectVillageRankingsQuery,
@@ -36,14 +38,19 @@ export const getPlayerRankings = createController('/statistics/players', {
 })(({ database, query }) => {
   const { lastPlayerId = null } = query;
 
-  // TODO: At the moment, this never returns a paginated response. Make sure to optimize that in the future!
-  const rows = database.selectObjects({
-    sql: selectPlayerRankingsQuery,
-    bind: {
-      $last_player_id: lastPlayerId,
-    },
-    schema: getPlayerRankingsRowSchema,
-  });
+  const rows =
+    lastPlayerId === null
+      ? database.selectObjects({
+          sql: selectAllPlayerRankingsQuery,
+          schema: getPlayerRankingsRowSchema,
+        })
+      : database.selectObjects({
+          sql: selectPlayerRankingsQuery,
+          bind: {
+            $last_player_id: lastPlayerId,
+          },
+          schema: getPlayerRankingsRowSchema,
+        });
 
   return rows.map(mapPlayerRankingRowToDto);
 });
@@ -59,14 +66,19 @@ export const getVillageRankings = createController('/statistics/villages', {
 })(({ database, query }) => {
   const { lastVillageId = null } = query;
 
-  // TODO: At the moment, this never returns a paginated response. Make sure to optimize that in the future!
-  const rows = database.selectObjects({
-    sql: selectVillageRankingsQuery,
-    bind: {
-      $last_village_id: lastVillageId,
-    },
-    schema: getVillageRankingsRowSchema,
-  });
+  const rows =
+    lastVillageId === null
+      ? database.selectObjects({
+          sql: selectAllVillageRankingsQuery,
+          schema: getVillageRankingsRowSchema,
+        })
+      : database.selectObjects({
+          sql: selectVillageRankingsQuery,
+          bind: {
+            $last_village_id: lastVillageId,
+          },
+          schema: getVillageRankingsRowSchema,
+        });
 
   return rows.map(mapVillageRankingRowToDto);
 });

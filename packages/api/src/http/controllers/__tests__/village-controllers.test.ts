@@ -33,12 +33,10 @@ describe('village-controllers', () => {
       }),
     );
 
-    expect(result).toMatchObject({
-      slug: village,
-      buildingFields: expect.arrayContaining([
-        expect.objectContaining({ id: 1 }),
-      ]),
-    });
+    expect(result.slug).toBe(village);
+    expect(result.buildingFields).toContainEqual(
+      expect.objectContaining({ id: 1 }),
+    );
   });
 
   test('getOccupiableOasisInRange should return occupiable oasis in range', async () => {
@@ -56,19 +54,10 @@ describe('village-controllers', () => {
       }),
     );
 
-    expect(oases).toStrictEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          oasis: expect.objectContaining({
-            id: expect.any(Number),
-            coordinates: expect.objectContaining({
-              x: expect.any(Number),
-              y: expect.any(Number),
-            }),
-          }),
-        }),
-      ]),
-    );
+    expect(oases.length).toBeGreaterThan(0);
+    expect(oases[0].oasis.id).toBeTypeOf('number');
+    expect(oases[0].oasis.coordinates.x).toBeTypeOf('number');
+    expect(oases[0].oasis.coordinates.y).toBeTypeOf('number');
   });
 
   test('getGatherersHutExpeditions should return completed expedition count', async () => {
@@ -125,6 +114,68 @@ describe('village-controllers', () => {
   });
 
   describe(rearrangeBuildingFields, () => {
+    test.each([12, 13, 20])(
+      'preserves levels when rotating %i occupied fields',
+      async (count) => {
+        using database = await prepareTestDatabase();
+        const villageId = database.selectValue({
+          sql: 'SELECT id FROM villages LIMIT 1',
+          schema: villageSchema.shape.id,
+        })!;
+        database.exec({
+          sql: 'DELETE FROM building_fields WHERE village_id = $village AND field_id BETWEEN 19 AND 38',
+          bind: { $village: villageId },
+        });
+        for (let i = 0; i < count; i += 1) {
+          database.exec({
+            sql: `INSERT INTO building_fields (village_id, field_id, building_id, level)
+            SELECT $village, $field, id, $level FROM building_ids WHERE building = 'WAREHOUSE'`,
+            bind: { $village: villageId, $field: 19 + i, $level: i + 1 },
+          });
+        }
+
+        const body = [
+          ...Array.from({ length: count }, (_, i) => ({
+            buildingFieldId: 19 + i,
+            buildingId: 'WAREHOUSE' as const,
+            sourceBuildingFieldId: 19 + ((i + 1) % count),
+          })),
+          ...Array.from({ length: 22 - count }, (_, i) => ({
+            buildingFieldId: 19 + count + i,
+            buildingId: null,
+            sourceBuildingFieldId: null,
+          })),
+        ];
+        const rearrange = () =>
+          rearrangeBuildingFields(
+            database,
+            createControllerArgs<
+              '/villages/:villageId/building-fields',
+              'patch'
+            >({
+              path: { villageId },
+              body,
+            }),
+          );
+        body[0].sourceBuildingFieldId = null;
+
+        expect(rearrange).toThrow('Invalid rearranged building source field');
+
+        body[0].sourceBuildingFieldId = 20;
+        rearrange();
+
+        expect(
+          database.selectValues({
+            sql: 'SELECT level FROM building_fields WHERE village_id = $village AND field_id BETWEEN 19 AND 38 ORDER BY field_id',
+            bind: { $village: villageId },
+            schema: z.number(),
+          }),
+        ).toStrictEqual(
+          Array.from({ length: count }, (_, i) => ((i + 1) % count) + 1),
+        );
+      },
+    );
+
     test('should swap two occupied building fields and update events', async () => {
       using database = await prepareTestDatabase();
 
