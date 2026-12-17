@@ -169,7 +169,7 @@ export const removeTroops = (database: DbFacade, troops: Troop[]) => {
 
   database.exec({
     sql: `
-      WITH requested_troops AS (
+      WITH requested_troops AS NOT MATERIALIZED (
         SELECT
           unit_ids.id AS unit_id,
           json_extract(troop.value, '$.tileId') AS tile_id,
@@ -415,7 +415,7 @@ export const removeWoundedTroops = (
 
   database.exec({
     sql: `
-      WITH requested_wounded_troops AS (
+      WITH requested_wounded_troops AS NOT MATERIALIZED (
         SELECT
           json_extract(wounded_troop.value, '$.villageId') AS village_id,
           unit_ids.id AS unit_id,
@@ -649,10 +649,8 @@ export const validateTroopMovement = (
       schema: oasisOccupationTargetRowSchema,
     });
 
-    if (!oasisStatus?.is_oasis) {
-      errors.push('Target must be an oasis');
-    } else {
-      if (oasisStatus?.is_occupied_by_you) {
+    if (oasisStatus?.is_oasis) {
+      if (oasisStatus.is_occupied_by_you) {
         errors.push('Oasis is already occupied by you');
       }
 
@@ -698,6 +696,8 @@ export const validateTroopMovement = (
       if (!hasHero) {
         errors.push('Hero must be present in selected troops');
       }
+    } else {
+      errors.push('Target must be an oasis');
     }
   }
 

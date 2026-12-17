@@ -1,31 +1,40 @@
+const playerPopulationRows = `
+  SELECT
+    p.id,
+    p.name,
+    p.slug,
+    ti.tribe,
+    fi.faction AS faction,
+    COALESCE((
+      SELECT SUM(-e.value)
+      FROM villages v
+      -- Seek effects on this player's villages.
+      CROSS JOIN effects e ON e.tile_id = v.tile_id
+      WHERE v.player_id = p.id
+        AND e.effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
+        AND e.type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
+        AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
+        AND e.source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
+        AND e.source_specifier = 0
+    ), 0) AS total_population,
+    (SELECT COUNT(*) FROM villages v WHERE v.player_id = p.id) AS village_count
+  FROM
+    players p
+      JOIN tribe_ids ti ON p.tribe_id = ti.id
+      JOIN faction_ids fi ON fi.id = p.faction_id
+`;
+
+export const selectAllPlayerRankingsQuery = `
+  ${playerPopulationRows}
+  ORDER BY total_population DESC, p.id;
+`;
+
 export const selectPlayerRankingsQuery = `
   WITH
     -- Reuse each population calculation for cursor lookup and the returned rows.
     player_pop AS MATERIALIZED (
-      SELECT
-        p.id,
-        p.name,
-        p.slug,
-        ti.tribe,
-        fi.faction AS faction,
-        COALESCE((
-          SELECT SUM(-e.value)
-          FROM villages v
-          -- Seek effects on this player's villages, rather than scanning world effects.
-          CROSS JOIN effects e ON e.tile_id = v.tile_id
-          WHERE v.player_id = p.id
-            AND e.effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
-            AND e.type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
-            AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
-            AND e.source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
-            AND e.source_specifier = 0
-        ), 0) AS total_population,
-        (SELECT COUNT(*) FROM villages v WHERE v.player_id = p.id) AS village_count
-      FROM
-        players p
-          JOIN tribe_ids ti ON p.tribe_id = ti.id
-          JOIN faction_ids fi ON fi.id = p.faction_id
-      ),
+      ${playerPopulationRows}
+    ),
 
     cursor_row AS MATERIALIZED (
       SELECT total_population, id
@@ -76,40 +85,41 @@ export const selectPlayerRankingsQuery = `
     total_population DESC, id;
 `;
 
+const villagePopulationRows = `
+  SELECT
+    v.id AS village_id,
+    v.name AS village_name,
+    t.x AS coordinates_x,
+    t.y AS coordinates_y,
+    v.player_id,
+    p.name AS player_name,
+    p.slug AS player_slug,
+    COALESCE((
+      SELECT SUM(-e.value)
+      FROM effects e
+      WHERE e.tile_id = v.tile_id
+        AND e.effect_id = 1 /* wheatProduction */
+        AND e.type_id = 1 /* base */
+        AND e.scope_id = 2 /* village */
+        AND e.source_id = 1 /* building */
+        AND e.source_specifier = 0
+    ), 0) AS population
+  FROM
+    villages v
+      LEFT JOIN tiles t ON t.id = v.tile_id
+      LEFT JOIN players p ON p.id = v.player_id
+`;
+
+export const selectAllVillageRankingsQuery = `
+  ${villagePopulationRows}
+  ORDER BY population DESC, v.id;
+`;
+
 export const selectVillageRankingsQuery = `
   WITH
     -- Keep the correlated sum from being repeated by the cursor predicates.
     village_pop AS MATERIALIZED (
-      SELECT
-        v.id AS village_id,
-        v.name AS village_name,
-        t.x AS coordinates_x,
-        t.y AS coordinates_y,
-        v.player_id,
-        p.name AS player_name,
-        p.slug AS player_slug,
-        COALESCE((
-          SELECT SUM(-e.value)
-          FROM effects e
-          WHERE e.tile_id = v.tile_id
-            AND e.effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
-            AND e.type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
-            AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
-            AND e.source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
-            AND e.source_specifier = 0
-        ), 0) AS population
-      FROM
-        villages v
-          LEFT JOIN tiles t ON t.id = v.tile_id
-          LEFT JOIN players p ON p.id = v.player_id
-    ),
-
-    cursor_row AS MATERIALIZED (
-      SELECT population, village_id
-      FROM
-        village_pop
-      WHERE
-        village_id = $last_village_id
+      ${villagePopulationRows}
     )
 
   SELECT
@@ -124,31 +134,10 @@ export const selectVillageRankingsQuery = `
   FROM
     village_pop
   WHERE
-    ($last_village_id IS NULL)
-    OR (
-      EXISTS
-      (
-        SELECT 1
-        FROM
-          cursor_row
-      )
-      AND (
-        (
-          population < (
-            SELECT population
-            FROM
-              cursor_row
-          )
-        )
-        OR (
-          population = (
-            SELECT population
-            FROM
-              cursor_row
-          )
-          AND village_id > $last_village_id
-        )
-      )
+    $last_village_id IS NULL
+    -- Negate the id to compare descending population and ascending id together.
+    OR (population, -village_id) < (
+      SELECT population, -village_id FROM village_pop WHERE village_id = $last_village_id
     )
   ORDER BY
     population DESC, village_id;

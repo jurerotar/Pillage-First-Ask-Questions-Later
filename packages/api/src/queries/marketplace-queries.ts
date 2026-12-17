@@ -198,7 +198,7 @@ export const selectVillageMerchantStatsWithTargetByTileIdQuery = `
       ) AS marketplaceLevel,
       ${usedMerchantAmount} AS usedMerchantAmount,
       (
-        WITH relevant_effects AS (
+        WITH relevant_effects AS NOT MATERIALIZED (
           SELECT * FROM effects
           WHERE tile_id = v.tile_id
             AND effect_id = ${merchantCapacityEffectId}

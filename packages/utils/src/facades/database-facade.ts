@@ -18,6 +18,7 @@ type PreparedStatement = ReturnType<OpfsSAHPoolDatabase['prepare']>;
 
 type CachedStatement = {
   statement: PreparedStatement;
+  parameterCount: number;
   exposed: boolean;
 };
 
@@ -104,8 +105,11 @@ export const createDbFacade = (
       return cached;
     }
 
+    const statement = database.prepare(sql);
+
     const prepared: CachedStatement = {
-      statement: database.prepare(sql),
+      statement,
+      parameterCount: statement.parameterCount,
       exposed: false,
     };
 
@@ -124,15 +128,23 @@ export const createDbFacade = (
     // A caller holding a raw statement may have bound or stepped it directly.
     if (cached.exposed) {
       statement.reset(true);
+    } else if (
+      cached.parameterCount &&
+      (!bind || Object.keys(bind).length !== cached.parameterCount)
+    ) {
+      // Omitted parameters must read as NULL. SQLite validates every supplied name.
+      statement.clearBindings();
     }
 
     try {
       if (bind) {
         statement.bind(bind);
       }
+
       return execute(statement);
     } finally {
-      statement.reset(true);
+      // Clearing 0/1 bindings can force SQLite to recompile on the next step.
+      statement.reset(cached.exposed);
     }
   };
 
@@ -190,11 +202,7 @@ export const createDbFacade = (
           statement.step() ? statement.get({}) : undefined,
       });
 
-      if (row !== undefined) {
-        return z.parse(schema, row);
-      }
-
-      return;
+      return row === undefined ? undefined : z.parse(schema, row);
     },
 
     selectObjects: ({ sql, bind, schema }) => {
