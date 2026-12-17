@@ -7,9 +7,9 @@ import {
   type ReactNode,
   Suspense,
   use,
-  useEffect,
   useRef,
   useState,
+  ViewTransition,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CiCircleList } from 'react-icons/ci';
@@ -34,10 +34,9 @@ import {
   Link,
   NavLink,
   type NavLinkProps,
+  Outlet,
   type ShouldRevalidateFunction,
-  useLocation,
   useMatches,
-  useOutlet,
 } from 'react-router';
 import {
   calculateHeroAttributePoints,
@@ -62,7 +61,6 @@ import { useCollectableQuestCount } from 'app/(game)/(village-slug)/hooks/use-co
 import { useCulturePointsProgress } from 'app/(game)/(village-slug)/hooks/use-culture-points-progress';
 import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';
 import { useHeroAdventures } from 'app/(game)/(village-slug)/hooks/use-hero-adventures';
-import { usePrefetchTiles } from 'app/(game)/(village-slug)/hooks/use-map';
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
 import { usePreferences } from 'app/(game)/(village-slug)/hooks/use-preferences';
 import { useUnreadReportCount } from 'app/(game)/(village-slug)/hooks/use-unread-report-count';
@@ -543,7 +541,6 @@ const VillageNavigationItem = () => {
 };
 
 const MapNavigationItem = () => {
-  const prefetchTiles = usePrefetchTiles();
   const { t } = useTranslation();
 
   return (
@@ -552,8 +549,7 @@ const MapNavigationItem = () => {
       data-tooltip-delay-show={TOOLTIP_DELAY_SHOW}
       data-tooltip-content={t('Map')}
       to="map"
-      prefetch="render"
-      onPointerDown={prefetchTiles}
+      prefetch="intent"
     >
       <TbMap2 className="text-3xl" />
     </NavigationMainItem>
@@ -1014,78 +1010,32 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   return currentParams.villageSlug !== nextParams.villageSlug;
 };
 
-const zoomLevels = new Map([
-  ['map-page', 0],
-  ['resources-page', 1],
-  ['village-page', 2],
-]);
+const zoomLevels = ['map-page', 'resources-page', 'village-page'];
 
-// Keep the map in the same React tree slot until its exit animation finishes.
 const GameOutlet = () => {
-  const outlet = useOutlet();
-  const { key } = useLocation();
   const page = useMatches().at(-1)?.id;
-  const level = page ? zoomLevels.get(page) : undefined;
-  const onMap = page === 'map-page';
-  const [navigation, setNavigation] = useState({
-    key,
-    level,
-    steps: 0,
-    map: onMap ? outlet : null,
-  });
+  const level = zoomLevels.indexOf(page ?? '');
+  const [zoom, setZoom] = useState({ level, steps: 0 });
 
-  if (navigation.key !== key) {
-    const steps =
-      level === undefined || navigation.level === undefined
-        ? 0
-        : level - navigation.level;
-    const retainMap = navigation.level === 0 && steps > 0;
-    setNavigation({
-      key,
-      level,
-      steps,
-      map: onMap ? outlet : retainMap ? navigation.map : null,
-    });
+  if (zoom.level !== level) {
+    setZoom({ level, steps: level - zoom.level });
   }
 
-  const { steps, map } = navigation;
-  const exiting = !onMap && map !== null;
-  useEffect(() => {
-    if (!exiting) {
-      return;
-    }
-    // Also release the grid if the browser cancels or disables the animation.
-    const timeout = window.setTimeout(() => {
-      setNavigation((current) => ({ ...current, map: null }));
-    }, 500);
-    return () => window.clearTimeout(timeout);
-  }, [exiting]);
+  if (level === -1) {
+    return <Outlet />;
+  }
 
   return (
-    <div
-      className="contents"
-      data-zoom={steps > 0 ? 'in' : steps < 0 ? 'out' : undefined}
-      data-double-zoom={Math.abs(steps) === 2}
+    <ViewTransition
+      key={level}
+      name="game-view"
+      default="none"
+      share="auto"
     >
-      {(onMap || exiting) && (
-        <div
-          data-map-exit={exiting ? page : undefined}
-          inert={exiting}
-          onAnimationEnd={(event) => {
-            if (
-              exiting &&
-              event.target instanceof Element &&
-              event.target.matches('[data-map-layer]')
-            ) {
-              setNavigation((current) => ({ ...current, map: null }));
-            }
-          }}
-        >
-          {onMap ? outlet : map}
-        </div>
-      )}
-      {!onMap && outlet}
-    </div>
+      <div data-zoom={zoom.steps}>
+        <Outlet />
+      </div>
+    </ViewTransition>
   );
 };
 

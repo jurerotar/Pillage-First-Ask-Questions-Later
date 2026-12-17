@@ -17,63 +17,50 @@
   }
 }
 
-:root:has([data-village-view]) {
-  view-transition-name: none;
-}
-
-:root:has([data-double-zoom='true']) {
-  --zoom-out-scale: calc(1.8 * 1.8);
-  --zoom-in-scale: calc(0.55 * 0.55);
-}
-
-[data-map-exit] {
-  position: absolute;
-  inset-inline: 0;
-  pointer-events: none;
-}
-
-// Suppress the browser's default fade when visiting unrelated pages.
-:root:has([data-village-view])::view-transition-old(root),
-:root:not(:has([data-zoom]))::view-transition-old(resource-fields),
-:root:not(:has([data-zoom]))::view-transition-old(village-center) {
+:root:has([data-zoom])::view-transition-old(root) {
   animation: none;
   display: none;
 }
 
-// The outgoing layer is captured by React. Keep the destination live for Safari.
-[data-zoom='in'] [data-village-view] {
-  animation: zoom-in-incoming 400ms ease-in-out backwards;
+:root:has([data-zoom='2'], [data-zoom='-2']) {
+  --zoom-out-scale: 3.24;
+  --zoom-in-scale: 0.3025;
 }
 
-// The retained map needs a fresh animation when reversing mid-zoom.
-[data-map-exit] [data-map-layer] {
-  animation: zoom-in-map-exit 400ms ease-in-out both;
+::view-transition-group(game-view) {
+  animation-duration: 400ms;
+  animation-timing-function: ease-in-out;
+  overflow: clip;
 }
 
-
-:root:has([data-zoom='in'])::view-transition-old(resource-fields) {
-  animation: zoom-in-outgoing 400ms ease-in-out both;
+::view-transition-old(game-view) {
+  animation: zoom-outgoing 400ms ease-in-out both;
 }
 
-:root:has([data-zoom='out'])::view-transition-old(resource-fields),
-:root:has([data-zoom='out'])::view-transition-old(village-center) {
-  animation: zoom-in-incoming 400ms ease-in-out reverse both;
+::view-transition-new(game-view) {
+  animation: zoom-incoming 400ms ease-in-out both;
 }
 
-[data-zoom='out'] [data-village-view] {
-  animation: zoom-in-outgoing 400ms ease-in-out reverse backwards;
-}
+:root:has([data-zoom^='-']) {
+  &::view-transition-old(game-view) {
+    animation-name: zoom-incoming;
+    animation-direction: reverse;
+  }
 
-@each $animation in zoom-in-outgoing, zoom-in-map-exit {
-  @keyframes #{$animation} {
-    to {
-      transform: scale(var(--zoom-out-scale, 1.8));
-      opacity: 0;
-    }
+  &::view-transition-new(game-view) {
+    animation-name: zoom-outgoing;
+    animation-direction: reverse;
   }
 }
 
-@keyframes zoom-in-incoming {
+@keyframes zoom-outgoing {
+  to {
+    transform: scale(var(--zoom-out-scale, 1.8));
+    opacity: 0;
+  }
+}
+
+@keyframes zoom-incoming {
   from {
     transform: scale(var(--zoom-in-scale, 0.55));
     opacity: 0;

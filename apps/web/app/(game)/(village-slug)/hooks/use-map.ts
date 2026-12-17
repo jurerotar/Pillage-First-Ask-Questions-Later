@@ -1,8 +1,4 @@
-import {
-  queryOptions,
-  useQueryClient,
-  useSuspenseQuery,
-} from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { use, useMemo } from 'react';
 import type { z } from 'zod';
 import type {
@@ -17,34 +13,23 @@ import { tilesCacheKey } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { useServer } from './use-server';
 
-const useTilesQueryOptions = () => {
+const useTiles = () => {
   const { apiClient } = use(ApiContext);
 
-  return queryOptions({
+  const { data: tiles } = useSuspenseQuery({
     queryKey: [tilesCacheKey],
     queryFn: async () => {
-      // TODO: Separate static tile data so it can be cached permanently.
+      // TODO: This query is *really* heavy.
+      // What we should do is remove all the non-static parts so that this query can be permanently cached.
       const { data } = await apiClient.get('/tiles');
 
       return data;
     },
-    staleTime: 1000,
   });
-};
 
-export const usePrefetchTiles = () => {
-  const client = useQueryClient();
-  const options = useTilesQueryOptions();
-
-  return () => {
-    void client.prefetchQuery(options);
+  return {
+    tiles,
   };
-};
-
-const useTiles = () => {
-  const { data: tiles } = useSuspenseQuery(useTilesQueryOptions());
-
-  return { tiles };
 };
 
 export const BORDER_TILES_OASIS_VARIANTS = new Set([1, 2, 3, 4]);
