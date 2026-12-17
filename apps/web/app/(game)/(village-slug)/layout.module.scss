@@ -18,19 +18,17 @@
 }
 
 :root:has([data-village-view]) {
-  &::view-transition-old(root) {
-    display: none;
-  }
-
-  &::view-transition-group(root),
-  &::view-transition-new(root) {
-    animation: none;
-  }
+  view-transition-name: none;
 }
 
 :root:has([data-double-zoom='true']) {
   --zoom-out-scale: calc(1.8 * 1.8);
   --zoom-in-scale: calc(0.55 * 0.55);
+}
+
+// Capture only the outgoing view. Animate the incoming DOM directly.
+[data-village-view] {
+  view-transition-name: game-view;
 }
 
 [data-village-view='map'] {
@@ -41,30 +39,26 @@
   overflow: hidden;
 }
 
-[data-village-view='wide'] {
-  view-transition-name: wide-view;
-}
-
-[data-village-view='close'] {
-  view-transition-name: close-view;
-}
-
-::view-transition-old(world-map),
-::view-transition-new(world-map),
-::view-transition-old(wide-view),
-::view-transition-new(wide-view) {
-  animation: zoom-in-outgoing 400ms ease-in-out both;
-}
-
-::view-transition-new(close-view),
-::view-transition-old(close-view) {
+[data-entering-view='true'] [data-village-view] {
+  view-transition-name: none;
   animation: zoom-in-incoming 400ms ease-in-out both;
 }
 
-::view-transition-new(world-map),
-::view-transition-new(wide-view),
-::view-transition-old(close-view) {
-  animation-direction: reverse;
+::view-transition-old(world-map),
+::view-transition-old(game-view) {
+  animation: zoom-in-outgoing 400ms ease-in-out both;
+}
+
+:root:has([data-village-view='map'], [data-village-view='wide']) {
+  &::view-transition-old(game-view) {
+    animation-name: zoom-in-incoming;
+    animation-direction: reverse;
+  }
+
+  [data-entering-view='true'] [data-village-view] {
+    animation-name: zoom-in-outgoing;
+    animation-direction: reverse;
+  }
 }
 
 @keyframes zoom-in-outgoing {

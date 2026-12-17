@@ -579,7 +579,9 @@ const MapPage = ({ params }: Route.ComponentProps) => {
     <PageContents>
       <title>{title}</title>
       <MapProvider>
-        <MapPageContents />
+        <div className="overflow-clip">
+          <MapPageContents />
+        </div>
       </MapProvider>
     </PageContents>
   );

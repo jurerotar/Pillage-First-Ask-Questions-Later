@@ -7,7 +7,9 @@ import {
   type ReactNode,
   Suspense,
   use,
+  useEffect,
   useRef,
+  useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CiCircleList } from 'react-icons/ci';
@@ -34,6 +36,7 @@ import {
   type NavLinkProps,
   Outlet,
   type ShouldRevalidateFunction,
+  useLocation,
   useMatches,
   useViewTransitionState,
 } from 'react-router';
@@ -1023,6 +1026,14 @@ const GameLayout = memo<Route.ComponentProps>(
     const { villageSlug } = params;
     const transitioningWithMap = useViewTransitionState('map');
     const transitioningWithVillage = useViewTransitionState('village');
+    const { key } = useLocation();
+    const [settledKey, setSettledKey] = useState(key);
+    const transitioning = transitioningWithMap || transitioningWithVillage;
+    useEffect(() => {
+      if (!transitioning) {
+        setSettledKey(key);
+      }
+    }, [key, transitioning]);
     const isWiderThanLg = useMediaQuery('(min-width: 1024px)');
     const {
       isOpen: isDeveloperToolsOpen,
@@ -1033,6 +1044,7 @@ const GameLayout = memo<Route.ComponentProps>(
     return (
       <div
         className="[-webkit-touch-callout:none]"
+        data-entering-view={transitioning && key !== settledKey}
         data-double-zoom={transitioningWithMap && transitioningWithVillage}
       >
         <TransitionDebug />
