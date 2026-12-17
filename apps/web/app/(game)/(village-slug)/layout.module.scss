@@ -21,20 +21,29 @@
   view-transition-name: none;
 }
 
-:root:has([data-double-zoom='true']) {
+:root:has([data-double-zoom='true']),
+:root:has([data-map-exit='village-page']) {
   --zoom-out-scale: calc(1.8 * 1.8);
   --zoom-in-scale: calc(0.55 * 0.55);
 }
 
-// Only resources and village can be the source of a zoom.
+[data-map-exit] {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+}
+
+// Only resources and village use a native snapshot.
 [data-capture-view='true'] [data-village-view] {
   view-transition-name: game-view;
 }
 
+:root:has([data-map-exit]) [data-village-view],
 [data-entering-view='true'] [data-village-view] {
   animation: zoom-in-incoming 400ms ease-in-out both;
 }
 
+[data-map-exit] [data-map-layer],
 ::view-transition-old(game-view) {
   animation: zoom-in-outgoing 400ms ease-in-out both;
 }

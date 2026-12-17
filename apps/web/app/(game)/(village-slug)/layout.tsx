@@ -34,10 +34,10 @@ import {
   Link,
   NavLink,
   type NavLinkProps,
-  Outlet,
   type ShouldRevalidateFunction,
   useLocation,
   useMatches,
+  useOutlet,
   useViewTransitionState,
 } from 'react-router';
 import {
@@ -1023,6 +1023,63 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   return currentParams.villageSlug !== nextParams.villageSlug;
 };
 
+// Keep the map in the same React tree slot until its exit animation finishes.
+const GameOutlet = () => {
+  const outlet = useOutlet();
+  const { key } = useLocation();
+  const page = useMatches().at(-1)?.id;
+  const onMap = page === 'map-page';
+  const canZoom = page === 'village-page' || page === 'resources-page';
+  const [previous, setPrevious] = useState({
+    key,
+    onMap,
+    map: onMap ? outlet : null,
+  });
+
+  if (previous.key !== key) {
+    setPrevious({
+      key,
+      onMap,
+      map: onMap ? outlet : previous.onMap && canZoom ? previous.map : null,
+    });
+  }
+
+  const exiting = !onMap && previous.map !== null;
+  useEffect(() => {
+    if (!exiting) {
+      return;
+    }
+    // Also release the grid if the browser cancels or disables the animation.
+    const timeout = window.setTimeout(() => {
+      setPrevious((current) => ({ ...current, map: null }));
+    }, 500);
+    return () => window.clearTimeout(timeout);
+  }, [exiting]);
+
+  return (
+    <>
+      {(onMap || exiting) && (
+        <div
+          data-map-exit={exiting ? page : undefined}
+          inert={exiting}
+          onAnimationEnd={(event) => {
+            if (
+              exiting &&
+              event.target instanceof Element &&
+              event.target.matches('[data-map-layer]')
+            ) {
+              setPrevious((current) => ({ ...current, map: null }));
+            }
+          }}
+        >
+          {onMap ? outlet : previous.map}
+        </div>
+      )}
+      {!onMap && outlet}
+    </>
+  );
+};
+
 const GameLayout = memo<Route.ComponentProps>(
   ({ params }) => {
     const { villageSlug } = params;
@@ -1070,7 +1127,7 @@ const GameLayout = memo<Route.ComponentProps>(
                   />
                   <TroopMovements />
                   <Suspense fallback={<PageFallback />}>
-                    <Outlet />
+                    <GameOutlet />
                     <GameStartupContentReady />
                   </Suspense>
                   <ConstructionQueue />

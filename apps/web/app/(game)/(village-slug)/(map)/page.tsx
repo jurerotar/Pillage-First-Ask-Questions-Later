@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useSearchParams } from 'react-router';
+import { useLocation, useMatches, useSearchParams } from 'react-router';
 import type { ITooltip as ReactTooltipProps } from 'react-tooltip';
 import {
   Grid,
@@ -69,7 +69,7 @@ const MOBILE_BOTTOM_NAVIGATION_HEIGHT = 90;
 const MOBILE_EXPANDED_TOP_HEADER_HEIGHT = 123;
 const MOBILE_COMPACT_TOP_HEADER_HEIGHT = 107;
 
-const MapPageContents = () => {
+const MapPageContents = ({ onMap }: { onMap: boolean }) => {
   const [searchParams] = useSearchParams();
   const {
     isOpen: isTileModalOpened,
@@ -371,7 +371,7 @@ const MapPageContents = () => {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: We intentionally only want to react on location.key and nothing else
   useEffect(() => {
-    if (isInitialRender.current) {
+    if (!onMap || isInitialRender.current) {
       isInitialRender.current = false;
       return;
     }
@@ -417,11 +417,12 @@ const MapPageContents = () => {
 
   return (
     <main
-      data-village-view="map"
+      data-map-layer=""
+      data-village-view={onMap ? 'map' : undefined}
       className="relative overflow-x-hidden overflow-y-hidden scrollbar-hidden"
     >
       <Dialog
-        open={isTileModalOpened}
+        open={onMap && isTileModalOpened}
         onOpenChange={(open) => !open && closeTileModal()}
       >
         <Suspense fallback={null}>
@@ -480,12 +481,12 @@ const MapPageContents = () => {
       </Dialog>
       <MapSendTroopsModal
         action={sendTroopsModalData}
-        isOpen={isSendTroopsModalOpen}
+        isOpen={onMap && isSendTroopsModalOpen}
         onClose={closeSendTroopsModal}
       />
       <MapSendResourcesModal
         action={sendResourcesModalData}
-        isOpen={isSendResourcesModalOpen}
+        isOpen={onMap && isSendResourcesModalOpen}
         onClose={closeSendResourcesModal}
       />
       <Tooltip
@@ -495,6 +496,7 @@ const MapPageContents = () => {
           mouseleave: true,
         }}
         hidden={
+          !onMap ||
           !isWiderThanLg ||
           !mapFilters.shouldShowTileTooltips ||
           isTileModalOpened ||
@@ -577,14 +579,15 @@ const MapPage = ({ params }: Route.ComponentProps) => {
 
   const { t } = useTranslation();
 
+  const onMap = useMatches().some(({ id }) => id === 'map-page');
   const title = `${t('Map')} | Pillage First! - ${serverSlug} - ${villageSlug}`;
 
   return (
     <PageContents>
-      <title>{title}</title>
+      {onMap && <title>{title}</title>}
       <MapProvider>
         <div className="overflow-clip">
-          <MapPageContents />
+          <MapPageContents onMap={onMap} />
         </div>
       </MapProvider>
     </PageContents>
