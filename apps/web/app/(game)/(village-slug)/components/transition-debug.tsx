@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+
+const viewName = (path: string) =>
+  path.match(/\/(resources|village|map)\/?$/u)?.[1];
+const ms = (duration: number) => `${Math.round(duration)} ms`;
+
+// Temporary on-device diagnostics for Safari without remote Web Inspector.
+export const TransitionDebug = () => {
+  const [result, setResult] = useState('Waiting for navigation');
+  const supported =
+    typeof document !== 'undefined' &&
+    typeof document.startViewTransition === 'function';
+
+  useEffect(() => {
+    if (!supported) {
+      return;
+    }
+
+    const original = document.startViewTransition;
+    let route: string | undefined;
+    let sequence = 0;
+    let frame = 0;
+    const onClick = (event: MouseEvent) => {
+      const link =
+        event.target instanceof Element ? event.target.closest('a') : null;
+      const from = viewName(location.pathname);
+      const to = link && viewName(link.pathname);
+      route = undefined;
+      if (from && to && from !== to) {
+        sequence++;
+        route = `${from} → ${to}`;
+        setResult(`${route} · API not called yet`);
+      }
+    };
+
+    // Observe the router's native transition without replacing its update callback.
+    const observe: Document['startViewTransition'] = (...args) => {
+      const id = ++sequence;
+      const start = performance.now();
+      const label = route ?? viewName(location.pathname) ?? 'Navigation';
+      route = undefined;
+      const report = (message: string) => {
+        if (sequence === id) {
+          setResult(`${label} · ${message}`);
+        }
+      };
+      let transition: ViewTransition;
+      try {
+        transition = original.call(document, ...args);
+      } catch (error) {
+        report(`Start failed · ${String(error)}`);
+        throw error;
+      }
+
+      let ready = 0;
+      let frames = 0;
+      let zoom = '';
+      const countFrame = () => {
+        if (sequence === id) {
+          frames++;
+          frame = requestAnimationFrame(countFrame);
+        }
+      };
+      transition.ready.then(
+        () => {
+          if (id !== sequence) {
+            return;
+          }
+          ready = performance.now();
+          const hasZoom = document
+            .getAnimations()
+            .some(
+              (animation) =>
+                'animationName' in animation &&
+                String(animation.animationName).includes('zoom-in'),
+            );
+          zoom = hasZoom ? 'Zoom detected' : 'No zoom detected';
+          report(`Ready in ${ms(ready - start)} · ${zoom}`);
+          frame = requestAnimationFrame(countFrame);
+        },
+        (error) =>
+          report(
+            `Skipped after ${ms(performance.now() - start)} · ${String(error)}`,
+          ),
+      );
+
+      transition.finished.then(
+        () => {
+          if (id !== sequence || !ready) {
+            return;
+          }
+          cancelAnimationFrame(frame);
+          const duration = performance.now() - ready;
+          const fps = Math.round((frames * 1000) / Math.max(1, duration));
+          report(
+            `Finished · ${zoom}\nReady in ${ms(ready - start)} · Animation ${ms(duration)}\n${frames} frames · ~${fps} fps`,
+          );
+        },
+        (error) => {
+          if (sequence === id) {
+            cancelAnimationFrame(frame);
+            report(`Failed · ${String(error)}`);
+          }
+        },
+      );
+      return transition;
+    };
+
+    document.addEventListener('click', onClick, true);
+    document.startViewTransition = observe;
+    return () => {
+      sequence++;
+      cancelAnimationFrame(frame);
+      document.removeEventListener('click', onClick, true);
+      if (document.startViewTransition === observe) {
+        document.startViewTransition = original;
+      }
+    };
+  }, [supported]);
+
+  return (
+    <div className="pointer-events-none fixed inset-x-2 top-[24%] z-[9999] mx-auto w-fit max-w-[95vw] rounded bg-black/85 px-3 py-2 font-mono text-xs whitespace-pre-wrap wrap-anywhere text-white">
+      <strong>
+        View Transitions API · {supported ? 'Available' : 'Unsupported'}
+      </strong>
+      {supported && <div>{result}</div>}
+    </div>
+  );
+};

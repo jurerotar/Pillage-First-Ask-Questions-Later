@@ -50,6 +50,7 @@ import { DeveloperToolsButton } from 'app/(game)/(village-slug)/components/devel
 import { PreferencesUpdater } from 'app/(game)/(village-slug)/components/preferences-updater';
 import { ResourceCounter } from 'app/(game)/(village-slug)/components/resource-counter';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
+import { TransitionDebug } from 'app/(game)/(village-slug)/components/transition-debug';
 import { TroopList } from 'app/(game)/(village-slug)/components/troop-list';
 import { TroopMovements } from 'app/(game)/(village-slug)/components/troop-movements';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
@@ -1034,6 +1035,7 @@ const GameLayout = memo<Route.ComponentProps>(
         className="[-webkit-touch-callout:none]"
         data-double-zoom={transitioningWithMap && transitioningWithVillage}
       >
+        <TransitionDebug />
         <VillageSlugProvider villageSlug={villageSlug}>
           <CurrentVillageComputedEffectsProvider>
             <CurrentVillageLiveResourcesProvider>
