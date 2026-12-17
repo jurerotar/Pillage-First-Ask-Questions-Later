@@ -26,22 +26,12 @@
   --zoom-in-scale: calc(0.55 * 0.55);
 }
 
-// Capture only the outgoing view. Animate the incoming DOM directly.
-[data-village-view] {
+// Only resources and village can be the source of a zoom.
+[data-capture-view='true'] [data-village-view] {
   view-transition-name: game-view;
 }
 
-// Map exits skip native capture of the full-screen tile grid.
-[data-from-map] {
-  animation: zoom-in-incoming 400ms ease-in-out;
-}
-
-[data-from-map='village'] {
-  --zoom-in-scale: calc(0.55 * 0.55);
-}
-
 [data-entering-view='true'] [data-village-view] {
-  view-transition-name: none;
   animation: zoom-in-incoming 400ms ease-in-out both;
 }
 

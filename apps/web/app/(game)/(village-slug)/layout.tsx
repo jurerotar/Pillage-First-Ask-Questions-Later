@@ -53,7 +53,6 @@ import { DeveloperToolsButton } from 'app/(game)/(village-slug)/components/devel
 import { PreferencesUpdater } from 'app/(game)/(village-slug)/components/preferences-updater';
 import { ResourceCounter } from 'app/(game)/(village-slug)/components/resource-counter';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
-import { TransitionDebug } from 'app/(game)/(village-slug)/components/transition-debug';
 import { TroopList } from 'app/(game)/(village-slug)/components/troop-list';
 import { TroopMovements } from 'app/(game)/(village-slug)/components/troop-movements';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
@@ -421,8 +420,6 @@ type NavigationMainItemProps = Omit<NavLinkProps, 'children'> & {
 
 const NavigationMainItem = ({ children, ...rest }: NavigationMainItemProps) => {
   const matches = useMatches();
-  const fromMap =
-    rest.to !== 'map' && matches.some(({ id }) => id === 'map-page');
   const isSwitchingViews = matches.some(
     ({ id }) =>
       ['resources-page', 'village-page'].includes(id) &&
@@ -431,7 +428,6 @@ const NavigationMainItem = ({ children, ...rest }: NavigationMainItemProps) => {
 
   return (
     <NavLink
-      state={fromMap ? { fromMap: true } : undefined}
       viewTransition={isSwitchingViews}
       data-tooltip-id="general-tooltip"
       data-tooltip-class-name="hidden lg:flex"
@@ -1032,9 +1028,15 @@ const GameLayout = memo<Route.ComponentProps>(
     const { villageSlug } = params;
     const transitioningWithMap = useViewTransitionState('map');
     const transitioningWithVillage = useViewTransitionState('village');
+    const isMapPage = useMatches().some(({ id }) => id === 'map-page');
     const { key } = useLocation();
     const [settledKey, setSettledKey] = useState(key);
     const transitioning = transitioningWithMap || transitioningWithVillage;
+    // History navigation can replay a transition when leaving the map.
+    const enteringView =
+      transitioning &&
+      key !== settledKey &&
+      (!transitioningWithMap || isMapPage);
     useEffect(() => {
       if (!transitioning) {
         setSettledKey(key);
@@ -1050,10 +1052,10 @@ const GameLayout = memo<Route.ComponentProps>(
     return (
       <div
         className="[-webkit-touch-callout:none]"
-        data-entering-view={transitioning && key !== settledKey}
+        data-capture-view={transitioning && key === settledKey && !isMapPage}
+        data-entering-view={enteringView}
         data-double-zoom={transitioningWithMap && transitioningWithVillage}
       >
-        <TransitionDebug />
         <VillageSlugProvider villageSlug={villageSlug}>
           <CurrentVillageComputedEffectsProvider>
             <CurrentVillageLiveResourcesProvider>

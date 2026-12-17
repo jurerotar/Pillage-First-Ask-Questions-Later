@@ -711,10 +711,7 @@ const OccupiedOccupiableTileModal = ({
         )}
         {isOwnedByPlayer && (
           <Text variant="link">
-            <Link
-              to={`${getVillageBasePath(villageSlug!)}/resources`}
-              state={{ fromMap: true }}
-            >
+            <Link to={`${getVillageBasePath(villageSlug!)}/resources`}>
               {t('Enter village')}
             </Link>
           </Text>
