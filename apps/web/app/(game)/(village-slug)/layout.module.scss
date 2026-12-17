@@ -44,6 +44,16 @@
   animation: zoom-in-incoming 400ms ease-in-out both;
 }
 
+// Keep the full-screen map snapshot small. The incoming view carries the full zoom.
+::view-transition-old(world-map) {
+  --zoom-out-scale: 1.18;
+  will-change: transform, opacity;
+}
+
+:root:has([data-double-zoom='true'])::view-transition-old(world-map) {
+  --zoom-out-scale: 1.35;
+}
+
 ::view-transition-old(world-map),
 ::view-transition-old(game-view) {
   animation: zoom-in-outgoing 400ms ease-in-out both;

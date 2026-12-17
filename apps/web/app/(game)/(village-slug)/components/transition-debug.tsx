@@ -18,6 +18,7 @@ export const TransitionDebug = () => {
 
     const original = document.startViewTransition;
     let route: string | undefined;
+    let clickedAt = 0;
     let sequence = 0;
     let frame = 0;
     const onClick = (event: MouseEvent) => {
@@ -28,6 +29,7 @@ export const TransitionDebug = () => {
       route = undefined;
       if (from && to && from !== to) {
         sequence++;
+        clickedAt = performance.now();
         route = `${from} → ${to}`;
         setResult(`${route} · API not called yet`);
       }
@@ -37,6 +39,7 @@ export const TransitionDebug = () => {
     const observe: Document['startViewTransition'] = (...args) => {
       const id = ++sequence;
       const start = performance.now();
+      const click = route ? clickedAt : undefined;
       const label = route ?? viewName(location.pathname) ?? 'Navigation';
       route = undefined;
       const report = (message: string) => {
@@ -54,9 +57,14 @@ export const TransitionDebug = () => {
 
       let ready = 0;
       let frames = 0;
+      let lastFrame = 0;
+      let longestGap = 0;
       let zoom = '';
       const countFrame = () => {
         if (sequence === id) {
+          const now = performance.now();
+          longestGap = Math.max(longestGap, now - lastFrame);
+          lastFrame = now;
           frames++;
           frame = requestAnimationFrame(countFrame);
         }
@@ -67,6 +75,7 @@ export const TransitionDebug = () => {
             return;
           }
           ready = performance.now();
+          lastFrame = ready;
           const hasZoom = document
             .getAnimations()
             .some(
@@ -90,10 +99,14 @@ export const TransitionDebug = () => {
             return;
           }
           cancelAnimationFrame(frame);
-          const duration = performance.now() - ready;
+          const end = performance.now();
+          longestGap = Math.max(longestGap, end - lastFrame);
+          const duration = end - ready;
+          const delay =
+            click === undefined ? '' : `Tap to ready ${ms(ready - click)} · `;
           const fps = Math.round((frames * 1000) / Math.max(1, duration));
           report(
-            `Finished · ${zoom}\nReady in ${ms(ready - start)} · Animation ${ms(duration)}\n${frames} frames · ~${fps} fps`,
+            `Finished · ${zoom}\nReady in ${ms(ready - start)} · Animation ${ms(duration)}\n${frames} frames · ~${fps} fps\n${delay}Max gap ${ms(longestGap)}`,
           );
         },
         (error) => {
