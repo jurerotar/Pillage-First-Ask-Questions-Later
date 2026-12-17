@@ -416,11 +416,7 @@ const MapPageContents = ({ onMap }: { onMap: boolean }) => {
   );
 
   return (
-    <main
-      data-map-layer=""
-      data-village-view={onMap ? 'map' : undefined}
-      className="relative overflow-x-hidden overflow-y-hidden scrollbar-hidden"
-    >
+    <main className="relative overflow-x-hidden overflow-y-hidden scrollbar-hidden">
       <Dialog
         open={onMap && isTileModalOpened}
         onOpenChange={(open) => !open && closeTileModal()}
@@ -504,72 +500,83 @@ const MapPageContents = ({ onMap }: { onMap: boolean }) => {
         }
         render={renderTooltip}
       />
-      <Grid
-        key={tileSize}
-        className="scrollbar-hidden bg-[#8EBF64] transition-[height] duration-300 ease-out lg:transition-none"
-        gridRef={setMapGrid}
-        defaultScrollLeft={offsetX}
-        defaultScrollTop={offsetY}
-        columnCount={gridSize}
-        columnWidth={tileSize}
-        rowCount={gridSize}
-        rowHeight={tileSize}
-        style={{
-          height: mapHeight,
-          width,
-        }}
-        cellComponent={Cell}
-        cellProps={fixedGridData}
-        onScroll={onScroll}
-        overscanCount={isDragScrolling ? 0 : 1}
-      />
-      {/* Y-axis ruler */}
-      <div className="absolute left-0 top-0 non-selectable pointer-events-none">
-        <List
-          className="scrollbar-hidden transition-[height] duration-300 ease-out lg:transition-none"
-          listRef={setLeftMapRuler}
-          defaultScrollOffset={offsetY}
-          rowHeight={tileSize}
+      <div
+        data-map-layer=""
+        data-village-view={onMap ? 'map' : undefined}
+        className="relative"
+      >
+        <Grid
+          key={tileSize}
+          className="scrollbar-hidden bg-[#8EBF64] transition-[height] duration-300 ease-out lg:transition-none"
+          gridRef={setMapGrid}
+          defaultScrollLeft={offsetX}
+          defaultScrollTop={offsetY}
+          columnCount={gridSize}
+          columnWidth={tileSize}
           rowCount={gridSize}
+          rowHeight={tileSize}
           style={{
             height: mapHeight,
-            width: RULER_SIZE,
+            width,
           }}
-          rowComponent={MapRulerCell}
-          rowProps={{
-            layout: 'vertical',
-          }}
-          overscanCount={1}
+          cellComponent={Cell}
+          cellProps={fixedGridData}
+          onScroll={onScroll}
+          overscanCount={isDragScrolling ? 0 : 1}
         />
+        {/* Y-axis ruler */}
+        <div className="absolute left-0 top-0 non-selectable pointer-events-none">
+          <List
+            className="scrollbar-hidden transition-[height] duration-300 ease-out lg:transition-none"
+            listRef={setLeftMapRuler}
+            defaultScrollOffset={offsetY}
+            rowHeight={tileSize}
+            rowCount={gridSize}
+            style={{
+              height: mapHeight,
+              width: RULER_SIZE,
+            }}
+            rowComponent={MapRulerCell}
+            rowProps={{
+              layout: 'vertical',
+            }}
+            overscanCount={1}
+          />
+        </div>
+        {/* X-axis ruler */}
+        <div className="absolute bottom-0 left-0 non-selectable pointer-events-none">
+          <Grid
+            className="scrollbar-hidden will-change-scroll"
+            gridRef={setBottomMapRuler}
+            defaultScrollLeft={offsetX}
+            columnWidth={tileSize}
+            columnCount={gridSize}
+            rowHeight={RULER_SIZE}
+            rowCount={1}
+            style={{
+              height: RULER_SIZE,
+              width: width - RULER_SIZE,
+            }}
+            cellComponent={MapRulerGridCell}
+            cellProps={{
+              layout: 'horizontal',
+            }}
+            overscanCount={1}
+          />
+        </div>
       </div>
-      {/* X-axis ruler */}
-      <div className="absolute bottom-0 left-0 non-selectable pointer-events-none">
-        <Grid
-          className="scrollbar-hidden will-change-scroll"
-          gridRef={setBottomMapRuler}
-          defaultScrollLeft={offsetX}
-          columnWidth={tileSize}
-          columnCount={gridSize}
-          rowHeight={RULER_SIZE}
-          rowCount={1}
-          style={{
-            height: RULER_SIZE,
-            width: width - RULER_SIZE,
-          }}
-          cellComponent={MapRulerGridCell}
-          cellProps={{
-            layout: 'horizontal',
-          }}
-          overscanCount={1}
+      {/* A transformed ancestor would reposition the fixed map controls. */}
+      <div className={onMap ? 'opacity-100' : 'opacity-0 transition-opacity'}>
+        <MapCoordinates
+          grid={mapGrid?.element ?? null}
+          initialCenter={{ x: startingX, y: startingY }}
+          village={currentVillage.coordinates}
+          onJump={({ x, y }) =>
+            syncScroll(scrollLeft(x), scrollTop(y), 'smooth')
+          }
         />
+        <MapFilters />
       </div>
-      <MapCoordinates
-        grid={mapGrid?.element ?? null}
-        initialCenter={{ x: startingX, y: startingY }}
-        village={currentVillage.coordinates}
-        onJump={({ x, y }) => syncScroll(scrollLeft(x), scrollTop(y), 'smooth')}
-      />
-      <MapFilters />
     </main>
   );
 };
