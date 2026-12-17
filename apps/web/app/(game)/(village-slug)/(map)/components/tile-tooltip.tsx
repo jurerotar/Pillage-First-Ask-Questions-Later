@@ -51,7 +51,7 @@ const TileTooltipMarkerDescription = ({
           style={{ color: mapMarker.color }}
           type={mapMarker.icon}
         />
-        <span className="text-gray-300">{mapMarker.description}</span>
+        <span className="text-muted-foreground">{mapMarker.description}</span>
       </span>
     </div>
   );
@@ -70,7 +70,7 @@ const TileTooltipLocation = ({ tile }: TileTooltipProps) => {
   const { x, y } = tile.coordinates;
 
   return (
-    <span className="text-xs text-gray-300">
+    <span className="text-xs text-muted-foreground">
       ({x}|{y}) - {t('{{count}} fields', { count: distance })}
     </span>
   );

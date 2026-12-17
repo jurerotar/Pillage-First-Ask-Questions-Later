@@ -60,7 +60,7 @@ export const BuildingFieldTooltip = ({
               })}
             </span>
           )}
-          <span className="text-gray-300">
+          <span className="text-muted-foreground">
             {t('Cost for upgrading building to level {{level}}', {
               level: upgradingToLevel + 1,
             })}

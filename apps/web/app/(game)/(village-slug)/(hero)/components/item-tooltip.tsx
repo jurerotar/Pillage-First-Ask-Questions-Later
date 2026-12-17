@@ -2,7 +2,6 @@ import { clsx } from 'clsx';
 import { type ReactNode, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { HeroItem } from '@pillage-first/types/models/hero-item';
-import { Text } from 'app/components/text';
 import { Tooltip } from 'app/components/tooltip';
 
 type ItemTooltipProps = {
@@ -12,10 +11,10 @@ type ItemTooltipProps = {
 };
 
 const itemRarityClassNameByRarity = {
-  common: 'text-[#ffffff]',
-  uncommon: 'text-[#1eff00]',
-  rare: 'text-[#0070dd]',
-  epic: 'text-[#a335ee]',
+  common: 'text-rarity-common',
+  uncommon: 'text-rarity-uncommon',
+  rare: 'text-rarity-rare',
+  epic: 'text-rarity-epic',
 } satisfies Record<HeroItem['rarity'], string>;
 
 // t('artifact')
@@ -54,28 +53,15 @@ export const ItemTooltip = ({
         id={tooltipId}
         className="max-w-72! p-3! text-left!"
         render={() => (
-          <div className="flex flex-col gap-1">
-            <Text
-              as="span"
-              className="font-medium"
-            >
-              {itemName}
-            </Text>
-            <Text
-              as="span"
-              className="font-medium"
-            >
+          <div className="flex flex-col gap-1 leading-6">
+            <span className="font-medium">{itemName}</span>
+            <span className="font-medium">
               <span className={itemRarityClassNameByRarity[item.rarity]}>
                 {t(item.rarity)}
               </span>{' '}
               <span className="text-muted-foreground">{t(item.category)}</span>
-            </Text>
-            <Text
-              as="span"
-              className="text-muted-foreground"
-            >
-              {itemDescription}
-            </Text>
+            </span>
+            <span className="text-muted-foreground">{itemDescription}</span>
           </div>
         )}
       />

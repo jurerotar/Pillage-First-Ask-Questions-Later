@@ -9,7 +9,11 @@ export const Tooltip = (props: ReactTooltipProps) => {
 
   return (
     <ReactTooltip
-      className={clsx('z-20! rounded-lg! px-2! py-1!', className)}
+      opacity={1}
+      className={clsx(
+        'dark bg-popover! text-popover-foreground! z-20! rounded-lg! px-2! py-1!',
+        className,
+      )}
       {...rest}
     />
   );
