@@ -31,14 +31,16 @@ export const TransitionDebug = () => {
         sequence++;
         clickedAt = performance.now();
         route = `${from} → ${to}`;
-        setResult(`${route} · API not called yet`);
+        setResult(`${route} · Waiting for zoom`);
       }
     };
 
-    // Observe the router's native transition without replacing its update callback.
-    const observe: Document['startViewTransition'] = (...args) => {
+    const track = (
+      transition: Pick<ViewTransition, 'ready' | 'finished'>,
+      start: number,
+      native: boolean,
+    ) => {
       const id = ++sequence;
-      const start = performance.now();
       const click = route ? clickedAt : undefined;
       const label = route ?? viewName(location.pathname) ?? 'Navigation';
       route = undefined;
@@ -47,14 +49,6 @@ export const TransitionDebug = () => {
           setResult(`${label} · ${message}`);
         }
       };
-      let transition: ViewTransition;
-      try {
-        transition = original.call(document, ...args);
-      } catch (error) {
-        report(`Start failed · ${String(error)}`);
-        throw error;
-      }
-
       let ready = 0;
       let frames = 0;
       let lastFrame = 0;
@@ -83,7 +77,11 @@ export const TransitionDebug = () => {
                 'animationName' in animation &&
                 String(animation.animationName).includes('zoom-in'),
             );
-          zoom = hasZoom ? 'Zoom detected' : 'No zoom detected';
+          zoom = native
+            ? hasZoom
+              ? 'Zoom detected'
+              : 'No zoom detected'
+            : 'CSS zoom';
           report(`Ready in ${ms(ready - start)} · ${zoom}`);
           frame = requestAnimationFrame(countFrame);
         },
@@ -106,7 +104,7 @@ export const TransitionDebug = () => {
             click === undefined ? '' : `Tap to ready ${ms(ready - click)} · `;
           const fps = Math.round((frames * 1000) / Math.max(1, duration));
           report(
-            `Finished · ${zoom}\nReady in ${ms(ready - start)} · Animation ${ms(duration)}\n${frames} frames · ~${fps} fps\n${delay}Max gap ${ms(longestGap)}`,
+            `Finished · ${zoom}\n${native ? `Ready in ${ms(ready - start)} · ` : ''}Animation ${ms(duration)}\n${frames} frames · ~${fps} fps\n${delay}Max gap ${ms(longestGap)}`,
           );
         },
         (error) => {
@@ -116,14 +114,54 @@ export const TransitionDebug = () => {
           }
         },
       );
-      return transition;
     };
 
+    const observe: Document['startViewTransition'] = (...args) => {
+      const start = performance.now();
+      try {
+        const transition = original.call(document, ...args);
+        track(transition, start, true);
+        return transition;
+      } catch (error) {
+        setResult(`Start failed · ${String(error)}`);
+        throw error;
+      }
+    };
+
+    const onAnimationStart = (event: AnimationEvent) => {
+      const { target, animationName } = event;
+      if (
+        !(target instanceof Element) ||
+        !target.hasAttribute('data-from-map') ||
+        event.pseudoElement
+      ) {
+        return;
+      }
+      const animation = target
+        .getAnimations()
+        .find(
+          (item) =>
+            'animationName' in item && item.animationName === animationName,
+        );
+      if (animation) {
+        track(
+          {
+            ready: Promise.resolve(),
+            finished: animation.finished.then(() => undefined),
+          },
+          performance.now(),
+          false,
+        );
+      }
+    };
+
+    document.addEventListener('animationstart', onAnimationStart);
     document.addEventListener('click', onClick, true);
     document.startViewTransition = observe;
     return () => {
       sequence++;
       cancelAnimationFrame(frame);
+      document.removeEventListener('animationstart', onAnimationStart);
       document.removeEventListener('click', onClick, true);
       if (document.startViewTransition === observe) {
         document.startViewTransition = original;

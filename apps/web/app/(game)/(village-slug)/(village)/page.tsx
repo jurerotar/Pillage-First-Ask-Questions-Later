@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useViewTransitionState } from 'react-router';
+import {
+  Link,
+  useLocation,
+  useNavigationType,
+  useViewTransitionState,
+} from 'react-router';
 import type { ITooltip as ReactTooltipProps } from 'react-tooltip';
 import type { BuildingField as BuildingFieldType } from '@pillage-first/types/models/building-field';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/(village)/+types/page';
@@ -54,6 +59,9 @@ const VillagePage = (props: Route.ComponentProps) => {
 
   // Resources is the wider view only when switching to or from the village.
   const transitioningWithVillage = useViewTransitionState('../village');
+
+  const { state } = useLocation();
+  const fromMap = useNavigationType() === 'PUSH' && state?.fromMap;
 
   const renderTooltip = useCallback(
     ({
@@ -121,6 +129,13 @@ const VillagePage = (props: Route.ComponentProps) => {
         <VillageMapContext value={villageMapContextValue}>
           <div
             className="relative aspect-16/10 scrollbar-hidden min-w-[460px] max-w-5xl w-full"
+            data-from-map={
+              fromMap
+                ? isVillagePageOpen
+                  ? 'village'
+                  : 'resources'
+                : undefined
+            }
             data-village-view={
               isResourcesPageOpen && transitioningWithVillage ? 'wide' : 'close'
             }

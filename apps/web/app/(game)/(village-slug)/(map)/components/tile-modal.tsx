@@ -713,7 +713,7 @@ const OccupiedOccupiableTileModal = ({
           <Text variant="link">
             <Link
               to={`${getVillageBasePath(villageSlug!)}/resources`}
-              viewTransition
+              state={{ fromMap: true }}
             >
               {t('Enter village')}
             </Link>

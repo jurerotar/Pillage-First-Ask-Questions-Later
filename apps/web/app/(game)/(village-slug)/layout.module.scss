@@ -31,12 +31,19 @@
   view-transition-name: game-view;
 }
 
-[data-village-view='map'] {
-  view-transition-name: world-map;
+// Map exits skip native capture of the full-screen tile grid.
+[data-from-map] {
+  animation: zoom-in-from-map 400ms ease-out;
 }
 
-::view-transition-group(world-map) {
-  overflow: hidden;
+[data-from-map='village'] {
+  --zoom-in-scale: calc(0.55 * 0.55);
+}
+
+@keyframes zoom-in-from-map {
+  from {
+    transform: scale(var(--zoom-in-scale, 0.55));
+  }
 }
 
 [data-entering-view='true'] [data-village-view] {
@@ -44,17 +51,6 @@
   animation: zoom-in-incoming 400ms ease-in-out both;
 }
 
-// Keep the full-screen map snapshot small. The incoming view carries the full zoom.
-::view-transition-old(world-map) {
-  --zoom-out-scale: 1.18;
-  will-change: transform, opacity;
-}
-
-:root:has([data-double-zoom='true'])::view-transition-old(world-map) {
-  --zoom-out-scale: 1.35;
-}
-
-::view-transition-old(world-map),
 ::view-transition-old(game-view) {
   animation: zoom-in-outgoing 400ms ease-in-out both;
 }

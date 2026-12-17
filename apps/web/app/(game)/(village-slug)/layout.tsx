@@ -421,14 +421,17 @@ type NavigationMainItemProps = Omit<NavLinkProps, 'children'> & {
 
 const NavigationMainItem = ({ children, ...rest }: NavigationMainItemProps) => {
   const matches = useMatches();
+  const fromMap =
+    rest.to !== 'map' && matches.some(({ id }) => id === 'map-page');
   const isSwitchingViews = matches.some(
     ({ id }) =>
-      ['map-page', 'resources-page', 'village-page'].includes(id) &&
+      ['resources-page', 'village-page'].includes(id) &&
       id !== `${rest.to}-page`,
   );
 
   return (
     <NavLink
+      state={fromMap ? { fromMap: true } : undefined}
       viewTransition={isSwitchingViews}
       data-tooltip-id="general-tooltip"
       data-tooltip-class-name="hidden lg:flex"
