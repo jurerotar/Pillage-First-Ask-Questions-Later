@@ -23,6 +23,7 @@ import createBattleReportsTable from '../schemas/battle-reports-schema.sql?raw';
 import createCulturePointsTable from '../schemas/culture-points-schema.sql?raw';
 import createFactionReputationTable from '../schemas/faction-reputation-schema.sql?raw';
 import createFiltersTable from '../schemas/filters-schema.sql?raw';
+import createHeroAuctionBuyListingsTable from '../schemas/hero-auction-buy-listings-schema.sql?raw';
 import createEnemyCasualtyTotalsTable from '../schemas/history-tables/enemy-casualty-totals-schema.sql?raw';
 import createGatheringResourceTotalsTable from '../schemas/history-tables/gathering-resource-totals-schema.sql?raw';
 import createHuntingCaptureHistoryTable from '../schemas/history-tables/hunting-capture-history-schema.sql?raw';
@@ -1017,15 +1018,26 @@ export const upgradeDb = (
   });
 
   migrate('0.4.91', (db) => {
-    db.exec({
-      sql: `
-        DELETE FROM quests
-        WHERE village_id IS NULL
-          AND (
-            quest_id GLOB 'queuedTroopCountById-*_CHIEF-[0-9]*'
-            OR quest_id GLOB 'queuedTroopCountById-*_SETTLER-[0-9]*'
-          );
-      `,
+    db.transaction((tx) => {
+      tx.execMulti({
+        sql: `
+          DELETE FROM quests
+          WHERE village_id IS NULL
+            AND (
+              quest_id GLOB 'queuedTroopCountById-*_CHIEF-[0-9]*'
+              OR quest_id GLOB 'queuedTroopCountById-*_SETTLER-[0-9]*'
+            );
+
+          -- Copy the original IDs so SQLite starts the sequence above existing offers.
+          ALTER TABLE hero_auction_buy_listings RENAME TO old_hero_auction_buy_listings;
+          ${createHeroAuctionBuyListingsTable}
+          INSERT INTO hero_auction_buy_listings (id, item_id, amount, price, expires_at)
+          SELECT id, item_id, amount, price, expires_at FROM old_hero_auction_buy_listings;
+          DROP TABLE old_hero_auction_buy_listings;
+        `,
+      });
+
+      setupGlobalWriteTriggers(tx);
     });
   });
 

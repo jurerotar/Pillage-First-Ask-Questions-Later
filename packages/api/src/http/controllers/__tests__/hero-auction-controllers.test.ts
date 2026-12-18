@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { silverItem } from '@pillage-first/game-assets/items';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { getHeroInventoryAmount } from '../../../utils/hero';
 import {
   buyHeroAuctionListing,
   getHeroAuctionBuyListings,
@@ -41,6 +42,61 @@ describe('hero-auction-controllers', () => {
     expect(listings.every((listing) => listing.expiresAt > Date.now())).toBe(
       true,
     );
+  });
+
+  test.each([
+    'highest ID expires',
+    'purchase is repeated',
+    'all listings expire',
+  ])('rejects a stale purchase when %s', async (scenario) => {
+    using database = await prepareTestDatabase();
+    const now = Date.now();
+    using clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    const heroId = getHeroId(database);
+
+    database.exec({
+      sql: 'INSERT INTO hero_inventory (hero_id, item_id, amount) VALUES ($hero_id, $item_id, 1000000);',
+      bind: { $hero_id: heroId, $item_id: silverItem.id },
+    });
+
+    const listings = getHeroAuctionBuyListings(
+      database,
+      createControllerArgs<'/me/hero/auctions/buy'>({ context: { playerId } }),
+    );
+
+    const ids = listings.map(({ id }) => id);
+    const listingId =
+      scenario === 'all listings expire' ? Math.min(...ids) : Math.max(...ids);
+
+    const buy = () => {
+      buyHeroAuctionListing(
+        database,
+        createControllerArgs<'/me/hero/auctions/buy/:listingId', 'post'>({
+          context: { playerId },
+          path: { listingId },
+        }),
+      );
+    };
+
+    if (scenario === 'purchase is repeated') {
+      buy();
+    } else if (scenario === 'all listings expire') {
+      clock.mockReturnValue(
+        Math.max(...listings.map(({ expiresAt }) => expiresAt)),
+      );
+    } else {
+      database.exec({
+        sql: 'UPDATE hero_auction_buy_listings SET expires_at = $now WHERE id = $id;',
+        bind: { $now: now, $id: listingId },
+      });
+    }
+
+    const silver = () =>
+      getHeroInventoryAmount(database, heroId, silverItem.id);
+    const before = silver();
+
+    expect(buy).toThrow('Auction listing is no longer available');
+    expect(silver()).toBe(before);
   });
 
   test('buyHeroAuctionListing should exchange silver for item and replenish listings after buying the highest ID', async () => {
