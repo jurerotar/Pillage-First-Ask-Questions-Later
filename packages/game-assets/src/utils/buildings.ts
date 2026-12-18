@@ -227,7 +227,10 @@ export const calculateBuildingCancellationRefundForLevel = (
       ? 0.95
       : Math.max(0.4, 0.95 - (completionPercentage - 0.05) / (1 - 0.05));
 
-  return buildingCost.map((cost) => Math.trunc(cost * refundPercentage));
+  // Allow for rounding in the rate calculation before truncating whole units.
+  return buildingCost.map((cost) => {
+    return Math.trunc(cost * (refundPercentage + Number.EPSILON));
+  });
 };
 
 // export const calculatePopulationDifferenceForLevel = (
