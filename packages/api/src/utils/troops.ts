@@ -20,12 +20,29 @@ import {
   isRelocationTroopMovementEvent,
   isReturnTroopMovementEvent,
 } from '@pillage-first/utils/guards/event';
+import { selectTileTroopsQuery } from '../queries/map-queries';
 import {
   calculatePlayerCulturePointsAt,
   getPlayerCulturePointsRequirementContext,
 } from './culture-points';
+import { replenishOasisAnimals } from './oasis';
 import { getVillagePlayerId } from './village';
 import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
+import { getTileTroopsSchema } from './zod/troop-schemas';
+
+export const getTileTroopRows = (
+  database: DbFacade,
+  tileId: number,
+  timestamp: number,
+) => {
+  replenishOasisAnimals(database, timestamp, tileId);
+
+  return database.selectObjects({
+    sql: selectTileTroopsQuery,
+    bind: { $tile_id: tileId },
+    schema: getTileTroopsSchema,
+  });
+};
 
 const oasisOccupationTargetRowSchema = z.strictObject({
   is_oasis: coercedBooleanSchema,

@@ -75,6 +75,8 @@ import createMetaTable from '../schemas/meta-schema.sql?raw';
 import createMovementReportUnitsTable from '../schemas/movement-report-units-schema.sql?raw';
 import createMovementReportsTable from '../schemas/movement-reports-schema.sql?raw';
 import createNotificationPreferencesTable from '../schemas/notification-preferences-schema.sql?raw';
+import createOasisAnimalClearsTable from '../schemas/oasis-animal-clears-schema.sql?raw';
+import createOasisAnimalReturnsTable from '../schemas/oasis-animal-returns-schema.sql?raw';
 import createOasisBonusesTable from '../schemas/oasis-schema.sql?raw';
 import createPlayersTable from '../schemas/players-schema.sql?raw';
 import createPreferencesTable from '../schemas/preferences-schema.sql?raw';
@@ -146,6 +148,9 @@ import { villageSeeder } from '../seeders/village-seeder';
 import { worldItemsSeeder } from '../seeders/world-items-seeder';
 import { setupGlobalWriteTriggers } from '../triggers/global-write-triggers';
 import { setupHistoryTriggers } from '../triggers/history-triggers';
+import createOasisAnimalsAfterAbandonmentTrigger from '../triggers/oasis-animals-after-abandonment-trigger.sql?raw';
+import createOasisAnimalsClearedTrigger from '../triggers/oasis-animals-cleared-trigger.sql?raw';
+import createOasisAnimalsReturnedTrigger from '../triggers/oasis-animals-returned-trigger.sql?raw';
 import createReportRetentionTriggers from '../triggers/report-retention-triggers.sql?raw';
 
 export const migrateAndSeed = (
@@ -240,6 +245,8 @@ export const migrateAndSeed = (
 
     // Oasis bonuses
     db.execMulti({ sql: createOasisBonusesTable });
+    db.execMulti({ sql: createOasisAnimalClearsTable });
+    db.execMulti({ sql: createOasisAnimalReturnsTable });
     oasisSeeder(db, oasisBonuses);
     db.execMulti({ sql: createOasisBonusesIndexes });
 
@@ -361,6 +368,9 @@ export const migrateAndSeed = (
     db.execMulti({ sql: createTroopsTable });
     troopSeeder(db, server);
     db.execMulti({ sql: createTroopsIndexes });
+    db.execMulti({ sql: createOasisAnimalsClearedTrigger });
+    db.execMulti({ sql: createOasisAnimalsAfterAbandonmentTrigger });
+    db.execMulti({ sql: createOasisAnimalsReturnedTrigger });
 
     // Wounded troops
     db.execMulti({ sql: createWoundedTroopsTable });

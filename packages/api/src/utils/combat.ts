@@ -5,17 +5,22 @@ import type {
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
 import type { UnitId } from '@pillage-first/types/models/unit';
+import { nullableVillageIdSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import {
   calculateLootableCarryCapacity,
   distributeLoot,
 } from '@pillage-first/utils/game/combat';
+import { selectAllRelevantEffectsByIdQuery } from '../queries/effect-queries';
 import {
   selectCombatDefensesQuery,
   selectCombatHeroQuery,
   selectCombatParticipantsQuery,
 } from '../queries/troop-movement-queries';
+import { selectVillageIdByTileIdQuery } from '../queries/village-queries';
 import { getHeroHealthStateAt } from './hero';
+import { replenishOasisAnimals } from './oasis';
 import { subtractResourceSiteResourcesAt } from './resource-site';
 import { getVillageTileId } from './village';
 import {
@@ -23,6 +28,7 @@ import {
   combatHeroRowSchema,
   combatParticipantRowSchema,
 } from './zod/battle-schemas';
+import { apiEffectsJsonSchema } from './zod/effect-schemas';
 
 type OffensiveMovement =
   | GameEvent<'troopMovementAttack'>
@@ -32,10 +38,51 @@ export type MovementParticipant = Omit<CombatParticipant, 'heroStats'> & {
   tileId: number;
 };
 
+export const getCombatTarget = (
+  database: DbFacade,
+  { targetTileId, resolvesAt }: OffensiveMovement,
+) => {
+  replenishOasisAnimals(database, resolvesAt, targetTileId);
+
+  let crannyCapacity = 0;
+
+  const targetVillageId =
+    database.selectValue({
+      sql: selectVillageIdByTileIdQuery,
+      bind: { $tile_id: targetTileId },
+      schema: nullableVillageIdSchema,
+    }) ?? null;
+
+  if (targetVillageId !== null) {
+    const effects = database.selectValue({
+      sql: selectAllRelevantEffectsByIdQuery,
+      bind: {
+        $effect_id: 'crannyCapacity',
+        $village_id: targetVillageId,
+      },
+      schema: apiEffectsJsonSchema,
+    })!;
+
+    if (effects.some(({ type }) => type === 'base')) {
+      const { total } = calculateComputedEffect(
+        'crannyCapacity',
+        effects,
+        targetTileId,
+      );
+
+      crannyCapacity = total;
+    }
+  }
+
+  return { targetVillageId, crannyCapacity };
+};
+
 export const getCombatParticipants = (
   database: DbFacade,
-  { originTileId, targetTileId, troops }: OffensiveMovement,
+  { originTileId, targetTileId, troops, resolvesAt }: OffensiveMovement,
 ) => {
+  replenishOasisAnimals(database, resolvesAt, targetTileId);
+
   const amounts = new Map<UnitId, number>();
 
   for (const { unitId, amount } of troops) {

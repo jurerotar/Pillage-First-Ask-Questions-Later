@@ -1,23 +1,17 @@
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { calculateTotalCarryCapacity } from '@pillage-first/game-assets/utils/troops';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
+import { villageSchema } from '@pillage-first/types/models/village';
+import { selectPlayerVillageIdByTileIdQuery } from '../../../queries/village-queries';
 import {
-  nullableVillageIdSchema,
-  villageSchema,
-} from '@pillage-first/types/models/village';
-import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
-import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
-import {
-  selectPlayerVillageIdByTileIdQuery,
-  selectVillageIdByTileIdQuery,
-} from '../../../queries/village-queries';
-import { stealResourcesFromTarget } from '../../../utils/combat';
+  getCombatTarget,
+  stealResourcesFromTarget,
+} from '../../../utils/combat';
 import {
   getMovementDuration,
   getTravelDuration,
 } from '../../../utils/troop-movements';
 import { removeTroops, validateTroopMovement } from '../../../utils/troops';
-import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveRaidMovement: Resolver<GameEvent<'troopMovementRaid'>> = (
@@ -27,35 +21,7 @@ const resolveRaidMovement: Resolver<GameEvent<'troopMovementRaid'>> = (
 ) => {
   const { villageId, resolvesAt, troops, originTileId, targetTileId } = args;
 
-  let crannyCapacity = 0;
-
-  const targetVillageId =
-    database.selectValue({
-      sql: selectVillageIdByTileIdQuery,
-      bind: { $tile_id: targetTileId },
-      schema: nullableVillageIdSchema,
-    }) ?? null;
-
-  if (targetVillageId !== null) {
-    const effects = database.selectValue({
-      sql: selectAllRelevantEffectsByIdQuery,
-      bind: {
-        $effect_id: 'crannyCapacity',
-        $village_id: targetVillageId,
-      },
-      schema: apiEffectsJsonSchema,
-    })!;
-
-    if (effects.some(({ type }) => type === 'base')) {
-      const { total } = calculateComputedEffect(
-        'crannyCapacity',
-        effects,
-        targetTileId,
-      );
-
-      crannyCapacity = total;
-    }
-  }
+  const { targetVillageId, crannyCapacity } = getCombatTarget(database, args);
 
   const loot = stealResourcesFromTarget(
     database,

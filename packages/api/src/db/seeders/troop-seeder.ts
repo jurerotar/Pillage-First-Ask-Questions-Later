@@ -29,34 +29,34 @@ const oasisTroopCombinations = new Map<
   [
     'wood',
     [
-      ['WILD_BOAR', 2, 11],
-      ['WOLF', 2, 7],
-      ['BEAR', 2, 5],
+      ['WILD_BOAR', 6, 11],
+      ['WOLF', 4, 7],
+      ['BEAR', 3, 5],
     ],
   ],
   [
     'clay',
     [
-      ['RAT', 3, 12],
-      ['SPIDER', 2, 10],
-      ['WILD_BOAR', 2, 7],
+      ['RAT', 6, 12],
+      ['SPIDER', 5, 10],
+      ['WILD_BOAR', 4, 7],
     ],
   ],
   [
     'iron',
     [
-      ['RAT', 2, 16],
-      ['SPIDER', 2, 12],
-      ['BAT', 2, 10],
+      ['RAT', 8, 16],
+      ['SPIDER', 6, 12],
+      ['BAT', 5, 10],
     ],
   ],
   [
     'wheat',
     [
-      ['RAT', 2, 20],
-      ['SERPENT', 2, 18],
-      ['TIGER', 2, 11],
-      ['CROCODILE', 2, 9],
+      ['RAT', 10, 20],
+      ['SERPENT', 9, 18],
+      ['TIGER', 6, 11],
+      ['CROCODILE', 5, 9],
     ],
   ],
 ]);
@@ -763,32 +763,45 @@ export const troopSeeder = (database: DbFacade, server: Server): void => {
     sql: `
       SELECT
         o.tile_id AS tile_id,
+        MAX(o.village_id) AS owner,
         COALESCE(MAX(CASE WHEN ri.resource <> 'wheat' THEN ri.resource END), 'wheat') AS resource
       FROM
         oasis o
           JOIN resource_ids ri ON ri.id = o.resource_id
       GROUP BY
         o.tile_id
-      HAVING
-        MAX(o.village_id) IS NULL
       ORDER BY
-        o.tile_id;
+        owner IS NOT NULL, o.tile_id;
     `,
     schema: z.strictObject({
       tile_id: tileIdSchema,
+      owner: numberSchema.nullable(),
       resource: resourceSchema,
     }),
   });
 
-  for (const { tile_id, resource } of oasis) {
+  const baselines: [number, string][] = [];
+  for (const { tile_id, resource, owner } of oasis) {
+    const baseline: Record<number, number> = {};
     const troopIdsWithAmount = oasisTroopCombinations.get(resource)!;
 
     for (const [unitId, min, max] of troopIdsWithAmount) {
       const amount = seededRandomIntFromInterval(prng, min, max);
-      results.push([unitIdMap.get(unitId)!, amount, tile_id, tile_id]);
+      const id = unitIdMap.get(unitId)!;
+      baseline[id] = amount;
+      if (owner === null) {
+        results.push([id, amount, tile_id, tile_id]);
+      }
     }
+    baselines.push([tile_id, JSON.stringify(baseline)]);
   }
 
+  batchInsert(
+    database,
+    'oasis_animal_clears',
+    ['tile_id', 'baseline'],
+    baselines,
+  );
   batchInsert(
     database,
     'troops',

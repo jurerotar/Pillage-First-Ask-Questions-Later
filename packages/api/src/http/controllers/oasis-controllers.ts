@@ -7,10 +7,8 @@ import {
 } from '../../queries/oasis-queries';
 import { selectVillageIdByTileIdQuery } from '../../queries/village-queries';
 import { createEvents } from '../../utils/create-event';
-import {
-  occupyOasisForVillage,
-  returnOasisReinforcements,
-} from '../../utils/oasis';
+import { occupyOasisForVillage } from '../../utils/oasis';
+import { returnOasisReinforcements } from '../../utils/reinforcements';
 import { updateResourceSiteResourcesAt } from '../../utils/resource-site';
 import { createController } from '../controller';
 

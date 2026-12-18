@@ -131,6 +131,29 @@ describe('oasis-animal-finder-controllers', () => {
     ).toStrictEqual([]);
   });
 
+  test('replenishes due oases before applying animal filters', async () => {
+    using database = await prepareTestDatabase();
+    const tileId = database.selectValue({
+      sql: "SELECT tile_id FROM troops WHERE source_tile_id = tile_id AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'RAT') LIMIT 1",
+      schema: z.number(),
+    })!;
+    const bind = { $tile_id: tileId };
+    database.exec({ sql: 'DELETE FROM troops WHERE tile_id = $tile_id', bind });
+    database.exec({
+      sql: 'UPDATE oasis_animal_returns SET returns_at = 0 WHERE tile_id = $tile_id',
+      bind,
+    });
+
+    const result = getOasesWithAnimals(
+      database,
+      createControllerArgs<'/search/oases/by-animals', 'query'>({
+        body: { x: 0, y: 0, animalFilters: [{ animal: 'RAT', amount: 1 }] },
+      }),
+    );
+
+    expect(result.some((oasis) => oasis.tileId === tileId)).toBe(true);
+  });
+
   test('getOasesWithAnimals should return oases with requested animals', async () => {
     using database = await prepareTestDatabase();
 

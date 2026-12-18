@@ -183,3 +183,17 @@ export const abandonOasisQuery = `
     tile_id = $oasis_tile_id
     AND village_id = $village_id;
 `;
+
+export const deleteDueOasisAnimalReturnsQuery = `
+  DELETE FROM oasis_animal_returns
+  WHERE returns_at <= $timestamp
+    AND NOT EXISTS (
+      SELECT 1 FROM oasis o
+      WHERE o.tile_id = oasis_animal_returns.tile_id AND o.village_id IS NOT NULL
+    )
+`;
+
+export const deleteDueOasisAnimalReturnByTileIdQuery = `
+  ${deleteDueOasisAnimalReturnsQuery}
+    AND tile_id = $tile_id;
+`;

@@ -4,20 +4,15 @@ import {
   villageSchema,
 } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { oasisReinforcementToReturnSchema } from '../http/controllers/schemas/oasis-schemas';
-import type { CreateEvents } from '../http/events/resolver';
 import {
+  deleteDueOasisAnimalReturnByTileIdQuery,
+  deleteDueOasisAnimalReturnsQuery,
   deleteOasisEffectsByTileIdQuery,
   insertOasisEffectsForVillageQuery,
   occupyOasisQuery,
   selectOasisOccupationContextQuery,
-  selectOasisReinforcementsToReturnQuery,
   updateOasisEffectsForVillageQuery,
 } from '../queries/oasis-queries';
-import {
-  type ReinforcementTroopSelection,
-  returnStationedTroops,
-} from './reinforcements';
 import { updateResourceSiteResourcesAt } from './resource-site';
 
 type OccupyOasisForVillageResult = {
@@ -98,55 +93,23 @@ export const occupyOasisForVillage = (
   return { previousOwnerVillageId };
 };
 
-export const returnOasisReinforcements = (
-  createEvents: CreateEvents,
-  db: DbFacade,
-  oasisId: number,
-  owningVillageId: number,
-  now: number,
+export const replenishOasisAnimals = (
+  database: DbFacade,
+  timestamp: number,
+  tileId: number,
 ) => {
-  const troopsToReturn = db.selectObjects({
-    sql: selectOasisReinforcementsToReturnQuery,
-    bind: {
-      $oasis_tile_id: oasisId,
-      $village_id: owningVillageId,
-    },
-    schema: oasisReinforcementToReturnSchema,
+  database.exec({
+    sql: deleteDueOasisAnimalReturnByTileIdQuery,
+    bind: { $timestamp: timestamp, $tile_id: tileId },
   });
+};
 
-  const troopsBySourceTileId = new Map<
-    number,
-    {
-      troops: ReinforcementTroopSelection[];
-    }
-  >();
-
-  for (const troop of troopsToReturn) {
-    if (troop.source_village_id === null) {
-      throw new Error('Source village not found');
-    }
-
-    const sourceGroup = troopsBySourceTileId.get(troop.source_tile_id) ?? {
-      troops: [],
-    };
-
-    sourceGroup.troops.push({
-      amount: troop.amount,
-      unitId: troop.unit_id,
-    });
-
-    troopsBySourceTileId.set(troop.source_tile_id, sourceGroup);
-  }
-
-  for (const [sourceTileId, { troops }] of troopsBySourceTileId) {
-    returnStationedTroops(
-      createEvents,
-      db,
-      oasisId,
-      sourceTileId,
-      sourceTileId,
-      troops,
-      now,
-    );
-  }
+export const replenishAllOasisAnimals = (
+  database: DbFacade,
+  timestamp: number,
+) => {
+  database.exec({
+    sql: deleteDueOasisAnimalReturnsQuery,
+    bind: { $timestamp: timestamp },
+  });
 };

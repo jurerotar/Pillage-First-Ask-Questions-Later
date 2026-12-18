@@ -5,11 +5,11 @@ import type {
   mapTileOasisBonusDtoSchema,
   mapTileTroopDtoSchema,
 } from '@pillage-first/types/dtos/map';
+import type { getTileTroopsSchema } from '../../../utils/zod/troop-schemas';
 import type {
   getMapMarkersSchema,
   getTileOasisBonusesSchema,
   getTilesSchema,
-  getTileTroopsSchema,
 } from '../schemas/map-schemas';
 
 export const mapTile = (

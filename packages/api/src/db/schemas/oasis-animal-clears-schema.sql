@@ -1,0 +1,6 @@
+CREATE TABLE oasis_animal_clears
+(
+  tile_id INTEGER PRIMARY KEY REFERENCES tiles (id) ON DELETE CASCADE,
+  baseline TEXT NOT NULL,
+  clear_count INTEGER NOT NULL DEFAULT 0
+) STRICT;

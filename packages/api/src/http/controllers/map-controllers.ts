@@ -13,9 +13,9 @@ import {
   selectMapTilesQuery,
   selectPlayerMapMarkersQuery,
   selectTileOasisBonusesQuery,
-  selectTileTroopsQuery,
 } from '../../queries/map-queries';
 import { selectServerMapSizeQuery } from '../../queries/server-queries';
+import { getTileTroopRows } from '../../utils/troops';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import {
@@ -29,7 +29,6 @@ import {
   getTileOasisBonusesSchema,
   getTilesJsonSchema,
   type getTilesSchema,
-  getTileTroopsSchema,
 } from './schemas/map-schemas';
 
 export const getMapMarkers = createController('/me/map-markers', {
@@ -142,15 +141,7 @@ export const getTileTroops = createController('/tiles/:tileId/troops', {
   },
   response: z.array(mapTileTroopDtoSchema),
 })(({ database, path: { tileId } }) => {
-  const rows = database.selectObjects({
-    sql: selectTileTroopsQuery,
-    bind: {
-      $tile_id: tileId,
-    },
-    schema: getTileTroopsSchema,
-  });
-
-  return rows.map(mapTileTroop);
+  return getTileTroopRows(database, tileId, Date.now()).map(mapTileTroop);
 });
 
 export const getTileOasisBonuses = createController('/tiles/:tileId/bonuses', {

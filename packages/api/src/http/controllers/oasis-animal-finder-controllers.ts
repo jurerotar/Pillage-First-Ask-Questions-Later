@@ -5,6 +5,7 @@ import {
   natureUnitIdSchema,
 } from '@pillage-first/types/models/unit';
 import { selectOasesByAnimalsQuery } from '../../queries/oasis-animal-finder-queries';
+import { replenishAllOasisAnimals } from '../../utils/oasis';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import { mapOasisWithAnimalsRowToDto } from './mappers/oasis-finder-mapper';
@@ -29,11 +30,13 @@ export const getOasesWithAnimals = createController(
   },
 )(({ database, body }) => {
   const { x, y, animalFilters } = body;
-
   const uniqueFilters = new Map<NatureUnitId, number>();
+
   for (const { animal, amount } of animalFilters) {
     uniqueFilters.set(animal, Math.max(uniqueFilters.get(animal) ?? 0, amount));
   }
+
+  replenishAllOasisAnimals(database, Date.now());
 
   const rows = database.selectObjects({
     sql: selectOasesByAnimalsQuery,

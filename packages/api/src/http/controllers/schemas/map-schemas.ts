@@ -11,7 +11,6 @@ import {
   tileTypeSchema,
 } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
-import { unitIdSchema } from '@pillage-first/types/models/unit';
 import {
   nullableVillageIdSchema,
   villageSchema,
@@ -76,13 +75,6 @@ export const getTilesJsonSchema = z
     }),
   )
   .pipe(z.array(getTilesSchema));
-
-export const getTileTroopsSchema = z.strictObject({
-  unit_id: unitIdSchema,
-  amount: numberSchema,
-  tile_id: tileIdSchema,
-  source_tile_id: tileIdSchema,
-});
 
 export const getTileOasisBonusesSchema = z.strictObject({
   resource: resourceSchema,

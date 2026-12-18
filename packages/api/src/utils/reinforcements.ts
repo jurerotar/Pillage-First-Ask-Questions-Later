@@ -2,9 +2,11 @@ import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/u
 import type { Troop } from '@pillage-first/types/models/troop';
 import { nullableVillageIdSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { oasisReinforcementToReturnSchema } from '../http/controllers/schemas/oasis-schemas';
 import { troopAmountSchema } from '../http/controllers/schemas/player-schemas';
 import type { CreateEvents } from '../http/events/resolver';
 import { updateWheatProductionByTroopsAndTileIdEffectQuery } from '../queries/effect-queries';
+import { selectOasisReinforcementsToReturnQuery } from '../queries/oasis-queries';
 import { selectTroopAmountQuery } from '../queries/player-queries';
 import { selectVillageIdByTileIdQuery } from '../queries/village-queries';
 import { updateResourceSiteResourcesAt } from './resource-site';
@@ -196,4 +198,57 @@ export const removeStationedTroops = (
 
 export const hasHero = (troops: ReinforcementTroopSelection[]) => {
   return troops.some(({ unitId }) => unitId === 'HERO');
+};
+
+export const returnOasisReinforcements = (
+  createEvents: CreateEvents,
+  db: DbFacade,
+  oasisId: number,
+  owningVillageId: number,
+  now: number,
+) => {
+  const troopsToReturn = db.selectObjects({
+    sql: selectOasisReinforcementsToReturnQuery,
+    bind: {
+      $oasis_tile_id: oasisId,
+      $village_id: owningVillageId,
+    },
+    schema: oasisReinforcementToReturnSchema,
+  });
+
+  const troopsBySourceTileId = new Map<
+    number,
+    {
+      troops: ReinforcementTroopSelection[];
+    }
+  >();
+
+  for (const troop of troopsToReturn) {
+    if (troop.source_village_id === null) {
+      throw new Error('Source village not found');
+    }
+
+    const sourceGroup = troopsBySourceTileId.get(troop.source_tile_id) ?? {
+      troops: [],
+    };
+
+    sourceGroup.troops.push({
+      amount: troop.amount,
+      unitId: troop.unit_id,
+    });
+
+    troopsBySourceTileId.set(troop.source_tile_id, sourceGroup);
+  }
+
+  for (const [sourceTileId, { troops }] of troopsBySourceTileId) {
+    returnStationedTroops(
+      createEvents,
+      db,
+      oasisId,
+      sourceTileId,
+      sourceTileId,
+      troops,
+      now,
+    );
+  }
 };

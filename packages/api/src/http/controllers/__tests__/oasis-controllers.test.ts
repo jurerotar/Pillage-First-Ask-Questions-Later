@@ -317,6 +317,14 @@ describe('oasis-controllers', () => {
       },
     });
 
+    const bind = { $tile_id: oasisTileId };
+    database.exec({ sql: 'DELETE FROM troops WHERE tile_id = $tile_id', bind });
+    database.exec({ sql: 'UPDATE servers SET speed = 2' });
+    database.exec({
+      sql: 'INSERT INTO oasis_animal_returns (tile_id, returns_at) VALUES ($tile_id, 0)',
+      bind,
+    });
+    const start = Date.now();
     abandonOasis(
       database,
       createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'delete'>({
@@ -331,6 +339,13 @@ describe('oasis-controllers', () => {
     });
 
     expect(occupyingVillageId).toBeNull();
+    const timer = database.selectObject({
+      sql: 'SELECT returns_at, clear_count FROM oasis_animal_returns JOIN oasis_animal_clears USING (tile_id) WHERE tile_id = $tile_id',
+      bind,
+      schema: z.object({ returns_at: z.number(), clear_count: z.number() }),
+    })!;
+    expect(timer.clear_count).toBe(0);
+    expect(timer.returns_at - start).toBeCloseTo(6 * 3600000, -3);
   });
 
   test('abandonOasis should return oasis reinforcements to each source village', async () => {
