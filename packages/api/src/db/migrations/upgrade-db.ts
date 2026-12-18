@@ -21,6 +21,7 @@ import createBattleReportStolenItemsTable from '../schemas/battle-report-stolen-
 import createBattleReportUnitsTable from '../schemas/battle-report-units-schema.sql?raw';
 import createBattleReportsTable from '../schemas/battle-reports-schema.sql?raw';
 import createCulturePointsTable from '../schemas/culture-points-schema.sql?raw';
+import createEventsTable from '../schemas/events-schema.sql?raw';
 import createFactionReputationTable from '../schemas/faction-reputation-schema.sql?raw';
 import createFiltersTable from '../schemas/filters-schema.sql?raw';
 import createHeroAuctionBuyListingsTable from '../schemas/hero-auction-buy-listings-schema.sql?raw';
@@ -1034,6 +1035,17 @@ export const upgradeDb = (
           INSERT INTO hero_auction_buy_listings (id, item_id, amount, price, expires_at)
           SELECT id, item_id, amount, price, expires_at FROM old_hero_auction_buy_listings;
           DROP TABLE old_hero_auction_buy_listings;
+
+          ALTER TABLE events RENAME TO old_events;
+          DROP INDEX IF EXISTS idx_events_resolves_at;
+          DROP INDEX IF EXISTS idx_events_type;
+          DROP INDEX IF EXISTS idx_events_village_id;
+
+          ${createEventsTable}
+
+          INSERT INTO events (id, type, starts_at, duration, village_id, meta)
+          SELECT id, type, starts_at, duration, village_id, meta FROM old_events;
+          DROP TABLE old_events;
         `,
       });
 

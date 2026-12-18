@@ -644,6 +644,47 @@ describe('event-controllers', () => {
     vi.useRealTimers();
   });
 
+  test('a repeated cancellation cannot remove a replacement upgrade', async () => {
+    using database = await prepareTestDatabase();
+
+    const queue = (unitId: 'PHALANX' | 'SWORDSMAN') => {
+      insertEvents(database, [
+        createUnitImprovementEventMock({ villageId: 1, unitId }),
+      ]);
+
+      return database.selectValue({
+        sql: 'SELECT last_insert_rowid();',
+        schema: z.number(),
+      })!;
+    };
+
+    const eventId = queue('PHALANX');
+
+    const cancel = () =>
+      cancelUnitImprovementEvent(
+        database,
+        createControllerArgs<
+          '/events/unit-improvement-event/:eventId',
+          'delete'
+        >({
+          path: { eventId },
+        }),
+      );
+
+    cancel();
+
+    const replacementId = queue('SWORDSMAN');
+
+    expect(cancel).not.toThrow();
+    expect(
+      database.selectValue({
+        sql: 'SELECT COUNT(*) FROM events WHERE id = $id;',
+        bind: { $id: replacementId },
+        schema: z.number(),
+      }),
+    ).toBe(1);
+  });
+
   test('cancelUnitImprovementEvent should delete the event and refund the full upgrade cost', async () => {
     using database = await prepareTestDatabase();
     const villageId = 1;

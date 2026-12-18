@@ -265,6 +265,10 @@ export const deleteUnitImprovementEventsFromLevelQuery = `
     events
   WHERE
     type = 'unitImprovement'
+    AND village_id IN (
+      SELECT id FROM villages
+      WHERE player_id = (SELECT player_id FROM villages WHERE id = $village_id)
+    )
     AND JSON_EXTRACT(events.meta, '$.unitId') = $unit_id
     AND CAST(JSON_EXTRACT(events.meta, '$.level') AS INTEGER) >= $level
   RETURNING

@@ -250,9 +250,87 @@ describe('events utils', () => {
           database,
           createUnitImprovementEventMock({
             villageId,
+            unitId: 'PHALANX',
           }),
         ).validate(Date.now()),
       ).not.toThrow();
+    });
+
+    test('unitImprovement - rejects skipped levels and units without an improvement record', async () => {
+      using database = await prepareTestDatabase();
+      const villageId = getAnyVillageId(database);
+
+      setTestBuildingLevel(database, villageId, 'SMITHY', 20);
+
+      const queue = (unitId: 'PHALANX' | 'LEGIONNAIRE', level: number) =>
+        createEvents<'unitImprovement'>(database, {
+          type: 'unitImprovement',
+          villageId,
+          unitId,
+          level,
+        });
+
+      expect(() => queue('PHALANX', 2)).toThrow('Invalid unit upgrade level');
+      expect(() => queue('LEGIONNAIRE', 1)).toThrow('Unit cannot be improved');
+    });
+
+    test('unitImprovement - counts pending levels across villages of the same player', async () => {
+      using database = await prepareTestDatabase();
+      const first = getAnyVillageId(database);
+      const { id: second } = createTestVillage(database, 'Second smithy');
+
+      setTestBuildingLevel(database, second, 'SMITHY', 3);
+
+      insertEvents(database, [
+        createUnitImprovementEventMock({
+          villageId: first,
+          unitId: 'PHALANX',
+          level: 1,
+        }),
+      ]);
+
+      const validate = (level: number) =>
+        getCreationRules(
+          database,
+          createUnitImprovementEventMock({
+            villageId: second,
+            unitId: 'PHALANX',
+            level,
+          }),
+        ).validate(Date.now());
+
+      expect(() => validate(1)).toThrow('Invalid unit upgrade level');
+      expect(() => validate(2)).not.toThrow();
+      expect(() => validate(3)).toThrow('Invalid unit upgrade level');
+    });
+
+    test('unitImprovement - another player’s queue does not affect validation or start time', async () => {
+      using database = await prepareTestDatabase();
+      const villageId = getAnyVillageId(database);
+      const otherVillageId = database.selectValue({
+        sql: 'SELECT id FROM villages WHERE player_id != $player_id LIMIT 1;',
+        bind: { $player_id: PLAYER_ID },
+        schema: villageSchema.shape.id,
+      })!;
+      const now = Date.now();
+      using _clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+
+      setTestBuildingLevel(database, villageId, 'SMITHY', 1);
+      insertEvents(database, [
+        createUnitImprovementEventMock({
+          villageId: otherVillageId,
+          unitId: 'PHALANX',
+          duration: 60_000,
+        }),
+      ]);
+
+      const rules = getCreationRules(
+        database,
+        createUnitImprovementEventMock({ villageId, unitId: 'PHALANX' }),
+      );
+
+      expect(() => rules.validate(now)).not.toThrow();
+      expect(rules.startTime()).toBe(now);
     });
 
     test('unitImprovement - should throw if target level exceeds 20', async () => {
@@ -3236,7 +3314,7 @@ describe('events utils', () => {
 
       const startTime = getCreationRules(
         database,
-        createUnitImprovementEventMock(),
+        createUnitImprovementEventMock({ villageId }),
       ).startTime();
 
       expect(startTime).toBe(2500);
