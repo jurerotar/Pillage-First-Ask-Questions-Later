@@ -4,10 +4,7 @@ import {
   type ResourceBundle,
 } from '@pillage-first/types/models/resource';
 import type { PlayableTribe, Tribe } from '@pillage-first/types/models/tribe';
-import {
-  calculateProgressPercentage,
-  roundToN,
-} from '@pillage-first/utils/math';
+import { roundToN } from '@pillage-first/utils/math';
 
 const MAX_HERO_ATTRIBUTE_LEVEL = 99;
 
@@ -56,7 +53,7 @@ export const calculateHeroLevel = (currentExp: number) => {
 
   const expToNextLevel = nextLevelExp - currentExp;
   const percentToNextLevel = Math.floor(
-    calculateProgressPercentage(currentExp, currentLevelExp, nextLevelExp),
+    ((currentExp - currentLevelExp) * 100) / (nextLevelExp - currentLevelExp),
   );
 
   return {
