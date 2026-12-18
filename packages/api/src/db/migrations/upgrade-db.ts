@@ -1016,6 +1016,19 @@ export const upgradeDb = (
     });
   });
 
+  migrate('0.4.91', (db) => {
+    db.exec({
+      sql: `
+        DELETE FROM quests
+        WHERE village_id IS NULL
+          AND (
+            quest_id GLOB 'queuedTroopCountById-*_CHIEF-[0-9]*'
+            OR quest_id GLOB 'queuedTroopCountById-*_SETTLER-[0-9]*'
+          );
+      `,
+    });
+  });
+
   // If all migrations passed, bump it to current version
   if (databaseVersion !== targetDatabaseVersion) {
     database.exec({
