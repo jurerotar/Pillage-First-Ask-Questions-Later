@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { buildingIdSchema } from '@pillage-first/types/models/building';
 import {
+  deleteVillageBookmarkQuery,
   selectVillageBookmarksQuery,
   updateVillageBookmarkTabQuery,
 } from '../../queries/bookmark-queries';
@@ -43,12 +44,15 @@ export const updateBookmark = createController(
     }),
   },
 )(({ database, path: { villageId, buildingId }, body: { tab } }) => {
+  const bind = { $village_id: villageId, $building_id: buildingId };
+
+  if (tab === 'default') {
+    database.exec({ sql: deleteVillageBookmarkQuery, bind });
+    return;
+  }
+
   database.exec({
     sql: updateVillageBookmarkTabQuery,
-    bind: {
-      $tab_name: tab,
-      $village_id: villageId,
-      $building_id: buildingId,
-    },
+    bind: { ...bind, $tab_name: tab },
   });
 });

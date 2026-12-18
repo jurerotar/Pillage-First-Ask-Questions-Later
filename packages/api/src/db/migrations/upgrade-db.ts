@@ -1022,6 +1022,8 @@ export const upgradeDb = (
     db.transaction((tx) => {
       tx.execMulti({
         sql: `
+          DELETE FROM bookmarks WHERE tab_name = 'default';
+
           DELETE FROM quests
           WHERE village_id IS NULL
             AND (
