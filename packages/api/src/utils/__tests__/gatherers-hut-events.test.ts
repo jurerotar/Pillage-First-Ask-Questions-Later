@@ -49,12 +49,12 @@ describe('gatherers hut events', () => {
     ).toBe(true);
   });
 
-  test("gatherersHutGatheringTrip - should throw if Gatherer's Hut does not exist", async () => {
+  test("gatherersHutGatheringTrip - returns an error if Gatherer's Hut does not exist", async () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
     const villageTileId = getVillageTileId(database, villageId);
 
-    expect(() =>
+    expect(
       getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
@@ -69,7 +69,7 @@ describe('gatherers hut events', () => {
           ],
         }),
       ).validate(Date.now()),
-    ).toThrow("Gatherer's Hut does not exist");
+    ).toStrictEqual(["Gatherer's Hut does not exist"]);
   });
 
   test('gatherersHutGatheringTrip - should enforce party size by hut level', async () => {
@@ -80,7 +80,7 @@ describe('gatherers hut events', () => {
     setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
     setTestIdleTroops(database, 'PHALANX', 15, villageTileId);
 
-    expect(() =>
+    expect(
       getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
@@ -95,7 +95,7 @@ describe('gatherers hut events', () => {
           ],
         }),
       ).validate(Date.now()),
-    ).toThrow("Gatherer's Hut party size exceeded");
+    ).toStrictEqual(["Gatherer's Hut party size exceeded"]);
   });
 
   test('gatherersHutGatheringTrip - should require idle home troops', async () => {
@@ -105,7 +105,7 @@ describe('gatherers hut events', () => {
 
     setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
 
-    expect(() =>
+    expect(
       getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
@@ -120,7 +120,7 @@ describe('gatherers hut events', () => {
           ],
         }),
       ).validate(Date.now()),
-    ).toThrow('Gathering trips can only include idle home troops');
+    ).toStrictEqual(['Gathering trips can only include idle home troops']);
   });
 
   test("gatherersHutGatheringTrip - should require troops from player's tribe", async () => {
@@ -131,7 +131,7 @@ describe('gatherers hut events', () => {
     setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
     setTestIdleTroops(database, 'LEGIONNAIRE', 1, villageTileId);
 
-    expect(() =>
+    expect(
       getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
@@ -146,7 +146,9 @@ describe('gatherers hut events', () => {
           ],
         }),
       ).validate(Date.now()),
-    ).toThrow("Gathering trips can only include troops from player's tribe");
+    ).toStrictEqual([
+      "Gathering trips can only include troops from player's tribe",
+    ]);
   });
 
   test('gatherersHutGatheringTrip - should reject hero', async () => {
@@ -156,7 +158,7 @@ describe('gatherers hut events', () => {
 
     setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
 
-    expect(() =>
+    expect(
       getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
@@ -171,7 +173,7 @@ describe('gatherers hut events', () => {
           ],
         }),
       ).validate(Date.now()),
-    ).toThrow('Gathering trips can only include regular troops');
+    ).toStrictEqual(['Gathering trips can only include regular troops']);
   });
 
   test('gatherersHutGatheringTrip - should require enough idle troops', async () => {
@@ -182,7 +184,7 @@ describe('gatherers hut events', () => {
     setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
     setTestIdleTroops(database, 'PHALANX', 1, villageTileId);
 
-    expect(() =>
+    expect(
       getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
@@ -197,7 +199,7 @@ describe('gatherers hut events', () => {
           ],
         }),
       ).validate(Date.now()),
-    ).toThrow('Not enough idle troops available');
+    ).toStrictEqual(['Not enough idle troops available']);
   });
 
   test.each(['available', 'insufficient', 'missing'] as const)(
@@ -250,9 +252,9 @@ describe('gatherers hut events', () => {
         ).validate(Date.now());
 
       if (availability === 'available') {
-        expect(validate).not.toThrow();
+        expect(validate()).toStrictEqual([]);
       } else {
-        expect(validate).toThrow('Not enough idle troops available');
+        expect(validate()).toStrictEqual(['Not enough idle troops available']);
       }
     },
   );
@@ -280,7 +282,7 @@ describe('gatherers hut events', () => {
       troops,
     });
 
-    expect(() =>
+    expect(
       getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
@@ -288,7 +290,7 @@ describe('gatherers hut events', () => {
           troops,
         }),
       ).validate(Date.now()),
-    ).toThrow("Gatherer's Hut is busy");
+    ).toStrictEqual(["Gatherer's Hut is busy"]);
   });
 
   test('gatherersHutGatheringTrip - should remove troops when created', async () => {

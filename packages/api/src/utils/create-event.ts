@@ -39,8 +39,7 @@ export const createEvents = <T extends GameEventType>(
 
   const errors = resolver.validate(now);
 
-  // TODO: Make all validate calls return string[]
-  if (errors?.length) {
+  if (errors.length > 0) {
     throw new Error(errors[0]);
   }
 

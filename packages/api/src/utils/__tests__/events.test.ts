@@ -118,9 +118,9 @@ describe('events utils', () => {
           getCreationRules(database, event).validate(Date.now());
 
         if (error) {
-          expect(validate).toThrow(error);
+          expect(validate()).toStrictEqual([error]);
         } else {
-          expect(validate).not.toThrow();
+          expect(validate()).toStrictEqual([]);
         }
 
         expect(selectObject).toHaveBeenCalledTimes(
@@ -135,7 +135,7 @@ describe('events utils', () => {
       },
     );
 
-    test('unitImprovement - should throw if smithy is busy', async () => {
+    test('unitImprovement - returns an error if smithy is busy', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -169,17 +169,17 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createUnitImprovementEventMock({
             villageId,
           }),
         ).validate(Date.now()),
-      ).toThrow('Smithy is busy');
+      ).toStrictEqual(['Smithy is busy']);
     });
 
-    test('unitImprovement - should return true if smithy is idle', async () => {
+    test('unitImprovement - returns no errors if smithy is idle', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -201,7 +201,7 @@ describe('events utils', () => {
         bind: { $village_id: villageId },
       });
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createUnitImprovementEventMock({
@@ -209,7 +209,7 @@ describe('events utils', () => {
             unitId: 'PHALANX',
           }),
         ).validate(Date.now()),
-      ).not.toThrow();
+      ).toStrictEqual([]);
     });
 
     test('unitImprovement - rejects skipped levels and units without an improvement record', async () => {
@@ -255,9 +255,9 @@ describe('events utils', () => {
           }),
         ).validate(Date.now());
 
-      expect(() => validate(1)).toThrow('Invalid unit upgrade level');
-      expect(() => validate(2)).not.toThrow();
-      expect(() => validate(3)).toThrow('Invalid unit upgrade level');
+      expect(validate(1)).toStrictEqual(['Invalid unit upgrade level']);
+      expect(validate(2)).toStrictEqual([]);
+      expect(validate(3)).toStrictEqual(['Invalid unit upgrade level']);
     });
 
     test('unitImprovement - another player’s queue does not affect validation or start time', async () => {
@@ -285,7 +285,7 @@ describe('events utils', () => {
         createUnitImprovementEventMock({ villageId, unitId: 'PHALANX' }),
       );
 
-      expect(() => rules.validate(now)).not.toThrow();
+      expect(rules.validate(now)).toStrictEqual([]);
       expect(rules.startTime()).toBe(now);
     });
 
@@ -303,7 +303,7 @@ describe('events utils', () => {
       ).toThrow(z.ZodError);
     });
 
-    test('unitImprovement - should throw if smithy level is lower than requested upgrade level', async () => {
+    test('unitImprovement - returns an error if smithy level is lower than requested upgrade level', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -325,7 +325,7 @@ describe('events utils', () => {
         bind: { $village_id: villageId },
       });
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createUnitImprovementEventMock({
@@ -333,10 +333,10 @@ describe('events utils', () => {
             level: 2,
           }),
         ).validate(Date.now()),
-      ).toThrow('Smithy level is too low for this unit upgrade');
+      ).toStrictEqual(['Smithy level is too low for this unit upgrade']);
     });
 
-    test('unitResearch - should throw if academy is busy', async () => {
+    test('unitResearch - returns an error if academy is busy', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -353,7 +353,7 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createUnitResearchEventMock({
@@ -361,10 +361,10 @@ describe('events utils', () => {
             unitId: 'PHALANX',
           }),
         ).validate(Date.now()),
-      ).toThrow('Academy is busy');
+      ).toStrictEqual(['Academy is busy']);
     });
 
-    test('unitResearch - should throw if unit is already researched', async () => {
+    test('unitResearch - returns an error if unit is already researched', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -377,7 +377,7 @@ describe('events utils', () => {
         bind: { $village_id: villageId, $unit: 'PHALANX' },
       });
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createUnitResearchEventMock({
@@ -385,10 +385,10 @@ describe('events utils', () => {
             unitId: 'PHALANX',
           }),
         ).validate(Date.now()),
-      ).toThrow('Unit is already researched');
+      ).toStrictEqual(['Unit is already researched']);
     });
 
-    test('unitResearch - should not throw if academy idle and unit not researched', async () => {
+    test('unitResearch - returns no errors if academy idle and unit not researched', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -402,7 +402,7 @@ describe('events utils', () => {
         bind: { $village_id: villageId, $unit: 'PHALANX' },
       });
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createUnitResearchEventMock({
@@ -410,14 +410,14 @@ describe('events utils', () => {
             unitId: 'PHALANX',
           }),
         ).validate(Date.now()),
-      ).not.toThrow();
+      ).toStrictEqual([]);
     });
 
-    test('unitResearch - should throw if unit does not belong to village tribe', async () => {
+    test('unitResearch - returns an error if unit does not belong to village tribe', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createUnitResearchEventMock({
@@ -425,16 +425,16 @@ describe('events utils', () => {
             unitId: 'LEGIONNAIRE',
           }),
         ).validate(Date.now()),
-      ).toThrow('Unit does not belong to village tribe');
+      ).toStrictEqual(['Unit does not belong to village tribe']);
     });
 
-    test('unitResearch - should throw if research building requirements are missing', async () => {
+    test('unitResearch - returns an error if research building requirements are missing', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'ACADEMY', 2);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createUnitResearchEventMock({
@@ -442,16 +442,16 @@ describe('events utils', () => {
             unitId: 'SWORDSMAN',
           }),
         ).validate(Date.now()),
-      ).toThrow('Unit research requirements are not met');
+      ).toStrictEqual(['Unit research requirements are not met']);
     });
 
-    test('unitResearch - should not throw if research building requirements are met', async () => {
+    test('unitResearch - returns no errors if research building requirements are met', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'ACADEMY', 3);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createUnitResearchEventMock({
@@ -459,10 +459,10 @@ describe('events utils', () => {
             unitId: 'SWORDSMAN',
           }),
         ).validate(Date.now()),
-      ).not.toThrow();
+      ).toStrictEqual([]);
     });
 
-    test('troopTraining - should throw if unit does not belong to village tribe', async () => {
+    test('troopTraining - returns an error if unit does not belong to village tribe', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -471,12 +471,12 @@ describe('events utils', () => {
         unitId: 'LEGIONNAIRE',
       });
 
-      expect(() =>
+      expect(
         getCreationRules(database, event).validate(Date.now()),
-      ).toThrow('Unit does not belong to village tribe');
+      ).toStrictEqual(['Unit does not belong to village tribe']);
     });
 
-    test('troopTraining - should throw if unit is not researched', async () => {
+    test('troopTraining - returns an error if unit is not researched', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -485,12 +485,12 @@ describe('events utils', () => {
         unitId: 'SWORDSMAN',
       });
 
-      expect(() =>
+      expect(
         getCreationRules(database, event).validate(Date.now()),
-      ).toThrow('Unit is not researched');
+      ).toStrictEqual(['Unit is not researched']);
     });
 
-    test('troopTraining - should throw if training building does not match unit category', async () => {
+    test('troopTraining - returns an error if training building does not match unit category', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -503,12 +503,12 @@ describe('events utils', () => {
         durationEffectId: 'stableTrainingDuration',
       });
 
-      expect(() =>
+      expect(
         getCreationRules(database, event).validate(Date.now()),
-      ).toThrow('Unit training building does not match unit category');
+      ).toStrictEqual(['Unit training building does not match unit category']);
     });
 
-    test('troopTraining - should throw if duration effect does not match training building', async () => {
+    test('troopTraining - returns an error if duration effect does not match training building', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -521,12 +521,14 @@ describe('events utils', () => {
         durationEffectId: 'stableTrainingDuration',
       });
 
-      expect(() =>
+      expect(
         getCreationRules(database, event).validate(Date.now()),
-      ).toThrow('Unit training duration effect does not match building');
+      ).toStrictEqual([
+        'Unit training duration effect does not match building',
+      ]);
     });
 
-    test('troopTraining - should throw if recruitment building requirements are missing', async () => {
+    test('troopTraining - returns an error if recruitment building requirements are missing', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -539,12 +541,12 @@ describe('events utils', () => {
         durationEffectId: 'residenceTrainingDuration',
       });
 
-      expect(() =>
+      expect(
         getCreationRules(database, event).validate(Date.now()),
-      ).toThrow('Unit recruitment requirements are not met');
+      ).toStrictEqual(['Unit recruitment requirements are not met']);
     });
 
-    test('troopTraining - should throw if healing unit is not researched', async () => {
+    test('troopTraining - returns an error if healing unit is not researched', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -565,12 +567,12 @@ describe('events utils', () => {
         amount: 5,
       });
 
-      expect(() =>
+      expect(
         getCreationRules(database, event).validate(Date.now()),
-      ).toThrow('Unit is not researched');
+      ).toStrictEqual(['Unit is not researched']);
     });
 
-    test('troopTraining - should throw if healing more troops than are wounded', async () => {
+    test('troopTraining - returns an error if healing more troops than are wounded', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -591,17 +593,17 @@ describe('events utils', () => {
         amount: 5,
       });
 
-      expect(() =>
+      expect(
         getCreationRules(database, event).validate(Date.now()),
-      ).toThrow('Not enough wounded troops available');
+      ).toStrictEqual(['Not enough wounded troops available']);
     });
 
-    test('buildingLevelChange - should throw if target level exceeds max level', async () => {
+    test('buildingLevelChange - returns an error if target level exceeds max level', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
       const { maxLevel } = getBuildingDefinition('MAIN_BUILDING');
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingLevelChangeEventMock({
@@ -610,15 +612,15 @@ describe('events utils', () => {
             level: maxLevel + 1,
           }),
         ).validate(Date.now()),
-      ).toThrow('Building level cannot exceed max level');
+      ).toStrictEqual(['Building level cannot exceed max level']);
     });
 
-    test('buildingConstruction - should throw if target level exceeds max level', async () => {
+    test('buildingConstruction - returns an error if target level exceeds max level', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
       const { maxLevel } = getBuildingDefinition('MAIN_BUILDING');
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingLevelChangeEventMock({
@@ -627,10 +629,10 @@ describe('events utils', () => {
             level: maxLevel + 1,
           }),
         ).validate(Date.now()),
-      ).toThrow('Building level cannot exceed max level');
+      ).toStrictEqual(['Building level cannot exceed max level']);
     });
 
-    test('buildingConstruction - should throw if building field is already occupied', async () => {
+    test('buildingConstruction - returns an error if building field is already occupied', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
       const occupiedBuildingFieldId = database.selectValue({
@@ -647,7 +649,7 @@ describe('events utils', () => {
         schema: z.number(),
       })!;
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingConstructionEventMock({
@@ -655,10 +657,10 @@ describe('events utils', () => {
             buildingFieldId: occupiedBuildingFieldId,
           }),
         ).validate(Date.now()),
-      ).toThrow('Building field is already occupied');
+      ).toStrictEqual(['Building field is already occupied']);
     });
 
-    test('buildingConstruction - should not throw if building field is not occupied', async () => {
+    test('buildingConstruction - returns no errors if building field is not occupied', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
       const buildingFieldId = database.selectValue({
@@ -687,7 +689,7 @@ describe('events utils', () => {
         },
       });
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingConstructionEventMock({
@@ -696,10 +698,10 @@ describe('events utils', () => {
             buildingId: 'WAREHOUSE',
           }),
         ).validate(Date.now()),
-      ).not.toThrow();
+      ).toStrictEqual([]);
     });
 
-    test('buildingConstruction - should throw if building requirements are missing', async () => {
+    test('buildingConstruction - returns an error if building requirements are missing', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
       const buildingFieldId = 25;
@@ -726,7 +728,7 @@ describe('events utils', () => {
         bind,
       });
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingConstructionEventMock({
@@ -735,7 +737,7 @@ describe('events utils', () => {
             buildingId: 'BARRACKS',
           }),
         ).validate(Date.now()),
-      ).toThrow('Building requirements are not met');
+      ).toStrictEqual(['Building requirements are not met']);
     });
 
     test('buildingLevelChange - should not check construction requirements for level ups', async () => {
@@ -764,7 +766,7 @@ describe('events utils', () => {
         },
       });
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingLevelChangeEventMock({
@@ -775,7 +777,7 @@ describe('events utils', () => {
             level: 2,
           }),
         ).validate(Date.now()),
-      ).not.toThrow();
+      ).toStrictEqual([]);
     });
 
     test('buildingLevelChange - does not require positive wheat production', async () => {
@@ -813,7 +815,7 @@ describe('events utils', () => {
         bind: { $village_id: villageId },
       });
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingLevelChangeEventMock({
@@ -824,22 +826,22 @@ describe('events utils', () => {
             level: 6,
           }),
         ).validate(Date.now()),
-      ).not.toThrow();
-      expect(() =>
+      ).toStrictEqual([]);
+      expect(
         getCreationRules(
           database,
           createBuildingLevelChangeEventMock({ villageId }),
         ).validate(Date.now()),
-      ).not.toThrow();
+      ).toStrictEqual([]);
     });
 
-    test("huntersLodgeHunt - should throw if party level exceeds Hunter's Lodge level", async () => {
+    test("huntersLodgeHunt - returns an error if party level exceeds Hunter's Lodge level", async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'HUNTERS_LODGE', 2);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createHuntersLodgeHuntEventMock({
@@ -847,10 +849,10 @@ describe('events utils', () => {
             huntingPartyLevel: 3,
           }),
         ).validate(Date.now()),
-      ).toThrow("Hunter's Lodge level is too low");
+      ).toStrictEqual(["Hunter's Lodge level is too low"]);
     });
 
-    test("huntersLodgeHunt - should throw if Hunter's Lodge is already hunting", async () => {
+    test("huntersLodgeHunt - returns an error if Hunter's Lodge is already hunting", async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -863,7 +865,7 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createHuntersLodgeHuntEventMock({
@@ -871,10 +873,10 @@ describe('events utils', () => {
             huntingPartyLevel: 1,
           }),
         ).validate(Date.now()),
-      ).toThrow("Hunter's Lodge is busy");
+      ).toStrictEqual(["Hunter's Lodge is busy"]);
     });
 
-    test('isBuildingEvent - non-Romans should throw if building queue is full', async () => {
+    test('isBuildingEvent - non-Romans return an error if building queue is full', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -896,7 +898,7 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingConstructionEventMock({
@@ -905,10 +907,21 @@ describe('events utils', () => {
             buildingId: 'WAREHOUSE',
           }),
         ).validate(Date.now()),
+      ).toStrictEqual(['Building construction queue is full']);
+
+      expect(() =>
+        createEvents<'buildingLevelChange'>(database, {
+          type: 'buildingLevelChange',
+          villageId,
+          buildingFieldId: 19,
+          buildingId: 'WAREHOUSE',
+          previousLevel: 1,
+          level: 2,
+        }),
       ).toThrow('Building construction queue is full');
     });
 
-    test('isBuildingEvent - Romans should not throw if one resource and one village building are in queue', async () => {
+    test('isBuildingEvent - Romans return no errors if one resource and one village building are in queue', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -930,7 +943,7 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingConstructionEventMock({
@@ -939,10 +952,10 @@ describe('events utils', () => {
             buildingId: 'WAREHOUSE',
           }),
         ).validate(Date.now()),
-      ).not.toThrow();
+      ).toStrictEqual([]);
     });
 
-    test('isBuildingEvent - Romans should throw if two resource field events are in queue', async () => {
+    test('isBuildingEvent - Romans return an error if two resource field events are in queue', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -964,7 +977,7 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingConstructionEventMock({
@@ -973,10 +986,10 @@ describe('events utils', () => {
             buildingId: 'WHEAT_FIELD',
           }),
         ).validate(Date.now()),
-      ).toThrow('Building construction queue is full');
+      ).toStrictEqual(['Building construction queue is full']);
     });
 
-    test('isBuildingEvent - Romans should throw if two village building events are in queue', async () => {
+    test('isBuildingEvent - Romans return an error if two village building events are in queue', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -998,7 +1011,7 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingLevelChangeEventMock({
@@ -1006,10 +1019,10 @@ describe('events utils', () => {
             buildingFieldId: 20, // another village building
           }),
         ).validate(Date.now()),
-      ).toThrow('Building construction queue is full');
+      ).toStrictEqual(['Building construction queue is full']);
     });
 
-    test('isBuildingEvent - should not throw if only downgrade event is in queue', async () => {
+    test('isBuildingEvent - returns no errors if only downgrade event is in queue', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -1032,7 +1045,7 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingLevelChangeEventMock({
@@ -1040,10 +1053,10 @@ describe('events utils', () => {
             buildingFieldId: 20,
           }),
         ).validate(Date.now()),
-      ).not.toThrow();
+      ).toStrictEqual([]);
     });
 
-    test('isBuildingEvent - should not throw if only buildingDestruction event is in queue', async () => {
+    test('isBuildingEvent - returns no errors if only buildingDestruction event is in queue', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -1053,7 +1066,7 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingLevelChangeEventMock({
@@ -1061,10 +1074,10 @@ describe('events utils', () => {
             buildingFieldId: 20,
           }),
         ).validate(Date.now()),
-      ).not.toThrow();
+      ).toStrictEqual([]);
     });
 
-    test('isBuildingDowngradeEvent - should throw if main building level is lower than 10', async () => {
+    test('isBuildingDowngradeEvent - returns an error if main building level is lower than 10', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -1078,7 +1091,7 @@ describe('events utils', () => {
         bind: { $village_id: villageId },
       });
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingLevelChangeEventMock({
@@ -1087,10 +1100,12 @@ describe('events utils', () => {
             level: 1,
           }),
         ).validate(Date.now()),
-      ).toThrow('Main building level 10 is required to downgrade buildings');
+      ).toStrictEqual([
+        'Main building level 10 is required to downgrade buildings',
+      ]);
     });
 
-    test('isBuildingDowngradeEvent - should not throw if main building level is at least 10', async () => {
+    test('isBuildingDowngradeEvent - returns no errors if main building level is at least 10', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -1104,7 +1119,7 @@ describe('events utils', () => {
         bind: { $village_id: villageId },
       });
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingLevelChangeEventMock({
@@ -1113,10 +1128,10 @@ describe('events utils', () => {
             level: 1,
           }),
         ).validate(Date.now()),
-      ).not.toThrow();
+      ).toStrictEqual([]);
     });
 
-    test('isBuildingDowngradeEvent - should throw if another downgrade event is already in queue', async () => {
+    test('isBuildingDowngradeEvent - returns an error if another downgrade event is already in queue', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -1138,7 +1153,7 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingLevelChangeEventMock({
@@ -1147,10 +1162,10 @@ describe('events utils', () => {
             level: 2,
           }),
         ).validate(Date.now()),
-      ).toThrow('Main building is busy');
+      ).toStrictEqual(['Main building is busy']);
     });
 
-    test('isBuildingDowngradeEvent - should throw if a building destruction event is already in queue', async () => {
+    test('isBuildingDowngradeEvent - returns an error if a building destruction event is already in queue', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -1172,7 +1187,7 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingLevelChangeEventMock({
@@ -1181,10 +1196,10 @@ describe('events utils', () => {
             level: 1,
           }),
         ).validate(Date.now()),
-      ).toThrow('Main building is busy');
+      ).toStrictEqual(['Main building is busy']);
     });
 
-    test('isBuildingDestructionEvent - should throw if a building downgrade event is already in queue', async () => {
+    test('isBuildingDestructionEvent - returns an error if a building downgrade event is already in queue', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -1205,17 +1220,17 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingDestructionEventMock({
             villageId,
           }),
         ).validate(Date.now()),
-      ).toThrow('Main building is busy');
+      ).toStrictEqual(['Main building is busy']);
     });
 
-    test('isBuildingDestructionEvent - should throw if building destruction is already in progress', async () => {
+    test('isBuildingDestructionEvent - returns an error if building destruction is already in progress', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -1236,7 +1251,7 @@ describe('events utils', () => {
         }),
       ]);
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createBuildingDestructionEventMock({
@@ -1245,10 +1260,10 @@ describe('events utils', () => {
             level: 0,
           }),
         ).validate(Date.now()),
-      ).toThrow('Main building is busy');
+      ).toStrictEqual(['Main building is busy']);
     });
 
-    test('heroRevival - should throw if hero is already alive', async () => {
+    test('heroRevival - returns an error if hero is already alive', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -1257,17 +1272,17 @@ describe('events utils', () => {
         bind: { $player_id: PLAYER_ID },
       });
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createHeroRevivalEventMock({
             villageId,
           }),
         ).validate(Date.now()),
-      ).toThrow('Hero is already alive');
+      ).toStrictEqual(['Hero is already alive']);
     });
 
-    test('heroRevival - should not throw if hero is dead', async () => {
+    test('heroRevival - returns no errors if hero is dead', async () => {
       using database = await prepareTestDatabase();
       const { id: villageId } = getTestVillage(database);
 
@@ -1276,14 +1291,14 @@ describe('events utils', () => {
         bind: { $player_id: PLAYER_ID },
       });
 
-      expect(() =>
+      expect(
         getCreationRules(
           database,
           createHeroRevivalEventMock({
             villageId,
           }),
         ).validate(Date.now()),
-      ).not.toThrow();
+      ).toStrictEqual([]);
     });
   });
 

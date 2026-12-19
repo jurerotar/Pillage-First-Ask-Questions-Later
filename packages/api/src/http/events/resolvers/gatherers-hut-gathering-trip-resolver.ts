@@ -12,7 +12,7 @@ import { serverSchema, speedSchema } from '@pillage-first/types/models/server';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
-import { requireVillageBuildingLevel } from '../../../utils/buildings';
+import { getVillageBuildingLevel } from '../../../utils/buildings';
 import { assessGatheredResourceCountQuestCompletion } from '../../../utils/quests';
 import { insertGatheringExpeditionReport } from '../../../utils/report';
 import { addResourceSiteResourcesAt } from '../../../utils/resource-site';
@@ -122,12 +122,15 @@ export const gatherersHutGatheringTripResolver =
       validate: () => {
         const { villageId, troops } = event;
 
-        const gatherersHutLevel = requireVillageBuildingLevel(
+        const gatherersHutLevel = getVillageBuildingLevel(
           database,
           villageId,
           'GATHERERS_HUT',
-          "Gatherer's Hut does not exist",
         );
+
+        if (gatherersHutLevel < 1) {
+          return ["Gatherer's Hut does not exist"];
+        }
 
         const hasOngoingGatheringTrip = database.selectValue({
           sql: selectVillageEventExistsByTypeQuery,
@@ -139,7 +142,7 @@ export const gatherersHutGatheringTripResolver =
         });
 
         if (hasOngoingGatheringTrip) {
-          throw new Error("Gatherer's Hut is busy");
+          return ["Gatherer's Hut is busy"];
         }
 
         const { villageTileId, playerTribe } = database.selectObject({
@@ -165,22 +168,20 @@ export const gatherersHutGatheringTripResolver =
           const unit = getUnitDefinition(troop.unitId);
 
           if (unit.id === 'HERO') {
-            throw new Error('Gathering trips can only include regular troops');
+            return ['Gathering trips can only include regular troops'];
           }
 
           if (unit.tribe !== playerTribe) {
-            throw new Error(
+            return [
               "Gathering trips can only include troops from player's tribe",
-            );
+            ];
           }
 
           if (
             troop.tileId !== villageTileId ||
             troop.sourceTileId !== villageTileId
           ) {
-            throw new Error(
-              'Gathering trips can only include idle home troops',
-            );
+            return ['Gathering trips can only include idle home troops'];
           }
 
           troopAmount += troop.amount;
@@ -193,7 +194,7 @@ export const gatherersHutGatheringTripResolver =
         const maxPartySize = calculateGatherersHutPartySize(gatherersHutLevel);
 
         if (troopAmount > maxPartySize) {
-          throw new Error("Gatherer's Hut party size exceeded");
+          return ["Gatherer's Hut party size exceeded"];
         }
 
         if (troopAmountsByUnitId.size === 1) {
@@ -218,9 +219,10 @@ export const gatherersHutGatheringTripResolver =
             }) ?? 0;
 
           if (amount > availableTroops) {
-            throw new Error('Not enough idle troops available');
+            return ['Not enough idle troops available'];
           }
-          return;
+
+          return [];
         }
 
         const hasUnavailableTroops = database.selectValue({
@@ -259,8 +261,10 @@ export const gatherersHutGatheringTripResolver =
         })!;
 
         if (hasUnavailableTroops) {
-          throw new Error('Not enough idle troops available');
+          return ['Not enough idle troops available'];
         }
+
+        return [];
       },
       duration: () => {
         const isInstantUnitTravelEnabled = database.selectValue({

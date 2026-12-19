@@ -89,8 +89,10 @@ export const heroRevivalResolver = defineEventResolver<'heroRevival'>(
       });
 
       if (isHeroAlive) {
-        throw new Error('Hero is already alive');
+        return ['Hero is already alive'];
       }
+
+      return [];
     },
     cost: () => {
       const isFreeHeroReviveEnabled = database.selectValue({

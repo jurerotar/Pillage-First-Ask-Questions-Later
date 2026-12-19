@@ -77,13 +77,9 @@ export const requireVillageBuildingLevel = (
 };
 
 export const validateDowngrade = (database: DbFacade, villageId: number) => {
-  requireVillageBuildingLevel(
-    database,
-    villageId,
-    'MAIN_BUILDING',
-    'Main building level 10 is required to downgrade buildings',
-    10,
-  );
+  if (getVillageBuildingLevel(database, villageId, 'MAIN_BUILDING') < 10) {
+    return ['Main building level 10 is required to downgrade buildings'];
+  }
 
   const hasOngoingDowngradeEvent = database.selectValue({
     sql: `
@@ -104,9 +100,7 @@ export const validateDowngrade = (database: DbFacade, villageId: number) => {
     schema: coercedBooleanSchema,
   });
 
-  if (hasOngoingDowngradeEvent) {
-    throw new Error('Main building is busy');
-  }
+  return hasOngoingDowngradeEvent ? ['Main building is busy'] : [];
 };
 
 export const isBuildingQueueFull = (
@@ -150,16 +144,6 @@ export const isBuildingQueueFull = (
     },
     schema: coercedBooleanSchema,
   })!;
-};
-
-export const validateBuildingQueue = (
-  database: DbFacade,
-  villageId: number,
-  buildingFieldId: number,
-) => {
-  if (isBuildingQueueFull(database, villageId, buildingFieldId)) {
-    throw new Error('Building construction queue is full');
-  }
 };
 
 export const getBuildingChangeDuration = (

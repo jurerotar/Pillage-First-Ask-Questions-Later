@@ -10,7 +10,7 @@ import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-com
 import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { selectVillageTileIdQuery } from '../../../queries/village-queries';
-import { requireVillageBuildingLevel } from '../../../utils/buildings';
+import { getVillageBuildingLevel } from '../../../utils/buildings';
 import { insertUnitImprovementReport } from '../../../utils/report';
 import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
@@ -66,13 +66,9 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
     validate: () => {
       const { villageId, level } = event;
 
-      requireVillageBuildingLevel(
-        database,
-        villageId,
-        'SMITHY',
-        'Smithy level is too low for this unit upgrade',
-        level,
-      );
+      if (getVillageBuildingLevel(database, villageId, 'SMITHY') < level) {
+        return ['Smithy level is too low for this unit upgrade'];
+      }
 
       const hasOngoingUnitImprovementEventsInThisVillage = database.selectValue(
         {
@@ -86,7 +82,7 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
       );
 
       if (hasOngoingUnitImprovementEventsInThisVillage) {
-        throw new Error('Smithy is busy');
+        return ['Smithy is busy'];
       }
 
       const nextLevel = database.selectValue({
@@ -111,12 +107,14 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
       });
 
       if (nextLevel === undefined) {
-        throw new Error('Unit cannot be improved');
+        return ['Unit cannot be improved'];
       }
 
       if (level !== nextLevel) {
-        throw new Error('Invalid unit upgrade level');
+        return ['Invalid unit upgrade level'];
       }
+
+      return [];
     },
     cost: () => {
       const isFreeUnitImprovementEnabled = database.selectValue({

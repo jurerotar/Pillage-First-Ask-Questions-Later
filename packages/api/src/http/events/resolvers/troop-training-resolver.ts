@@ -22,7 +22,7 @@ import {
   selectTribeByVillageId,
   selectVillageTileIdQuery,
 } from '../../../queries/village-queries';
-import { requireVillageBuildingLevel } from '../../../utils/buildings';
+import { getVillageBuildingLevel } from '../../../utils/buildings';
 import { assessQueuedTroopCountQuestCompletion } from '../../../utils/quests';
 import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import {
@@ -121,7 +121,7 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
         })!;
 
         if (unit.tribe !== 'all' && unit.tribe !== tribe) {
-          throw new Error('Unit does not belong to village tribe');
+          return ['Unit does not belong to village tribe'];
         }
 
         if (unit.researchRequirements.length > 0) {
@@ -135,34 +135,29 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
           });
 
           if (!isUnitResearched) {
-            throw new Error('Unit is not researched');
+            return ['Unit is not researched'];
           }
         }
 
-        requireVillageBuildingLevel(
-          database,
-          villageId,
-          buildingId,
-          'Unit training building does not exist',
-        );
+        if (getVillageBuildingLevel(database, villageId, buildingId) < 1) {
+          return ['Unit training building does not exist'];
+        }
 
         if (!doesTroopTrainingDurationEffectMatchBuilding(event)) {
-          throw new Error(
-            'Unit training duration effect does not match building',
-          );
+          return ['Unit training duration effect does not match building'];
         }
 
         if (isHealing) {
           if (isAsclepeion(buildingId) && tribe !== 'spartans') {
-            throw new Error('Asclepeion can only be used by Spartans');
+            return ['Asclepeion can only be used by Spartans'];
           }
 
           if (isHospital(buildingId) && tribe === 'spartans') {
-            throw new Error('Spartans must use the Asclepeion');
+            return ['Spartans must use the Asclepeion'];
           }
 
           if (unit.category !== 'infantry' && unit.category !== 'cavalry') {
-            throw new Error('Only infantry and cavalry can be healed');
+            return ['Only infantry and cavalry can be healed'];
           }
 
           const woundedAmount = getWoundedTroopAmountAt(
@@ -173,15 +168,14 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
           );
 
           if (amount > woundedAmount) {
-            throw new Error('Not enough wounded troops available');
+            return ['Not enough wounded troops available'];
           }
-          return;
+
+          return [];
         }
 
         if (!doesTroopTrainingBuildingMatchUnit(unit, buildingId)) {
-          throw new Error(
-            'Unit training building does not match unit category',
-          );
+          return ['Unit training building does not match unit category'];
         }
 
         if (
@@ -191,8 +185,10 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
             unit.recruitmentRequirements,
           )
         ) {
-          throw new Error('Unit recruitment requirements are not met');
+          return ['Unit recruitment requirements are not met'];
         }
+
+        return [];
       },
       cost: () => {
         const isFreeUnitTrainingEnabled = database.selectValue({
