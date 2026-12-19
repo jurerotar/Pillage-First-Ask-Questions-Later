@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import {
+  createTestVillage,
   prepareTestDatabase,
   setTestDeveloperSetting,
 } from '@pillage-first/api/testing';
@@ -12,6 +13,25 @@ import { createTrapperCageProductionEventMock } from '@pillage-first/mocks/event
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { trapperCageProductionResolver } from '../trapper-cage-production-resolver';
+
+describe('creation validation', () => {
+  test('rejects trapper cage production without a Trapper', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId } = createTestVillage(
+      database,
+      'Village without a Trapper',
+    );
+    const event = createTrapperCageProductionEventMock({
+      villageId,
+      amount: 1,
+    });
+
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Trapper does not exist']);
+  });
+});
 
 describe('creation cost', () => {
   test('trapperCageProduction - should return zero cost if free unit training enabled', async () => {

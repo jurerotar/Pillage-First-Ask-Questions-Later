@@ -1,12 +1,14 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import {
+  createTestVillage,
   getTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
   setTestDeveloperSetting,
   setTestWoundedTroopAmount,
 } from '@pillage-first/api/testing';
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { createTroopTrainingEventMock } from '@pillage-first/mocks/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
@@ -22,6 +24,92 @@ import { getVillageTileId } from '../../../../utils/village';
 import { troopTrainingEventResolver } from '../troop-training-resolver';
 
 describe('creation validation', () => {
+  test('rejects infantry training without a barracks', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId } = createTestVillage(
+      database,
+      'Village without barracks',
+    );
+    const event = createTroopTrainingEventMock({
+      villageId,
+      unitId: 'PHALANX',
+      buildingId: 'BARRACKS',
+      durationEffectId: 'barracksTrainingDuration',
+    });
+
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Unit training building does not exist']);
+  });
+
+  const validateHealing = (
+    database: Awaited<ReturnType<typeof prepareTestDatabase>>,
+    tribe: 'gauls' | 'spartans',
+    unitId: 'PHALANX' | 'HOPLITE' | 'GAUL_SETTLER',
+    buildingId: 'HOSPITAL' | 'ASCLEPEION',
+  ) => {
+    const { id: villageId } = getTestVillage(database);
+    const now = Date.now();
+
+    database.exec({
+      sql: 'UPDATE players SET tribe_id = (SELECT id FROM tribe_ids WHERE tribe = $tribe) WHERE id = $player_id',
+      bind: { $tribe: tribe, $player_id: PLAYER_ID },
+    });
+    setTestBuildingLevel(database, villageId, buildingId, 10);
+    setTestWoundedTroopAmount(database, villageId, unitId, 1, now);
+
+    const event = createTroopTrainingEventMock({
+      villageId,
+      unitId,
+      buildingId,
+      amount: 1,
+      durationEffectId: 'hospitalTrainingDuration',
+    });
+
+    return getCreationRules(database, event).validate(now);
+  };
+
+  test('allows Gauls to heal infantry at the Hospital', async () => {
+    using database = await prepareTestDatabase();
+
+    expect(
+      validateHealing(database, 'gauls', 'PHALANX', 'HOSPITAL'),
+    ).toStrictEqual([]);
+  });
+
+  test('rejects Gauls using the Asclepeion', async () => {
+    using database = await prepareTestDatabase();
+
+    expect(
+      validateHealing(database, 'gauls', 'PHALANX', 'ASCLEPEION'),
+    ).toStrictEqual(['Asclepeion can only be used by Spartans']);
+  });
+
+  test('allows Spartans to heal infantry at the Asclepeion', async () => {
+    using database = await prepareTestDatabase();
+
+    expect(
+      validateHealing(database, 'spartans', 'HOPLITE', 'ASCLEPEION'),
+    ).toStrictEqual([]);
+  });
+
+  test('rejects Spartans using the Hospital', async () => {
+    using database = await prepareTestDatabase();
+
+    expect(
+      validateHealing(database, 'spartans', 'HOPLITE', 'HOSPITAL'),
+    ).toStrictEqual(['Spartans must use the Asclepeion']);
+  });
+
+  test('rejects healing settlers at the Hospital', async () => {
+    using database = await prepareTestDatabase();
+
+    expect(
+      validateHealing(database, 'gauls', 'GAUL_SETTLER', 'HOSPITAL'),
+    ).toStrictEqual(['Only infantry and cavalry can be healed']);
+  });
+
   test('troopTraining - returns an error if unit does not belong to village tribe', async () => {
     using database = await prepareTestDatabase();
 

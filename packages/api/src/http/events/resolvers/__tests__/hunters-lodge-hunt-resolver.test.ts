@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import {
+  createTestVillage,
   getTestVillage,
   prepareTestDatabase,
   seedTestAdventureReports,
@@ -33,6 +34,23 @@ import { resolveEvent } from '../../resolve-event';
 import { huntersLodgeHuntResolver } from '../hunters-lodge-hunt-resolver';
 
 describe('creation validation', () => {
+  test("rejects hunters lodge hunt without a Hunter's Lodge", async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId } = createTestVillage(
+      database,
+      "Village without a Hunter's Lodge",
+    );
+    const event = createHuntersLodgeHuntEventMock({
+      villageId,
+      huntingPartyLevel: 1,
+    });
+
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(["Hunter's Lodge does not exist"]);
+  });
+
   test("huntersLodgeHunt - returns an error if party level exceeds Hunter's Lodge level", async () => {
     using database = await prepareTestDatabase();
 

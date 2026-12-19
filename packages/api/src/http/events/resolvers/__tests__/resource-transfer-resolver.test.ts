@@ -17,11 +17,122 @@ import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { selectVillageMerchantStatsByVillageIdQuery } from '../../../../queries/marketplace-queries';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import { getVillageMerchantStats } from '../../../../utils/marketplace';
 import { resolveEvent } from '../../resolve-event';
 import { resetSchedulerForTesting } from '../../scheduler/scheduler';
 import { getVillageResources, insertEvent, NOW } from './marketplace-helpers';
 
 describe('creation validation', () => {
+  const createOutgoingTransfer = (
+    database: Awaited<ReturnType<typeof prepareTestDatabase>>,
+    playerId: number = PLAYER_ID,
+  ) => {
+    const source = getTestVillage(database);
+    setTestBuildingLevel(database, source.id, 'MARKETPLACE', 2, 32);
+    const target = createTestVillage(database, 'Transfer target', { playerId });
+
+    return createResourceTransferEventMock({
+      villageId: source.id,
+      originTileId: source.tileId,
+      targetVillageId: target.id,
+      targetTileId: target.tileId,
+      resources: { wood: 1, clay: 0, iron: 0, wheat: 0 },
+      merchantAmount: 1,
+    });
+  };
+
+  test('allows a transfer between two villages owned by the player', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createOutgoingTransfer(database);
+
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual([]);
+  });
+
+  test('rejects a missing target village', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createOutgoingTransfer(database);
+    event.targetVillageId = -1;
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual([
+      'Target village does not exist or does not belong to player',
+    ]);
+  });
+
+  test('rejects a transfer to another player’s village', async () => {
+    using database = await prepareTestDatabase();
+
+    const playerId = database.selectValue({
+      sql: 'SELECT id FROM players WHERE id != $player_id LIMIT 1;',
+      bind: { $player_id: PLAYER_ID },
+      schema: z.number(),
+    })!;
+    const event = createOutgoingTransfer(database, playerId);
+
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual([
+      'Target village does not exist or does not belong to player',
+    ]);
+  });
+
+  test('rejects a target tile outside the target village', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createOutgoingTransfer(database);
+    event.targetTileId = event.originTileId;
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Target tile does not belong to target village']);
+  });
+
+  test('rejects a transfer to the source village', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createOutgoingTransfer(database);
+    event.targetVillageId = event.villageId;
+    event.targetTileId = event.originTileId;
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Target village must be different from source village']);
+  });
+
+  test('rejects an origin tile outside the source village', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createOutgoingTransfer(database);
+    event.originTileId = event.targetTileId;
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Origin tile does not belong to source village']);
+  });
+
+  test('rejects an incorrect merchant count', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createOutgoingTransfer(database);
+    event.merchantAmount = 2;
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Invalid merchant amount']);
+  });
+
+  test('rejects a transfer requiring more merchants than are available', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createOutgoingTransfer(database);
+    const { merchant } = getVillageMerchantStats(database, event.villageId);
+    event.resources.wood = 2 * merchant.merchantCapacity + 1;
+    event.merchantAmount = 3;
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Not enough free merchants']);
+  });
+
   test.each([
     ['valid', undefined],
     [

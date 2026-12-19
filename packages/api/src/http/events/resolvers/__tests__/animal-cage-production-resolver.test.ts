@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+  createTestVillage,
   prepareTestDatabase,
   setTestDeveloperSetting,
 } from '@pillage-first/api/testing';
@@ -9,6 +10,22 @@ import {
 } from '@pillage-first/game-assets/utils/hunters-lodge';
 import { createAnimalCageProductionEventMock } from '@pillage-first/mocks/event';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+
+describe('creation validation', () => {
+  test("rejects animal cage production without a Hunter's Lodge", async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId } = createTestVillage(
+      database,
+      "Village without a Hunter's Lodge",
+    );
+    const event = createAnimalCageProductionEventMock({ villageId, amount: 1 });
+
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(["Hunter's Lodge does not exist"]);
+  });
+});
 
 describe('creation cost', () => {
   test('animalCageProduction - should return zero cost if free unit training enabled', async () => {
