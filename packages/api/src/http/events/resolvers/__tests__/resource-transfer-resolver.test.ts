@@ -1,0 +1,488 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { z } from 'zod';
+import {
+  createTestVillage,
+  getTestVillage,
+  prepareTestDatabase,
+  setTestBuildingLevel,
+  setTestVillageResources,
+} from '@pillage-first/api/testing';
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { createResourceTransferEventMock } from '@pillage-first/mocks/event';
+import {
+  reportOutcomeSchema,
+  reportTypeSchema,
+} from '@pillage-first/types/models/report';
+import { resourcesSchema } from '@pillage-first/types/models/resource';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { selectVillageMerchantStatsByVillageIdQuery } from '../../../../queries/marketplace-queries';
+import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import { resolveEvent } from '../../resolve-event';
+import { resetSchedulerForTesting } from '../../scheduler/scheduler';
+import { getVillageResources, insertEvent, NOW } from './marketplace-helpers';
+
+describe('creation validation', () => {
+  test.each([
+    ['valid', undefined],
+    [
+      'missing source',
+      'Target village does not exist or does not belong to player',
+    ],
+    ['missing target', 'Merchant return must target the source village'],
+    ['foreign target', 'Merchant return must target the source village'],
+    ['wrong tile', 'Merchant return target tile must be source village'],
+    ['different source', 'Merchant return must target the source village'],
+  ] as const)(
+    'resourceTransfer - validates a %s return without merchant stats or writes',
+    async (scenario, error) => {
+      using database = await prepareTestDatabase();
+
+      const source = getTestVillage(database);
+
+      const event = createResourceTransferEventMock({
+        villageId: source.id,
+        targetVillageId: source.id,
+        targetTileId: source.tileId,
+        resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
+        merchantAmount: 1,
+      });
+
+      if (scenario === 'missing source') {
+        event.villageId = -1;
+        event.targetVillageId = -1;
+      } else if (scenario === 'missing target') {
+        event.targetVillageId = -1;
+      } else if (
+        scenario === 'foreign target' ||
+        scenario === 'different source'
+      ) {
+        const playerId =
+          scenario === 'foreign target'
+            ? database.selectValue({
+                sql: 'SELECT id FROM players WHERE id != $player_id LIMIT 1;',
+                bind: { $player_id: PLAYER_ID },
+                schema: z.number(),
+              })!
+            : PLAYER_ID;
+
+        const target = createTestVillage(database, 'Return validation target', {
+          playerId,
+        });
+
+        event.targetVillageId = target.id;
+        event.targetTileId = target.tileId;
+      } else if (scenario === 'wrong tile') {
+        event.targetTileId = source.tileId + 1;
+      }
+
+      database.exec({ sql: 'PRAGMA query_only = ON;' });
+
+      using selectObject = vi.spyOn(database, 'selectObject');
+
+      const validate = () =>
+        getCreationRules(database, event).validate(Date.now());
+
+      if (error) {
+        expect(validate()).toStrictEqual([error]);
+      } else {
+        expect(validate()).toStrictEqual([]);
+      }
+
+      expect(selectObject).toHaveBeenCalledTimes(
+        event.targetVillageId === event.villageId ? 1 : 0,
+      );
+
+      expect(selectObject).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          sql: selectVillageMerchantStatsByVillageIdQuery,
+        }),
+      );
+    },
+  );
+});
+
+describe('resource transfer', () => {
+  afterEach(() => {
+    resetSchedulerForTesting();
+    vi.useRealTimers();
+  });
+
+  test('resourceTransfer should add resources to target and create a zero-resource return transfer', async () => {
+    using database = await prepareTestDatabase();
+
+    database.exec({ sql: 'DELETE FROM events;' });
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+
+    const sourceVillage = getTestVillage(database);
+    const targetVillage = createTestVillage(database, 'Resolver Target', {
+      resourceSite: { updatedAt: NOW },
+    });
+
+    const resolvesAt = NOW + 5000;
+
+    setTestVillageResources(
+      database,
+      targetVillage.tileId,
+      { wood: 200, clay: 200, iron: 200, wheat: 200 },
+      resolvesAt,
+    );
+
+    const eventId = insertEvent(
+      database,
+      createResourceTransferEventMock({
+        villageId: sourceVillage.id,
+        targetVillageId: targetVillage.id,
+        originTileId: sourceVillage.tileId,
+        targetTileId: targetVillage.tileId,
+        startsAt: NOW,
+        duration: 5000,
+        merchantAmount: 1,
+      }),
+    );
+
+    resolveEvent(database, eventId);
+
+    expect(getVillageResources(database, targetVillage.tileId)).toStrictEqual({
+      wood: 300,
+      clay: 250,
+      iron: 225,
+      wheat: 210,
+    });
+
+    const tradeReport = database.selectObject({
+      sql: `
+        SELECT
+          r.id AS report_id,
+          r.village_id,
+          r.timestamp,
+          rti.report_type,
+          roi.report_outcome,
+          tr.origin_tile_id,
+          tr.target_tile_id,
+          tr.wood,
+          tr.clay,
+          tr.iron,
+          tr.wheat
+        FROM reports r
+        JOIN report_type_ids rti ON rti.id = r.type_id
+        JOIN report_outcome_ids roi ON roi.id = r.report_outcome_id
+        JOIN trade_reports tr ON r.id = tr.report_id
+        WHERE r.village_id = $village_id;
+      `,
+      bind: { $village_id: targetVillage.id },
+      schema: z.strictObject({
+        report_id: z.number(),
+        village_id: z.number(),
+        timestamp: z.number(),
+        report_type: reportTypeSchema,
+        report_outcome: reportOutcomeSchema,
+        origin_tile_id: tileIdSchema,
+        target_tile_id: tileIdSchema,
+        ...resourcesSchema.shape,
+      }),
+    })!;
+
+    expect(tradeReport).toMatchObject({
+      village_id: targetVillage.id,
+      timestamp: resolvesAt,
+      report_type: 'trade',
+      report_outcome: 'incomingMerchantsArrived',
+      origin_tile_id: sourceVillage.tileId,
+      target_tile_id: targetVillage.tileId,
+      wood: 100,
+      clay: 50,
+      iron: 25,
+      wheat: 10,
+    });
+
+    expect(
+      database.selectValue({
+        sql: `
+          SELECT COUNT(*)
+          FROM reports r
+          JOIN trade_reports tr ON tr.report_id = r.id
+          WHERE tr.origin_tile_id = $origin_tile_id
+            AND tr.target_tile_id = $target_tile_id;
+        `,
+        bind: {
+          $origin_tile_id: sourceVillage.tileId,
+          $target_tile_id: targetVillage.tileId,
+        },
+        schema: z.number(),
+      }),
+    ).toBe(1);
+
+    database.exec({
+      sql: 'DELETE FROM reports WHERE id = $report_id;',
+      bind: { $report_id: tradeReport.report_id },
+    });
+
+    expect(
+      database.selectValue({
+        sql: 'SELECT COUNT(*) FROM trade_reports WHERE report_id = $report_id;',
+        bind: { $report_id: tradeReport.report_id },
+        schema: z.number(),
+      }),
+    ).toBe(0);
+
+    const transferCount = database.selectValue({
+      sql: "SELECT COUNT(*) FROM events WHERE type = 'resourceTransfer';",
+      schema: z.number(),
+    });
+
+    const returnEvent = database.selectObject({
+      sql: `
+        SELECT
+          starts_at,
+          duration,
+          village_id,
+          JSON_EXTRACT(meta, '$.targetVillageId') AS target_village_id,
+          JSON_EXTRACT(meta, '$.originTileId') AS origin_tile_id,
+          JSON_EXTRACT(meta, '$.targetTileId') AS target_tile_id,
+          JSON_EXTRACT(meta, '$.resources.wood') AS wood,
+          JSON_EXTRACT(meta, '$.resources.clay') AS clay,
+          JSON_EXTRACT(meta, '$.resources.iron') AS iron,
+          JSON_EXTRACT(meta, '$.resources.wheat') AS wheat,
+          JSON_EXTRACT(meta, '$.merchantAmount') AS merchant_amount
+        FROM events
+        WHERE type = 'resourceTransfer';
+      `,
+      schema: z.strictObject({
+        starts_at: z.number(),
+        duration: z.number(),
+        village_id: z.number(),
+        target_village_id: z.number(),
+        origin_tile_id: tileIdSchema,
+        target_tile_id: tileIdSchema,
+        ...resourcesSchema.shape,
+        merchant_amount: z.number(),
+      }),
+    })!;
+
+    expect(transferCount).toBe(1);
+
+    expect(returnEvent).toMatchObject({
+      starts_at: resolvesAt,
+      village_id: sourceVillage.id,
+      target_village_id: sourceVillage.id,
+      origin_tile_id: targetVillage.tileId,
+      target_tile_id: sourceVillage.tileId,
+      merchant_amount: 1,
+      wood: 0,
+      clay: 0,
+      iron: 0,
+      wheat: 0,
+    });
+
+    expect(returnEvent.duration).toBeGreaterThan(0);
+  });
+
+  test('zero-resource resourceTransfer should resolve without changing resources', async () => {
+    using database = await prepareTestDatabase();
+
+    database.exec({ sql: 'DELETE FROM events;' });
+
+    const sourceVillage = getTestVillage(database);
+    const targetVillage = createTestVillage(database, 'Noop Return Target', {
+      resourceSite: { updatedAt: NOW },
+    });
+
+    setTestVillageResources(
+      database,
+      sourceVillage.tileId,
+      {
+        wood: 500,
+        clay: 500,
+        iron: 500,
+        wheat: 500,
+      },
+      NOW,
+    );
+
+    const eventId = insertEvent(
+      database,
+      createResourceTransferEventMock({
+        villageId: sourceVillage.id,
+        targetVillageId: sourceVillage.id,
+        originTileId: targetVillage.tileId,
+        targetTileId: sourceVillage.tileId,
+        startsAt: NOW,
+        duration: 5000,
+        merchantAmount: 1,
+        resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
+      }),
+    );
+
+    resolveEvent(database, eventId);
+
+    expect(getVillageResources(database, sourceVillage.tileId)).toStrictEqual({
+      wood: 500,
+      clay: 500,
+      iron: 500,
+      wheat: 500,
+    });
+
+    expect(
+      database.selectValue({
+        sql: "SELECT COUNT(*) FROM events WHERE type = 'resourceTransfer';",
+        schema: z.number(),
+      }),
+    ).toBe(0);
+  });
+
+  test('returning repeated resourceTransfer should start the next transfer', async () => {
+    using database = await prepareTestDatabase();
+
+    database.exec({ sql: 'DELETE FROM events;' });
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+
+    const sourceVillage = getTestVillage(database);
+    const targetVillage = createTestVillage(database, 'Repeat Target', {
+      resourceSite: { updatedAt: NOW },
+    });
+
+    setTestBuildingLevel(database, sourceVillage.id, 'MARKETPLACE', 1, 32);
+    setTestVillageResources(
+      database,
+      sourceVillage.tileId,
+      {
+        wood: 500,
+        clay: 500,
+        iron: 500,
+        wheat: 500,
+      },
+      NOW,
+    );
+
+    const eventId = insertEvent(
+      database,
+      createResourceTransferEventMock({
+        villageId: sourceVillage.id,
+        targetVillageId: sourceVillage.id,
+        originTileId: targetVillage.tileId,
+        targetTileId: sourceVillage.tileId,
+        startsAt: NOW,
+        duration: 5000,
+        merchantAmount: 1,
+        resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
+        repeatRemaining: 2,
+        repeatResources: { wood: 100, clay: 50, iron: 25, wheat: 10 },
+      }),
+    );
+
+    resolveEvent(database, eventId);
+
+    const nextTransfer = database.selectObject({
+      sql: `
+        SELECT
+          starts_at,
+          village_id,
+          JSON_EXTRACT(meta, '$.targetVillageId') AS target_village_id,
+          JSON_EXTRACT(meta, '$.originTileId') AS origin_tile_id,
+          JSON_EXTRACT(meta, '$.targetTileId') AS target_tile_id,
+          JSON_EXTRACT(meta, '$.resources.wood') AS wood,
+          JSON_EXTRACT(meta, '$.resources.clay') AS clay,
+          JSON_EXTRACT(meta, '$.resources.iron') AS iron,
+          JSON_EXTRACT(meta, '$.resources.wheat') AS wheat,
+          JSON_EXTRACT(meta, '$.merchantAmount') AS merchant_amount,
+          JSON_EXTRACT(meta, '$.repeatRemaining') AS repeat_remaining,
+          JSON_EXTRACT(meta, '$.repeatResources.wood') AS repeat_wood
+        FROM events
+        WHERE type = 'resourceTransfer';
+      `,
+      schema: z.strictObject({
+        starts_at: z.number(),
+        village_id: z.number(),
+        target_village_id: z.number(),
+        origin_tile_id: tileIdSchema,
+        target_tile_id: tileIdSchema,
+        ...resourcesSchema.shape,
+        merchant_amount: z.number(),
+        repeat_remaining: z.number(),
+        repeat_wood: resourcesSchema.shape.wood,
+      }),
+    })!;
+
+    expect(nextTransfer).toMatchObject({
+      starts_at: NOW + 5000,
+      village_id: sourceVillage.id,
+      target_village_id: targetVillage.id,
+      origin_tile_id: sourceVillage.tileId,
+      target_tile_id: targetVillage.tileId,
+      wood: 100,
+      clay: 50,
+      iron: 25,
+      wheat: 10,
+      merchant_amount: 1,
+      repeat_remaining: 1,
+      repeat_wood: 100,
+    });
+
+    expect(getVillageResources(database, sourceVillage.tileId)).toStrictEqual({
+      wood: 400,
+      clay: 450,
+      iron: 475,
+      wheat: 490,
+    });
+  });
+
+  test('returning repeated resourceTransfer should stop when resources are missing', async () => {
+    using database = await prepareTestDatabase();
+
+    database.exec({ sql: 'DELETE FROM events;' });
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+
+    const sourceVillage = getTestVillage(database);
+    const targetVillage = createTestVillage(database, 'Missing Repeat Target', {
+      resourceSite: { updatedAt: NOW },
+    });
+
+    setTestBuildingLevel(database, sourceVillage.id, 'MARKETPLACE', 1, 32);
+    setTestVillageResources(
+      database,
+      sourceVillage.tileId,
+      {
+        wood: 0,
+        clay: 0,
+        iron: 0,
+        wheat: 0,
+      },
+      NOW,
+    );
+
+    const eventId = insertEvent(
+      database,
+      createResourceTransferEventMock({
+        villageId: sourceVillage.id,
+        targetVillageId: sourceVillage.id,
+        originTileId: targetVillage.tileId,
+        targetTileId: sourceVillage.tileId,
+        startsAt: NOW,
+        duration: 5000,
+        merchantAmount: 1,
+        resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
+        repeatRemaining: 2,
+        repeatResources: { wood: 100, clay: 0, iron: 0, wheat: 0 },
+      }),
+    );
+
+    resolveEvent(database, eventId);
+
+    expect(
+      database.selectValue({
+        sql: "SELECT COUNT(*) FROM events WHERE type = 'resourceTransfer';",
+        schema: z.number(),
+      }),
+    ).toBe(0);
+
+    expect(getVillageResources(database, sourceVillage.tileId)).toStrictEqual({
+      wood: 0,
+      clay: 0,
+      iron: 0,
+      wheat: 0,
+    });
+  });
+});
