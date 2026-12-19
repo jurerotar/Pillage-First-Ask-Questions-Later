@@ -45,6 +45,7 @@ import {
   GiSpikedMace,
   GiSpyglass,
   GiSwapBag,
+  GiTwoCoins,
   GiVillage,
   GiWolfHead,
   GiWolfTrap,
@@ -211,7 +212,7 @@ type OtherIconType =
   | 'troopsHospitalized'
   | 'troopsImprisoned';
 
-type HeroIconType = 'heroRevivalDuration';
+type HeroIconType = 'heroRevivalDuration' | 'silver';
 
 export type IconType =
   | MapMarker['icon']
@@ -230,6 +231,12 @@ export type IconType =
   | Effect['id'];
 
 export const icons: Record<IconType, (props: IconBaseProps) => JSX.Element> = {
+  silver: (props) => (
+    <GiTwoCoins
+      {...props}
+      className={clsx('text-gray-400 dark:text-gray-300', props.className)}
+    />
+  ),
   missingIcon: (props) => <GrDocumentMissing {...props} />,
   troopLosses: (props) => <FaSkull {...props} />,
   troopsHospitalized: (props) => <IoBandageSharp {...props} />,

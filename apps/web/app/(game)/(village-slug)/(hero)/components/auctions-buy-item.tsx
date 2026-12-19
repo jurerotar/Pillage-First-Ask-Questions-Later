@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { silverItem } from '@pillage-first/game-assets/items';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
 import { formatNumber } from '@pillage-first/utils/format';
 import { AuctionFilters } from 'app/(game)/(village-slug)/(hero)/components/auction-filters';
+import { AuctionPrice } from 'app/(game)/(village-slug)/(hero)/components/auction-price';
 import { useAuctionFilters } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-auction-filters';
 import { useHeroAuctionBuyListings } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-hero-auctions';
 import { ItemTooltip } from 'app/(game)/(village-slug)/(hero)/components/item-tooltip';
@@ -39,7 +39,9 @@ import {
 // t('equipped')
 // t('better-equipped')
 
-export const AuctionsBuyItem = () => {
+type AuctionsBuyItemProps = { silverAmount: number };
+
+export const AuctionsBuyItem = ({ silverAmount }: AuctionsBuyItemProps) => {
   const { t } = useTranslation();
 
   const { page, handlePageChange, ...auctionFilters } = useAuctionFilters();
@@ -47,9 +49,6 @@ export const AuctionsBuyItem = () => {
     useHeroAuctionBuyListings();
   const { heroInventory } = useHeroInventory();
   const { heroLoadout } = useHeroLoadout();
-
-  const silverAmount =
-    heroInventory.find(({ id }) => id === silverItem.id)?.amount ?? 0;
 
   const filteredListings = useMemo(() => {
     return buyListings.filter(({ itemId }) =>
@@ -122,7 +121,13 @@ export const AuctionsBuyItem = () => {
                       </ItemTooltip>
                     </TableCell>
                     <TableCell>{formatNumber(listing.amount)}</TableCell>
-                    <TableCell>{formatNumber(listing.price)}</TableCell>
+                    <TableCell
+                      className={
+                        canAffordListing ? 'text-success' : 'text-destructive'
+                      }
+                    >
+                      <AuctionPrice price={listing.price} />
+                    </TableCell>
                     <TableCell>
                       <Countdown endsAt={listing.expiresAt} />
                     </TableCell>
