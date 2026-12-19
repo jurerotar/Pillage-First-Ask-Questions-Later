@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatNumber } from '@pillage-first/utils/format';
+import { LuPencil } from 'react-icons/lu';
+import { Link } from 'react-router';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/(overview)/+types/page';
 import { TroopTrainingQueue } from 'app/(game)/(village-slug)/(overview)/components/troop-training-queue';
 import { AcademyResearchTable } from 'app/(game)/(village-slug)/components/academy-research-table';
@@ -9,6 +10,7 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { CageProductionTable } from 'app/(game)/(village-slug)/components/cage-production-table';
+import { CulturePoints } from 'app/(game)/(village-slug)/components/culture-points';
 import { GatherersHutGatheringExpeditionTable } from 'app/(game)/(village-slug)/components/gatherers-hut-gathering-expedition-table';
 import { HuntersLodgeHuntingPartyTable } from 'app/(game)/(village-slug)/components/hunters-lodge-hunting-party-table';
 import { MainBuildingDemolitionTable } from 'app/(game)/(village-slug)/components/main-building-demolition-table';
@@ -19,13 +21,13 @@ import { TroopTrainingTable } from 'app/(game)/(village-slug)/components/troop-t
 import { VillageConstructionTable } from 'app/(game)/(village-slug)/components/village-construction-table';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useCageProductionQueue } from 'app/(game)/(village-slug)/hooks/use-cage-production-queue';
-import { useCulturePoints } from 'app/(game)/(village-slug)/hooks/use-culture-points';
 import { useEventsByType } from 'app/(game)/(village-slug)/hooks/use-events-by-type';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
+import { buttonVariants } from 'app/components/ui/cvas/button-cva';
 import { Separator } from 'app/components/ui/separator';
 
 const OverviewPage = ({ params }: Route.ComponentProps) => {
@@ -33,7 +35,6 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
 
   const { t } = useTranslation();
   const { currentVillage } = useCurrentVillage();
-  const { culturePoints } = useCulturePoints();
   const tribe = useTribe();
   const { eventsByType: trainingEvents } = useEventsByType('troopTraining');
   const { batches: animalCageBatches } = useCageProductionQueue(
@@ -55,7 +56,7 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
     doesHuntersLodgeExist,
     doesGatherersHutExist,
     doesTownHallExist,
-    isMainBuildingAboveLevel10,
+    mainBuilding,
   ] = useMemo(() => {
     const fields = currentVillage.buildingFields;
 
@@ -66,7 +67,7 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
     let hasHuntersLodgeBuilding = false;
     let hasGatherersHutBuilding = false;
     let hasTownHallBuilding = false;
-    let hasMainBuildingAboveLevel10 = false;
+    let mainBuilding: (typeof fields)[number] | undefined;
 
     for (const field of fields) {
       const id = field.buildingId;
@@ -101,7 +102,7 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
           break;
         }
         case 'MAIN_BUILDING': {
-          hasMainBuildingAboveLevel10 = field.level >= 10;
+          mainBuilding = field;
           break;
         }
       }
@@ -115,10 +116,11 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
       hasHuntersLodgeBuilding,
       hasGatherersHutBuilding,
       hasTownHallBuilding,
-      hasMainBuildingAboveLevel10,
-    ];
+      mainBuilding,
+    ] as const;
   }, [currentVillage.buildingFields]);
 
+  const isMainBuildingAboveLevel10 = (mainBuilding?.level ?? 0) >= 10;
   const mainBuildingName = t('BUILDINGS.MAIN_BUILDING.NAME');
   const academyName = t('BUILDINGS.ACADEMY.NAME');
   const smithyName = t('BUILDINGS.SMITHY.NAME');
@@ -143,18 +145,30 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
           )}
         </Text>
       </InformationPopover>
-      <Text as="h1">{t('Village overview')}</Text>
-      <Section>
-        <SectionContent>
-          <Text as="h2">{t('Culture points')}</Text>
-          <Text className="tabular-nums">
-            {t('{{amount}} per day', {
-              amount: formatNumber(
-                culturePoints.currentVillageCulturePointsProduction,
-              ),
+      <Text
+        as="h1"
+        className="flex items-center gap-2 pr-10"
+      >
+        <span className="min-w-0 break-all [text-box:trim-both_cap_alphabetic]">
+          {currentVillage.name}
+        </span>
+        {mainBuilding && mainBuilding.level > 0 && (
+          <Link
+            to={`../village/${mainBuilding.id}?tab=village-management`}
+            relative="path"
+            className={buttonVariants({
+              variant: 'ghost',
+              size: 'icon',
+              className: 'shrink-0 text-muted-foreground',
             })}
-          </Text>
-        </SectionContent>
+            aria-label={t('Rename village')}
+          >
+            <LuPencil aria-hidden="true" />
+          </Link>
+        )}
+      </Text>
+      <Section>
+        <CulturePoints />
         <Separator orientation="horizontal" />
         <SectionContent>
           <Text as="h2">{t('Construction')}</Text>

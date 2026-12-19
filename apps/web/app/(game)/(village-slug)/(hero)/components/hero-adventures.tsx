@@ -70,8 +70,11 @@ export const HeroAdventures = () => {
           className="right-0"
         >
           <Text>
+            {t('Your hero is eager to explore and bring back rewards.')}
+          </Text>
+          <Text>
             {t(
-              'Your hero is always keen to explore, and will be happy to share his findings with you if you give him the order to go on an adventure.',
+              'Adventures cost 5% health, but protective gear can reduce this loss.',
             )}
           </Text>
           <ul className="mt-2 list-disc space-y-1 pl-4">
