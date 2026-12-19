@@ -14,6 +14,7 @@ const publicPagesToPrerender = [
   '/design-system/icons',
   '/frequently-asked-questions',
   '/get-involved',
+  '/self-hosting',
   '/latest-updates',
   '/not-found',
 ];

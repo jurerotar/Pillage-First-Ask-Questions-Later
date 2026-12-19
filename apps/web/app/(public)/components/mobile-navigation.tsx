@@ -8,7 +8,7 @@ import { GrHelpBook } from 'react-icons/gr';
 import { HiOutlineMenu } from 'react-icons/hi';
 import { IoIosChatbubbles } from 'react-icons/io';
 import { IoCloseOutline, IoCreate } from 'react-icons/io5';
-import { PiHandshakeBold } from 'react-icons/pi';
+import { PiCloudArrowUpBold, PiHandshakeBold } from 'react-icons/pi';
 import { Link, useLocation } from 'react-router';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
@@ -144,6 +144,17 @@ export const MobileNavigation = () => {
                       >
                         <PiHandshakeBold className="text-muted-foreground text-lg" />
                         <Text className="font-medium">{t('Get involved')}</Text>
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        className="inline-flex gap-2 items-center"
+                        to="/self-hosting"
+                      >
+                        <PiCloudArrowUpBold className="text-muted-foreground text-lg" />
+                        <Text className="font-medium">
+                          {t('Host on Netlify')}
+                        </Text>
                       </Link>
                     </li>
                     <li>

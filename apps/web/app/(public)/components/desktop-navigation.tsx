@@ -6,7 +6,7 @@ import { FaChevronDown } from 'react-icons/fa';
 import { GrHelpBook } from 'react-icons/gr';
 import { IoIosChatbubbles } from 'react-icons/io';
 import { IoCreate } from 'react-icons/io5';
-import { PiHandshakeBold } from 'react-icons/pi';
+import { PiCloudArrowUpBold, PiHandshakeBold } from 'react-icons/pi';
 import { Link, type LinkProps, useLocation } from 'react-router';
 import { DiscordButton } from 'app/(public)/components/discord-button';
 import { Button } from 'app/components/ui/button';
@@ -169,6 +169,16 @@ const DesktopNavigationContent = () => {
                   label={t('Get involved')}
                   description={t('Contribute or join the community')}
                   icon={<PiHandshakeBold />}
+                />
+              </Link>
+              <Link
+                to="/self-hosting"
+                className="flex items-start gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
+              >
+                <DropdownLinkContent
+                  label={t('Host on Netlify')}
+                  description={t('Deploy your own copy of the game')}
+                  icon={<PiCloudArrowUpBold />}
                 />
               </Link>
               <div className="flex items-start gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors opacity-50">
