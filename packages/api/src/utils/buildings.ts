@@ -21,7 +21,6 @@ import {
   type Village,
   villageSchema,
 } from '@pillage-first/types/models/village';
-import { BuildingConstructionQueueFullError } from '@pillage-first/utils/errors';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { assessBuildingRequirements } from '@pillage-first/utils/game/building-requirements';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
@@ -110,12 +109,12 @@ export const validateDowngrade = (database: DbFacade, villageId: number) => {
   }
 };
 
-export const validateBuildingQueue = (
+export const isBuildingQueueFull = (
   database: DbFacade,
   villageId: number,
   buildingFieldId: number,
 ) => {
-  const hasOngoingBuildingEvent = database.selectValue({
+  return database.selectValue({
     sql: `
       SELECT EXISTS (
         SELECT 1
@@ -151,9 +150,15 @@ export const validateBuildingQueue = (
     },
     schema: coercedBooleanSchema,
   })!;
+};
 
-  if (hasOngoingBuildingEvent) {
-    throw new BuildingConstructionQueueFullError();
+export const validateBuildingQueue = (
+  database: DbFacade,
+  villageId: number,
+  buildingFieldId: number,
+) => {
+  if (isBuildingQueueFull(database, villageId, buildingFieldId)) {
+    throw new Error('Building construction queue is full');
   }
 };
 
