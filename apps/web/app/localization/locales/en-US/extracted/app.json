@@ -62,6 +62,7 @@
   "{{unitName}} upgraded in {{villageName}}": "{{unitName}} upgraded in {{villageName}}",
   "{{unitName}} was upgraded to level {{level}} in {{villageName}}": "{{unitName}} was upgraded to level {{level}} in {{villageName}}",
   "{{used}} of {{capacity}} cage slots used": "{{used}} of {{capacity}} cage slots used",
+  "/day": "/day",
   "+{{percent}}% incoming": "+{{percent}}% incoming",
   "10% attack bonus": "10% attack bonus",
   "20% attack bonus": "20% attack bonus",

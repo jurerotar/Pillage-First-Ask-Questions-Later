@@ -16,14 +16,15 @@ import {
   getBuildingDefinition,
 } from '@pillage-first/game-assets/utils/buildings';
 import type { Building } from '@pillage-first/types/models/building';
-import type { Effect } from '@pillage-first/types/models/effect';
-import { formatNumber, formatPercentage } from '@pillage-first/utils/format';
 import {
   type AssessedBuildingRequirement,
   assessBuildingRequirements,
 } from '@pillage-first/utils/game/building-requirements';
 import { VillageBuildingLink } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/village-building-link';
+import { buildingEffectUnits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/constants/building-benefits';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
+import { combineDefenceEffects } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/combine-defence-effects';
+import { formatBuildingEffectValue } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/format-building-effect-value';
 import { useBuildingActions } from 'app/(game)/(village-slug)/(village)/hooks/use-building-actions';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
@@ -216,17 +217,6 @@ export const BuildingUnfinishedNotice = () => {
   );
 };
 
-const increasingPercentageBuildingEffects = new Set<Effect['id']>([
-  'buildingDurability',
-  'merchantCapacity',
-  'unitSpeedAfter20Fields',
-  'woodProduction',
-  'clayProduction',
-  'ironProduction',
-  'wheatProduction',
-  'defenceBonus',
-]);
-
 type BuildingBenefitProps = {
   effect: CalculatedCumulativeEffect;
   isMaxLevel: boolean;
@@ -235,14 +225,6 @@ type BuildingBenefitProps = {
 const BuildingBenefit = ({ effect, isMaxLevel }: BuildingBenefitProps) => {
   const { serverEffectValueByEffectId } = use(BuildingFieldContext);
   const serverEffectValue = serverEffectValueByEffectId.get(effect.effectId);
-  const formattingFn = effect.type === 'base' ? formatNumber : formatPercentage;
-
-  const isIncreasing = increasingPercentageBuildingEffects.has(effect.effectId);
-
-  const effectModifier =
-    effect.type === 'base' && serverEffectValue !== undefined
-      ? serverEffectValue
-      : 1;
 
   return (
     <span
@@ -261,23 +243,22 @@ const BuildingBenefit = ({ effect, isMaxLevel }: BuildingBenefitProps) => {
       <span>
         {!isMaxLevel && effect.currentLevelValue !== effect.nextLevelValue && (
           <span>
-            {formattingFn(
-              Math.abs(effect.currentLevelValue * effectModifier),
-              isIncreasing,
+            {formatBuildingEffectValue(
+              effect,
+              effect.currentLevelValue,
+              serverEffectValue,
             )}
             <span className="mx-0.5">&rarr;</span>
           </span>
         )}
         <span>
-          {formattingFn(
-            Math.abs(
-              isMaxLevel
-                ? effect.currentLevelValue * effectModifier
-                : effect.nextLevelValue * effectModifier,
-            ),
-            isIncreasing,
+          {formatBuildingEffectValue(
+            effect,
+            isMaxLevel ? effect.currentLevelValue : effect.nextLevelValue,
+            serverEffectValue,
           )}
         </span>
+        {effect.type === 'base' && buildingEffectUnits.get(effect.effectId)}
       </span>
     </span>
   );
@@ -298,54 +279,9 @@ export const BuildingBenefits = () => {
     nextLevelCulturePoints,
   } = getBuildingDataForLevel(buildingId, virtualLevel);
 
-  const cumulativeEffects = calculateBuildingEffectValues(
-    building,
-    actualLevel,
-    tribe,
+  const effectsToShow = combineDefenceEffects(
+    calculateBuildingEffectValues(building, actualLevel, tribe),
   );
-
-  // In case we have both infantry and cavalry defence, we show combined defence icon instead
-  const shouldCombineEffects =
-    cumulativeEffects.length > 0 &&
-    cumulativeEffects.every(
-      ({ effectId }) =>
-        effectId === 'infantryDefence' || effectId === 'cavalryDefence',
-    );
-
-  const effectsToShow = useMemo(() => {
-    if (shouldCombineEffects) {
-      const staticDefenceEffect = cumulativeEffects.find(
-        ({ effectId, type }) =>
-          type === 'base' &&
-          (effectId === 'infantryDefence' || effectId === 'cavalryDefence'),
-      );
-      const staticDefenceBonusEffect = cumulativeEffects.find(
-        ({ effectId, type }) =>
-          type === 'bonus' &&
-          (effectId === 'infantryDefence' || effectId === 'cavalryDefence'),
-      );
-
-      const effects: CalculatedCumulativeEffect[] = [];
-
-      if (staticDefenceEffect) {
-        effects.push({
-          ...staticDefenceEffect,
-          effectId: 'defence',
-        } satisfies CalculatedCumulativeEffect);
-      }
-
-      if (staticDefenceBonusEffect) {
-        effects.push({
-          ...staticDefenceBonusEffect,
-          effectId: 'defenceBonus',
-        } satisfies CalculatedCumulativeEffect);
-      }
-
-      return effects;
-    }
-
-    return cumulativeEffects;
-  }, [shouldCombineEffects, cumulativeEffects]);
 
   return (
     <section className="flex flex-col gap-2 justify-center">
@@ -391,6 +327,7 @@ export const BuildingBenefits = () => {
                 <span>{nextLevelCulturePoints}</span>
               </span>
             )}
+            {t('/day')}
           </span>
         </span>
         {effectsToShow.map((effect) => (
