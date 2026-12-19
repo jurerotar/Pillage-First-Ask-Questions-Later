@@ -229,62 +229,73 @@ describe('creation validation', () => {
     ).toStrictEqual(['Not enough idle troops available']);
   });
 
-  test.each(['available', 'insufficient', 'missing'] as const)(
-    'gatherersHutGatheringTrip - aggregates duplicate units with %s home troops',
-    async (availability) => {
-      using database = await prepareTestDatabase();
+  const createMixedParty = (
+    database: Awaited<ReturnType<typeof prepareTestDatabase>>,
+  ) => {
+    const villageId = 1;
+    const tileId = getVillageTileId(database, villageId);
 
-      const villageId = 1;
-      const tileId = getVillageTileId(database, villageId);
+    setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 20);
+    const event = createGatherersHutGatheringTripEventMock({
+      villageId,
+      troops: [
+        { unitId: 'PHALANX', amount: 1, tileId, sourceTileId: tileId },
+        { unitId: 'PHALANX', amount: 1, tileId, sourceTileId: tileId },
+        {
+          unitId: 'SWORDSMAN',
+          amount: 1,
+          tileId,
+          sourceTileId: tileId,
+        },
+      ],
+    });
+    return { event, tileId };
+  };
 
-      setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 20);
-      setTestIdleTroops(
-        database,
-        'PHALANX',
-        availability === 'insufficient' ? 1 : 2,
-        tileId,
-      );
+  test('allows duplicate entries when enough troops are idle', async () => {
+    using database = await prepareTestDatabase();
 
-      setTestIdleTroops(database, 'SWORDSMAN', 1, tileId);
+    const { event, tileId } = createMixedParty(database);
+    setTestIdleTroops(database, 'PHALANX', 2, tileId);
+    setTestIdleTroops(database, 'SWORDSMAN', 1, tileId);
 
-      if (availability === 'missing') {
-        database.exec({
-          sql: `
-            DELETE FROM troops
-            WHERE
-              tile_id = $tile_id
-              AND source_tile_id = $tile_id
-              AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'SWORDSMAN')
-          `,
-          bind: { $tile_id: tileId },
-        });
-      }
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual([]);
+  });
 
-      const validate = () =>
-        getCreationRules(
-          database,
-          createGatherersHutGatheringTripEventMock({
-            villageId,
-            troops: [
-              { unitId: 'PHALANX', amount: 1, tileId, sourceTileId: tileId },
-              { unitId: 'PHALANX', amount: 1, tileId, sourceTileId: tileId },
-              {
-                unitId: 'SWORDSMAN',
-                amount: 1,
-                tileId,
-                sourceTileId: tileId,
-              },
-            ],
-          }),
-        ).validate(Date.now());
+  test('rejects duplicate entries that exceed the idle troop count', async () => {
+    using database = await prepareTestDatabase();
 
-      if (availability === 'available') {
-        expect(validate()).toStrictEqual([]);
-      } else {
-        expect(validate()).toStrictEqual(['Not enough idle troops available']);
-      }
-    },
-  );
+    const { event, tileId } = createMixedParty(database);
+    setTestIdleTroops(database, 'PHALANX', 1, tileId);
+    setTestIdleTroops(database, 'SWORDSMAN', 1, tileId);
+
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Not enough idle troops available']);
+  });
+
+  test('rejects a mixed party when one unit type is missing', async () => {
+    using database = await prepareTestDatabase();
+
+    const { event, tileId } = createMixedParty(database);
+    setTestIdleTroops(database, 'PHALANX', 2, tileId);
+    database.exec({
+      sql: `
+        DELETE
+        FROM troops
+        WHERE tile_id = $tile_id
+          AND source_tile_id = $tile_id
+          AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'SWORDSMAN')
+      `,
+      bind: { $tile_id: tileId },
+    });
+
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Not enough idle troops available']);
+  });
 
   test('gatherersHutGatheringTrip - should allow one trip at a time', async () => {
     using database = await prepareTestDatabase();
@@ -640,73 +651,55 @@ describe('resolve', () => {
 });
 
 describe('quest completion', () => {
-  test.each(['deletion', 'retention'])(
-    'should keep gathering progress after report %s',
-    async (removal) => {
-      using database = await prepareTestDatabase();
+  const prepareGatheringProgress = (
+    database: Awaited<ReturnType<typeof prepareTestDatabase>>,
+  ) => {
+    const villageId = 1;
 
-      const villageId = 1;
+    const tileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
+      bind: { $village_id: villageId },
+      schema: villageSchema.shape.tileId,
+    })!;
 
-      const tileId = database.selectValue({
-        sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
-        bind: { $village_id: villageId },
-        schema: villageSchema.shape.tileId,
-      })!;
-
-      const resolveExpedition = (resolvesAt: number, amount: number) =>
-        gatherersHutGatheringTripResolver.resolve(
-          database,
-          createGatherersHutGatheringTripEventMock({
-            villageId,
-            resolvesAt,
-            troops: [
-              { unitId: 'PHALANX', amount, tileId, sourceTileId: tileId },
-            ],
-          }),
-          createEvents,
-        );
-
-      const getProgress = () =>
-        database.selectValue({
-          sql: selectGatheredResourceCountQuery,
-          bind: { $player_id: PLAYER_ID },
-          schema: z.number(),
-        });
-
-      const getCompletion = () =>
-        database.selectValue({
-          sql: "SELECT completed_at FROM quests WHERE quest_id = 'gatheredResourceCount-100';",
-          schema: z.number().nullable(),
-        });
-
-      const getReportCount = () =>
-        database.selectValue({
-          sql: 'SELECT COUNT(*) FROM gathering_expedition_reports;',
-          schema: z.number(),
-        });
-
-      resolveExpedition(1, 24);
-
-      expect(getReportCount()).toBe(1);
-
-      expect(getProgress()).toBe(96);
-
-      expect(getCompletion()).toBeNull();
-
-      if (removal === 'deletion') {
-        database.exec({ sql: 'DELETE FROM reports;' });
-      } else {
-        seedTestAdventureReports(database, villageId, 999, 2, 0);
-
-        insertReport(database, {
+    const resolveExpedition = (resolvesAt: number, amount: number) =>
+      gatherersHutGatheringTripResolver.resolve(
+        database,
+        createGatherersHutGatheringTripEventMock({
           villageId,
-          timestamp: 3,
-          type: 'adventure',
-          outcome: 'heroAdventure',
-          tags: [],
-        });
-      }
+          resolvesAt,
+          troops: [{ unitId: 'PHALANX', amount, tileId, sourceTileId: tileId }],
+        }),
+        createEvents,
+      );
 
+    const getProgress = () =>
+      database.selectValue({
+        sql: selectGatheredResourceCountQuery,
+        bind: { $player_id: PLAYER_ID },
+        schema: z.number(),
+      });
+
+    const getCompletion = () =>
+      database.selectValue({
+        sql: "SELECT completed_at FROM quests WHERE quest_id = 'gatheredResourceCount-100';",
+        schema: z.number().nullable(),
+      });
+
+    const getReportCount = () =>
+      database.selectValue({
+        sql: 'SELECT COUNT(*) FROM gathering_expedition_reports;',
+        schema: z.number(),
+      });
+
+    resolveExpedition(1, 24);
+
+    expect(getReportCount()).toBe(1);
+
+    expect(getProgress()).toBe(96);
+
+    expect(getCompletion()).toBeNull();
+    const checkProgress = () => {
       expect(getReportCount()).toBe(0);
 
       expect(getProgress()).toBe(96);
@@ -723,6 +716,33 @@ describe('quest completion', () => {
       expect(getProgress()).toBe(100);
 
       expect(getCompletion()).toBe(4);
-    },
-  );
+    };
+    return { villageId, checkProgress };
+  };
+
+  test('keeps gathering progress after report deletion', async () => {
+    using database = await prepareTestDatabase();
+
+    const { checkProgress } = prepareGatheringProgress(database);
+    database.exec({ sql: 'DELETE FROM reports;' });
+
+    checkProgress();
+  });
+
+  test('keeps gathering progress after the report retention limit is reached', async () => {
+    using database = await prepareTestDatabase();
+
+    const { villageId, checkProgress } = prepareGatheringProgress(database);
+    seedTestAdventureReports(database, villageId, 999, 2, 0);
+
+    insertReport(database, {
+      villageId,
+      timestamp: 3,
+      type: 'adventure',
+      outcome: 'heroAdventure',
+      tags: [],
+    });
+
+    checkProgress();
+  });
 });

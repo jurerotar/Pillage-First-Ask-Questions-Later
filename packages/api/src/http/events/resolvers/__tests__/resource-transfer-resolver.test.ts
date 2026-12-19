@@ -184,83 +184,115 @@ describe('creation validation', () => {
     ).toStrictEqual(['Not enough free merchants']);
   });
 
-  test.each([
-    ['valid', undefined],
-    [
-      'missing source',
+  const createMerchantReturn = (
+    database: Awaited<ReturnType<typeof prepareTestDatabase>>,
+  ) => {
+    const source = getTestVillage(database);
+
+    return createResourceTransferEventMock({
+      villageId: source.id,
+      targetVillageId: source.id,
+      targetTileId: source.tileId,
+      resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
+      merchantAmount: 1,
+    });
+  };
+
+  const validateMerchantReturn = (
+    database: Awaited<ReturnType<typeof prepareTestDatabase>>,
+    event: ReturnType<typeof createMerchantReturn>,
+    expectedReads: number,
+  ) => {
+    database.exec({ sql: 'PRAGMA query_only = ON;' });
+
+    using selectObject = vi.spyOn(database, 'selectObject');
+    const errors = getCreationRules(database, event).validate(Date.now());
+
+    expect(selectObject).toHaveBeenCalledTimes(expectedReads);
+    expect(selectObject).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        sql: selectVillageMerchantStatsByVillageIdQuery,
+      }),
+    );
+    return errors;
+  };
+
+  test('allows merchants to return to their source village', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createMerchantReturn(database);
+
+    expect(validateMerchantReturn(database, event, 1)).toStrictEqual([]);
+  });
+
+  test('rejects a merchant return when the source village is missing', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createMerchantReturn(database);
+    event.villageId = -1;
+    event.targetVillageId = -1;
+
+    expect(validateMerchantReturn(database, event, 1)).toStrictEqual([
       'Target village does not exist or does not belong to player',
-    ],
-    ['missing target', 'Merchant return must target the source village'],
-    ['foreign target', 'Merchant return must target the source village'],
-    ['wrong tile', 'Merchant return target tile must be source village'],
-    ['different source', 'Merchant return must target the source village'],
-  ] as const)(
-    'resourceTransfer - validates a %s return without merchant stats or writes',
-    async (scenario, error) => {
-      using database = await prepareTestDatabase();
+    ]);
+  });
 
-      const source = getTestVillage(database);
+  test('rejects a merchant return with a missing target', async () => {
+    using database = await prepareTestDatabase();
 
-      const event = createResourceTransferEventMock({
-        villageId: source.id,
-        targetVillageId: source.id,
-        targetTileId: source.tileId,
-        resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
-        merchantAmount: 1,
-      });
+    const event = createMerchantReturn(database);
+    event.targetVillageId = -1;
 
-      if (scenario === 'missing source') {
-        event.villageId = -1;
-        event.targetVillageId = -1;
-      } else if (scenario === 'missing target') {
-        event.targetVillageId = -1;
-      } else if (
-        scenario === 'foreign target' ||
-        scenario === 'different source'
-      ) {
-        const playerId =
-          scenario === 'foreign target'
-            ? database.selectValue({
-                sql: 'SELECT id FROM players WHERE id != $player_id LIMIT 1;',
-                bind: { $player_id: PLAYER_ID },
-                schema: z.number(),
-              })!
-            : PLAYER_ID;
+    expect(validateMerchantReturn(database, event, 0)).toStrictEqual([
+      'Merchant return must target the source village',
+    ]);
+  });
 
-        const target = createTestVillage(database, 'Return validation target', {
-          playerId,
-        });
+  test('rejects a merchant return to a foreign village', async () => {
+    using database = await prepareTestDatabase();
 
-        event.targetVillageId = target.id;
-        event.targetTileId = target.tileId;
-      } else if (scenario === 'wrong tile') {
-        event.targetTileId = source.tileId + 1;
-      }
+    const event = createMerchantReturn(database);
+    const playerId = database.selectValue({
+      sql: 'SELECT id FROM players WHERE id != $player_id LIMIT 1;',
+      bind: { $player_id: PLAYER_ID },
+      schema: z.number(),
+    })!;
+    const target = createTestVillage(database, 'Return validation target', {
+      playerId,
+    });
 
-      database.exec({ sql: 'PRAGMA query_only = ON;' });
+    event.targetVillageId = target.id;
+    event.targetTileId = target.tileId;
 
-      using selectObject = vi.spyOn(database, 'selectObject');
+    expect(validateMerchantReturn(database, event, 0)).toStrictEqual([
+      'Merchant return must target the source village',
+    ]);
+  });
 
-      const validate = () =>
-        getCreationRules(database, event).validate(Date.now());
+  test('rejects a merchant return to the wrong tile', async () => {
+    using database = await prepareTestDatabase();
 
-      if (error) {
-        expect(validate()).toStrictEqual([error]);
-      } else {
-        expect(validate()).toStrictEqual([]);
-      }
+    const event = createMerchantReturn(database);
+    event.targetTileId += 1;
 
-      expect(selectObject).toHaveBeenCalledTimes(
-        event.targetVillageId === event.villageId ? 1 : 0,
-      );
+    expect(validateMerchantReturn(database, event, 1)).toStrictEqual([
+      'Merchant return target tile must be source village',
+    ]);
+  });
 
-      expect(selectObject).not.toHaveBeenCalledWith(
-        expect.objectContaining({
-          sql: selectVillageMerchantStatsByVillageIdQuery,
-        }),
-      );
-    },
-  );
+  test('rejects a merchant return to another village owned by the player', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createMerchantReturn(database);
+    const target = createTestVillage(database, 'Return validation target');
+
+    event.targetVillageId = target.id;
+    event.targetTileId = target.tileId;
+
+    expect(validateMerchantReturn(database, event, 0)).toStrictEqual([
+      'Merchant return must target the source village',
+    ]);
+  });
 });
 
 describe('resource transfer', () => {

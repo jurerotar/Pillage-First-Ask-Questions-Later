@@ -59,150 +59,166 @@ const insertTradeRoute = (
 };
 
 describe('trade route', () => {
-  test.each([
-    ['departure', 16],
-    ['empty surplus', 6],
-    ['busy merchants', 7],
-    ['changed ownership', 4],
-  ] as const)(
-    'tradeRoute handles %s within %i statements',
-    async (scenario, expectedStatements) => {
-      using database = await prepareTestDatabase();
+  const prepareRoute = (
+    database: Awaited<ReturnType<typeof prepareTestDatabase>>,
+    minimumWood = 0,
+  ) => {
+    database.exec({ sql: 'DELETE FROM events;' });
 
-      database.exec({ sql: 'DELETE FROM events;' });
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
 
-      vi.useFakeTimers();
-      vi.setSystemTime(NOW);
+    const source = getTestVillage(database);
+    const target = createTestVillage(database, 'Query Budget Target', {
+      resourceSite: { updatedAt: NOW },
+    });
 
-      const source = getTestVillage(database);
-      const target = createTestVillage(database, 'Query Budget Target', {
-        resourceSite: { updatedAt: NOW },
-      });
+    setTestBuildingLevel(database, source.id, 'MARKETPLACE', 1, 32);
 
-      setTestBuildingLevel(database, source.id, 'MARKETPLACE', 1, 32);
+    const resources = { wood: 500, clay: 500, iron: 500, wheat: 500 };
 
-      const resources = { wood: 500, clay: 500, iron: 500, wheat: 500 };
+    setTestVillageResources(database, source.tileId, resources, NOW);
 
-      setTestVillageResources(database, source.tileId, resources, NOW);
+    const eventId = insertTradeRoute(
+      database,
+      source.id,
+      target.id,
+      { wood: 100, clay: 0, iron: 0, wheat: 0 },
+      {
+        wood: minimumWood,
+        clay: 0,
+        iron: 0,
+        wheat: 0,
+      },
+    );
+    return { source, target, eventId, resources };
+  };
 
-      const eventId = insertTradeRoute(
-        database,
-        source.id,
-        target.id,
-        { wood: 100, clay: 0, iron: 0, wheat: 0 },
-        {
-          wood: scenario === 'empty surplus' ? 500 : 0,
-          clay: 0,
-          iron: 0,
-          wheat: 0,
-        },
+  const checkRoute = (
+    database: Awaited<ReturnType<typeof prepareTestDatabase>>,
+    { source, eventId, resources }: ReturnType<typeof prepareRoute>,
+    {
+      statements,
+      wood,
+      transfers,
+    }: { statements: number; wood: number; transfers: number },
+  ) => {
+    const methods = [
+      'selectObject',
+      'selectObjects',
+      'selectValue',
+      'selectValues',
+      'exec',
+    ] as const;
+    const queries = methods.map((method) => vi.spyOn(database, method));
+
+    try {
+      resolveEvent(database, eventId);
+
+      const calls = queries.flatMap((query) => query.mock.calls);
+
+      expect(calls).toHaveLength(statements);
+
+      expect(calls.some(([args]) => args.sql.includes('AS nextAt'))).toBe(
+        false,
       );
-
-      if (scenario === 'busy merchants') {
-        insertEvent(
-          database,
-          createResourceTransferEventMock({
-            villageId: source.id,
-            targetVillageId: source.id,
-            originTileId: target.tileId,
-            targetTileId: source.tileId,
-            resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
-            merchantAmount: 1,
-            startsAt: NOW,
-            duration: 7_200_000,
-          }),
-        );
+    } finally {
+      for (const query of queries) {
+        query.mockRestore();
       }
+    }
 
-      if (scenario === 'changed ownership') {
-        database.exec({
-          sql: 'UPDATE villages SET player_id = (SELECT id FROM players WHERE id != $player_id LIMIT 1) WHERE id = $id;',
-          bind: { $player_id: PLAYER_ID, $id: target.id },
-        });
-      }
+    expect(getVillageResources(database, source.tileId)).toStrictEqual({
+      ...resources,
+      wood,
+    });
 
-      const methods = [
-        'selectObject',
-        'selectObjects',
-        'selectValue',
-        'selectValues',
-        'exec',
-      ] as const;
-      const queries = methods.map((method) => vi.spyOn(database, method));
+    expect(
+      database.selectValue({
+        sql: "SELECT COUNT(*) FROM events WHERE type = 'resourceTransfer';",
+        schema: z.number(),
+      }),
+    ).toBe(transfers);
 
-      try {
-        resolveEvent(database, eventId);
+    expect(
+      database.selectValue({
+        sql: "SELECT COUNT(*) FROM events WHERE type = 'tradeRoute' AND starts_at = $next_at;",
+        bind: { $next_at: NOW + 3_600_000 },
+        schema: z.number(),
+      }),
+    ).toBe(1);
+  };
 
-        const calls = queries.flatMap((query) => query.mock.calls);
+  test('dispatches a transfer and schedules the next departure', async () => {
+    using database = await prepareTestDatabase();
 
-        expect(calls).toHaveLength(expectedStatements);
+    const route = prepareRoute(database);
 
-        expect(calls.some(([args]) => args.sql.includes('AS nextAt'))).toBe(
-          false,
-        );
-      } finally {
-        for (const query of queries) {
-          query.mockRestore();
-        }
-      }
+    checkRoute(database, route, { statements: 16, wood: 400, transfers: 1 });
+  });
 
-      expect(getVillageResources(database, source.tileId)).toStrictEqual({
-        ...resources,
-        wood: scenario === 'departure' ? 400 : 500,
-      });
+  test('skips departure when no wood exceeds the reserve', async () => {
+    using database = await prepareTestDatabase();
 
-      expect(
-        database.selectValue({
-          sql: "SELECT COUNT(*) FROM events WHERE type = 'resourceTransfer';",
-          schema: z.number(),
-        }),
-      ).toBe(scenario === 'departure' || scenario === 'busy merchants' ? 1 : 0);
+    const route = prepareRoute(database, 500);
 
-      expect(
-        database.selectValue({
-          sql: "SELECT COUNT(*) FROM events WHERE type = 'tradeRoute' AND starts_at = $next_at;",
-          bind: { $next_at: NOW + 3_600_000 },
-          schema: z.number(),
-        }),
-      ).toBe(1);
-    },
-  );
+    checkRoute(database, route, { statements: 6, wood: 500, transfers: 0 });
+  });
 
-  test.each(['missing', 'paused', 'wrong village'] as const)(
-    'tradeRoute ignores a %s route without creating events or spending resources',
-    async (scenario) => {
-      using database = await prepareTestDatabase();
+  test('skips departure when the only merchant is returning', async () => {
+    using database = await prepareTestDatabase();
 
-      database.exec({ sql: 'DELETE FROM events;' });
+    const route = prepareRoute(database);
+    insertEvent(
+      database,
+      createResourceTransferEventMock({
+        villageId: route.source.id,
+        targetVillageId: route.source.id,
+        originTileId: route.target.tileId,
+        targetTileId: route.source.tileId,
+        resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
+        merchantAmount: 1,
+        startsAt: NOW,
+        duration: 7_200_000,
+      }),
+    );
 
-      vi.useFakeTimers();
-      vi.setSystemTime(NOW);
+    checkRoute(database, route, { statements: 7, wood: 500, transfers: 1 });
+  });
 
-      const source = getTestVillage(database);
-      const target = createTestVillage(database, 'Inactive Route Target');
-      const resources = { wood: 500, clay: 500, iron: 500, wheat: 500 };
+  test('skips departure when the target changes ownership', async () => {
+    using database = await prepareTestDatabase();
 
-      setTestVillageResources(database, source.tileId, resources, NOW);
+    const route = prepareRoute(database);
+    database.exec({
+      sql: 'UPDATE villages SET player_id = (SELECT id FROM players WHERE id != $player_id LIMIT 1) WHERE id = $id;',
+      bind: { $player_id: PLAYER_ID, $id: route.target.id },
+    });
 
-      const eventId = insertTradeRoute(
-        database,
-        source.id,
-        target.id,
-        { wood: 100, clay: 0, iron: 0, wheat: 0 },
-        { wood: 0, clay: 0, iron: 0, wheat: 0 },
-      );
+    checkRoute(database, route, { statements: 4, wood: 500, transfers: 0 });
+  });
 
-      if (scenario === 'missing') {
-        database.exec({ sql: 'DELETE FROM trade_routes;' });
-      } else if (scenario === 'paused') {
-        database.exec({ sql: 'UPDATE trade_routes SET paused = 1;' });
-      } else {
-        database.exec({
-          sql: 'UPDATE events SET village_id = $village_id WHERE id = $id;',
-          bind: { $village_id: target.id, $id: eventId },
-        });
-      }
+  const prepareInactiveRoute = (
+    database: Awaited<ReturnType<typeof prepareTestDatabase>>,
+  ) => {
+    database.exec({ sql: 'DELETE FROM events;' });
 
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const source = getTestVillage(database);
+    const target = createTestVillage(database, 'Inactive Route Target');
+    const resources = { wood: 500, clay: 500, iron: 500, wheat: 500 };
+
+    setTestVillageResources(database, source.tileId, resources, NOW);
+
+    const eventId = insertTradeRoute(
+      database,
+      source.id,
+      target.id,
+      { wood: 100, clay: 0, iron: 0, wheat: 0 },
+      { wood: 0, clay: 0, iron: 0, wheat: 0 },
+    );
+    const checkIgnored = () => {
       createSchedulerDataSource(database).resolveEvent(eventId);
 
       expect(getVillageResources(database, source.tileId)).toStrictEqual(
@@ -215,8 +231,39 @@ describe('trade route', () => {
           schema: z.number(),
         }),
       ).toBe(0);
-    },
-  );
+    };
+    return { eventId, target, checkIgnored };
+  };
+
+  test('ignores a deleted route', async () => {
+    using database = await prepareTestDatabase();
+
+    const { checkIgnored } = prepareInactiveRoute(database);
+    database.exec({ sql: 'DELETE FROM trade_routes;' });
+
+    checkIgnored();
+  });
+
+  test('ignores a paused route', async () => {
+    using database = await prepareTestDatabase();
+
+    const { checkIgnored } = prepareInactiveRoute(database);
+    database.exec({ sql: 'UPDATE trade_routes SET paused = 1;' });
+
+    checkIgnored();
+  });
+
+  test('ignores a route scheduled for the wrong village', async () => {
+    using database = await prepareTestDatabase();
+
+    const { checkIgnored, eventId, target } = prepareInactiveRoute(database);
+    database.exec({
+      sql: 'UPDATE events SET village_id = $village_id WHERE id = $id;',
+      bind: { $village_id: target.id, $id: eventId },
+    });
+
+    checkIgnored();
+  });
 
   test.each([
     ['single', 'resourceTransfer'],
