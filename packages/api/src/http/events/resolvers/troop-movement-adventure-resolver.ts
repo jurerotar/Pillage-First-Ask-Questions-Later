@@ -165,10 +165,11 @@ export const adventureMovementResolver =
 
         return errors;
       },
-      duration: () =>
-        getMovementDuration(database, () =>
-          calculateAdventureDuration(database, false),
-        ),
+      duration: () => {
+        return getMovementDuration(database, () => {
+          return calculateAdventureDuration(database, false);
+        });
+      },
       afterInsert: (_startsAt, now) => {
         const heroId = database.selectValue({
           sql: selectHeroIdByPlayerIdQuery,

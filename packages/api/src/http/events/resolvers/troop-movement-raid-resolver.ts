@@ -119,8 +119,11 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
 
       return errors;
     },
-    duration: () =>
-      getMovementDuration(database, () => getTravelDuration(database, event)),
+    duration: () => {
+      return getMovementDuration(database, () => {
+        return getTravelDuration(database, event);
+      });
+    },
     afterInsert: () => {
       removeTroops(database, event.troops);
     },
