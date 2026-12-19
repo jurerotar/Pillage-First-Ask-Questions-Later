@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   createTestVillage,
   prepareTestDatabase,
+  setTestBuildingLevel,
   setTestDeveloperSetting,
 } from '@pillage-first/api/testing';
 import {
@@ -10,11 +11,55 @@ import {
   TRAPPER_CAGE_COST,
 } from '@pillage-first/game-assets/utils/trapper';
 import { createTrapperCageProductionEventMock } from '@pillage-first/mocks/event';
-import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import {
+  getCreationRules,
+  getDatabaseChangeCount,
+} from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { trapperCageProductionResolver } from '../trapper-cage-production-resolver';
 
 describe('creation validation', () => {
+  test('allows filling the last cage slots at a level one Trapper', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId } = createTestVillage(database, 'Trapper village');
+    setTestBuildingLevel(database, villageId, 'TRAPPER', 1);
+    setTestDeveloperSetting(database, 'is_free_unit_training_enabled', 1);
+    createEvents<'trapperCageProduction'>(database, {
+      type: 'trapperCageProduction',
+      batchId: 'queued-cages',
+      villageId,
+      amount: 8,
+    });
+
+    const event = createTrapperCageProductionEventMock({
+      villageId,
+      amount: 2,
+    });
+
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual([]);
+  });
+
+  test('rejects one cage over capacity without changing the queue or resources', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId } = createTestVillage(database, 'Trapper village');
+    setTestBuildingLevel(database, villageId, 'TRAPPER', 1);
+    const before = getDatabaseChangeCount(database);
+
+    expect(() =>
+      createEvents<'trapperCageProduction'>(database, {
+        type: 'trapperCageProduction',
+        villageId,
+        amount: 11,
+        batchId: 'excess-cages',
+      }),
+    ).toThrow('Trapper cage capacity exceeded');
+    expect(getDatabaseChangeCount(database)).toBe(before);
+  });
+
   test('rejects trapper cage production without a Trapper', async () => {
     using database = await prepareTestDatabase();
 

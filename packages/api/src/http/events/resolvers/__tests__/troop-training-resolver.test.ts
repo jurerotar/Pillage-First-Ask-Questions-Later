@@ -6,6 +6,7 @@ import {
   prepareTestDatabase,
   setTestBuildingLevel,
   setTestDeveloperSetting,
+  setTestVillageResources,
   setTestWoundedTroopAmount,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
@@ -15,6 +16,7 @@ import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { selectWheatProductionEffectIdQuery } from '../../../../queries/effect-queries';
 import {
   getCreationRules,
+  getDatabaseChangeCount,
   insertTestEvents,
 } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
@@ -24,6 +26,76 @@ import { getVillageTileId } from '../../../../utils/village';
 import { troopTrainingEventResolver } from '../troop-training-resolver';
 
 describe('creation validation', () => {
+  test('allows healing all remaining wounded troops in one batch', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId } = getTestVillage(database);
+    const now = Date.now();
+    setTestBuildingLevel(database, villageId, 'HOSPITAL', 10);
+    setTestWoundedTroopAmount(database, villageId, 'PHALANX', 4, now);
+    const event = createTroopTrainingEventMock({
+      villageId,
+      buildingId: 'HOSPITAL',
+      durationEffectId: 'hospitalTrainingDuration',
+      unitId: 'PHALANX',
+      amount: 4,
+    });
+
+    expect(getCreationRules(database, event).validate(now)).toStrictEqual([]);
+  });
+
+  test('rejects excess healing without consuming wounded troops or scheduling training', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId } = getTestVillage(database);
+    setTestBuildingLevel(database, villageId, 'HOSPITAL', 10);
+    setTestWoundedTroopAmount(database, villageId, 'PHALANX', 4, Date.now());
+    const before = getDatabaseChangeCount(database);
+
+    expect(() =>
+      createEvents<'troopTraining'>(database, {
+        type: 'troopTraining',
+        villageId,
+        buildingId: 'HOSPITAL',
+        durationEffectId: 'hospitalTrainingDuration',
+        unitId: 'PHALANX',
+        amount: 5,
+        batchId: 'excess-healing',
+      }),
+    ).toThrow('Not enough wounded troops available');
+    expect(getDatabaseChangeCount(database)).toBe(before);
+  });
+
+  test('rejects unaffordable training without advancing ten-unit quests or charging resources', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId, tileId } = getTestVillage(database);
+    const now = Date.now();
+    using _clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    setTestDeveloperSetting(database, 'is_free_unit_training_enabled', 0);
+    setTestBuildingLevel(database, villageId, 'BARRACKS', 1, 19);
+    setTestVillageResources(
+      database,
+      tileId,
+      { wood: 0, clay: 0, iron: 0, wheat: 0 },
+      now,
+    );
+    const before = getDatabaseChangeCount(database);
+
+    expect(() =>
+      createEvents<'troopTraining'>(database, {
+        type: 'troopTraining',
+        villageId,
+        buildingId: 'BARRACKS',
+        durationEffectId: 'barracksTrainingDuration',
+        unitId: 'PHALANX',
+        amount: 10,
+        batchId: 'unaffordable-training',
+      }),
+    ).toThrow('Not enough resources');
+    expect(getDatabaseChangeCount(database)).toBe(before);
+  });
+
   test('rejects infantry training without a barracks', async () => {
     using database = await prepareTestDatabase();
 

@@ -22,6 +22,7 @@ import { villageSchema } from '@pillage-first/types/models/village';
 import { selectGatheredResourceCountQuery } from '../../../../queries/quest-queries';
 import {
   getCreationRules,
+  getDatabaseChangeCount,
   insertTestEvents,
 } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
@@ -31,6 +32,44 @@ import { resolveEvent } from '../../resolve-event';
 import { gatherersHutGatheringTripResolver } from '../gatherers-hut-gathering-trip-resolver';
 
 describe('creation validation', () => {
+  test('allows a full party of 14 at a level one hut', async () => {
+    using database = await prepareTestDatabase();
+
+    const villageId = 1;
+    const tileId = getVillageTileId(database, villageId);
+    setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
+    setTestIdleTroops(database, 'PHALANX', 14, tileId);
+    const event = createGatherersHutGatheringTripEventMock({
+      villageId,
+      troops: [{ unitId: 'PHALANX', amount: 14, tileId, sourceTileId: tileId }],
+    });
+
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual([]);
+  });
+
+  test('rejects an oversized party without removing troops or scheduling a trip', async () => {
+    using database = await prepareTestDatabase();
+
+    const villageId = 1;
+    const tileId = getVillageTileId(database, villageId);
+    setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
+    setTestIdleTroops(database, 'PHALANX', 15, tileId);
+    const before = getDatabaseChangeCount(database);
+
+    expect(() =>
+      createEvents<'gatherersHutGatheringTrip'>(database, {
+        type: 'gatherersHutGatheringTrip',
+        villageId,
+        troops: [
+          { unitId: 'PHALANX', amount: 15, tileId, sourceTileId: tileId },
+        ],
+      }),
+    ).toThrow("Gatherer's Hut party size exceeded");
+    expect(getDatabaseChangeCount(database)).toBe(before);
+  });
+
   test("gatherersHutGatheringTrip - returns an error if Gatherer's Hut does not exist", async () => {
     using database = await prepareTestDatabase();
 

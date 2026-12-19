@@ -16,7 +16,11 @@ import {
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { selectVillageMerchantStatsByVillageIdQuery } from '../../../../queries/marketplace-queries';
-import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import {
+  getCreationRules,
+  getDatabaseChangeCount,
+} from '../../../../utils/__tests__/event-resolver-helpers';
+import { createEvents } from '../../../../utils/create-event';
 import { getVillageMerchantStats } from '../../../../utils/marketplace';
 import { resolveEvent } from '../../resolve-event';
 import { resetSchedulerForTesting } from '../../scheduler/scheduler';
@@ -40,6 +44,53 @@ describe('creation validation', () => {
       merchantAmount: 1,
     });
   };
+
+  test('allows exactly one merchant load split across resources', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createOutgoingTransfer(database);
+    const { merchant } = getVillageMerchantStats(database, event.villageId);
+    event.resources.clay = merchant.merchantCapacity - 1;
+
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual([]);
+  });
+
+  test('allows a transfer using every available merchant', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createOutgoingTransfer(database);
+    const { merchant } = getVillageMerchantStats(database, event.villageId);
+    event.resources.wood = merchant.merchantCapacity + 1;
+    event.merchantAmount = 2;
+
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual([]);
+  });
+
+  test('rejects an incorrect merchant count without charging or scheduling a transfer', async () => {
+    using database = await prepareTestDatabase();
+
+    const event = createOutgoingTransfer(database);
+    const before = getDatabaseChangeCount(database);
+
+    expect(() =>
+      createEvents<'resourceTransfer'>(database, {
+        type: 'resourceTransfer',
+        villageId: event.villageId,
+        originTileId: event.originTileId,
+        targetVillageId: event.targetVillageId,
+        targetTileId: event.targetTileId,
+        resources: event.resources,
+        merchantAmount: 2,
+        repeatRemaining: event.repeatRemaining,
+        repeatResources: event.repeatResources,
+      }),
+    ).toThrow('Invalid merchant amount');
+    expect(getDatabaseChangeCount(database)).toBe(before);
+  });
 
   test('allows a transfer between two villages owned by the player', async () => {
     using database = await prepareTestDatabase();
