@@ -21,7 +21,6 @@ import {
   type Village,
   villageSchema,
 } from '@pillage-first/types/models/village';
-import { BuildingConstructionQueueFullError } from '@pillage-first/utils/errors';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { assessBuildingRequirements } from '@pillage-first/utils/game/building-requirements';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
@@ -78,13 +77,9 @@ export const requireVillageBuildingLevel = (
 };
 
 export const validateDowngrade = (database: DbFacade, villageId: number) => {
-  requireVillageBuildingLevel(
-    database,
-    villageId,
-    'MAIN_BUILDING',
-    'Main building level 10 is required to downgrade buildings',
-    10,
-  );
+  if (getVillageBuildingLevel(database, villageId, 'MAIN_BUILDING') < 10) {
+    return ['Main building level 10 is required to downgrade buildings'];
+  }
 
   const hasOngoingDowngradeEvent = database.selectValue({
     sql: `
@@ -105,17 +100,15 @@ export const validateDowngrade = (database: DbFacade, villageId: number) => {
     schema: coercedBooleanSchema,
   });
 
-  if (hasOngoingDowngradeEvent) {
-    throw new Error('Main building is busy');
-  }
+  return hasOngoingDowngradeEvent ? ['Main building is busy'] : [];
 };
 
-export const validateBuildingQueue = (
+export const isBuildingQueueFull = (
   database: DbFacade,
   villageId: number,
   buildingFieldId: number,
 ) => {
-  const hasOngoingBuildingEvent = database.selectValue({
+  return database.selectValue({
     sql: `
       SELECT EXISTS (
         SELECT 1
@@ -151,10 +144,6 @@ export const validateBuildingQueue = (
     },
     schema: coercedBooleanSchema,
   })!;
-
-  if (hasOngoingBuildingEvent) {
-    throw new BuildingConstructionQueueFullError();
-  }
 };
 
 export const getBuildingChangeDuration = (

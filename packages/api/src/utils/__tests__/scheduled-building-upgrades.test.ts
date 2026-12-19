@@ -432,7 +432,11 @@ describe('scheduled building upgrades', () => {
       });
     }
 
-    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
+    const promote = vi.fn(createEvents);
+
+    promoteNextScheduledBuildingUpgrade(promote, database, villageId);
+
+    expect(promote).not.toHaveBeenCalled();
 
     const result = database.selectObject({
       sql: `

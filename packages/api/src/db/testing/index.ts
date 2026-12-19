@@ -8,5 +8,6 @@ export {
 } from './seed-test-troops';
 export {
   createTestVillage,
+  getTestVillage,
   setTestVillageResources,
 } from './seed-test-village';

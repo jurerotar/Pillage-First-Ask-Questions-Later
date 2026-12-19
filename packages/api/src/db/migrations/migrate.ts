@@ -103,7 +103,6 @@ import createVillageFoundingReportsTable from '../schemas/village-founding-repor
 import createVillagesTable from '../schemas/villages-schema.sql?raw';
 import createWorldItemsTable from '../schemas/world-items-schema.sql?raw';
 import createWoundedTroopsTable from '../schemas/wounded-troops-schema.sql?raw';
-import { bookmarksSeeder } from '../seeders/bookmarks-seeder';
 import { buildingDataSeeder } from '../seeders/building-data-seeder';
 import { buildingFieldsSeeder } from '../seeders/building-fields-seeder';
 import { buildingIdsSeeder } from '../seeders/building-ids-seeder';
@@ -325,7 +324,6 @@ export const migrateAndSeed = (
 
     // Bookmarks
     db.execMulti({ sql: createBookmarksTable });
-    bookmarksSeeder(db);
 
     // Hero adventures
     db.execMulti({ sql: createHeroAdventuresTable });

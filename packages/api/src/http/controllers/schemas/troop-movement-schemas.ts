@@ -28,7 +28,7 @@ export const troopMovementValidationBodySchema = z
     type: troopMovementTypeSchema,
     originTileId: tileIdSchema,
     targetTileId: tileIdSchema,
-    troops: z.array(troopSchema.pick({ unitId: true, amount: true })),
+    troops: z.array(troopSchema),
   })
   .refine(
     ({ type, troops }) => type === 'troopMovementReturn' || troops.length > 0,

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type {
   GameEvent,
   GameEventType,
@@ -22,4 +23,11 @@ export const insertTestEvents = (
       now,
     );
   }
+};
+
+export const getDatabaseChangeCount = (database: DbFacade) => {
+  return database.selectValue({
+    sql: 'SELECT total_changes();',
+    schema: z.number(),
+  })!;
 };

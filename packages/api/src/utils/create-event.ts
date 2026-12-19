@@ -37,7 +37,11 @@ export const createEvents = <T extends GameEventType>(
     parsedArgs,
   );
 
-  resolver.validate(now);
+  const errors = resolver.validate(now);
+
+  if (errors.length > 0) {
+    throw new Error(errors[0]);
+  }
 
   const eventCost = resolver.cost();
 

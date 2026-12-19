@@ -45,12 +45,16 @@ const resolveReturnMovement: Resolver<GameEvent<'troopMovementReturn'>> = (
 export const returnMovementResolver =
   defineEventResolver<'troopMovementReturn'>(
     (database, event) => ({
-      duration: () =>
-        getMovementDuration(database, () =>
-          event.originalMovementType === 'troopMovementAdventure'
-            ? calculateAdventureDuration(database, true)
-            : getTravelDuration(database, event),
-        ),
+      validate: () => [],
+      duration: () => {
+        return getMovementDuration(database, () => {
+          if (event.originalMovementType === 'troopMovementAdventure') {
+            return calculateAdventureDuration(database, true);
+          }
+
+          return getTravelDuration(database, event);
+        });
+      },
     }),
     resolveReturnMovement,
   );

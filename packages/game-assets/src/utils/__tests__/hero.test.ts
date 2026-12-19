@@ -20,6 +20,23 @@ describe(calculateHeroAttributePoints, () => {
 });
 
 describe(calculateHeroLevel, () => {
+  test.each([
+    [29, 58],
+    [79, 29],
+    [107, 57],
+    [108, 58],
+    [237, 58],
+    [358, 29],
+    [414, 57],
+    [416, 58],
+    [645, 58],
+    [837, 29],
+    [921, 57],
+    [924, 58],
+  ])('at %i XP progress is exactly %i%%', (xp, expected) => {
+    expect(calculateHeroLevel(xp).percentToNextLevel).toBe(expected);
+  });
+
   test('should return level 0 at 0 exp', () => {
     expect(calculateHeroLevel(0)).toStrictEqual({
       level: 0,

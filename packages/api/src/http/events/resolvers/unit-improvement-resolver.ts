@@ -10,7 +10,7 @@ import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-com
 import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { selectVillageTileIdQuery } from '../../../queries/village-queries';
-import { requireVillageBuildingLevel } from '../../../utils/buildings';
+import { getVillageBuildingLevel } from '../../../utils/buildings';
 import { insertUnitImprovementReport } from '../../../utils/report';
 import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
@@ -66,13 +66,9 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
     validate: () => {
       const { villageId, level } = event;
 
-      requireVillageBuildingLevel(
-        database,
-        villageId,
-        'SMITHY',
-        'Smithy level is too low for this unit upgrade',
-        level,
-      );
+      if (getVillageBuildingLevel(database, villageId, 'SMITHY') < level) {
+        return ['Smithy level is too low for this unit upgrade'];
+      }
 
       const hasOngoingUnitImprovementEventsInThisVillage = database.selectValue(
         {
@@ -86,49 +82,39 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
       );
 
       if (hasOngoingUnitImprovementEventsInThisVillage) {
-        throw new Error('Smithy is busy');
+        return ['Smithy is busy'];
       }
 
-      const currentUnitUpgradeLevel = database.selectValue({
+      const nextLevel = database.selectValue({
         sql: `
-          SELECT
-            COALESCE(
-              (
-                SELECT
-                  level
-                FROM
-                  unit_improvements
-                WHERE
-                  player_id = (
-                    SELECT
-                      player_id
-                    FROM
-                      villages
-                    WHERE
-                      id = $village_id
-                  )
-                  AND unit_id = (
-                    SELECT
-                      id
-                    FROM
-                      unit_ids
-                    WHERE
-                      unit = $unit_id
-                  )
-              ),
-              0
-            ) AS current_level;
+          SELECT ui.level + 1 + (
+            SELECT COUNT(*)
+            FROM events e
+              JOIN villages v ON v.id = e.village_id
+            WHERE e.type = 'unitImprovement'
+              AND v.player_id = ui.player_id
+              AND JSON_EXTRACT(e.meta, '$.unitId') = $unit_id
+          )
+          FROM unit_improvements ui
+          WHERE ui.player_id = (SELECT player_id FROM villages WHERE id = $village_id)
+            AND ui.unit_id = (SELECT id FROM unit_ids WHERE unit = $unit_id);
         `,
         bind: {
           $village_id: villageId,
           $unit_id: event.unitId,
         },
         schema: unitImprovementDtoSchema.shape.level,
-      })!;
+      });
 
-      if (currentUnitUpgradeLevel >= level) {
-        throw new Error('Unit upgrade level already exists');
+      if (nextLevel === undefined) {
+        return ['Unit cannot be improved'];
       }
+
+      if (level !== nextLevel) {
+        return ['Invalid unit upgrade level'];
+      }
+
+      return [];
     },
     cost: () => {
       const isFreeUnitImprovementEnabled = database.selectValue({
@@ -180,7 +166,7 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
       );
     },
     startTime: () => {
-      const { unitId } = event;
+      const { unitId, villageId } = event;
 
       const now = Date.now();
 
@@ -192,9 +178,14 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
           WHERE
             type = 'unitImprovement'
             AND JSON_EXTRACT(meta, '$.unitId') = $unit_id
+            AND village_id IN (
+              SELECT id FROM villages
+              WHERE player_id = (SELECT player_id FROM villages WHERE id = $village_id)
+            )
         `,
         bind: {
           $unit_id: unitId,
+          $village_id: villageId,
           $now: now,
         },
         schema: baseEventDtoSchema.shape.resolvesAt,

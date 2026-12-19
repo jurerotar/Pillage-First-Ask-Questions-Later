@@ -30,13 +30,7 @@ export const useValidateTroopMovement = () => {
   >({
     mutationFn: async (args) => {
       const { data } = await apiClient.post('/troop-movements/validate', {
-        body: {
-          ...args,
-          troops: args.troops.map(({ unitId, amount }) => ({
-            unitId,
-            amount,
-          })),
-        },
+        body: args,
       });
 
       return data;

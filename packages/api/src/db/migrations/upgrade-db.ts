@@ -21,8 +21,10 @@ import createBattleReportStolenItemsTable from '../schemas/battle-report-stolen-
 import createBattleReportUnitsTable from '../schemas/battle-report-units-schema.sql?raw';
 import createBattleReportsTable from '../schemas/battle-reports-schema.sql?raw';
 import createCulturePointsTable from '../schemas/culture-points-schema.sql?raw';
+import createEventsTable from '../schemas/events-schema.sql?raw';
 import createFactionReputationTable from '../schemas/faction-reputation-schema.sql?raw';
 import createFiltersTable from '../schemas/filters-schema.sql?raw';
+import createHeroAuctionBuyListingsTable from '../schemas/hero-auction-buy-listings-schema.sql?raw';
 import createEnemyCasualtyTotalsTable from '../schemas/history-tables/enemy-casualty-totals-schema.sql?raw';
 import createGatheringResourceTotalsTable from '../schemas/history-tables/gathering-resource-totals-schema.sql?raw';
 import createHuntingCaptureHistoryTable from '../schemas/history-tables/hunting-capture-history-schema.sql?raw';
@@ -1013,6 +1015,43 @@ export const upgradeDb = (
       });
 
       tx.execMulti({ sql: createNotificationPreferencesTable });
+    });
+  });
+
+  migrate('0.4.91', (db) => {
+    db.transaction((tx) => {
+      tx.execMulti({
+        sql: `
+          DELETE FROM bookmarks WHERE tab_name = 'default';
+
+          DELETE FROM quests
+          WHERE village_id IS NULL
+            AND (
+              quest_id GLOB 'queuedTroopCountById-*_CHIEF-[0-9]*'
+              OR quest_id GLOB 'queuedTroopCountById-*_SETTLER-[0-9]*'
+            );
+
+          -- Copy the original IDs so SQLite starts the sequence above existing offers.
+          ALTER TABLE hero_auction_buy_listings RENAME TO old_hero_auction_buy_listings;
+          ${createHeroAuctionBuyListingsTable}
+          INSERT INTO hero_auction_buy_listings (id, item_id, amount, price, expires_at)
+          SELECT id, item_id, amount, price, expires_at FROM old_hero_auction_buy_listings;
+          DROP TABLE old_hero_auction_buy_listings;
+
+          ALTER TABLE events RENAME TO old_events;
+          DROP INDEX IF EXISTS idx_events_resolves_at;
+          DROP INDEX IF EXISTS idx_events_type;
+          DROP INDEX IF EXISTS idx_events_village_id;
+
+          ${createEventsTable}
+
+          INSERT INTO events (id, type, starts_at, duration, village_id, meta)
+          SELECT id, type, starts_at, duration, village_id, meta FROM old_events;
+          DROP TABLE old_events;
+        `,
+      });
+
+      setupGlobalWriteTriggers(tx);
     });
   });
 

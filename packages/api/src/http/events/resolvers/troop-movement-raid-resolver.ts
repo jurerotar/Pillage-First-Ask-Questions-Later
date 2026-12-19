@@ -8,6 +8,10 @@ import {
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
 import {
+  selectMovementTargetExistsQuery,
+  selectMovementTargetIsVillageOrOasisQuery,
+} from '../../../queries/troop-movement-queries';
+import {
   selectPlayerVillageIdByTileIdQuery,
   selectVillageIdByTileIdQuery,
 } from '../../../queries/village-queries';
@@ -16,8 +20,9 @@ import {
   getMovementDuration,
   getTravelDuration,
 } from '../../../utils/troop-movements';
-import { removeTroops, validateTroopMovement } from '../../../utils/troops';
+import { removeTroops } from '../../../utils/troops';
 import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
+import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveRaidMovement: Resolver<GameEvent<'troopMovementRaid'>> = (
@@ -91,17 +96,33 @@ const resolveRaidMovement: Resolver<GameEvent<'troopMovementRaid'>> = (
 
 export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
   (database, event) => ({
-    validate: (now) => {
-      const errors = validateTroopMovement(database, event, now);
+    validate: () => {
+      const { targetTileId } = event;
 
-      if (errors.length > 0) {
-        throw new Error(errors[0]);
+      const tileExists = database.selectValue({
+        sql: selectMovementTargetExistsQuery,
+        bind: { $target_tile_id: targetTileId },
+        schema: coercedBooleanSchema,
+      });
+
+      const errors = tileExists ? [] : ['Target tile does not exist'];
+
+      const isVillageOrOasis = database.selectValue({
+        sql: selectMovementTargetIsVillageOrOasisQuery,
+        bind: { $target_tile_id: targetTileId },
+        schema: coercedBooleanSchema,
+      });
+
+      if (!isVillageOrOasis) {
+        errors.push('Target must be a village or an oasis');
       }
+
+      return errors;
     },
     duration: () => {
-      return getMovementDuration(database, () =>
-        getTravelDuration(database, event),
-      );
+      return getMovementDuration(database, () => {
+        return getTravelDuration(database, event);
+      });
     },
     afterInsert: () => {
       removeTroops(database, event.troops);

@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  createTestVillage,
+  getTestVillage,
+  prepareTestDatabase,
+} from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
 import type {
@@ -25,13 +29,13 @@ describe('troop-movement-controllers', () => {
   test('includes loot on returning player troops', async () => {
     using database = await prepareTestDatabase();
 
-    const home = getPlayerVillage(database);
-    const away = createVillage(database, 'Loot destination');
+    const home = getTestVillage(database);
+    const away = createTestVillage(database, 'Loot destination');
     const eventId = insertTroopMovementEvent(database, {
       type: 'troopMovementReturn',
       villageId: home.id,
-      originTileId: away.tile_id,
-      targetTileId: home.tile_id,
+      originTileId: away.tileId,
+      targetTileId: home.tileId,
       startsAt: Date.now(),
       duration: 60_000,
       originalMovementType: 'troopMovementRaid',
@@ -49,7 +53,7 @@ describe('troop-movement-controllers', () => {
     const result = getVillageTroopMovements(
       database,
       createControllerArgs<'/tiles/:tileId/troop-movements'>({
-        path: { tileId: home.tile_id },
+        path: { tileId: home.tileId },
       }),
     );
 
@@ -63,58 +67,6 @@ describe('troop-movement-controllers', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
-
-  const getPlayerVillage = (database: DbFacade) =>
-    database.selectObject({
-      sql: `
-        SELECT v.id, v.tile_id, t.tribe
-        FROM villages v
-        JOIN players p ON p.id = v.player_id
-        JOIN tribe_ids t ON t.id = p.tribe_id
-        WHERE v.player_id = $player_id
-        ORDER BY v.id
-        LIMIT 1
-      `,
-      bind: { $player_id: PLAYER_ID },
-      schema: z.strictObject({
-        id: villageSchema.shape.id,
-        tile_id: villageSchema.shape.tileId,
-        tribe: tribeSchema,
-      }),
-    })!;
-
-  const createVillage = (
-    database: DbFacade,
-    name: string,
-  ): { id: number; tile_id: number } => {
-    const tileId = database.selectValue({
-      sql: `
-        SELECT id
-        FROM tiles
-        WHERE id NOT IN (SELECT tile_id FROM villages)
-        ORDER BY id
-        LIMIT 1
-      `,
-      schema: tileIdSchema,
-    })!;
-
-    const villageId = database.selectValue({
-      sql: `
-        INSERT INTO villages (name, slug, tile_id, player_id)
-        VALUES ($name, $slug, $tile_id, $player_id)
-        RETURNING id
-      `,
-      bind: {
-        $name: name,
-        $slug: `${name.toLowerCase().replaceAll(' ', '-')}-${tileId}`,
-        $tile_id: tileId,
-        $player_id: PLAYER_ID,
-      },
-      schema: villageSchema.shape.id,
-    })!;
-
-    return { id: villageId, tile_id: tileId };
-  };
 
   const insertTroopMovementEvent = (
     database: DbFacade,
@@ -164,16 +116,23 @@ describe('troop-movement-controllers', () => {
 
   test('validateTroopMovement should return validation errors', async () => {
     using database = await prepareTestDatabase();
-    const village = getPlayerVillage(database);
+    const village = getTestVillage(database);
 
     const result = validateTroopMovement(
       database,
       createControllerArgs<'/troop-movements/validate', 'post'>({
         body: {
           type: 'troopMovementAttack',
-          originTileId: village.tile_id,
+          originTileId: village.tileId,
           targetTileId: 999_999,
-          troops: [{ unitId: 'LEGIONNAIRE', amount: 1 }],
+          troops: [
+            {
+              unitId: 'LEGIONNAIRE',
+              amount: 1,
+              tileId: village.tileId,
+              sourceTileId: village.tileId,
+            },
+          ],
         },
       }),
     );
@@ -182,21 +141,133 @@ describe('troop-movement-controllers', () => {
     expect(result.errors).toContain('Target must be a village or an oasis');
   });
 
+  test('adventure preview counts accrued points without spending them', async () => {
+    using database = await prepareTestDatabase();
+
+    const { tileId } = getTestVillage(database);
+    vi.useFakeTimers();
+    vi.setSystemTime(9 * 60 * 60 * 1000);
+
+    database.exec({ sql: 'UPDATE servers SET created_at = 0' });
+    database.exec({
+      sql: 'UPDATE hero_adventures SET available = 0, last_updated_at = 0',
+    });
+
+    const result = validateTroopMovement(
+      database,
+      createControllerArgs<'/troop-movements/validate', 'post'>({
+        body: {
+          type: 'troopMovementAdventure',
+          originTileId: tileId,
+          targetTileId: tileId,
+          troops: [{ unitId: 'HERO', amount: 1, tileId, sourceTileId: tileId }],
+        },
+      }),
+    );
+
+    expect(result.errors).toStrictEqual([]);
+    expect(
+      database.selectValue({
+        sql: 'SELECT last_updated_at FROM hero_adventures LIMIT 1',
+        schema: z.number(),
+      }),
+    ).toBe(0);
+  });
+
+  test('return preview accepts an empty party', async () => {
+    using database = await prepareTestDatabase();
+
+    const { tileId } = getTestVillage(database);
+    const result = validateTroopMovement(
+      database,
+      createControllerArgs<'/troop-movements/validate', 'post'>({
+        body: {
+          type: 'troopMovementReturn',
+          originTileId: tileId,
+          targetTileId: tileId,
+          troops: [],
+        },
+      }),
+    );
+
+    expect(result.errors).toStrictEqual([]);
+  });
+
+  test('founding preview reports both occupied tiles and mixed parties', async () => {
+    using database = await prepareTestDatabase();
+
+    const village = getTestVillage(database);
+
+    const result = validateTroopMovement(
+      database,
+      createControllerArgs<'/troop-movements/validate', 'post'>({
+        body: {
+          type: 'troopMovementFindNewVillage',
+          originTileId: village.tileId,
+          targetTileId: village.tileId,
+          troops: [
+            {
+              unitId: 'GAUL_SETTLER',
+              amount: 3,
+              tileId: village.tileId,
+              sourceTileId: village.tileId,
+            },
+            {
+              unitId: 'PHALANX',
+              amount: 1,
+              tileId: village.tileId,
+              sourceTileId: village.tileId,
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(result.errors).toContain('Target tile must be unoccupied');
+
+    expect(result.errors).toContain('Exactly 3 settlers must be selected');
+  });
+
+  test('movement preview rejects a missing origin village', async () => {
+    using database = await prepareTestDatabase();
+
+    const result = validateTroopMovement(
+      database,
+      createControllerArgs<'/troop-movements/validate', 'post'>({
+        body: {
+          type: 'troopMovementRaid',
+          originTileId: 999_999,
+          targetTileId: getTestVillage(database).tileId,
+          troops: [
+            {
+              unitId: 'PHALANX',
+              amount: 1,
+              tileId: 999_999,
+              sourceTileId: 999_999,
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(result.errors).toStrictEqual(['Origin village does not exist']);
+  });
+
   test('getVillageTroopMovements should return outgoing and incoming movements', async () => {
     using database = await prepareTestDatabase();
 
     database.exec({ sql: 'DELETE FROM events' });
 
-    const currentVillage = getPlayerVillage(database);
-    const targetVillage = createVillage(database, 'Movement Target');
+    const currentVillage = getTestVillage(database);
+    const targetVillage = createTestVillage(database, 'Movement Target');
     const roster = getUnitsByTribeWithHero(currentVillage.tribe);
     const unitId = roster[0].id;
 
     insertTroopMovementEvent(database, {
       type: 'troopMovementAttack',
       villageId: currentVillage.id,
-      originTileId: currentVillage.tile_id,
-      targetTileId: targetVillage.tile_id,
+      originTileId: currentVillage.tileId,
+      targetTileId: targetVillage.tileId,
       startsAt: 1000,
       duration: 500,
       troops: [
@@ -208,8 +279,8 @@ describe('troop-movement-controllers', () => {
     insertTroopMovementEvent(database, {
       type: 'troopMovementReinforcements',
       villageId: targetVillage.id,
-      originTileId: targetVillage.tile_id,
-      targetTileId: currentVillage.tile_id,
+      originTileId: targetVillage.tileId,
+      targetTileId: currentVillage.tileId,
       startsAt: 2000,
       duration: 500,
       troops: [{ unitId, amount: 3 }],
@@ -218,7 +289,7 @@ describe('troop-movement-controllers', () => {
     const result = getVillageTroopMovements(
       database,
       createControllerArgs<'/tiles/:tileId/troop-movements'>({
-        path: { tileId: currentVillage.tile_id },
+        path: { tileId: currentVillage.tileId },
       }),
     );
 
@@ -233,12 +304,12 @@ describe('troop-movement-controllers', () => {
     }));
     expect(result[0]).toMatchObject({
       originatingVillageId: currentVillage.id,
-      targetTileId: targetVillage.tile_id,
+      targetTileId: targetVillage.tileId,
       troops: displayTroops,
     });
     expect(result[1]).toMatchObject({
       originatingVillageId: targetVillage.id,
-      targetTileId: currentVillage.tile_id,
+      targetTileId: currentVillage.tileId,
       troops: displayTroops,
     });
   });
@@ -248,7 +319,7 @@ describe('troop-movement-controllers', () => {
 
     database.exec({ sql: 'DELETE FROM events' });
 
-    const home = getPlayerVillage(database);
+    const home = getTestVillage(database);
     const sender = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE player_id != $player_id LIMIT 1',
       bind: { $player_id: PLAYER_ID },
@@ -262,7 +333,7 @@ describe('troop-movement-controllers', () => {
       type: 'troopMovementReinforcements',
       villageId: sender.id,
       originTileId: sender.tile_id,
-      targetTileId: home.tile_id,
+      targetTileId: home.tileId,
       startsAt: 1000,
       duration: 500,
     });
@@ -271,7 +342,7 @@ describe('troop-movement-controllers', () => {
     const result = getVillageTroopMovements(
       database,
       createControllerArgs<'/tiles/:tileId/troop-movements'>({
-        path: { tileId: home.tile_id },
+        path: { tileId: home.tileId },
       }),
     );
 
@@ -285,13 +356,13 @@ describe('troop-movement-controllers', () => {
 
     database.exec({ sql: 'DELETE FROM events' });
 
-    const home = getPlayerVillage(database);
+    const home = getTestVillage(database);
 
     insertTroopMovementEvent(database, {
       type: 'troopMovementReturn',
       villageId: home.id,
-      originTileId: home.tile_id,
-      targetTileId: home.tile_id,
+      originTileId: home.tileId,
+      targetTileId: home.tileId,
       startsAt: 1000,
       duration: 500,
       troops: [{ unitId: 'HERO', amount: 1 }],
@@ -301,7 +372,7 @@ describe('troop-movement-controllers', () => {
     const movements = getVillageTroopMovements(
       database,
       createControllerArgs<'/tiles/:tileId/troop-movements'>({
-        path: { tileId: home.tile_id },
+        path: { tileId: home.tileId },
       }),
     );
 
@@ -312,7 +383,7 @@ describe('troop-movement-controllers', () => {
     const stats = getVillageTroopMovementStats(
       database,
       createControllerArgs<'/tiles/:tileId/troop-movements/stats'>({
-        path: { tileId: home.tile_id },
+        path: { tileId: home.tileId },
       }),
     );
 
@@ -326,14 +397,14 @@ describe('troop-movement-controllers', () => {
 
     database.exec({ sql: 'DELETE FROM events' });
 
-    const home = getPlayerVillage(database);
-    const away = createVillage(database, 'Return Origin');
+    const home = getTestVillage(database);
+    const away = createTestVillage(database, 'Return Origin');
 
     insertTroopMovementEvent(database, {
       type: 'troopMovementReturn',
       villageId: home.id,
-      originTileId: away.tile_id,
-      targetTileId: home.tile_id,
+      originTileId: away.tileId,
+      targetTileId: home.tileId,
       startsAt: 1000,
       duration: 500,
       originalMovementType: 'troopMovementRaid',
@@ -342,21 +413,21 @@ describe('troop-movement-controllers', () => {
     const result = getVillageTroopMovements(
       database,
       createControllerArgs<'/tiles/:tileId/troop-movements'>({
-        path: { tileId: home.tile_id },
+        path: { tileId: home.tileId },
       }),
     );
 
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({
       originatingVillageId: away.id,
-      originatingTileId: away.tile_id,
-      targetTileId: home.tile_id,
+      originatingTileId: away.tileId,
+      targetTileId: home.tileId,
     });
 
     const stats = getVillageTroopMovementStats(
       database,
       createControllerArgs<'/tiles/:tileId/troop-movements/stats'>({
-        path: { tileId: home.tile_id },
+        path: { tileId: home.tileId },
       }),
     );
 
@@ -372,14 +443,14 @@ describe('troop-movement-controllers', () => {
     const oasisReturn = getVillageTroopMovements(
       database,
       createControllerArgs<'/tiles/:tileId/troop-movements'>({
-        path: { tileId: home.tile_id },
+        path: { tileId: home.tileId },
       }),
     );
 
     expect(oasisReturn[0]).toMatchObject({
       originatingVillageId: null,
       originatingVillageName: null,
-      originatingTileId: away.tile_id,
+      originatingTileId: away.tileId,
     });
   });
 
@@ -390,7 +461,7 @@ describe('troop-movement-controllers', () => {
 
       database.exec({ sql: 'DELETE FROM events' });
 
-      const home = getPlayerVillage(database);
+      const home = getTestVillage(database);
       const enemy = database.selectObject({
         sql: `
           SELECT v.id, v.tile_id, t.tribe
@@ -416,7 +487,7 @@ describe('troop-movement-controllers', () => {
         type,
         villageId: enemy.id,
         originTileId: enemy.tile_id,
-        targetTileId: home.tile_id,
+        targetTileId: home.tileId,
         startsAt: 1000,
         duration: 500,
         troops: [
@@ -428,7 +499,7 @@ describe('troop-movement-controllers', () => {
       insertTroopMovementEvent(database, {
         type,
         villageId: home.id,
-        originTileId: home.tile_id,
+        originTileId: home.tileId,
         targetTileId: enemy.tile_id,
         startsAt: 2000,
         duration: 500,
@@ -438,7 +509,7 @@ describe('troop-movement-controllers', () => {
       const result = getVillageTroopMovements(
         database,
         createControllerArgs<'/tiles/:tileId/troop-movements'>({
-          path: { tileId: home.tile_id },
+          path: { tileId: home.tileId },
         }),
       );
 
@@ -460,13 +531,13 @@ describe('troop-movement-controllers', () => {
           WHERE tile_id = $tile_id
             AND effect_id = (SELECT id FROM effect_ids WHERE effect = 'revealedIncomingTroopsAmount');
         `,
-        bind: { $tile_id: home.tile_id },
+        bind: { $tile_id: home.tileId },
       });
 
       const revealed = getVillageTroopMovements(
         database,
         createControllerArgs<'/tiles/:tileId/troop-movements'>({
-          path: { tileId: home.tile_id },
+          path: { tileId: home.tileId },
         }),
       );
 
@@ -484,14 +555,14 @@ describe('troop-movement-controllers', () => {
 
     database.exec({ sql: 'DELETE FROM events' });
 
-    const currentVillage = getPlayerVillage(database);
-    const otherVillage = createVillage(database, 'Scout Target');
+    const currentVillage = getTestVillage(database);
+    const otherVillage = createTestVillage(database, 'Scout Target');
 
     insertTroopMovementEvent(database, {
       type: 'troopMovementAttack',
       villageId: otherVillage.id,
-      originTileId: otherVillage.tile_id,
-      targetTileId: currentVillage.tile_id,
+      originTileId: otherVillage.tileId,
+      targetTileId: currentVillage.tileId,
       startsAt: 1000,
       duration: 500,
       scoutingTarget: 'resources',
@@ -500,8 +571,8 @@ describe('troop-movement-controllers', () => {
     insertTroopMovementEvent(database, {
       type: 'troopMovementAttack',
       villageId: otherVillage.id,
-      originTileId: otherVillage.tile_id,
-      targetTileId: currentVillage.tile_id,
+      originTileId: otherVillage.tileId,
+      targetTileId: currentVillage.tileId,
       startsAt: 1500,
       duration: 500,
     });
@@ -509,8 +580,8 @@ describe('troop-movement-controllers', () => {
     insertTroopMovementEvent(database, {
       type: 'troopMovementRaid',
       villageId: currentVillage.id,
-      originTileId: currentVillage.tile_id,
-      targetTileId: otherVillage.tile_id,
+      originTileId: currentVillage.tileId,
+      targetTileId: otherVillage.tileId,
       startsAt: 2000,
       duration: 500,
       scoutingTarget: 'defensiveStructures',
@@ -519,7 +590,7 @@ describe('troop-movement-controllers', () => {
     const result = getVillageTroopMovements(
       database,
       createControllerArgs<'/tiles/:tileId/troop-movements'>({
-        path: { tileId: currentVillage.tile_id },
+        path: { tileId: currentVillage.tileId },
       }),
     );
 
@@ -543,7 +614,7 @@ describe('troop-movement-controllers', () => {
     const stats = getVillageTroopMovementStats(
       database,
       createControllerArgs<'/tiles/:tileId/troop-movements/stats'>({
-        path: { tileId: currentVillage.tile_id },
+        path: { tileId: currentVillage.tileId },
       }),
     );
 
@@ -572,8 +643,8 @@ describe('troop-movement-controllers', () => {
 
     database.exec({ sql: 'DELETE FROM events;' });
 
-    const home = getPlayerVillage(database);
-    const secondHome = createVillage(database, 'Second Home');
+    const home = getTestVillage(database);
+    const secondHome = createTestVillage(database, 'Second Home');
 
     const enemy = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE player_id != 1 LIMIT 1;',
@@ -585,7 +656,7 @@ describe('troop-movement-controllers', () => {
 
     const base = {
       villageId: home.id,
-      originTileId: home.tile_id,
+      originTileId: home.tileId,
       targetTileId: enemy.tile_id,
       startsAt: 0,
       duration: 4000,
@@ -600,7 +671,7 @@ describe('troop-movement-controllers', () => {
       ...base,
       type: 'troopMovementAttack',
       villageId: secondHome.id,
-      originTileId: secondHome.tile_id,
+      originTileId: secondHome.tileId,
       duration: 2000,
     });
 
@@ -608,7 +679,7 @@ describe('troop-movement-controllers', () => {
       ...base,
       type: 'troopMovementReturn',
       originTileId: enemy.tile_id,
-      targetTileId: home.tile_id,
+      targetTileId: home.tileId,
       duration: 3000,
       originalMovementType: 'troopMovementRaid',
     });
@@ -618,7 +689,7 @@ describe('troop-movement-controllers', () => {
       type: 'troopMovementAttack',
       villageId: enemy.id,
       originTileId: enemy.tile_id,
-      targetTileId: home.tile_id,
+      targetTileId: home.tileId,
       duration: 1500,
     });
 
@@ -649,7 +720,7 @@ describe('troop-movement-controllers', () => {
     insertTroopMovementEvent(database, {
       ...base,
       type: 'troopMovementRaid',
-      targetTileId: secondHome.tile_id,
+      targetTileId: secondHome.tileId,
     });
 
     const movements = getTileTroopMovements(
@@ -673,7 +744,7 @@ describe('troop-movement-controllers', () => {
 
     database.exec({ sql: 'DELETE FROM events;' });
 
-    const home = getPlayerVillage(database);
+    const home = getTestVillage(database);
 
     const enemy = database.selectObject({
       sql: 'SELECT id, tile_id FROM villages WHERE player_id != 1 LIMIT 1;',
@@ -718,14 +789,14 @@ describe('troop-movement-controllers', () => {
 
     database.exec({ sql: 'DELETE FROM events;' });
 
-    const home = getPlayerVillage(database);
-    const target = createVillage(database, 'Return Origin');
+    const home = getTestVillage(database);
+    const target = createTestVillage(database, 'Return Origin');
 
     const eventId = insertTroopMovementEvent(database, {
       type: 'troopMovementReturn',
       villageId: home.id,
-      originTileId: target.tile_id,
-      targetTileId: home.tile_id,
+      originTileId: target.tileId,
+      targetTileId: home.tileId,
       startsAt: 1000,
       duration: 500,
       originalMovementType: 'troopMovementRaid',
@@ -734,7 +805,7 @@ describe('troop-movement-controllers', () => {
     const movements = getTileTroopMovements(
       database,
       createControllerArgs<'/tiles/:tileId/movements'>({
-        path: { tileId: home.tile_id },
+        path: { tileId: home.tileId },
       }),
     );
 
@@ -749,9 +820,9 @@ describe('troop-movement-controllers', () => {
       expect.objectContaining({
         id: eventId,
         originName: 'Return Origin',
-        originCoordinates: coordinates(target.tile_id),
-        targetTileId: home.tile_id,
-        targetCoordinates: coordinates(home.tile_id),
+        originCoordinates: coordinates(target.tileId),
+        targetTileId: home.tileId,
+        targetCoordinates: coordinates(home.tileId),
       }),
     ]);
   });
@@ -761,8 +832,8 @@ describe('troop-movement-controllers', () => {
 
     database.exec({ sql: 'DELETE FROM events' });
 
-    const home = getPlayerVillage(database);
-    const away = createVillage(database, 'Stats Target');
+    const home = getTestVillage(database);
+    const away = createTestVillage(database, 'Stats Target');
 
     const cases = [
       ['troopMovementAttack', home, away, 'offensiveMovementOutgoing'],
@@ -779,14 +850,14 @@ describe('troop-movement-controllers', () => {
       insertTroopMovementEvent(database, {
         type,
         villageId: type === 'troopMovementReturn' ? target.id : origin.id,
-        originTileId: origin.tile_id,
-        targetTileId: target.tile_id,
+        originTileId: origin.tileId,
+        targetTileId: target.tileId,
         startsAt: 1000,
         duration: (index + 1) * 500,
       });
     }
 
-    const path = { tileId: home.tile_id };
+    const path = { tileId: home.tileId };
 
     const movements = getVillageTroopMovements(
       database,
@@ -824,13 +895,13 @@ describe('troop-movement-controllers', () => {
 
     vi.setSystemTime(new Date(1_000_000));
 
-    const currentVillage = getPlayerVillage(database);
-    const targetVillage = createVillage(database, 'Cancel Target');
+    const currentVillage = getTestVillage(database);
+    const targetVillage = createTestVillage(database, 'Cancel Target');
     const eventId = insertTroopMovementEvent(database, {
       type: 'troopMovementAttack',
       villageId: currentVillage.id,
-      originTileId: currentVillage.tile_id,
-      targetTileId: targetVillage.tile_id,
+      originTileId: currentVillage.tileId,
+      targetTileId: targetVillage.tileId,
       startsAt: 970_000,
       duration: 120_000,
     });
@@ -873,8 +944,8 @@ describe('troop-movement-controllers', () => {
     expect(returnEvent.type).toBe('troopMovementReturn');
     expect(returnEvent.starts_at).toBe(1_000_000);
     expect(returnEvent.duration).toBe(30_000);
-    expect(returnEvent.origin_tile_id).toBe(targetVillage.tile_id);
-    expect(returnEvent.target_tile_id).toBe(currentVillage.tile_id);
+    expect(returnEvent.origin_tile_id).toBe(targetVillage.tileId);
+    expect(returnEvent.target_tile_id).toBe(currentVillage.tileId);
     expect(returnEvent.original_movement_type).toBe('troopMovementAttack');
   });
 
@@ -896,13 +967,13 @@ describe('troop-movement-controllers', () => {
 
     database.exec({ sql: 'DELETE FROM events' });
 
-    const currentVillage = getPlayerVillage(database);
-    const targetVillage = createVillage(database, 'Return Target');
+    const currentVillage = getTestVillage(database);
+    const targetVillage = createTestVillage(database, 'Return Target');
     const eventId = insertTroopMovementEvent(database, {
       type: 'troopMovementReturn',
       villageId: currentVillage.id,
-      originTileId: targetVillage.tile_id,
-      targetTileId: currentVillage.tile_id,
+      originTileId: targetVillage.tileId,
+      targetTileId: currentVillage.tileId,
       startsAt: 1000,
       duration: 500,
       originalMovementType: 'troopMovementAttack',
@@ -925,13 +996,13 @@ describe('troop-movement-controllers', () => {
 
     vi.setSystemTime(new Date(1_000_000));
 
-    const currentVillage = getPlayerVillage(database);
-    const targetVillage = createVillage(database, 'Expired Target');
+    const currentVillage = getTestVillage(database);
+    const targetVillage = createTestVillage(database, 'Expired Target');
     const eventId = insertTroopMovementEvent(database, {
       type: 'troopMovementAttack',
       villageId: currentVillage.id,
-      originTileId: currentVillage.tile_id,
-      targetTileId: targetVillage.tile_id,
+      originTileId: currentVillage.tileId,
+      targetTileId: targetVillage.tileId,
       startsAt: 938_999,
       duration: 120_000,
     });

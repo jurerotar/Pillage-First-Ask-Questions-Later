@@ -32,19 +32,17 @@ export type CreateEvents = <T extends GameEventType>(
   args: EventCreationArgs<T>,
 ) => void;
 
-type CreationMethods = {
-  validate: (now: number) => void;
-  // The total for the request, including every row in a batch.
-  cost: () => ResourceBundle;
-  startTime: () => number;
+type CreationRules = {
+  validate: (now: number) => string[];
   duration: (startsAt: number) => number;
-  chargeAt: (startsAt: number) => number;
+  // The total for the request, including every row in a batch.
+  cost?: () => ResourceBundle;
+  startTime?: () => number;
+  chargeAt?: (startsAt: number) => number;
+  afterInsert?: (startsAt: number, now: number) => void;
 };
 
-type CreationRules = Pick<CreationMethods, 'duration'> &
-  Partial<CreationMethods> & {
-    afterInsert?: (startsAt: number, now: number) => void;
-  };
+type CreationMethods = Required<Omit<CreationRules, 'afterInsert'>>;
 
 export type EventResolver<T extends GameEventType> = {
   create: (
@@ -65,7 +63,6 @@ export const defineEventResolver = <T extends GameEventType>(
 ): EventResolver<T> => ({
   create: (database, event) => {
     const { afterInsert, ...methods } = {
-      validate: () => undefined,
       cost: (): ResourceBundle => [0, 0, 0, 0],
       startTime: Date.now,
       chargeAt: Date.now,
