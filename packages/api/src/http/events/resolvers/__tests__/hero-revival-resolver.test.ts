@@ -18,45 +18,27 @@ import { createEvents } from '../../../../utils/create-event';
 import { heroRevivalResolver } from '../hero-revival-resolver';
 
 describe('creation validation', () => {
-  test('heroRevival - returns an error if hero is already alive', async () => {
-    using database = await prepareTestDatabase();
+  test.each([
+    [100, ['Hero is already alive']],
+    [0, []],
+  ] as const)(
+    'validates revival at %i health',
+    async (health, expectedErrors) => {
+      using database = await prepareTestDatabase();
 
-    const { id: villageId } = getTestVillage(database);
+      const { id: villageId } = getTestVillage(database);
+      database.exec({
+        sql: 'UPDATE heroes SET health = $health WHERE player_id = $player_id',
+        bind: { $health: health, $player_id: PLAYER_ID },
+      });
 
-    database.exec({
-      sql: 'UPDATE heroes SET health = 100 WHERE player_id = $player_id',
-      bind: { $player_id: PLAYER_ID },
-    });
+      const event = createHeroRevivalEventMock({ villageId });
 
-    expect(
-      getCreationRules(
-        database,
-        createHeroRevivalEventMock({
-          villageId,
-        }),
-      ).validate(Date.now()),
-    ).toStrictEqual(['Hero is already alive']);
-  });
-
-  test('heroRevival - returns no errors if hero is dead', async () => {
-    using database = await prepareTestDatabase();
-
-    const { id: villageId } = getTestVillage(database);
-
-    database.exec({
-      sql: 'UPDATE heroes SET health = 0 WHERE player_id = $player_id',
-      bind: { $player_id: PLAYER_ID },
-    });
-
-    expect(
-      getCreationRules(
-        database,
-        createHeroRevivalEventMock({
-          villageId,
-        }),
-      ).validate(Date.now()),
-    ).toStrictEqual([]);
-  });
+      expect(
+        getCreationRules(database, event).validate(Date.now()),
+      ).toStrictEqual(expectedErrors);
+    },
+  );
 });
 
 describe('creation cost', () => {
@@ -202,14 +184,12 @@ describe('resolve', () => {
 
     expect(effects).toHaveLength(4);
 
-    const effectNames = effects.map((e) => e);
+    expect(effects).toContain('woodProduction');
 
-    expect(effectNames).toContain('woodProduction');
+    expect(effects).toContain('clayProduction');
 
-    expect(effectNames).toContain('clayProduction');
+    expect(effects).toContain('ironProduction');
 
-    expect(effectNames).toContain('ironProduction');
-
-    expect(effectNames).toContain('wheatProduction');
+    expect(effects).toContain('wheatProduction');
   });
 });

@@ -387,31 +387,21 @@ describe('trade route', () => {
     return result;
   };
 
-  test('offline hourly crop routes of 6000 match live processing', async () => {
-    const live = await runOvernightRoute(6000, false);
-    const offline = await runOvernightRoute(6000, true);
+  test.each([
+    [6000, 94000],
+    [25000, 75000],
+  ])(
+    'offline hourly crop routes of %i match live processing',
+    async (shipment, expectedSource) => {
+      const live = await runOvernightRoute(shipment, false);
+      const offline = await runOvernightRoute(shipment, true);
 
-    expect(offline).toStrictEqual(live);
-
-    expect(offline.source).toBe(94000);
-
-    expect(offline.target).toBeGreaterThan(200000);
-
-    expect(offline.reports).toBeGreaterThan(0);
-  });
-
-  test('offline hourly crop routes of 25000 match live processing', async () => {
-    const live = await runOvernightRoute(25000, false);
-    const offline = await runOvernightRoute(25000, true);
-
-    expect(offline).toStrictEqual(live);
-
-    expect(offline.source).toBe(75000);
-
-    expect(offline.target).toBeGreaterThan(200000);
-
-    expect(offline.reports).toBeGreaterThan(0);
-  });
+      expect(offline).toStrictEqual(live);
+      expect(offline.source).toBe(expectedSource);
+      expect(offline.target).toBeGreaterThan(200000);
+      expect(offline.reports).toBeGreaterThan(0);
+    },
+  );
 
   test('overdue routes preserve the resource reserve at departure time', async () => {
     using database = await prepareTestDatabase();

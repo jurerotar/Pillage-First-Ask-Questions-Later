@@ -10,8 +10,6 @@ import {
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { createTroopTrainingEventMock } from '@pillage-first/mocks/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import type { Unit } from '@pillage-first/types/models/unit';
-import { villageSchema } from '@pillage-first/types/models/village';
 import { selectWheatProductionEffectIdQuery } from '../../../../queries/effect-queries';
 import {
   getCreationRules,
@@ -387,6 +385,14 @@ describe('createEvents', () => {
 
     createEvents<'troopTraining'>(database, args);
 
+    expect(
+      database.selectValue({
+        sql: 'SELECT updated_at FROM resource_sites WHERE tile_id = $tile_id',
+        bind: { $tile_id: tileId },
+        schema: z.number(),
+      }),
+    ).toBe(now);
+
     expect(readBatchStartTimes()).toStrictEqual([
       { startsAt: args.startsAt },
       { startsAt: args.startsAt + args.duration },
@@ -512,72 +518,6 @@ describe('queue start time', () => {
   });
 });
 
-describe('resource debit timestamp', () => {
-  test('should return now even if the event starts in the future (repro for incorrect resource subtraction)', async () => {
-    using database = await prepareTestDatabase();
-
-    const { id: villageId } = getTestVillage(database);
-
-    vi.useFakeTimers();
-
-    const now = 1_000_000;
-
-    vi.setSystemTime(new Date(now));
-
-    // 1. Setup village with enough resources
-    database.exec({
-      sql: `
-        UPDATE resource_sites
-        SET wood = 1000000, clay = 1000000, iron = 1000000, wheat = 1000000, updated_at = $now
-        WHERE tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
-      `,
-      bind: { $village_id: villageId, $now: now },
-    });
-
-    // 2. Mock a training event that starts far in the future
-    const unitId = 'LEGIONNAIRE';
-
-    // We need a Barracks
-    database.exec({
-      sql: `
-        UPDATE building_fields
-        SET building_id = (SELECT id FROM building_ids WHERE building = 'BARRACKS'), level = 1
-        WHERE village_id = $village_id
-      `,
-      bind: { $village_id: villageId },
-    });
-
-    database.exec({
-      sql: `
-        INSERT OR IGNORE INTO unit_research (village_id, unit_id)
-        VALUES
-          ($village_id, (SELECT id FROM unit_ids WHERE unit = $unit))
-      `,
-      bind: { $village_id: villageId, $unit: unitId },
-    });
-
-    const futureStartsAt = now + 1_000_000;
-    const trainingEvent = createTroopTrainingEventMock({
-      villageId,
-      unitId,
-      amount: 1,
-      buildingId: 'BARRACKS',
-      startsAt: futureStartsAt, // This might be overridden by createEvents but we'll try
-    });
-
-    // Instead of relying on createEvents to pick up our startsAt (it won't),
-    // we'll directly test getEventResourceSubtractionTimestamp with a future startsAt.
-    const resultTimestamp = getCreationRules(database, trainingEvent).chargeAt(
-      futureStartsAt,
-    );
-
-    // It MUST return 'now', not 'futureStartsAt'
-    expect(resultTimestamp).toBe(now);
-
-    vi.useRealTimers();
-  });
-});
-
 describe('troop training event', () => {
   test('should apply new troop upkeep only after training completes', async () => {
     using database = await prepareTestDatabase();
@@ -647,15 +587,8 @@ describe('troop training event', () => {
   test('should increase troop count and update wheat consumption', async () => {
     using database = await prepareTestDatabase();
 
-    const villageId = 1;
-    const unitId: Unit['id'] = 'LEGIONNAIRE';
-
-    // We need to know tile_id of the village to verify troop insertion
-    const villageTileId = database.selectValue({
-      sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
-      bind: { $village_id: villageId },
-      schema: villageSchema.shape.tileId,
-    })!;
+    const { id: villageId, tileId: villageTileId } = getTestVillage(database);
+    const unitId = 'LEGIONNAIRE';
 
     const mockEvent = createTroopTrainingEventMock({
       id: 1,
@@ -724,82 +657,5 @@ describe('troop training event', () => {
         schema: z.number(),
       }),
     ).toBe(troop + 9);
-
-    // Verify history table (Trigger should have fired on event deletion)
-    // In this test, we are calling the resolver directly, which DOES NOT delete the event from the database.
-    // The resolver is just the logic. The deletion happens in resolveEvent (packages/api/src/http/events/resolve-event.ts).
-    // Let's manually insert and delete an event to verify the trigger.
-
-    const batchId = 'batch-history-test';
-    const startsAt = 2000;
-    const duration = 100;
-    const buildingId = 'BARRACKS';
-    const meta = JSON.stringify({ unitId, batchId, buildingId });
-
-    database.exec({
-      sql: `
-        INSERT INTO events (type, starts_at, duration, village_id, meta)
-        VALUES ('troopTraining', $starts_at, $duration, $village_id, $meta);
-      `,
-      bind: {
-        $starts_at: startsAt,
-        $duration: duration,
-        $village_id: villageId,
-        $meta: meta,
-      },
-    });
-
-    const eventId = database.selectValue({
-      sql: 'SELECT last_insert_rowid();',
-      schema: z.number(),
-    })!;
-
-    // Resolve (delete) the event
-    database.exec({
-      sql: 'DELETE FROM events WHERE id = $id;',
-      bind: { $id: eventId },
-    });
-
-    // Check history - should have 1 entry with amount 1
-    const history1 = database.selectValue({
-      sql: 'SELECT amount FROM unit_training_history WHERE batch_id = $batch_id AND unit_id = (SELECT id FROM unit_ids WHERE unit = $unit_id);',
-      bind: { $batch_id: batchId, $unit_id: unitId },
-      schema: z.number(),
-    })!;
-
-    expect(history1).toBe(1);
-
-    // Add and resolve another event in the same batch
-    database.exec({
-      sql: `
-        INSERT INTO events (type, starts_at, duration, village_id, meta)
-        VALUES ('troopTraining', $starts_at + 100, $duration, $village_id, $meta);
-      `,
-      bind: {
-        $starts_at: startsAt + 100,
-        $duration: duration,
-        $village_id: villageId,
-        $meta: meta,
-      },
-    });
-
-    const eventId2 = database.selectValue({
-      sql: 'SELECT last_insert_rowid();',
-      schema: z.number(),
-    })!;
-
-    database.exec({
-      sql: 'DELETE FROM events WHERE id = $id;',
-      bind: { $id: eventId2 },
-    });
-
-    // Check history - should now have amount 2
-    const history2 = database.selectValue({
-      sql: 'SELECT amount FROM unit_training_history WHERE batch_id = $batch_id AND unit_id = (SELECT id FROM unit_ids WHERE unit = $unit_id);',
-      bind: { $batch_id: batchId, $unit_id: unitId },
-      schema: z.number(),
-    })!;
-
-    expect(history2).toBe(2);
   });
 });

@@ -9,11 +9,27 @@ import {
   createBuildingLevelChangeEventMock,
   createGameEventMock,
 } from '@pillage-first/mocks/event';
+import { createEventDtoSchema } from '@pillage-first/types/dtos/event';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import type { Unit } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { createEvents } from '../create-event';
 import { getCreationRules, insertTestEvents } from './event-resolver-helpers';
+
+describe('createEventDtoSchema', () => {
+  test('rejects unit improvement levels above 20', () => {
+    const result = createEventDtoSchema.safeParse({
+      type: 'unitImprovement',
+      villageId: 1,
+      unitId: 'PHALANX',
+      level: 21,
+    });
+
+    expect(result.error?.issues).toContainEqual(
+      expect.objectContaining({ path: ['level'], code: 'too_big' }),
+    );
+  });
+});
 
 describe('insert side effects', () => {
   test('troopMovement - should remove troops for multiple movements', async () => {

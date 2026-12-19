@@ -115,41 +115,27 @@ describe('creation validation', () => {
     ).toStrictEqual(['Unit does not belong to village tribe']);
   });
 
-  test('unitResearch - returns an error if research building requirements are missing', async () => {
-    using database = await prepareTestDatabase();
+  test.each([
+    [2, ['Unit research requirements are not met']],
+    [3, []],
+  ] as const)(
+    'validates Swordsman research at Academy level %i',
+    async (level, expectedErrors) => {
+      using database = await prepareTestDatabase();
 
-    const { id: villageId } = getTestVillage(database);
+      const { id: villageId } = getTestVillage(database);
+      setTestBuildingLevel(database, villageId, 'ACADEMY', level);
 
-    setTestBuildingLevel(database, villageId, 'ACADEMY', 2);
+      const event = createUnitResearchEventMock({
+        villageId,
+        unitId: 'SWORDSMAN',
+      });
 
-    expect(
-      getCreationRules(
-        database,
-        createUnitResearchEventMock({
-          villageId,
-          unitId: 'SWORDSMAN',
-        }),
-      ).validate(Date.now()),
-    ).toStrictEqual(['Unit research requirements are not met']);
-  });
-
-  test('unitResearch - returns no errors if research building requirements are met', async () => {
-    using database = await prepareTestDatabase();
-
-    const { id: villageId } = getTestVillage(database);
-
-    setTestBuildingLevel(database, villageId, 'ACADEMY', 3);
-
-    expect(
-      getCreationRules(
-        database,
-        createUnitResearchEventMock({
-          villageId,
-          unitId: 'SWORDSMAN',
-        }),
-      ).validate(Date.now()),
-    ).toStrictEqual([]);
-  });
+      expect(
+        getCreationRules(database, event).validate(Date.now()),
+      ).toStrictEqual(expectedErrors);
+    },
+  );
 });
 
 describe('creation cost', () => {

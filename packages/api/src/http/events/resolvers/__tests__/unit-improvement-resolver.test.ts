@@ -184,21 +184,6 @@ describe('creation validation', () => {
     expect(rules.startTime()).toBe(now);
   });
 
-  test('unitImprovement - should throw if target level exceeds 20', async () => {
-    using database = await prepareTestDatabase();
-
-    const { id: villageId } = getTestVillage(database);
-
-    expect(() =>
-      createEvents<'unitImprovement'>(database, {
-        type: 'unitImprovement',
-        villageId,
-        unitId: 'PHALANX',
-        level: 21,
-      }),
-    ).toThrow(z.ZodError);
-  });
-
   test('unitImprovement - returns an error if smithy level is lower than requested upgrade level', async () => {
     using database = await prepareTestDatabase();
 

@@ -41,24 +41,6 @@ describe('creation validation', () => {
     ).toStrictEqual(['Building level cannot exceed max level']);
   });
 
-  test('buildingConstruction - returns an error if target level exceeds max level', async () => {
-    using database = await prepareTestDatabase();
-
-    const { id: villageId } = getTestVillage(database);
-    const { maxLevel } = getBuildingDefinition('MAIN_BUILDING');
-
-    expect(
-      getCreationRules(
-        database,
-        createBuildingLevelChangeEventMock({
-          villageId,
-          buildingId: 'MAIN_BUILDING',
-          level: maxLevel + 1,
-        }),
-      ).validate(Date.now()),
-    ).toStrictEqual(['Building level cannot exceed max level']);
-  });
-
   test('buildingLevelChange - should not check construction requirements for level ups', async () => {
     using database = await prepareTestDatabase();
 

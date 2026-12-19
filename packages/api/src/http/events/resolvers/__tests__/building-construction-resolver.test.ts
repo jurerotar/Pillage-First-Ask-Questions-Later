@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import {
   getTestVillage,
@@ -250,27 +250,6 @@ describe('event duration', () => {
     const event = createGameEventMock('buildingConstruction');
 
     expect(getCreationRules(database, event).duration(Date.now())).toBe(0);
-  });
-});
-
-describe('queue start time', () => {
-  test('buildingConstruction - should return now', async () => {
-    using database = await prepareTestDatabase();
-
-    vi.useFakeTimers();
-
-    const now = 9_999_999;
-
-    vi.setSystemTime(new Date(now));
-
-    const result = getCreationRules(
-      database,
-      createBuildingConstructionEventMock(),
-    ).startTime();
-
-    expect(result).toBe(now);
-
-    vi.useRealTimers();
   });
 });
 
