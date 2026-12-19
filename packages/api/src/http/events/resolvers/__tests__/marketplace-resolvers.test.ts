@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import {
   createTestVillage,
+  getTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
   setTestVillageResources,
@@ -21,7 +22,6 @@ import {
   resourcesSchema,
 } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
-import { villageSchema } from '@pillage-first/types/models/village';
 import { insertTradeRouteQuery } from '../../../../queries/trade-route-queries';
 import { createEvents } from '../../../../utils/create-event';
 import { calculateResourceSiteResourcesAt } from '../../../../utils/resource-site';
@@ -35,24 +35,6 @@ import {
 import { createSchedulerDataSource } from '../../scheduler/scheduler-data-source';
 
 const NOW = 1_000_000;
-
-const getPlayerVillage = (
-  database: Awaited<ReturnType<typeof prepareTestDatabase>>,
-) =>
-  database.selectObject({
-    sql: `
-      SELECT id, tile_id
-      FROM villages
-      WHERE player_id = $player_id
-      ORDER BY id
-      LIMIT 1;
-    `,
-    bind: { $player_id: PLAYER_ID },
-    schema: z.strictObject({
-      id: villageSchema.shape.id,
-      tile_id: villageSchema.shape.tileId,
-    }),
-  })!;
 
 const getVillageResources = (
   database: Awaited<ReturnType<typeof prepareTestDatabase>>,
@@ -142,7 +124,7 @@ describe('marketplace resolvers', () => {
       vi.useFakeTimers();
       vi.setSystemTime(NOW);
 
-      const source = getPlayerVillage(database);
+      const source = getTestVillage(database);
       const target = createTestVillage(database, 'Query Budget Target', {
         resourceSite: { updatedAt: NOW },
       });
@@ -151,7 +133,7 @@ describe('marketplace resolvers', () => {
 
       const resources = { wood: 500, clay: 500, iron: 500, wheat: 500 };
 
-      setTestVillageResources(database, source.tile_id, resources, NOW);
+      setTestVillageResources(database, source.tileId, resources, NOW);
 
       const eventId = insertTradeRoute(
         database,
@@ -173,7 +155,7 @@ describe('marketplace resolvers', () => {
             villageId: source.id,
             targetVillageId: source.id,
             originTileId: target.tileId,
-            targetTileId: source.tile_id,
+            targetTileId: source.tileId,
             resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
             merchantAmount: 1,
             startsAt: NOW,
@@ -213,7 +195,7 @@ describe('marketplace resolvers', () => {
         }
       }
 
-      expect(getVillageResources(database, source.tile_id)).toStrictEqual({
+      expect(getVillageResources(database, source.tileId)).toStrictEqual({
         ...resources,
         wood: scenario === 'departure' ? 400 : 500,
       });
@@ -245,11 +227,11 @@ describe('marketplace resolvers', () => {
       vi.useFakeTimers();
       vi.setSystemTime(NOW);
 
-      const source = getPlayerVillage(database);
+      const source = getTestVillage(database);
       const target = createTestVillage(database, 'Inactive Route Target');
       const resources = { wood: 500, clay: 500, iron: 500, wheat: 500 };
 
-      setTestVillageResources(database, source.tile_id, resources, NOW);
+      setTestVillageResources(database, source.tileId, resources, NOW);
 
       const eventId = insertTradeRoute(
         database,
@@ -272,7 +254,7 @@ describe('marketplace resolvers', () => {
 
       createSchedulerDataSource(database).resolveEvent(eventId);
 
-      expect(getVillageResources(database, source.tile_id)).toStrictEqual(
+      expect(getVillageResources(database, source.tileId)).toStrictEqual(
         resources,
       );
 
@@ -300,7 +282,7 @@ describe('marketplace resolvers', () => {
       vi.useFakeTimers();
       vi.setSystemTime(NOW);
 
-      const source = getPlayerVillage(database);
+      const source = getTestVillage(database);
       const target = createTestVillage(database, 'Rollback Route Target', {
         resourceSite: { updatedAt: NOW },
       });
@@ -309,7 +291,7 @@ describe('marketplace resolvers', () => {
 
       const resources = { wood: 500, clay: 500, iron: 500, wheat: 500 };
 
-      setTestVillageResources(database, source.tile_id, resources, NOW);
+      setTestVillageResources(database, source.tileId, resources, NOW);
 
       const eventId = insertTradeRoute(
         database,
@@ -338,7 +320,7 @@ describe('marketplace resolvers', () => {
           : scheduler.resolveEvents([eventId]),
       ).toThrow('simulated event insertion failure');
 
-      expect(getVillageResources(database, source.tile_id)).toStrictEqual(
+      expect(getVillageResources(database, source.tileId)).toStrictEqual(
         resources,
       );
 
@@ -368,14 +350,14 @@ describe('marketplace resolvers', () => {
     database.exec({ sql: 'DELETE FROM events;' });
     database.exec({ sql: 'DELETE FROM effects;' });
 
-    const source = getPlayerVillage(database);
+    const source = getTestVillage(database);
     const target = createTestVillage(database, 'Overnight Target', {
       resourceSite: { updatedAt: NOW },
     });
     setTestBuildingLevel(database, source.id, 'MARKETPLACE', 20, 32);
 
     for (const [tileId, production, capacity] of [
-      [source.tile_id, 34000, 100000],
+      [source.tileId, 34000, 100000],
       [target.tileId, -shipment, 320000],
     ]) {
       for (const [effect, value] of [
@@ -399,7 +381,7 @@ describe('marketplace resolvers', () => {
 
     setTestVillageResources(
       database,
-      source.tile_id,
+      source.tileId,
       {
         wood: 0,
         clay: 0,
@@ -439,7 +421,7 @@ describe('marketplace resolvers', () => {
     }
 
     const result = {
-      source: calculateResourceSiteResourcesAt(database, source.tile_id, end)
+      source: calculateResourceSiteResourcesAt(database, source.tileId, end)
         .currentWheat,
       target: calculateResourceSiteResourcesAt(database, target.tileId, end)
         .currentWheat,
@@ -481,14 +463,14 @@ describe('marketplace resolvers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const source = getPlayerVillage(database);
+    const source = getTestVillage(database);
     const target = createTestVillage(database, 'Overdue Reserve Target', {
       resourceSite: { updatedAt: NOW },
     });
     setTestBuildingLevel(database, source.id, 'MARKETPLACE', 1, 32);
     setTestVillageResources(
       database,
-      source.tile_id,
+      source.tileId,
       {
         wood: 500,
         clay: 500,
@@ -508,7 +490,7 @@ describe('marketplace resolvers', () => {
     vi.setSystemTime(NOW + 16 * 3_600_000);
     resolveEvent(database, eventId);
 
-    expect(getVillageResources(database, source.tile_id).wood).toBe(400);
+    expect(getVillageResources(database, source.tileId).wood).toBe(400);
     expect(
       database.selectValue({
         sql: "SELECT JSON_EXTRACT(meta, '$.resources.wood') FROM events WHERE type = 'resourceTransfer';",
@@ -518,7 +500,7 @@ describe('marketplace resolvers', () => {
     expect(
       database.selectValue({
         sql: 'SELECT updated_at FROM resource_sites WHERE tile_id = $tile_id;',
-        bind: { $tile_id: source.tile_id },
+        bind: { $tile_id: source.tileId },
         schema: z.number(),
       }),
     ).toBe(NOW);
@@ -531,7 +513,7 @@ describe('marketplace resolvers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Resolver Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -550,7 +532,7 @@ describe('marketplace resolvers', () => {
       createResourceTransferEventMock({
         villageId: sourceVillage.id,
         targetVillageId: targetVillage.id,
-        originTileId: sourceVillage.tile_id,
+        originTileId: sourceVillage.tileId,
         targetTileId: targetVillage.tileId,
         startsAt: NOW,
         duration: 5000,
@@ -605,7 +587,7 @@ describe('marketplace resolvers', () => {
       timestamp: resolvesAt,
       report_type: 'trade',
       report_outcome: 'incomingMerchantsArrived',
-      origin_tile_id: sourceVillage.tile_id,
+      origin_tile_id: sourceVillage.tileId,
       target_tile_id: targetVillage.tileId,
       wood: 100,
       clay: 50,
@@ -622,7 +604,7 @@ describe('marketplace resolvers', () => {
             AND tr.target_tile_id = $target_tile_id;
         `,
         bind: {
-          $origin_tile_id: sourceVillage.tile_id,
+          $origin_tile_id: sourceVillage.tileId,
           $target_tile_id: targetVillage.tileId,
         },
         schema: z.number(),
@@ -682,7 +664,7 @@ describe('marketplace resolvers', () => {
       village_id: sourceVillage.id,
       target_village_id: sourceVillage.id,
       origin_tile_id: targetVillage.tileId,
-      target_tile_id: sourceVillage.tile_id,
+      target_tile_id: sourceVillage.tileId,
       merchant_amount: 1,
       wood: 0,
       clay: 0,
@@ -697,14 +679,14 @@ describe('marketplace resolvers', () => {
 
     database.exec({ sql: 'DELETE FROM events;' });
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Noop Return Target', {
       resourceSite: { updatedAt: NOW },
     });
 
     setTestVillageResources(
       database,
-      sourceVillage.tile_id,
+      sourceVillage.tileId,
       {
         wood: 500,
         clay: 500,
@@ -720,7 +702,7 @@ describe('marketplace resolvers', () => {
         villageId: sourceVillage.id,
         targetVillageId: sourceVillage.id,
         originTileId: targetVillage.tileId,
-        targetTileId: sourceVillage.tile_id,
+        targetTileId: sourceVillage.tileId,
         startsAt: NOW,
         duration: 5000,
         merchantAmount: 1,
@@ -730,7 +712,7 @@ describe('marketplace resolvers', () => {
 
     resolveEvent(database, eventId);
 
-    expect(getVillageResources(database, sourceVillage.tile_id)).toStrictEqual({
+    expect(getVillageResources(database, sourceVillage.tileId)).toStrictEqual({
       wood: 500,
       clay: 500,
       iron: 500,
@@ -751,7 +733,7 @@ describe('marketplace resolvers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Repeat Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -759,7 +741,7 @@ describe('marketplace resolvers', () => {
     setTestBuildingLevel(database, sourceVillage.id, 'MARKETPLACE', 1, 32);
     setTestVillageResources(
       database,
-      sourceVillage.tile_id,
+      sourceVillage.tileId,
       {
         wood: 500,
         clay: 500,
@@ -775,7 +757,7 @@ describe('marketplace resolvers', () => {
         villageId: sourceVillage.id,
         targetVillageId: sourceVillage.id,
         originTileId: targetVillage.tileId,
-        targetTileId: sourceVillage.tile_id,
+        targetTileId: sourceVillage.tileId,
         startsAt: NOW,
         duration: 5000,
         merchantAmount: 1,
@@ -822,7 +804,7 @@ describe('marketplace resolvers', () => {
       starts_at: NOW + 5000,
       village_id: sourceVillage.id,
       target_village_id: targetVillage.id,
-      origin_tile_id: sourceVillage.tile_id,
+      origin_tile_id: sourceVillage.tileId,
       target_tile_id: targetVillage.tileId,
       wood: 100,
       clay: 50,
@@ -832,7 +814,7 @@ describe('marketplace resolvers', () => {
       repeat_remaining: 1,
       repeat_wood: 100,
     });
-    expect(getVillageResources(database, sourceVillage.tile_id)).toStrictEqual({
+    expect(getVillageResources(database, sourceVillage.tileId)).toStrictEqual({
       wood: 400,
       clay: 450,
       iron: 475,
@@ -847,7 +829,7 @@ describe('marketplace resolvers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Missing Repeat Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -855,7 +837,7 @@ describe('marketplace resolvers', () => {
     setTestBuildingLevel(database, sourceVillage.id, 'MARKETPLACE', 1, 32);
     setTestVillageResources(
       database,
-      sourceVillage.tile_id,
+      sourceVillage.tileId,
       {
         wood: 0,
         clay: 0,
@@ -871,7 +853,7 @@ describe('marketplace resolvers', () => {
         villageId: sourceVillage.id,
         targetVillageId: sourceVillage.id,
         originTileId: targetVillage.tileId,
-        targetTileId: sourceVillage.tile_id,
+        targetTileId: sourceVillage.tileId,
         startsAt: NOW,
         duration: 5000,
         merchantAmount: 1,
@@ -889,7 +871,7 @@ describe('marketplace resolvers', () => {
         schema: z.number(),
       }),
     ).toBe(0);
-    expect(getVillageResources(database, sourceVillage.tile_id)).toStrictEqual({
+    expect(getVillageResources(database, sourceVillage.tileId)).toStrictEqual({
       wood: 0,
       clay: 0,
       iron: 0,
@@ -904,7 +886,7 @@ describe('marketplace resolvers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Trade Route Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -913,7 +895,7 @@ describe('marketplace resolvers', () => {
     setTestBuildingLevel(database, sourceVillage.id, 'MARKETPLACE', 1, 32);
     setTestVillageResources(
       database,
-      sourceVillage.tile_id,
+      sourceVillage.tileId,
       {
         wood: 500,
         clay: 500,
@@ -1010,7 +992,7 @@ describe('marketplace resolvers', () => {
       interval,
       merchant_amount_type: null,
     });
-    expect(getVillageResources(database, sourceVillage.tile_id)).toStrictEqual({
+    expect(getVillageResources(database, sourceVillage.tileId)).toStrictEqual({
       wood: 400,
       clay: 450,
       iron: 475,
@@ -1034,7 +1016,7 @@ describe('marketplace resolvers', () => {
           AND tr.target_tile_id = $target_tile_id;
       `,
       bind: {
-        $origin_tile_id: sourceVillage.tile_id,
+        $origin_tile_id: sourceVillage.tileId,
         $target_tile_id: targetVillage.tileId,
       },
       schema: z.strictObject({
@@ -1048,7 +1030,7 @@ describe('marketplace resolvers', () => {
     expect(tradeReport).toStrictEqual({
       village_id: targetVillage.id,
       report_outcome: 'incomingMerchantsArrived',
-      origin_tile_id: sourceVillage.tile_id,
+      origin_tile_id: sourceVillage.tileId,
       target_tile_id: targetVillage.tileId,
     });
   });
@@ -1060,7 +1042,7 @@ describe('marketplace resolvers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const source = getPlayerVillage(database);
+    const source = getTestVillage(database);
     const target = createTestVillage(database, 'Surplus Route Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -1068,7 +1050,7 @@ describe('marketplace resolvers', () => {
     setTestBuildingLevel(database, source.id, 'MARKETPLACE', 3, 32);
     setTestVillageResources(
       database,
-      source.tile_id,
+      source.tileId,
       {
         wood: 400,
         clay: 300,
@@ -1099,7 +1081,7 @@ describe('marketplace resolvers', () => {
       repeatResources: { wood: 100, clay: 0, iron: 0, wheat: 50 },
       merchantAmount: 1,
     });
-    expect(getVillageResources(database, source.tile_id)).toStrictEqual({
+    expect(getVillageResources(database, source.tileId)).toStrictEqual({
       wood: 300,
       clay: 300,
       iron: 200,
@@ -1120,7 +1102,7 @@ describe('marketplace resolvers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const source = getPlayerVillage(database);
+    const source = getTestVillage(database);
     const target = createTestVillage(database, 'Reserve Route Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -1128,7 +1110,7 @@ describe('marketplace resolvers', () => {
     setTestBuildingLevel(database, source.id, 'MARKETPLACE', 1, 32);
     setTestVillageResources(
       database,
-      source.tile_id,
+      source.tileId,
       {
         wood: 400,
         clay: 300,
@@ -1154,7 +1136,7 @@ describe('marketplace resolvers', () => {
         schema: z.number(),
       }),
     ).toBe(0);
-    expect(getVillageResources(database, source.tile_id)).toStrictEqual({
+    expect(getVillageResources(database, source.tileId)).toStrictEqual({
       wood: 400,
       clay: 300,
       iron: 200,
@@ -1171,7 +1153,7 @@ describe('marketplace resolvers', () => {
     vi.setSystemTime(nextEvent.starts_at);
     setTestVillageResources(
       database,
-      source.tile_id,
+      source.tileId,
       {
         wood: 500,
         clay: 300,
@@ -1189,7 +1171,7 @@ describe('marketplace resolvers', () => {
         schema: z.number(),
       }),
     ).toBe(100);
-    expect(getVillageResources(database, source.tile_id)).toStrictEqual({
+    expect(getVillageResources(database, source.tileId)).toStrictEqual({
       wood: 400,
       clay: 300,
       iron: 200,
@@ -1204,7 +1186,7 @@ describe('marketplace resolvers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const source = getPlayerVillage(database);
+    const source = getTestVillage(database);
     const target = createTestVillage(database, 'Busy Route Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -1212,7 +1194,7 @@ describe('marketplace resolvers', () => {
     setTestBuildingLevel(database, source.id, 'MARKETPLACE', 2, 32);
     setTestVillageResources(
       database,
-      source.tile_id,
+      source.tileId,
       {
         wood: 500,
         clay: 500,
@@ -1228,7 +1210,7 @@ describe('marketplace resolvers', () => {
         villageId: source.id,
         targetVillageId: source.id,
         originTileId: target.tileId,
-        targetTileId: source.tile_id,
+        targetTileId: source.tileId,
         startsAt: NOW,
         duration: 7_200_000,
         resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
@@ -1253,7 +1235,7 @@ describe('marketplace resolvers', () => {
         schema: z.number(),
       }),
     ).toBe(1);
-    expect(getVillageResources(database, source.tile_id)).toStrictEqual({
+    expect(getVillageResources(database, source.tileId)).toStrictEqual({
       wood: 500,
       clay: 500,
       iron: 500,
@@ -1274,7 +1256,7 @@ describe('marketplace resolvers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(
       database,
       'Failed Trade Route Target',
@@ -1288,7 +1270,7 @@ describe('marketplace resolvers', () => {
     setTestBuildingLevel(database, sourceVillage.id, 'MARKETPLACE', 1, 32);
     setTestVillageResources(
       database,
-      sourceVillage.tile_id,
+      sourceVillage.tileId,
       {
         wood: 0,
         clay: 0,
@@ -1345,7 +1327,7 @@ describe('marketplace resolvers', () => {
     });
 
     expect(nextTradeRouteStartsAt).toBe(NOW + interval);
-    expect(getVillageResources(database, sourceVillage.tile_id)).toStrictEqual({
+    expect(getVillageResources(database, sourceVillage.tileId)).toStrictEqual({
       wood: 0,
       clay: 0,
       iron: 0,

@@ -45,6 +45,7 @@ const resolveReturnMovement: Resolver<GameEvent<'troopMovementReturn'>> = (
 export const returnMovementResolver =
   defineEventResolver<'troopMovementReturn'>(
     (database, event) => ({
+      validate: () => [],
       duration: () =>
         getMovementDuration(database, () =>
           event.originalMovementType === 'troopMovementAdventure'

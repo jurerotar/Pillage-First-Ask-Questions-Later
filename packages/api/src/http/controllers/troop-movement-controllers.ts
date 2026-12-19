@@ -25,13 +25,13 @@ import {
   selectVillageIdByTileIdQuery,
 } from '../../queries/village-queries';
 import { createEvents } from '../../utils/create-event';
-import { validateTroopMovement as validateTroopMovementLogic } from '../../utils/troops';
 import { apiEffectsJsonSchema } from '../../utils/zod/effect-schemas';
 import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,
 } from '../../utils/zod/event-schemas';
 import { createController } from '../controller';
+import { getEventResolver } from '../events/resolver-registry';
 import { triggerKick } from '../events/scheduler/scheduler-signal';
 import {
   mapTroopMovementRowToDto,
@@ -54,22 +54,25 @@ export const validateTroopMovement = createController(
       errors: z.array(z.string()),
     }),
   },
-)(({ database, body: { originTileId, ...body } }) => {
+)(({ database, body }) => {
   const villageId = database.selectValue({
     sql: selectVillageIdByTileIdQuery,
     bind: {
-      $tile_id: originTileId,
+      $tile_id: body.originTileId,
     },
     schema: nullableVillageIdSchema,
   });
 
-  const errors = validateTroopMovementLogic(database, {
-    ...body,
-    originTileId,
-    villageId: villageId ?? undefined,
-  } as Partial<TroopMovementEvent>);
+  if (villageId == null) {
+    return { errors: ['Origin village does not exist'] };
+  }
 
-  return { errors };
+  const rules = getEventResolver(body.type).create(database, {
+    ...body,
+    villageId,
+  });
+
+  return { errors: rules.validate(Date.now()) };
 });
 
 export const getTileTroopMovements = createController(

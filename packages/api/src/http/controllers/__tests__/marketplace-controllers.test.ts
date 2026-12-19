@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import {
   createTestVillage,
+  getTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
   setTestVillageResources,
@@ -30,30 +31,6 @@ import { createTradeRouteBodySchema } from '../schemas/marketplace-schemas';
 import { createControllerArgs } from './utils/controller-args';
 
 const NOW = 1_000_000;
-
-const getPlayerVillage = (database: DbFacade) =>
-  database.selectObject({
-    sql: `
-      SELECT
-        v.id,
-        v.tile_id AS tileId,
-        ti.tribe
-      FROM
-        villages v
-          JOIN players p ON p.id = v.player_id
-          JOIN tribe_ids ti ON ti.id = p.tribe_id
-      WHERE
-        v.player_id = $player_id
-      ORDER BY v.id
-      LIMIT 1;
-    `,
-    bind: { $player_id: PLAYER_ID },
-    schema: z.strictObject({
-      id: villageSchema.shape.id,
-      tileId: villageSchema.shape.tileId,
-      tribe: tribeSchema,
-    }),
-  })!;
 
 const setTradeOfficeLevel = (
   database: DbFacade,
@@ -389,7 +366,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Transfer Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -482,7 +459,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Repeated Transfer', {
       resourceSite: { updatedAt: NOW },
     });
@@ -553,7 +530,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Merchant Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -598,7 +575,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(
       database,
       'Trade Office Transfer Target',
@@ -660,7 +637,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'No Marketplace Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -705,7 +682,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Busy Merchant Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -762,7 +739,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(
       database,
       'Incoming Merchant Target',
@@ -838,7 +815,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Resource Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -884,7 +861,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const missingVillageTileId = database.selectValue({
       sql: 'SELECT MAX(id) + 1 FROM tiles;',
       schema: z.number(),
@@ -930,7 +907,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const foreignVillageTileId = database.selectValue({
       sql: `
         SELECT tile_id
@@ -965,7 +942,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Route Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -1064,7 +1041,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Route Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -1165,7 +1142,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Route Target', {
       resourceSite: { updatedAt: NOW },
     });
@@ -1266,7 +1243,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const sourceVillage = getPlayerVillage(database);
+    const sourceVillage = getTestVillage(database);
     const targetVillage = createTestVillage(
       database,
       'Trade Office Route Target',
@@ -1325,7 +1302,7 @@ describe('marketplace-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
 
-    const source = getPlayerVillage(database);
+    const source = getTestVillage(database);
     const target = createTestVillage(database, 'Saved route target', {
       resourceSite: { updatedAt: NOW },
     });

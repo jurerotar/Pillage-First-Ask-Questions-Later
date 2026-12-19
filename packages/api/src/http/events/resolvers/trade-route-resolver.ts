@@ -104,6 +104,7 @@ const resolveTradeRoute: Resolver<GameEvent<'tradeRoute'>> = (
 
 export const tradeRouteResolver = defineEventResolver<'tradeRoute'>(
   () => ({
+    validate: () => undefined,
     duration: () => 0,
   }),
   resolveTradeRoute,

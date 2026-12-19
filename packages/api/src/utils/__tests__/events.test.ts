@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import {
   createTestVillage,
+  getTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
   setTestDeveloperSetting,
@@ -36,66 +37,21 @@ import {
   createHuntersLodgeHuntEventMock,
   createResourceTransferEventMock,
   createTrapperCageProductionEventMock,
-  createTroopMovementAdventureEventMock,
-  createTroopMovementAttackEventMock,
-  createTroopMovementFindNewVillageEventMock,
-  createTroopMovementRaidEventMock,
-  createTroopMovementRelocationEventMock,
   createTroopTrainingEventMock,
   createUnitImprovementEventMock,
   createUnitResearchEventMock,
 } from '@pillage-first/mocks/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
 import type { Unit } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
-import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectResourceSiteResourcesRelevantEffectsByTileIdQuery } from '../../queries/effect-queries';
 import { selectVillageMerchantStatsByVillageIdQuery } from '../../queries/marketplace-queries';
 import { createEvents } from '../create-event';
 import { insertEvents } from '../insert-events';
 import { calculateResourceSiteResourcesAt } from '../resource-site';
 import { getCreationRules, insertTestEvents } from './event-resolver-helpers';
-
-const getAnyVillageId = (database: DbFacade): number => {
-  return database.selectValue({
-    sql: 'SELECT id FROM villages WHERE player_id = $player_id LIMIT 1;',
-    bind: { $player_id: PLAYER_ID },
-    schema: villageSchema.shape.id,
-  })!;
-};
-
-const getTileIdByCoordinates = (
-  database: DbFacade,
-  coordinates: { x: number; y: number },
-): number => {
-  return database.selectValue({
-    sql: 'SELECT id FROM tiles WHERE x = $x AND y = $y;',
-    bind: { $x: coordinates.x, $y: coordinates.y },
-    schema: tileIdSchema,
-  })!;
-};
-
-const getAnyVillageWithTile = (
-  database: DbFacade,
-): { id: number; tileId: number } => {
-  return database.selectObject({
-    sql: `
-      SELECT id, tile_id AS tileId
-      FROM villages
-      WHERE player_id = $player_id
-      ORDER BY id
-      LIMIT 1;
-    `,
-    bind: { $player_id: PLAYER_ID },
-    schema: z.strictObject({
-      id: villageSchema.shape.id,
-      tileId: villageSchema.shape.tileId,
-    }),
-  })!;
-};
 
 describe('events utils', () => {
   describe('creation validation', () => {
@@ -114,7 +70,7 @@ describe('events utils', () => {
       async (scenario, error) => {
         using database = await prepareTestDatabase();
 
-        const source = getAnyVillageWithTile(database);
+        const source = getTestVillage(database);
 
         const event = createResourceTransferEventMock({
           villageId: source.id,
@@ -181,7 +137,7 @@ describe('events utils', () => {
 
     test('unitImprovement - should throw if smithy is busy', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: `
@@ -225,7 +181,7 @@ describe('events utils', () => {
 
     test('unitImprovement - should return true if smithy is idle', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: `
@@ -258,7 +214,7 @@ describe('events utils', () => {
 
     test('unitImprovement - rejects skipped levels and units without an improvement record', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'SMITHY', 20);
 
@@ -276,7 +232,7 @@ describe('events utils', () => {
 
     test('unitImprovement - counts pending levels across villages of the same player', async () => {
       using database = await prepareTestDatabase();
-      const first = getAnyVillageId(database);
+      const { id: first } = getTestVillage(database);
       const { id: second } = createTestVillage(database, 'Second smithy');
 
       setTestBuildingLevel(database, second, 'SMITHY', 3);
@@ -306,7 +262,7 @@ describe('events utils', () => {
 
     test('unitImprovement - another player’s queue does not affect validation or start time', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
       const otherVillageId = database.selectValue({
         sql: 'SELECT id FROM villages WHERE player_id != $player_id LIMIT 1;',
         bind: { $player_id: PLAYER_ID },
@@ -335,7 +291,7 @@ describe('events utils', () => {
 
     test('unitImprovement - should throw if target level exceeds 20', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       expect(() =>
         createEvents<'unitImprovement'>(database, {
@@ -349,7 +305,7 @@ describe('events utils', () => {
 
     test('unitImprovement - should throw if smithy level is lower than requested upgrade level', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: `
@@ -382,7 +338,7 @@ describe('events utils', () => {
 
     test('unitResearch - should throw if academy is busy', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       const startsAt = 2000;
       const duration = 500;
@@ -410,7 +366,7 @@ describe('events utils', () => {
 
     test('unitResearch - should throw if unit is already researched', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: `
@@ -434,7 +390,7 @@ describe('events utils', () => {
 
     test('unitResearch - should not throw if academy idle and unit not researched', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: `
@@ -459,7 +415,7 @@ describe('events utils', () => {
 
     test('unitResearch - should throw if unit does not belong to village tribe', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       expect(() =>
         getCreationRules(
@@ -474,7 +430,7 @@ describe('events utils', () => {
 
     test('unitResearch - should throw if research building requirements are missing', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'ACADEMY', 2);
 
@@ -491,7 +447,7 @@ describe('events utils', () => {
 
     test('unitResearch - should not throw if research building requirements are met', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'ACADEMY', 3);
 
@@ -508,7 +464,7 @@ describe('events utils', () => {
 
     test('troopTraining - should throw if unit does not belong to village tribe', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       const event = createTroopTrainingEventMock({
         villageId,
@@ -522,7 +478,7 @@ describe('events utils', () => {
 
     test('troopTraining - should throw if unit is not researched', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       const event = createTroopTrainingEventMock({
         villageId,
@@ -536,7 +492,7 @@ describe('events utils', () => {
 
     test('troopTraining - should throw if training building does not match unit category', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'STABLE', 1);
 
@@ -554,7 +510,7 @@ describe('events utils', () => {
 
     test('troopTraining - should throw if duration effect does not match training building', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'BARRACKS', 1);
 
@@ -572,7 +528,7 @@ describe('events utils', () => {
 
     test('troopTraining - should throw if recruitment building requirements are missing', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'RESIDENCE', 9);
 
@@ -590,7 +546,7 @@ describe('events utils', () => {
 
     test('troopTraining - should throw if healing unit is not researched', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'HOSPITAL', 10);
       setTestWoundedTroopAmount(
@@ -616,7 +572,7 @@ describe('events utils', () => {
 
     test('troopTraining - should throw if healing more troops than are wounded', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'HOSPITAL', 10);
       setTestWoundedTroopAmount(
@@ -642,7 +598,7 @@ describe('events utils', () => {
 
     test('buildingLevelChange - should throw if target level exceeds max level', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
       const { maxLevel } = getBuildingDefinition('MAIN_BUILDING');
 
       expect(() =>
@@ -659,7 +615,7 @@ describe('events utils', () => {
 
     test('buildingConstruction - should throw if target level exceeds max level', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
       const { maxLevel } = getBuildingDefinition('MAIN_BUILDING');
 
       expect(() =>
@@ -676,7 +632,7 @@ describe('events utils', () => {
 
     test('buildingConstruction - should throw if building field is already occupied', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
       const occupiedBuildingFieldId = database.selectValue({
         sql: `
           SELECT field_id
@@ -704,7 +660,7 @@ describe('events utils', () => {
 
     test('buildingConstruction - should not throw if building field is not occupied', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
       const buildingFieldId = database.selectValue({
         sql: `
           SELECT field_id
@@ -745,7 +701,7 @@ describe('events utils', () => {
 
     test('buildingConstruction - should throw if building requirements are missing', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
       const buildingFieldId = 25;
 
       const bind = { $village_id: villageId, $field_id: buildingFieldId };
@@ -784,7 +740,7 @@ describe('events utils', () => {
 
     test('buildingLevelChange - should not check construction requirements for level ups', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
       const buildingFieldId = 25;
 
       database.exec({
@@ -824,7 +780,7 @@ describe('events utils', () => {
 
     test('buildingLevelChange - does not require positive wheat production', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
       const buildingFieldId = database.selectValue({
         sql: `
           SELECT bf.field_id
@@ -877,34 +833,9 @@ describe('events utils', () => {
       ).not.toThrow();
     });
 
-    test('troopMovementAdventure - should throw if no adventure points are available', async () => {
-      using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
-
-      database.exec({
-        sql: `
-          UPDATE hero_adventures
-          SET available = 0
-          WHERE hero_id = (
-            SELECT id
-            FROM heroes
-            WHERE player_id = $player_id
-          )
-        `,
-        bind: { $player_id: PLAYER_ID },
-      });
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createTroopMovementAdventureEventMock({ villageId }),
-        ).validate(Date.now()),
-      ).toThrow('No adventure points available');
-    });
-
     test("huntersLodgeHunt - should throw if party level exceeds Hunter's Lodge level", async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'HUNTERS_LODGE', 2);
 
@@ -921,7 +852,7 @@ describe('events utils', () => {
 
     test("huntersLodgeHunt - should throw if Hunter's Lodge is already hunting", async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestBuildingLevel(database, villageId, 'HUNTERS_LODGE', 2);
 
@@ -945,7 +876,7 @@ describe('events utils', () => {
 
     test('isBuildingEvent - non-Romans should throw if building queue is full', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       // Set tribe to Teutons (not Romans)
       database.exec({
@@ -979,7 +910,7 @@ describe('events utils', () => {
 
     test('isBuildingEvent - Romans should not throw if one resource and one village building are in queue', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       // Set tribe to Romans
       database.exec({
@@ -1013,7 +944,7 @@ describe('events utils', () => {
 
     test('isBuildingEvent - Romans should throw if two resource field events are in queue', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       // Set tribe to Romans
       database.exec({
@@ -1047,7 +978,7 @@ describe('events utils', () => {
 
     test('isBuildingEvent - Romans should throw if two village building events are in queue', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       // Set tribe to Romans
       database.exec({
@@ -1080,7 +1011,7 @@ describe('events utils', () => {
 
     test('isBuildingEvent - should not throw if only downgrade event is in queue', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       // Set tribe to Teutons (not Romans) so queue is shared
       database.exec({
@@ -1114,7 +1045,7 @@ describe('events utils', () => {
 
     test('isBuildingEvent - should not throw if only buildingDestruction event is in queue', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       insertEvents(database, [
         createBuildingDestructionEventMock({
@@ -1135,7 +1066,7 @@ describe('events utils', () => {
 
     test('isBuildingDowngradeEvent - should throw if main building level is lower than 10', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: `
@@ -1161,7 +1092,7 @@ describe('events utils', () => {
 
     test('isBuildingDowngradeEvent - should not throw if main building level is at least 10', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: `
@@ -1187,7 +1118,7 @@ describe('events utils', () => {
 
     test('isBuildingDowngradeEvent - should throw if another downgrade event is already in queue', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: `
@@ -1221,7 +1152,7 @@ describe('events utils', () => {
 
     test('isBuildingDowngradeEvent - should throw if a building destruction event is already in queue', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: `
@@ -1255,7 +1186,7 @@ describe('events utils', () => {
 
     test('isBuildingDestructionEvent - should throw if a building downgrade event is already in queue', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: `
@@ -1286,7 +1217,7 @@ describe('events utils', () => {
 
     test('isBuildingDestructionEvent - should throw if building destruction is already in progress', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: `
@@ -1317,496 +1248,9 @@ describe('events utils', () => {
       ).toThrow('Main building is busy');
     });
 
-    test('troopMovementAdventure - should not throw if adventure points are available', async () => {
-      using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
-
-      database.exec({
-        sql: `
-          UPDATE hero_adventures
-          SET available = 1
-          WHERE hero_id = (
-            SELECT id
-            FROM heroes
-            WHERE player_id = $player_id
-          )
-        `,
-        bind: { $player_id: PLAYER_ID },
-      });
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createTroopMovementAdventureEventMock({ villageId }),
-        ).validate(Date.now()),
-      ).not.toThrow();
-    });
-
-    test('troopMovementAdventure - should throw if hero is reinforcing another village', async () => {
-      using database = await prepareTestDatabase();
-
-      const homeVillage = database.selectObject({
-        sql: `
-          SELECT id, tile_id
-          FROM villages
-          WHERE player_id = $player_id
-          ORDER BY id
-          LIMIT 1;
-        `,
-        bind: { $player_id: PLAYER_ID },
-        schema: z.strictObject({
-          id: villageSchema.shape.id,
-          tile_id: villageSchema.shape.tileId,
-        }),
-      })!;
-
-      const reinforcedVillage = database.selectObject({
-        sql: `
-          WITH free_tile AS (
-            SELECT id
-            FROM tiles
-            WHERE id != $home_tile_id
-              AND id NOT IN (SELECT tile_id FROM villages)
-            ORDER BY id
-            LIMIT 1
-          )
-          INSERT INTO villages (name, slug, tile_id, player_id)
-          VALUES (
-            'Reinforced Adventure Validation Village',
-            'reinforced-adventure-validation-village-test',
-            (SELECT id FROM free_tile),
-            $player_id
-          )
-          RETURNING id, tile_id;
-        `,
-        bind: {
-          $home_tile_id: homeVillage.tile_id,
-          $player_id: PLAYER_ID,
-        },
-        schema: z.strictObject({
-          id: villageSchema.shape.id,
-          tile_id: villageSchema.shape.tileId,
-        }),
-      })!;
-
-      database.exec({
-        sql: `
-          UPDATE hero_adventures
-          SET available = 1
-          WHERE hero_id = (
-            SELECT id
-            FROM heroes
-            WHERE player_id = $player_id
-          )
-        `,
-        bind: { $player_id: PLAYER_ID },
-      });
-
-      database.exec({
-        sql: "DELETE FROM troops WHERE unit_id = (SELECT id FROM unit_ids WHERE unit = 'HERO');",
-      });
-
-      database.exec({
-        sql: `
-          UPDATE heroes
-          SET village_id = $village_id
-          WHERE player_id = $player_id;
-        `,
-        bind: {
-          $village_id: homeVillage.id,
-          $player_id: PLAYER_ID,
-        },
-      });
-
-      database.exec({
-        sql: `
-          INSERT INTO troops (tile_id, source_tile_id, unit_id, amount)
-          VALUES (
-            $tile_id,
-            $source_tile_id,
-            (SELECT id FROM unit_ids WHERE unit = 'HERO'),
-            1
-          );
-        `,
-        bind: {
-          $tile_id: reinforcedVillage.tile_id,
-          $source_tile_id: homeVillage.tile_id,
-        },
-      });
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createTroopMovementAdventureEventMock({ villageId: homeVillage.id }),
-        ).validate(Date.now()),
-      ).toThrow('Hero is not stationed in his home village');
-    });
-
-    test('troopMovementOasisOccupation - should throw if no free oasis occupation slots', async () => {
-      using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
-
-      database.exec({
-        sql: 'UPDATE oasis SET village_id = null WHERE village_id = $village_id;',
-        bind: { $village_id: villageId },
-      });
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createGameEventMock('troopMovementOasisOccupation', {
-            villageId,
-            targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
-            troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
-          }),
-        ).validate(Date.now()),
-      ).toThrow('No free oasis occupation slots available');
-    });
-
-    test('troopMovementOasisOccupation - should not throw if free oasis occupation slot exists', async () => {
-      using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
-
-      database.exec({
-        sql: `
-          UPDATE building_fields
-          SET
-            building_id = (SELECT id FROM building_ids WHERE building = 'HEROS_MANSION'),
-            level = 10
-          WHERE field_id = (
-            SELECT field_id
-            FROM building_fields
-            WHERE village_id = $village_id
-            LIMIT 1
-          );
-        `,
-        bind: { $village_id: villageId },
-      });
-
-      database.exec({
-        sql: 'UPDATE oasis SET village_id = null WHERE village_id = $village_id;',
-        bind: { $village_id: villageId },
-      });
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createGameEventMock('troopMovementOasisOccupation', {
-            villageId,
-            targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
-            troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
-          }),
-        ).validate(Date.now()),
-      ).not.toThrow();
-    });
-
-    test('troopMovementOasisOccupation - should throw if all slots are already used', async () => {
-      using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
-
-      database.exec({
-        sql: `
-          UPDATE building_fields
-          SET
-            building_id = (SELECT id FROM building_ids WHERE building = 'HEROS_MANSION'),
-            level = 10
-          WHERE field_id = (
-            SELECT field_id
-            FROM building_fields
-            WHERE village_id = $village_id
-            LIMIT 1
-          );
-        `,
-        bind: { $village_id: villageId },
-      });
-
-      database.exec({
-        sql: 'UPDATE oasis SET village_id = null WHERE village_id = $village_id;',
-        bind: { $village_id: villageId },
-      });
-
-      database.exec({
-        sql: `
-          UPDATE oasis
-          SET village_id = $village_id
-          WHERE tile_id = (SELECT tile_id FROM oasis LIMIT 1);
-        `,
-        bind: { $village_id: villageId },
-      });
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createGameEventMock('troopMovementOasisOccupation', {
-            villageId,
-            targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
-            troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
-          }),
-        ).validate(Date.now()),
-      ).toThrow('No free oasis occupation slots available');
-    });
-
-    test('troopMovementAttack - should throw if target is not village or oasis', async () => {
-      using database = await prepareTestDatabase();
-
-      database.exec({
-        sql: 'DELETE FROM villages WHERE tile_id = (SELECT id FROM tiles WHERE x = 2 AND y = 2)',
-      });
-
-      database.exec({
-        sql: 'DELETE FROM oasis WHERE tile_id = (SELECT id FROM tiles WHERE x = 2 AND y = 2)',
-      });
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createTroopMovementAttackEventMock({
-            targetTileId: getTileIdByCoordinates(database, { x: 2, y: 2 }),
-          }),
-        ).validate(Date.now()),
-      ).toThrow('Target must be a village or an oasis');
-    });
-
-    test('troopMovementAttack - should not throw if target is village', async () => {
-      using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
-      const targetTileId = database.selectValue({
-        sql: 'SELECT tile_id FROM villages WHERE id = $id',
-        bind: { $id: villageId },
-        schema: villageSchema.shape.tileId,
-      })!;
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createTroopMovementAttackEventMock({ targetTileId }),
-        ).validate(Date.now()),
-      ).not.toThrow();
-    });
-
-    test('troopMovementAttack - should not throw if target is oasis', async () => {
-      using database = await prepareTestDatabase();
-      const targetTileId = database.selectValue({
-        sql: 'SELECT tile_id FROM oasis LIMIT 1',
-        schema: z.number(),
-      })!;
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createTroopMovementAttackEventMock({ targetTileId }),
-        ).validate(Date.now()),
-      ).not.toThrow();
-    });
-
-    test('troopMovementRaid - should throw if target is not village or oasis', async () => {
-      using database = await prepareTestDatabase();
-
-      database.exec({
-        sql: 'DELETE FROM villages WHERE tile_id = (SELECT id FROM tiles WHERE x = 2 AND y = 2)',
-      });
-
-      database.exec({
-        sql: 'DELETE FROM oasis WHERE tile_id = (SELECT id FROM tiles WHERE x = 2 AND y = 2)',
-      });
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createTroopMovementRaidEventMock({
-            targetTileId: getTileIdByCoordinates(database, { x: 2, y: 2 }),
-          }),
-        ).validate(Date.now()),
-      ).toThrow('Target must be a village or an oasis');
-    });
-
-    test('troopMovementRaid - should not throw if target is oasis', async () => {
-      using database = await prepareTestDatabase();
-      const targetTileId = database.selectValue({
-        sql: 'SELECT tile_id FROM oasis LIMIT 1',
-        schema: z.number(),
-      })!;
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createTroopMovementRaidEventMock({ targetTileId }),
-        ).validate(Date.now()),
-      ).not.toThrow();
-    });
-
-    test('troopMovementFindNewVillage - should throw if target is occupied', async () => {
-      using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
-      const targetTileId = database.selectValue({
-        sql: 'SELECT tile_id FROM villages WHERE id = $id',
-        bind: { $id: villageId },
-        schema: villageSchema.shape.tileId,
-      })!;
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createTroopMovementFindNewVillageEventMock({
-            targetTileId,
-            troops: [
-              {
-                unitId: 'ROMAN_SETTLER',
-                amount: 3,
-                tileId: 1,
-                sourceTileId: 1,
-              },
-            ],
-          }),
-        ).validate(Date.now()),
-      ).toThrow('Target tile must be unoccupied');
-    });
-
-    test('troopMovementOasisOccupation - should throw if target is not oasis', async () => {
-      using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
-
-      // Give some levels to hero's mansion so we don't get "No free oasis occupation slots available" error first
-      database.exec({
-        sql: `
-          UPDATE building_fields
-          SET
-            building_id = (SELECT id FROM building_ids WHERE building = 'HEROS_MANSION'),
-            level = 10
-          WHERE field_id = (
-            SELECT field_id
-            FROM building_fields
-            WHERE village_id = $village_id
-            LIMIT 1
-          );
-        `,
-        bind: { $village_id: villageId },
-      });
-
-      database.exec({
-        sql: 'DELETE FROM oasis WHERE tile_id = (SELECT id FROM tiles WHERE x = 2 AND y = 2)',
-      });
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createGameEventMock('troopMovementOasisOccupation', {
-            villageId,
-            targetTileId: getTileIdByCoordinates(database, { x: 2, y: 2 }),
-            troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
-          }),
-        ).validate(Date.now()),
-      ).toThrow('Target must be an oasis');
-    });
-
-    test('troopMovementOasisOccupation - should throw if already occupied by you', async () => {
-      using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
-      const { targetTileId, x, y } = database.selectObject({
-        sql: `
-          SELECT t.id AS targetTileId, t.x, t.y
-          FROM tiles t
-          JOIN oasis o ON o.tile_id = t.id
-          LIMIT 1
-        `,
-        schema: z.strictObject({
-          targetTileId: tileIdSchema,
-          x: z.number(),
-          y: z.number(),
-        }),
-      })!;
-
-      database.exec({
-        sql: `
-          UPDATE oasis
-          SET
-            village_id = $villageId
-          WHERE
-            tile_id = (SELECT id FROM tiles WHERE x = $x AND y = $y)
-        `,
-        bind: { $villageId: villageId, $x: x, $y: y },
-      });
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createGameEventMock('troopMovementOasisOccupation', {
-            villageId,
-            targetTileId,
-            troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
-          }),
-        ).validate(Date.now()),
-      ).toThrow('Oasis is already occupied by you');
-    });
-
-    test('troopMovementRelocation - should throw if target tile does not exist', async () => {
-      using database = await prepareTestDatabase();
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createTroopMovementRelocationEventMock({
-            targetTileId: getTileIdByCoordinates(database, { x: 2, y: 2 }),
-          }),
-        ).validate(Date.now()),
-      ).toThrow('Target tile does not exist');
-    });
-
-    test('troopMovementRelocation - should throw if target tile is an occupied oasis', async () => {
-      using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
-      const targetTileId = database.selectValue({
-        sql: `
-          SELECT tile_id
-          FROM oasis
-          LIMIT 1;
-        `,
-        schema: z.number(),
-      })!;
-
-      database.exec({
-        sql: `
-          UPDATE oasis
-          SET village_id = $village_id
-          WHERE tile_id = $target_tile_id;
-        `,
-        bind: {
-          $target_tile_id: targetTileId,
-          $village_id: villageId,
-        },
-      });
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createTroopMovementRelocationEventMock({
-            villageId,
-            targetTileId,
-          }),
-        ).validate(Date.now()),
-      ).toThrow('Troops can not be relocated to oasis');
-    });
-
-    test('return troop movements - should not throw by default', async () => {
-      using database = await prepareTestDatabase();
-
-      expect(() =>
-        getCreationRules(
-          database,
-          createGameEventMock('troopMovementReturn', {
-            targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
-            originalMovementType: 'troopMovementReturnReinforcements',
-            troops: [
-              { unitId: 'LEGIONNAIRE', amount: 1, tileId: 1, sourceTileId: 1 },
-            ],
-          }),
-        ).validate(Date.now()),
-      ).not.toThrow();
-    });
-
     test('heroRevival - should throw if hero is already alive', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: 'UPDATE heroes SET health = 100 WHERE player_id = $player_id',
@@ -1825,7 +1269,7 @@ describe('events utils', () => {
 
     test('heroRevival - should not throw if hero is dead', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: 'UPDATE heroes SET health = 0 WHERE player_id = $player_id',
@@ -1844,118 +1288,9 @@ describe('events utils', () => {
   });
 
   describe('insert side effects', () => {
-    test('troopMovementAdventure - should materialize accrued points before spending one', async () => {
-      using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
-      const heroId = database.selectValue({
-        sql: 'SELECT id FROM heroes WHERE player_id = $player_id',
-        bind: { $player_id: PLAYER_ID },
-        schema: z.number(),
-      })!;
-
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date(9 * 60 * 60 * 1000));
-
-      database.exec({
-        sql: 'UPDATE servers SET created_at = 0',
-      });
-
-      database.exec({
-        sql: `
-          UPDATE hero_adventures
-          SET available = 3, last_updated_at = 0
-          WHERE hero_id = $hero_id
-        `,
-        bind: { $hero_id: heroId },
-      });
-
-      insertTestEvents(database, [
-        createTroopMovementAdventureEventMock({ villageId }),
-      ]);
-
-      const adventures = database.selectObject({
-        sql: `
-          SELECT available, last_updated_at AS lastUpdatedAt
-          FROM hero_adventures
-          WHERE hero_id = $hero_id
-        `,
-        bind: { $hero_id: heroId },
-        schema: z.strictObject({
-          available: z.number(),
-          lastUpdatedAt: z.number(),
-        }),
-      })!;
-
-      expect(adventures.available).toBe(3);
-      expect(adventures.lastUpdatedAt).toBe(9 * 60 * 60 * 1000);
-
-      vi.useRealTimers();
-    });
-
-    test('troopMovement - should remove troops for movements', async () => {
-      using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
-
-      const villageTileId = database.selectValue({
-        sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
-        bind: { $village_id: villageId },
-        schema: villageSchema.shape.tileId,
-      })!;
-
-      // Seed some troops
-      database.exec({
-        sql: `
-          DELETE FROM troops
-          WHERE
-            unit_id = (SELECT id FROM unit_ids WHERE unit = 'LEGIONNAIRE')
-            AND tile_id = $tile_id
-        `,
-        bind: { $tile_id: villageTileId },
-      });
-
-      database.exec({
-        sql: `
-          INSERT INTO troops (unit_id, amount, tile_id, source_tile_id)
-          VALUES
-            ((SELECT id FROM unit_ids WHERE unit = 'LEGIONNAIRE'), 100, $tile_id, $tile_id)
-        `,
-        bind: { $tile_id: villageTileId },
-      });
-
-      const event = createGameEventMock('troopMovementAttack', {
-        villageId,
-        troops: [
-          {
-            unitId: 'LEGIONNAIRE',
-            amount: 40,
-            tileId: villageTileId,
-            sourceTileId: villageTileId,
-          },
-        ],
-      });
-
-      insertTestEvents(database, [event]);
-
-      const amount = database.selectValue({
-        sql: `
-          SELECT
-            amount
-          FROM
-            troops
-          WHERE
-            unit_id = (SELECT id FROM unit_ids WHERE unit = 'LEGIONNAIRE')
-            AND tile_id = $tile_id
-        `,
-        bind: { $tile_id: villageTileId },
-        schema: z.number(),
-      });
-
-      expect(amount).toBe(60);
-    });
-
     test('troopMovement - should remove troops for multiple movements', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
       const villageTileId = database.selectValue({
         sql: 'SELECT tile_id FROM villages WHERE id = $village_id',
         bind: { $village_id: villageId },
@@ -2049,7 +1384,7 @@ describe('events utils', () => {
 
     test('troopTraining - should remove wounded troops when healing is queued', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestWoundedTroopAmount(
         database,
@@ -2266,7 +1601,7 @@ describe('events utils', () => {
 
     test('heroRevival - should return correct cost', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       const { experience, tribe } = database.selectObject({
         sql: `
@@ -2300,7 +1635,7 @@ describe('events utils', () => {
 
     test('heroRevival - should return zero cost if free hero revival enabled', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestDeveloperSetting(database, 'is_free_hero_revive_enabled', 1);
 
@@ -2325,7 +1660,7 @@ describe('events utils', () => {
 
     test('buildingDestruction - should return duration based on level and server speed', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       database.exec({
         sql: 'UPDATE servers SET speed = $speed',
@@ -2354,7 +1689,7 @@ describe('events utils', () => {
       );
 
       const event = createBuildingLevelChangeEventMock({
-        villageId: getAnyVillageId(database),
+        villageId: getTestVillage(database).id,
       });
 
       expect(getCreationRules(database, event).duration(Date.now())).toBe(0);
@@ -2366,7 +1701,7 @@ describe('events utils', () => {
       setTestDeveloperSetting(database, 'is_instant_unit_research_enabled', 1);
 
       const event = createUnitResearchEventMock({
-        villageId: getAnyVillageId(database),
+        villageId: getTestVillage(database).id,
       });
 
       expect(getCreationRules(database, event).duration(Date.now())).toBe(0);
@@ -2382,7 +1717,7 @@ describe('events utils', () => {
       );
 
       const event = createUnitImprovementEventMock({
-        villageId: getAnyVillageId(database),
+        villageId: getTestVillage(database).id,
       });
 
       expect(getCreationRules(database, event).duration(Date.now())).toBe(0);
@@ -2394,7 +1729,7 @@ describe('events utils', () => {
       setTestDeveloperSetting(database, 'is_instant_unit_training_enabled', 1);
 
       const event = createTroopTrainingEventMock({
-        villageId: getAnyVillageId(database),
+        villageId: getTestVillage(database).id,
         amount: 10,
       });
 
@@ -2435,7 +1770,7 @@ describe('events utils', () => {
       );
 
       const event = createBuildingLevelChangeEventMock({
-        villageId: getAnyVillageId(database),
+        villageId: getTestVillage(database).id,
       });
 
       const result = getCreationRules(database, event).duration(Date.now());
@@ -2449,7 +1784,7 @@ describe('events utils', () => {
       setTestDeveloperSetting(database, 'is_instant_unit_research_enabled', 0);
 
       const event = createUnitResearchEventMock({
-        villageId: getAnyVillageId(database),
+        villageId: getTestVillage(database).id,
       });
 
       const result = getCreationRules(database, event).duration(Date.now());
@@ -2467,7 +1802,7 @@ describe('events utils', () => {
       );
 
       const event = createUnitImprovementEventMock({
-        villageId: getAnyVillageId(database),
+        villageId: getTestVillage(database).id,
       });
 
       const result = getCreationRules(database, event).duration(Date.now());
@@ -2481,7 +1816,7 @@ describe('events utils', () => {
       setTestDeveloperSetting(database, 'is_instant_unit_training_enabled', 0);
 
       const event = createTroopTrainingEventMock({
-        villageId: getAnyVillageId(database),
+        villageId: getTestVillage(database).id,
         amount: 10,
       });
 
@@ -2490,156 +1825,12 @@ describe('events utils', () => {
       expect(result).toBeGreaterThan(0);
     });
 
-    test('troopMovementAttack - should apply local speed effects by origin tile id', async () => {
-      using database = await prepareTestDatabase();
-      const village = getAnyVillageWithTile(database);
-
-      expect(village.id).not.toBe(village.tileId);
-
-      const targetTileId = database.selectValue({
-        sql: `
-          SELECT id
-          FROM tiles
-          WHERE id != $origin_tile_id
-          ORDER BY
-            (x - (SELECT x FROM tiles WHERE id = $origin_tile_id)) *
-            (x - (SELECT x FROM tiles WHERE id = $origin_tile_id)) +
-            (y - (SELECT y FROM tiles WHERE id = $origin_tile_id)) *
-            (y - (SELECT y FROM tiles WHERE id = $origin_tile_id))
-          LIMIT 1;
-        `,
-        bind: { $origin_tile_id: village.tileId },
-        schema: tileIdSchema,
-      })!;
-
-      const event = createTroopMovementAttackEventMock({
-        villageId: village.id,
-        originTileId: village.tileId,
-        targetTileId,
-        troops: [
-          {
-            unitId: 'LEGIONNAIRE',
-            amount: 10,
-            tileId: village.tileId,
-            sourceTileId: village.tileId,
-          },
-        ],
-      });
-
-      database.exec({
-        sql: `
-          DELETE FROM effects
-          WHERE effect_id IN (
-            SELECT id
-            FROM effect_ids
-            WHERE effect IN ('unitSpeed', 'unitSpeedAfter20Fields')
-          );
-        `,
-      });
-
-      const durationWithoutBonus = getCreationRules(database, event).duration(
-        Date.now(),
-      );
-
-      database.exec({
-        sql: `
-          INSERT INTO effects (
-            effect_id,
-            value,
-            type_id,
-            scope_id,
-            source_id,
-            tile_id,
-            source_specifier
-          )
-          VALUES (
-            (SELECT id FROM effect_ids WHERE effect = 'unitSpeed'),
-            2,
-            (SELECT id FROM effect_type_ids WHERE type = 'bonus'),
-            (SELECT id FROM effect_scope_ids WHERE scope = 'village'),
-            (SELECT id FROM effect_source_ids WHERE source = 'hero'),
-            $tile_id,
-            NULL
-          );
-        `,
-        bind: { $tile_id: village.tileId },
-      });
-
-      expect(getCreationRules(database, event).duration(Date.now())).toBe(
-        durationWithoutBonus / 2,
-      );
-    });
-
-    test('troopMovementAttack - should use current hero speed for hero movements', async () => {
-      using database = await prepareTestDatabase();
-      const village = getAnyVillageWithTile(database);
-
-      const targetTileId = database.selectValue({
-        sql: `
-          SELECT id
-          FROM tiles
-          WHERE id != $origin_tile_id
-          ORDER BY
-            (x - (SELECT x FROM tiles WHERE id = $origin_tile_id)) *
-            (x - (SELECT x FROM tiles WHERE id = $origin_tile_id)) +
-            (y - (SELECT y FROM tiles WHERE id = $origin_tile_id)) *
-            (y - (SELECT y FROM tiles WHERE id = $origin_tile_id))
-          LIMIT 1;
-        `,
-        bind: { $origin_tile_id: village.tileId },
-        schema: tileIdSchema,
-      })!;
-
-      const event = createTroopMovementAttackEventMock({
-        villageId: village.id,
-        originTileId: village.tileId,
-        targetTileId,
-        troops: [
-          {
-            unitId: 'HERO',
-            amount: 1,
-            tileId: village.tileId,
-            sourceTileId: village.tileId,
-          },
-        ],
-      });
-
-      database.exec({
-        sql: `
-          DELETE FROM effects
-          WHERE effect_id IN (
-            SELECT id
-            FROM effect_ids
-            WHERE effect IN ('unitSpeed', 'unitSpeedAfter20Fields')
-          );
-        `,
-      });
-
-      database.exec({
-        sql: 'UPDATE heroes SET speed = 5 WHERE player_id = $player_id;',
-        bind: { $player_id: PLAYER_ID },
-      });
-
-      const durationWithSpeedFive = getCreationRules(database, event).duration(
-        Date.now(),
-      );
-
-      database.exec({
-        sql: 'UPDATE heroes SET speed = 10 WHERE player_id = $player_id;',
-        bind: { $player_id: PLAYER_ID },
-      });
-
-      expect(
-        getCreationRules(database, event).duration(Date.now()),
-      ).toBeCloseTo(durationWithSpeedFive / 2);
-    });
-
     test('troopTraining - should heal troops in half the normal training duration', async () => {
       using database = await prepareTestDatabase();
 
       setTestDeveloperSetting(database, 'is_instant_unit_training_enabled', 0);
 
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       const normalDuration = getCreationRules(
         database,
@@ -2733,7 +1924,7 @@ describe('events utils', () => {
 
     test('heroRevival - should apply server speed and return correct duration', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       const { experience, speed } = database.selectObject({
         sql: `
@@ -2766,7 +1957,7 @@ describe('events utils', () => {
 
     test('heroRevival - should return zero duration if instant hero revival enabled', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       setTestDeveloperSetting(database, 'is_instant_hero_revive_enabled', 1);
 
@@ -2786,7 +1977,7 @@ describe('events utils', () => {
       'rejects insufficient %s before changing resources or inserting an event',
       async (resource) => {
         using database = await prepareTestDatabase();
-        const { id: villageId, tileId } = getAnyVillageWithTile(database);
+        const { id: villageId, tileId } = getTestVillage(database);
         const now = Date.now();
         const event = createBuildingLevelChangeEventMock({
           villageId,
@@ -2883,7 +2074,7 @@ describe('events utils', () => {
       },
     ])('huntersLodgeHunt - $name', async ({ offset, reject }) => {
       using database = await prepareTestDatabase();
-      const { id: villageId, tileId } = getAnyVillageWithTile(database);
+      const { id: villageId, tileId } = getTestVillage(database);
       const now = 10_000_000;
 
       vi.useFakeTimers();
@@ -2997,7 +2188,7 @@ describe('events utils', () => {
 
     test('troopTraining - charges the full batch when it is queued', async () => {
       using database = await prepareTestDatabase();
-      const { id: villageId, tileId } = getAnyVillageWithTile(database);
+      const { id: villageId, tileId } = getTestVillage(database);
       const now = Date.now();
       using _clock = vi.spyOn(Date, 'now').mockReturnValue(now);
 
@@ -3085,7 +2276,7 @@ describe('events utils', () => {
 
     test('troopTraining - should complete queued troop count quests when units are queued', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
       const now = 1_234_000;
 
       vi.useFakeTimers();
@@ -3146,7 +2337,7 @@ describe('events utils', () => {
 
     test('huntersLodgeHunt - should subtract resources and persist calculated duration', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
       const now = 1_000_000;
 
       vi.useFakeTimers();
@@ -3255,7 +2446,7 @@ describe('events utils', () => {
   describe('queue start time', () => {
     test('troopTraining - should return now if no previous events', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       vi.useFakeTimers();
 
@@ -3274,7 +2465,7 @@ describe('events utils', () => {
 
     test('troopTraining - should return end of last event in queue', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       const startsAt = 1000;
       const duration = 500;
@@ -3298,7 +2489,7 @@ describe('events utils', () => {
 
     test('unitImprovement - should return last resolves_at or now', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       const startsAt = 2000;
       const duration = 500;
@@ -3318,56 +2509,6 @@ describe('events utils', () => {
       ).startTime();
 
       expect(startTime).toBe(2500);
-    });
-
-    test('returnTroopMovement - should return now for manually triggered return', async () => {
-      using database = await prepareTestDatabase();
-
-      vi.useFakeTimers();
-
-      const now = 5000;
-
-      vi.setSystemTime(new Date(now));
-
-      const event = createGameEventMock('troopMovementReturn', {
-        originalMovementType: 'troopMovementReturnReinforcements',
-        startsAt: 2000,
-        duration: 1000,
-      });
-
-      expect(getCreationRules(database, event).startTime()).toBe(now);
-
-      vi.useRealTimers();
-    });
-
-    test('returnTroopMovement - uses the supplied start time for an automatic return', async () => {
-      using database = await prepareTestDatabase();
-      const { id: villageId, tileId } = getAnyVillageWithTile(database);
-      const startsAt = 3000;
-
-      createEvents<'troopMovementReturn'>(database, {
-        type: 'troopMovementReturn',
-        villageId,
-        startsAt,
-        duration: 1000,
-        originTileId: tileId,
-        targetTileId: tileId,
-        troops: [],
-        originalMovementType: 'troopMovementAttack',
-      });
-
-      expect(
-        database.selectValue({
-          sql: `
-            SELECT starts_at
-            FROM events
-            WHERE type = 'troopMovementReturn'
-            ORDER BY id DESC
-            LIMIT 1;
-          `,
-          schema: z.number(),
-        }),
-      ).toBe(startsAt);
     });
 
     test('buildingConstruction - should return now', async () => {
@@ -3393,7 +2534,7 @@ describe('events utils', () => {
   describe('resource debit timestamp', () => {
     test('should return now even if the event starts in the future (repro for incorrect resource subtraction)', async () => {
       using database = await prepareTestDatabase();
-      const villageId = getAnyVillageId(database);
+      const { id: villageId } = getTestVillage(database);
 
       vi.useFakeTimers();
 

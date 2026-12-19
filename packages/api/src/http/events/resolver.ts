@@ -2,6 +2,7 @@ import type {
   GameEvent,
   GameEventType,
   NewGameEvent,
+  TroopMovementEventType,
 } from '@pillage-first/types/models/game-event';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
 import type { Tile } from '@pillage-first/types/models/tile';
@@ -32,8 +33,8 @@ export type CreateEvents = <T extends GameEventType>(
   args: EventCreationArgs<T>,
 ) => void;
 
-type CreationMethods = {
-  validate: (now: number) => void;
+type CreationMethods<T extends GameEventType> = {
+  validate: (now: number) => T extends TroopMovementEventType ? string[] : void;
   // The total for the request, including every row in a batch.
   cost: () => ResourceBundle;
   startTime: () => number;
@@ -41,8 +42,11 @@ type CreationMethods = {
   chargeAt: (startsAt: number) => number;
 };
 
-type CreationRules = Pick<CreationMethods, 'duration'> &
-  Partial<CreationMethods> & {
+type CreationRules<T extends GameEventType> = Pick<
+  CreationMethods<T>,
+  'duration' | 'validate'
+> &
+  Partial<CreationMethods<T>> & {
     afterInsert?: (startsAt: number, now: number) => void;
   };
 
@@ -50,7 +54,7 @@ export type EventResolver<T extends GameEventType> = {
   create: (
     database: DbFacade,
     event: EventCreationArgs<T>,
-  ) => CreationMethods & {
+  ) => CreationMethods<T> & {
     insert: (startsAt: number, duration: number, now: number) => NewGameEvent[];
   };
   resolve: Resolver<GameEvent<T>>;
@@ -60,12 +64,11 @@ export const defineEventResolver = <T extends GameEventType>(
   createRules: (
     database: DbFacade,
     event: EventCreationArgs<T>,
-  ) => CreationRules,
+  ) => CreationRules<T>,
   resolveEvent: Resolver<GameEvent<T>>,
 ): EventResolver<T> => ({
   create: (database, event) => {
     const { afterInsert, ...methods } = {
-      validate: () => undefined,
       cost: (): ResourceBundle => [0, 0, 0, 0],
       startTime: Date.now,
       chargeAt: Date.now,
