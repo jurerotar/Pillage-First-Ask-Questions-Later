@@ -44,8 +44,7 @@ export type EventApiNotificationEvent<
 };
 
 export type ScheduledBuildingConstructionCancellationReason =
-  | 'missing-resources'
-  | 'missing-requirements';
+  'missing-resources' | 'missing-requirements';
 
 export type ScheduledBuildingConstructionCancelledNotificationEvent = {
   eventKey: 'scheduled-building-construction:cancelled';

@@ -14,10 +14,7 @@ type HeroLoadoutEntry = {
 };
 
 export type AuctionWearableOwnershipStatus =
-  | 'owned'
-  | 'better-owned'
-  | 'equipped'
-  | 'better-equipped';
+  'owned' | 'better-owned' | 'equipped' | 'better-equipped';
 
 const rarityValueByRarity = {
   common: 1,

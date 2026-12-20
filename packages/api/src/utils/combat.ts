@@ -25,8 +25,7 @@ import {
 } from './zod/battle-schemas';
 
 type OffensiveMovement =
-  | GameEvent<'troopMovementAttack'>
-  | GameEvent<'troopMovementRaid'>;
+  GameEvent<'troopMovementAttack'> | GameEvent<'troopMovementRaid'>;
 
 export type MovementParticipant = Omit<CombatParticipant, 'heroStats'> & {
   tileId: number;

@@ -4,8 +4,7 @@ import type { BuildingEvent } from '@pillage-first/types/models/game-event';
 import type { ScheduledBuildingUpgrade } from 'app/(game)/(village-slug)/hooks/use-scheduled-building-upgrades';
 
 export type BuildingUpgradeQueueEntry =
-  | BuildingEvent
-  | ScheduledBuildingUpgrade;
+  BuildingEvent | ScheduledBuildingUpgrade;
 
 export const getBuildingUpgradeQueueEntryKey = (
   entry: Pick<BuildingUpgradeQueueEntry, 'id' | 'type'>,
