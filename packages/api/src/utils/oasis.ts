@@ -95,6 +95,16 @@ export const occupyOasisForVillage = (
     },
   });
 
+  db.exec({
+    sql: "DELETE FROM events WHERE type = 'oasisRepopulation' AND meta ->> '$.oasisTileId' = $tile",
+    bind: { $tile: oasisTileId },
+  });
+
+  db.exec({
+    sql: 'DELETE FROM troops WHERE tile_id = $tile AND source_tile_id = $tile',
+    bind: { $tile: oasisTileId },
+  });
+
   return { previousOwnerVillageId };
 };
 
@@ -149,4 +159,50 @@ export const returnOasisReinforcements = (
       now,
     );
   }
+};
+
+export const scheduleOasisRepopulation = (
+  createEvents: CreateEvents,
+  db: DbFacade,
+  oasisTileId: number,
+  startsAt: number,
+  reason: 'clear' | 'abandonment',
+): void => {
+  const bind = { $tile: oasisTileId };
+
+  const eligible = db.selectValue({
+    sql: `
+      SELECT EXISTS (
+          SELECT 1 FROM oasis
+          WHERE tile_id = $tile AND bonus > 0 AND village_id IS NULL
+        )
+        AND NOT EXISTS (SELECT 1 FROM troops WHERE tile_id = $tile AND source_tile_id = $tile)
+        AND NOT EXISTS (
+          SELECT 1 FROM events WHERE type = 'oasisRepopulation' AND meta ->> '$.oasisTileId' = $tile
+        )
+    `,
+    bind,
+    schema: z.number(),
+  });
+
+  if (!eligible) {
+    return;
+  }
+
+  if (reason === 'clear') {
+    db.exec({
+      sql: `
+        INSERT INTO oasis_clear_counts (tile_id, clear_count) VALUES ($tile, 1)
+        ON CONFLICT(tile_id) DO UPDATE SET clear_count = clear_count + 1
+      `,
+      bind,
+    });
+  }
+
+  createEvents<'oasisRepopulation'>(db, {
+    type: 'oasisRepopulation',
+    villageId: null,
+    oasisTileId,
+    startsAt,
+  });
 };

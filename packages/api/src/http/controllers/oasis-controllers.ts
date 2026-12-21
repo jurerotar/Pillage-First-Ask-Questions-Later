@@ -10,6 +10,7 @@ import { createEvents } from '../../utils/create-event';
 import {
   occupyOasisForVillage,
   returnOasisReinforcements,
+  scheduleOasisRepopulation,
 } from '../../utils/oasis';
 import { updateResourceSiteResourcesAt } from '../../utils/resource-site';
 import { createController } from '../controller';
@@ -82,5 +83,20 @@ export const abandonOasis = createController(
         $village_id: villageId,
       },
     });
+
+    const abandonedRows = db.selectValue({
+      sql: 'SELECT changes()',
+      schema: z.number(),
+    });
+
+    if (abandonedRows) {
+      scheduleOasisRepopulation(
+        createEvents,
+        db,
+        oasisTileId,
+        now,
+        'abandonment',
+      );
+    }
   });
 });

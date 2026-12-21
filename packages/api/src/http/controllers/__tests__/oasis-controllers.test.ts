@@ -309,13 +309,12 @@ describe('oasis-controllers', () => {
       schema: z.number(),
     })!;
 
-    database.exec({
-      sql: 'UPDATE oasis SET village_id = $village_id WHERE tile_id = $tile_id',
-      bind: {
-        $tile_id: oasisTileId,
-        $village_id: village.id,
-      },
-    });
+    occupyOasis(
+      database,
+      createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
+        path: { tileId: village.tile_id, oasisTileId },
+      }),
+    );
 
     abandonOasis(
       database,
@@ -330,7 +329,24 @@ describe('oasis-controllers', () => {
       schema: z.number().nullable(),
     });
 
+    const clearCountRows = database.selectValue({
+      sql: 'SELECT COUNT(*) FROM oasis_clear_counts',
+      schema: z.number(),
+    });
+
+    const durations = database.selectValues({
+      sql: `
+        SELECT duration * speed
+        FROM events CROSS JOIN servers
+        WHERE type = 'oasisRepopulation' AND meta ->> '$.oasisTileId' = $tile
+      `,
+      bind: { $tile: oasisTileId },
+      schema: z.number(),
+    });
+
     expect(occupyingVillageId).toBeNull();
+    expect(clearCountRows).toBe(0);
+    expect(durations).toEqual([43_200_000]);
   });
 
   test('abandonOasis should return oasis reinforcements to each source village', async () => {

@@ -150,6 +150,7 @@ export const gameEventTypeSchema = z.enum([
   'trapperCageProduction',
   'huntersLodgeHunt',
   'gatherersHutGatheringTrip',
+  'oasisRepopulation',
   'heroRevival',
   'resourceTransfer',
   'tradeRoute',
@@ -187,6 +188,7 @@ export type GameEventTypeToEventArgsMap<T extends GameEventType> = {
   troopMovementRaid: BaseTroopMovementEvent & VillageGameEvent;
   troopMovementOasisOccupation: BaseTroopMovementEvent & VillageGameEvent;
   troopMovementAdventure: BaseTroopMovementEvent & VillageGameEvent;
+  oasisRepopulation: { villageId: null; oasisTileId: Tile['id'] };
   heroRevival: VillageGameEvent;
   resourceTransfer: BaseMerchantMovementEvent & VillageGameEvent;
   tradeRoute: TradeRouteEvent & VillageGameEvent;

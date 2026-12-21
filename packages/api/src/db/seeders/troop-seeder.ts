@@ -2,64 +2,19 @@ import { prngMulberry32 } from 'ts-seedrandom';
 import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getUnitByTribeAndTier } from '@pillage-first/game-assets/utils/units';
-import {
-  type Resource,
-  resourceSchema,
-} from '@pillage-first/types/models/resource';
+import { resourceSchema } from '@pillage-first/types/models/resource';
 import type { Server } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { type Tribe, tribeSchema } from '@pillage-first/types/models/tribe';
-import {
-  type NatureUnitId,
-  type UnitId,
-  unitIdSchema,
-} from '@pillage-first/types/models/unit';
+import { type UnitId, unitIdSchema } from '@pillage-first/types/models/unit';
 import type { VillageSize } from '@pillage-first/types/models/village';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
+import { getOasisBaselineTroops } from '../../utils/oasis-animals';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 import { getVillageSize } from '../utils/village-size';
-
-const oasisTroopCombinations = new Map<
-  Resource,
-  [NatureUnitId, number, number][]
->([
-  [
-    'wood',
-    [
-      ['WILD_BOAR', 2, 11],
-      ['WOLF', 2, 7],
-      ['BEAR', 2, 5],
-    ],
-  ],
-  [
-    'clay',
-    [
-      ['RAT', 3, 12],
-      ['SPIDER', 2, 10],
-      ['WILD_BOAR', 2, 7],
-    ],
-  ],
-  [
-    'iron',
-    [
-      ['RAT', 2, 16],
-      ['SPIDER', 2, 12],
-      ['BAT', 2, 10],
-    ],
-  ],
-  [
-    'wheat',
-    [
-      ['RAT', 2, 20],
-      ['SERPENT', 2, 18],
-      ['TIGER', 2, 11],
-      ['CROCODILE', 2, 9],
-    ],
-  ],
-]);
 
 // Each number array determines [min, max] of units.
 // - Scouts are introduced from sm and up.
@@ -767,12 +722,11 @@ export const troopSeeder = (database: DbFacade, server: Server): void => {
       FROM
         oasis o
           JOIN resource_ids ri ON ri.id = o.resource_id
+      WHERE
+        o.bonus > 0
       GROUP BY
         o.tile_id
-      HAVING
-        MAX(o.village_id) IS NULL
-      ORDER BY
-        o.tile_id;
+      HAVING MAX(o.village_id) IS NULL;
     `,
     schema: z.strictObject({
       tile_id: tileIdSchema,
@@ -781,10 +735,11 @@ export const troopSeeder = (database: DbFacade, server: Server): void => {
   });
 
   for (const { tile_id, resource } of oasis) {
-    const troopIdsWithAmount = oasisTroopCombinations.get(resource)!;
-
-    for (const [unitId, min, max] of troopIdsWithAmount) {
-      const amount = seededRandomIntFromInterval(prng, min, max);
+    for (const { unitId, amount } of getOasisBaselineTroops(
+      server.seed,
+      tile_id,
+      resource,
+    )) {
       results.push([unitIdMap.get(unitId)!, amount, tile_id, tile_id]);
     }
   }

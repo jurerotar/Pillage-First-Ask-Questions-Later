@@ -38,6 +38,7 @@ import createReportTypeIdsTable from '../schemas/lookup-tables/report-type-ids-s
 import createVillageConquestFailureReasonIdsTable from '../schemas/lookup-tables/village-conquest-failure-reason-ids-schema.sql?raw';
 import createMovementReportUnitsTable from '../schemas/movement-report-units-schema.sql?raw';
 import createNotificationPreferencesTable from '../schemas/notification-preferences-schema.sql?raw';
+import createOasisClearCountsTable from '../schemas/oasis-clear-counts-schema.sql?raw';
 import createQuestsTable from '../schemas/quests-schema.sql?raw';
 import createReportGenerationSettingsTable from '../schemas/report-generation-settings-schema.sql?raw';
 import createReportTagsTable from '../schemas/report-tags-schema.sql?raw';
@@ -1050,6 +1051,8 @@ export const upgradeDb = (
           DROP TABLE old_events;
         `,
       });
+
+      tx.execMulti({ sql: createOasisClearCountsTable });
 
       setupGlobalWriteTriggers(tx);
     });

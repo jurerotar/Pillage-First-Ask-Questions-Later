@@ -15,6 +15,9 @@
     "./buildings": {
       "default": "./src/buildings.ts"
     },
+    "./oasis": {
+      "default": "./src/oasis.ts"
+    },
     "./units": {
       "default": "./src/units.ts"
     },

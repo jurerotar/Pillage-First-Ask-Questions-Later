@@ -163,6 +163,12 @@ export const createEventDtoSchema = z.discriminatedUnion('type', [
     loot: resourceBundleSchema.optional(),
   }),
   z.strictObject({
+    type: z.literal('oasisRepopulation'),
+    villageId: z.null(),
+    oasisTileId: tileIdSchema,
+    ...optionalTimingSchema,
+  }),
+  z.strictObject({
     type: z.literal('heroRevival'),
     ...villageEventSchema,
   }),

@@ -16,6 +16,7 @@ import {
   selectVillageIdByTileIdQuery,
 } from '../../../queries/village-queries';
 import { stealResourcesFromTarget } from '../../../utils/combat';
+import { scheduleOasisRepopulation } from '../../../utils/oasis';
 import {
   getMovementDuration,
   getTravelDuration,
@@ -70,6 +71,16 @@ const resolveAttackMovement: Resolver<GameEvent<'troopMovementAttack'>> = (
     calculateTotalCarryCapacity(troops),
     crannyCapacity,
   );
+
+  if (targetVillageId === null) {
+    scheduleOasisRepopulation(
+      createEvents,
+      database,
+      targetTileId,
+      resolvesAt,
+      'clear',
+    );
+  }
 
   createEvents<'troopMovementReturn'>(database, {
     villageId,
