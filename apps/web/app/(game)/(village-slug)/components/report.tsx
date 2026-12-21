@@ -3,6 +3,7 @@ import {
   type PropsWithChildren,
   type ReactNode,
   use,
+  useId,
   useMemo,
 } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,12 +12,14 @@ import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
 import { sortTroops } from '@pillage-first/game-assets/utils/troops';
 import type { CombatDto } from '@pillage-first/types/dtos/combat';
 import type { ReportDto as ReportType } from '@pillage-first/types/dtos/report';
+import type { BattleStatistics } from '@pillage-first/types/models/battle';
 import { formatNumber } from '@pillage-first/utils/format';
 import { calculateBattleUnitCasualties } from '@pillage-first/utils/game/combat';
 import { ItemTooltip } from 'app/(game)/(village-slug)/(hero)/components/item-tooltip';
 import { getReportSubject } from 'app/(game)/(village-slug)/(reports)/utils/report-subject';
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
+import { InformationPopover } from 'app/(game)/components/information-popover';
 import {
   UnitTable,
   UnitTableContentRow,
@@ -36,6 +39,7 @@ import {
   unitIdToUnitIconMapper,
 } from 'app/components/icons/icons';
 import { Text } from 'app/components/text';
+import { Tooltip } from 'app/components/tooltip';
 import {
   Table,
   TableBody,
@@ -580,6 +584,42 @@ const StatisticsRow = ({ name, icons, values }: StatisticsRowProps) => (
   </TableRow>
 );
 
+type ResourcesLostCellProps = {
+  stats: BattleStatistics | null;
+};
+
+const ResourcesLostCell = ({ stats }: ResourcesLostCellProps) => {
+  const tooltipId = useId();
+
+  if (stats === null) {
+    return <TableCell className="text-left">?</TableCell>;
+  }
+
+  return (
+    <TableCell className="text-left">
+      <button
+        type="button"
+        data-tooltip-id={tooltipId}
+        className="inline-flex cursor-help items-center gap-2 underline decoration-dotted underline-offset-4"
+      >
+        <Icon
+          type="unitCarryCapacity"
+          className="size-5"
+        />
+        {formatNumber(stats.resourcesLost)}
+      </button>
+      <Tooltip
+        id={tooltipId}
+        positionStrategy="fixed"
+      >
+        <div className="grid grid-cols-[repeat(2,max-content)] gap-x-3 gap-y-1">
+          <Resources resources={stats.resourcesLostByType} />
+        </div>
+      </Tooltip>
+    </TableCell>
+  );
+};
+
 export const BattleStatisticsTable = () => {
   const { t } = useTranslation();
   const { report: _report } = use(ReportContext);
@@ -604,11 +644,6 @@ export const BattleStatisticsTable = () => {
       icons: ['wheat', 'wheat'],
       values: [attacker.supplyLost, defender?.supplyLost ?? null],
     },
-    {
-      name: t('Resources lost'),
-      icons: ['unitCarryCapacity', 'unitCarryCapacity'],
-      values: [attacker.resourcesLost, defender?.resourcesLost ?? null],
-    },
   ];
 
   return (
@@ -620,7 +655,40 @@ export const BattleStatisticsTable = () => {
               colSpan={3}
               className="text-left col-span-full"
             >
-              <Text>{t('Statistics')}</Text>
+              <div className="flex items-center justify-between gap-2">
+                <Text>{t('Statistics')}</Text>
+                <InformationPopover
+                  ariaLabel={t('Statistics')}
+                  className="static!"
+                >
+                  <div className="flex flex-col gap-2">
+                    <Text>
+                      <strong>{t('Combat strength')}</strong> -{' '}
+                      {t(
+                        'Attack and defence points after bonuses. Defence depends on the mix of infantry and cavalry in the attacking army.',
+                      )}
+                    </Text>
+                    <Text>
+                      <strong>{t('Supply before')}</strong> -{' '}
+                      {t(
+                        'Total hourly wheat consumption of all troops before the battle.',
+                      )}
+                    </Text>
+                    <Text>
+                      <strong>{t('Supply lost')}</strong> -{' '}
+                      {t(
+                        'Hourly wheat consumption of all casualties, including hospitalized troops and those saved by bandages.',
+                      )}
+                    </Text>
+                    <Text>
+                      <strong>{t('Resources lost')}</strong> -{' '}
+                      {t(
+                        'Total wood, clay, iron and wheat needed to recruit the casualties again. Hospitalized troops count, but prisoners and troops saved by bandages do not.',
+                      )}
+                    </Text>
+                  </div>
+                </InformationPopover>
+              </div>
             </TableHeaderCell>
           </TableRow>
         </TableHeader>
@@ -638,6 +706,11 @@ export const BattleStatisticsTable = () => {
               {...row}
             />
           ))}
+          <TableRow>
+            <TableCell className="text-left">{t('Resources lost')}</TableCell>
+            <ResourcesLostCell stats={attacker} />
+            <ResourcesLostCell stats={defender} />
+          </TableRow>
         </TableBody>
       </Table>
     </OverflowContainer>
