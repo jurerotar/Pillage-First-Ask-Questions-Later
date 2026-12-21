@@ -9,9 +9,11 @@ import {
   calculateHeroLevel,
 } from '@pillage-first/game-assets/utils/hero';
 import type { HeroResourceToProduce } from '@pillage-first/types/models/hero';
-import { getHeroCombatMultiplier } from '@pillage-first/utils/game/combat';
 import { HeroRevival } from 'app/(game)/(village-slug)/(hero)/components/hero-revival';
-import { allocateHeroAttributePoints } from 'app/(game)/(village-slug)/(hero)/components/utils/hero-attribute-points';
+import {
+  allocateHeroAttributePoints,
+  getHeroAllocationStats,
+} from 'app/(game)/(village-slug)/(hero)/components/utils/hero-attribute-points';
 import {
   Section,
   SectionContent,
@@ -41,6 +43,31 @@ import { Slider } from 'app/components/ui/slider';
 // t('attackBonus')
 // t('defenceBonus')
 
+type StatValueProps = {
+  value: number;
+  gain: number;
+  percentage?: boolean;
+};
+
+const StatValue = ({ value, gain, percentage = false }: StatValueProps) => {
+  const { i18n } = useTranslation();
+
+  const format = (amount: number) => {
+    return percentage
+      ? `${amount.toFixed(1)}%`
+      : amount.toLocaleString(i18n.language);
+  };
+
+  return (
+    <>
+      {format(value)}
+      {gain > 0 && (
+        <span className="text-success whitespace-nowrap">{` (+${format(gain)})`}</span>
+      )}
+    </>
+  );
+};
+
 export const HeroAttributes = () => {
   const { t } = useTranslation();
   const {
@@ -60,10 +87,6 @@ export const HeroAttributes = () => {
   })!;
   const isHeroHomeVillageCurrent = currentVillage.id === hero.villageId;
 
-  const isEgyptian = tribe === 'egyptians';
-  const sharedProductionPerPoint = isEgyptian ? 12 : 9;
-  const focusedProductionPerPoint = isEgyptian ? 40 : 30;
-
   const { stats, selectableAttributes, resourceToProduce } = hero;
   const {
     experience,
@@ -74,22 +97,11 @@ export const HeroAttributes = () => {
     damageReduction,
     speed,
     natarianAttackBonus,
-    attackBonus,
-    defenceBonus,
   } = stats;
 
   const { level, percentToNextLevel } = calculateHeroLevel(experience);
   const gameWorldSpeed = server.configuration.speed;
   const effectiveHealthRegeneration = healthRegeneration * gameWorldSpeed;
-  const sharedProduction =
-    selectableAttributes.resourceProduction *
-    sharedProductionPerPoint *
-    gameWorldSpeed;
-  const focusedProduction =
-    selectableAttributes.resourceProduction *
-    focusedProductionPerPoint *
-    gameWorldSpeed;
-
   const [attributes, setAttributes] = useState(selectableAttributes);
 
   const totalSpentPoints = useMemo(() => {
@@ -116,15 +128,13 @@ export const HeroAttributes = () => {
   const isLevelUpAvailable = availableAttributePoints > totalSpentPoints;
   const freePoints = availableAttributePoints - totalSpentPoints;
 
-  // Combat bonuses use tenths of a percent, with two per allocated point.
-  const attackPoints = Math.round(
-    baseAttackPower *
-      getHeroCombatMultiplier(selectableAttributes.attackBonus * 2),
-  );
-  const defencePoints = Math.round(
-    baseAttackPower *
-      getHeroCombatMultiplier(selectableAttributes.defenceBonus * 2),
-  );
+  const allocationStats = getHeroAllocationStats({
+    tribe,
+    savedStrength: baseAttackPower,
+    saved: selectableAttributes,
+    allocation: attributes,
+    gameWorldSpeed,
+  });
 
   const handleAttributeChange = (
     key: keyof typeof selectableAttributes,
@@ -233,19 +243,25 @@ export const HeroAttributes = () => {
             <Text className="text-xs font-medium text-muted-foreground uppercase">
               {t('attackPower')}
             </Text>
-            <Text className="font-medium">{attackPoints}</Text>
+            <Text className="font-medium">
+              <StatValue {...allocationStats.attack} />
+            </Text>
           </div>
           <div className="flex flex-col">
             <Text className="text-xs font-medium text-muted-foreground uppercase">
               {t('Defence power')}
             </Text>
-            <Text className="font-medium">{defencePoints}</Text>
+            <Text className="font-medium">
+              <StatValue {...allocationStats.defence} />
+            </Text>
           </div>
           <div className="flex flex-col">
             <Text className="text-xs font-medium text-muted-foreground uppercase">
               {t('Strength')}
             </Text>
-            <Text className="font-medium">{baseAttackPower}</Text>
+            <Text className="font-medium">
+              <StatValue {...allocationStats.strength} />
+            </Text>
           </div>
           <div className="flex flex-col">
             <Text className="text-xs font-medium text-muted-foreground uppercase">
@@ -287,14 +303,22 @@ export const HeroAttributes = () => {
             <Text className="text-xs font-medium text-muted-foreground uppercase">
               {t('Attack bonus')}
             </Text>
-            <Text className="font-medium">{(attackBonus / 5).toFixed(1)}%</Text>
+            <Text className="font-medium">
+              <StatValue
+                {...allocationStats.attackBonus}
+                percentage
+              />
+            </Text>
           </div>
           <div className="flex flex-col">
             <Text className="text-xs font-medium text-muted-foreground uppercase">
               {t('Defence bonus')}
             </Text>
             <Text className="font-medium">
-              {(defenceBonus / 5).toFixed(1)}%
+              <StatValue
+                {...allocationStats.defenceBonus}
+                percentage
+              />
             </Text>
           </div>
         </div>
@@ -410,24 +434,24 @@ export const HeroAttributes = () => {
                     <Icon type="clay" />
                     <Icon type="iron" />
                     <Icon type="wheat" />
-                    <span>{`+${sharedProduction} / h`}</span>
+                    <span>
+                      +<StatValue {...allocationStats.sharedProduction} /> / h
+                    </span>
                   </SelectItem>
-                  <SelectItem value="wood">
-                    <Icon type="wood" />
-                    <span>{`+${focusedProduction} / h`}</span>
-                  </SelectItem>
-                  <SelectItem value="clay">
-                    <Icon type="clay" />
-                    <span>{`+${focusedProduction} / h`}</span>
-                  </SelectItem>
-                  <SelectItem value="iron">
-                    <Icon type="iron" />
-                    <span>{`+${focusedProduction} / h`}</span>
-                  </SelectItem>
-                  <SelectItem value="wheat">
-                    <Icon type="wheat" />
-                    <span>{`+${focusedProduction} / h`}</span>
-                  </SelectItem>
+                  {(['wood', 'clay', 'iron', 'wheat'] as const).map(
+                    (resource) => (
+                      <SelectItem
+                        key={resource}
+                        value={resource}
+                      >
+                        <Icon type={resource} />
+                        <span>
+                          +<StatValue {...allocationStats.focusedProduction} />{' '}
+                          / h
+                        </span>
+                      </SelectItem>
+                    ),
+                  )}
                 </SelectContent>
               </Select>
             </div>
