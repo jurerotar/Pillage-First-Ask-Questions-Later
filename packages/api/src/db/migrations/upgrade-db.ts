@@ -33,8 +33,6 @@ import createEffectIdsTable from '../schemas/lookup-tables/effect-ids-schema.sql
 import createEffectScopeIdsTable from '../schemas/lookup-tables/effect-scope-ids-schema.sql?raw';
 import createEffectTypeIdsTable from '../schemas/lookup-tables/effect-type-ids-schema.sql?raw';
 import createOasisCaptureFailureReasonIdsTable from '../schemas/lookup-tables/oasis-capture-failure-reason-ids-schema.sql?raw';
-import createReportOutcomeIdsTable from '../schemas/lookup-tables/report-outcome-ids-schema.sql?raw';
-import createReportTypeIdsTable from '../schemas/lookup-tables/report-type-ids-schema.sql?raw';
 import createVillageConquestFailureReasonIdsTable from '../schemas/lookup-tables/village-conquest-failure-reason-ids-schema.sql?raw';
 import createMovementReportUnitsTable from '../schemas/movement-report-units-schema.sql?raw';
 import createNotificationPreferencesTable from '../schemas/notification-preferences-schema.sql?raw';
@@ -42,16 +40,11 @@ import createOasisClearCountsTable from '../schemas/oasis-clear-counts-schema.sq
 import createQuestsTable from '../schemas/quests-schema.sql?raw';
 import createReportGenerationSettingsTable from '../schemas/report-generation-settings-schema.sql?raw';
 import createReportTagsTable from '../schemas/report-tags-schema.sql?raw';
-import createScheduledConstructionCancellationReportsTable from '../schemas/scheduled-construction-cancellation-reports-schema.sql?raw';
 import createScoutingReportAttackerUnitsTable from '../schemas/scouting-report-attacker-units-schema.sql?raw';
 import createScoutingReportStructuresTable from '../schemas/scouting-report-structures-schema.sql?raw';
 import createScoutingReportUnitsTable from '../schemas/scouting-report-units-schema.sql?raw';
 import createTradeRoutesTable from '../schemas/trade-routes-schema.sql?raw';
-import createUnitImprovementReportsTable from '../schemas/unit-improvement-reports-schema.sql?raw';
-import createUnitResearchReportsTable from '../schemas/unit-research-reports-schema.sql?raw';
-import createVillageFoundingReportsTable from '../schemas/village-founding-reports-schema.sql?raw';
 import createWoundedTroopsTable from '../schemas/wounded-troops-schema.sql?raw';
-import { filtersSeeder } from '../seeders/filters-seeder';
 import { oasisCaptureFailureReasonIdsSeeder } from '../seeders/oasis-capture-failure-reason-ids-seeder';
 import { oasisTroopSeeder } from '../seeders/troop-seeder';
 import { villageConquestFailureReasonIdsSeeder } from '../seeders/village-conquest-failure-reason-ids-seeder';
@@ -86,92 +79,6 @@ export const upgradeDb = (
       databaseVersion,
     );
   };
-
-  migrate('0.4.71', (db) => {
-    db.exec({ sql: 'PRAGMA foreign_keys = OFF;' });
-    db.exec({ sql: 'PRAGMA legacy_alter_table = ON;' });
-
-    try {
-      db.transaction((tx) => {
-        tx.exec({
-          sql: 'DROP INDEX IF EXISTS idx_report_type_ids_report_type;',
-        });
-        tx.exec({
-          sql: 'ALTER TABLE report_type_ids RENAME TO report_type_ids_old;',
-        });
-        tx.execMulti({ sql: createReportTypeIdsTable });
-        tx.exec({
-          sql: `
-            INSERT INTO report_type_ids (id, report_type)
-            SELECT id, report_type
-            FROM report_type_ids_old;
-          `,
-        });
-        tx.exec({
-          sql: `
-            INSERT OR IGNORE INTO report_type_ids (report_type)
-            VALUES
-              ('unitResearch'),
-              ('unitImprovement'),
-              ('villageFounded'),
-              ('scheduledConstructionCancellation');
-          `,
-        });
-        tx.exec({ sql: 'DROP TABLE report_type_ids_old;' });
-
-        tx.exec({
-          sql: 'ALTER TABLE report_outcome_ids RENAME TO report_outcome_ids_old;',
-        });
-        tx.exec({ sql: createReportOutcomeIdsTable });
-        tx.exec({
-          sql: `
-            INSERT INTO report_outcome_ids (id, report_outcome)
-            SELECT id, report_outcome
-            FROM report_outcome_ids_old;
-          `,
-        });
-        tx.exec({
-          sql: `
-            INSERT OR IGNORE INTO report_outcome_ids (report_outcome)
-            VALUES
-              ('unitResearched'),
-              ('unitImproved'),
-              ('villageFounded'),
-              ('scheduledConstructionCancelled');
-          `,
-        });
-        tx.exec({ sql: 'DROP TABLE report_outcome_ids_old;' });
-      });
-    } finally {
-      db.exec({ sql: 'PRAGMA legacy_alter_table = OFF;' });
-      db.exec({ sql: 'PRAGMA foreign_keys = ON;' });
-    }
-
-    db.execMulti({ sql: createUnitResearchReportsTable });
-    db.execMulti({ sql: createUnitImprovementReportsTable });
-    db.execMulti({ sql: createVillageFoundingReportsTable });
-    db.execMulti({ sql: createScheduledConstructionCancellationReportsTable });
-    db.execMulti({ sql: createFiltersTable });
-
-    filtersSeeder(db);
-
-    db.execMulti({
-      sql: `
-        DROP TRIGGER IF EXISTS trg_unit_improvement_history_update;
-        DROP TRIGGER IF EXISTS trg_unit_improvement_history_insert;
-        DROP TRIGGER IF EXISTS trg_unit_research_history_insert;
-        DROP TABLE IF EXISTS unit_improvement_history;
-        DROP TABLE IF EXISTS unit_research_history;
-        DROP TABLE IF EXISTS village_founding_history;
-      `,
-    });
-
-    db.exec({
-      sql: 'DROP TRIGGER IF EXISTS reports_delete_details_before_delete;',
-    });
-
-    setupGlobalWriteTriggers(db);
-  });
 
   migrate('0.4.72', (db) => {
     db.exec({
