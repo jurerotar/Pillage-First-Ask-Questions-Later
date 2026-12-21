@@ -69,7 +69,7 @@ const StatValue = ({ value, gain, percentage = false }: StatValueProps) => {
 };
 
 export const HeroAttributes = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const {
     hero,
     isHeroAlive,
@@ -99,7 +99,10 @@ export const HeroAttributes = () => {
     natarianAttackBonus,
   } = stats;
 
-  const { level, percentToNextLevel } = calculateHeroLevel(experience);
+  const { level, currentLevelExp, expToNextLevel, percentToNextLevel } =
+    calculateHeroLevel(experience);
+  const earnedXp = experience - currentLevelExp;
+  const requiredXp = earnedXp + expToNextLevel;
   const gameWorldSpeed = server.configuration.speed;
   const effectiveHealthRegeneration = healthRegeneration * gameWorldSpeed;
   const [attributes, setAttributes] = useState(selectableAttributes);
@@ -215,24 +218,28 @@ export const HeroAttributes = () => {
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="flex flex-col gap-2">
-            <div className="flex justify-between items-center">
+          <div className="flex min-w-0 flex-col justify-between gap-2">
+            <div className="flex flex-col">
               <Text className="text-xs font-medium text-muted-foreground uppercase">
                 {t('Health')}
               </Text>
-              <Text className="font-medium text-sm">{health}%</Text>
+              <Text className="font-medium">{health}%</Text>
             </div>
             <Progress
               value={health}
               className="border border-[#506d00] bg-background [&_[data-slot=progress-indicator]]:bg-[linear-gradient(#c7e94f,#c7e94f_40%,#506d00)] h-2.5"
             />
           </div>
-          <div className="flex flex-col gap-2">
-            <div className="flex justify-between items-center">
+          <div className="flex min-w-0 flex-col justify-between gap-2">
+            <div className="flex flex-col">
               <Text className="text-xs font-medium text-muted-foreground uppercase">
                 {t('Experience')}
               </Text>
-              <Text className="font-medium text-sm">{percentToNextLevel}%</Text>
+              <Text className="font-medium">
+                {earnedXp.toLocaleString(i18n.language)}/
+                {requiredXp.toLocaleString(i18n.language)} ({percentToNextLevel}
+                %)
+              </Text>
             </div>
             <Progress
               value={percentToNextLevel}
