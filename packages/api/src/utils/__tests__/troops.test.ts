@@ -4,7 +4,7 @@ import {
   prepareTestDatabase,
   setTestWoundedTroopAmount,
 } from '@pillage-first/api/testing';
-import type { Troop } from '@pillage-first/types/models/troop';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { Unit } from '@pillage-first/types/models/unit';
 import { addTroops, removeTroops, removeWoundedTroops } from '../troops';
 
@@ -36,6 +36,36 @@ describe('troop-queries', () => {
   });
 
   describe(addTroops, () => {
+    test('adds multiple units to existing stacks from the same source', async () => {
+      using database = await prepareTestDatabase();
+
+      const [tileId, sourceTileId] = database.selectValues({
+        sql: 'SELECT id FROM tiles WHERE id NOT IN (SELECT tile_id FROM troops) ORDER BY id LIMIT 2',
+        schema: z.number(),
+      });
+
+      addTroops(database, tileId, sourceTileId, { LEGIONNAIRE: 10 });
+
+      addTroops(database, tileId, sourceTileId, {
+        LEGIONNAIRE: 8,
+        PRAETORIAN: 4,
+      });
+
+      const amounts = database.selectValues({
+        sql: `
+          SELECT t.amount
+          FROM troops t
+          JOIN unit_ids u ON u.id = t.unit_id
+          WHERE t.tile_id = $tile AND t.source_tile_id = $source
+          ORDER BY u.unit
+        `,
+        bind: { $tile: tileId, $source: sourceTileId },
+        schema: z.number(),
+      });
+
+      expect(amounts).toEqual([18, 4]);
+    });
+
     test('should insert new troops', async () => {
       using database = await prepareTestDatabase();
 
@@ -45,16 +75,9 @@ describe('troop-queries', () => {
       })!;
 
       const sourceTileId = tileId;
-      const troops: Troop[] = [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 10,
-          tileId,
-          sourceTileId,
-        },
-      ];
+      const troops: TroopAmounts = { LEGIONNAIRE: 10 };
 
-      addTroops(database, troops);
+      addTroops(database, tileId, sourceTileId, troops);
 
       const result = database.selectValue({
         sql: `
@@ -90,10 +113,10 @@ describe('troop-queries', () => {
       const unitId: Unit['id'] = 'LEGIONNAIRE';
 
       // First add
-      addTroops(database, [{ unitId, amount: 10, tileId, sourceTileId }]);
+      addTroops(database, tileId, sourceTileId, { [unitId]: 10 });
 
       // Second add
-      addTroops(database, [{ unitId, amount: 5, tileId, sourceTileId }]);
+      addTroops(database, tileId, sourceTileId, { [unitId]: 5 });
 
       const result = database.selectValue({
         sql: `
@@ -127,28 +150,13 @@ describe('troop-queries', () => {
 
       const sourceTileId = tileId;
 
-      const troopsToAdd: Troop[] = [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 10,
-          tileId,
-          sourceTileId,
-        },
-        {
-          unitId: 'PRAETORIAN',
-          amount: 20,
-          tileId,
-          sourceTileId,
-        },
-        {
-          unitId: 'IMPERIAN',
-          amount: 30,
-          tileId,
-          sourceTileId,
-        },
-      ];
+      const troopsToAdd: TroopAmounts = {
+        LEGIONNAIRE: 10,
+        PRAETORIAN: 20,
+        IMPERIAN: 30,
+      };
 
-      addTroops(database, troopsToAdd);
+      addTroops(database, tileId, sourceTileId, troopsToAdd);
 
       const checkTroops = (unitId: Unit['id'], expectedAmount: number) => {
         const result = database.selectValue({
@@ -186,23 +194,11 @@ describe('troop-queries', () => {
         schema: z.number(),
       });
 
-      const troopsToAdd: Troop[] = [
-        { unitId: 'LEGIONNAIRE', amount: 10, tileId, sourceTileId: tileId },
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 20,
-          tileId: otherTileId,
-          sourceTileId: tileId,
-        },
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 30,
-          tileId,
-          sourceTileId: otherTileId,
-        },
-      ];
+      const unitId = 'LEGIONNAIRE';
 
-      addTroops(database, troopsToAdd);
+      addTroops(database, tileId, tileId, { [unitId]: 10 });
+      addTroops(database, otherTileId, tileId, { [unitId]: 20 });
+      addTroops(database, tileId, otherTileId, { [unitId]: 30 });
 
       const checkTroops = (
         unitId: Unit['id'],
@@ -239,6 +235,45 @@ describe('troop-queries', () => {
   });
 
   describe(removeTroops, () => {
+    test('keeps removals separate for the same unit across sources and destinations', async () => {
+      using database = await prepareTestDatabase();
+
+      const [home, away] = database.selectValues({
+        sql: 'SELECT id FROM tiles WHERE id NOT IN (SELECT tile_id FROM troops) ORDER BY id LIMIT 2',
+        schema: z.number(),
+      });
+
+      const unitId = 'LEGIONNAIRE';
+
+      addTroops(database, home, home, { [unitId]: 10 });
+      addTroops(database, home, away, { [unitId]: 10 });
+      addTroops(database, away, home, { [unitId]: 10 });
+
+      removeTroops(database, home, home, { [unitId]: 5 });
+      removeTroops(database, home, away, { [unitId]: 10 });
+      removeTroops(database, away, home, { [unitId]: 1 });
+
+      const remaining = database.selectObjects({
+        sql: `
+          SELECT tile_id, source_tile_id, amount
+          FROM troops
+          WHERE tile_id IN ($home, $away)
+          ORDER BY tile_id
+        `,
+        bind: { $home: home, $away: away },
+        schema: z.strictObject({
+          tile_id: z.number(),
+          source_tile_id: z.number(),
+          amount: z.number(),
+        }),
+      });
+
+      expect(remaining).toEqual([
+        { tile_id: home, source_tile_id: home, amount: 5 },
+        { tile_id: away, source_tile_id: home, amount: 9 },
+      ]);
+    });
+
     test('should subtract troops', async () => {
       using database = await prepareTestDatabase();
 
@@ -251,10 +286,10 @@ describe('troop-queries', () => {
       const unitId: Unit['id'] = 'LEGIONNAIRE';
 
       // Setup
-      addTroops(database, [{ unitId, amount: 10, tileId, sourceTileId }]);
+      addTroops(database, tileId, sourceTileId, { [unitId]: 10 });
 
       // Remove
-      removeTroops(database, [{ unitId, amount: 4, tileId, sourceTileId }]);
+      removeTroops(database, tileId, sourceTileId, { [unitId]: 4 });
 
       const result = database.selectValue({
         sql: `
@@ -290,10 +325,10 @@ describe('troop-queries', () => {
       const unitId: Unit['id'] = 'LEGIONNAIRE';
 
       // Setup
-      addTroops(database, [{ unitId, amount: 10, tileId, sourceTileId }]);
+      addTroops(database, tileId, sourceTileId, { [unitId]: 10 });
 
       // Remove exact amount
-      removeTroops(database, [{ unitId, amount: 10, tileId, sourceTileId }]);
+      removeTroops(database, tileId, sourceTileId, { [unitId]: 10 });
 
       const result = database.selectValue({
         sql: `
@@ -329,10 +364,10 @@ describe('troop-queries', () => {
       const unitId: Unit['id'] = 'LEGIONNAIRE';
 
       // Setup
-      addTroops(database, [{ unitId, amount: 10, tileId, sourceTileId }]);
+      addTroops(database, tileId, sourceTileId, { [unitId]: 10 });
 
       // Remove more than available
-      removeTroops(database, [{ unitId, amount: 15, tileId, sourceTileId }]);
+      removeTroops(database, tileId, sourceTileId, { [unitId]: 15 });
 
       const result = database.selectValue({
         sql: `
@@ -356,7 +391,7 @@ describe('troop-queries', () => {
       expect(result).toBeUndefined();
     });
 
-    test('should combine repeated entries when removing multiple unit types', async () => {
+    test('removes multiple unit types including depleted stacks', async () => {
       using database = await prepareTestDatabase();
 
       const tileId = database.selectValue({
@@ -367,20 +402,10 @@ describe('troop-queries', () => {
       const sourceTileId = tileId;
 
       // Setup
-      addTroops(database, [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 10,
-          tileId,
-          sourceTileId,
-        },
-        {
-          unitId: 'PRAETORIAN',
-          amount: 20,
-          tileId,
-          sourceTileId,
-        },
-      ]);
+      addTroops(database, tileId, sourceTileId, {
+        LEGIONNAIRE: 10,
+        PRAETORIAN: 20,
+      });
 
       const check = (unitId: Unit['id']) => {
         return database.selectValue({
@@ -407,26 +432,10 @@ describe('troop-queries', () => {
       expect(check('PRAETORIAN')).toBe(20);
 
       // Remove some of each
-      removeTroops(database, [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 5,
-          tileId,
-          sourceTileId,
-        },
-        {
-          unitId: 'PRAETORIAN',
-          amount: 8,
-          tileId,
-          sourceTileId,
-        },
-        {
-          unitId: 'PRAETORIAN',
-          amount: 12,
-          tileId,
-          sourceTileId,
-        },
-      ]);
+      removeTroops(database, tileId, sourceTileId, {
+        LEGIONNAIRE: 5,
+        PRAETORIAN: 20,
+      });
 
       expect(check('LEGIONNAIRE')).toBe(5);
       expect(check('PRAETORIAN')).toBeUndefined();
@@ -443,14 +452,7 @@ describe('troop-queries', () => {
       const sourceTileId = tileId;
 
       // Attempt to remove non-existent troops
-      removeTroops(database, [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 10,
-          tileId,
-          sourceTileId,
-        },
-      ]);
+      removeTroops(database, tileId, sourceTileId, { LEGIONNAIRE: 10 });
 
       const result = database.selectValue({
         sql: `

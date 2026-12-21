@@ -162,12 +162,15 @@ export const selectVillageUnitCountQuery = `
     ) AS at_home,
     COALESCE(
       (
-        SELECT SUM(CAST(JSON_EXTRACT(troop.value, '$.amount') AS INTEGER))
+        SELECT SUM(json_extract(e.meta, '$.troops.' || $unit_id))
         FROM
           events e
-            JOIN jsonb_each(e.meta, '$.troops') AS troop
             JOIN village v
-              ON CAST(JSON_EXTRACT(troop.value, '$.sourceTileId') AS INTEGER) = v.tile_id
+              ON CASE e.type
+                WHEN 'troopMovementReturn' THEN (e.meta ->> '$.targetTileId') = v.tile_id
+                WHEN 'gatherersHutGatheringTrip' THEN e.village_id = $village_id
+                ELSE (e.meta ->> '$.originTileId') = v.tile_id
+              END
         WHERE
           -- Only these event payloads carry troops; use the existing type index.
           e.type IN (
@@ -177,8 +180,6 @@ export const selectVillageUnitCountQuery = `
             'troopMovementOasisOccupation', 'troopMovementAdventure',
             'gatherersHutGatheringTrip'
           )
-          AND JSON_TYPE(e.meta, '$.troops') = 'array'
-          AND JSON_EXTRACT(troop.value, '$.unitId') = $unit_id
       ),
       0
     ) AS in_transit,

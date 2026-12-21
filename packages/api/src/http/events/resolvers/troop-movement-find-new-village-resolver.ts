@@ -5,6 +5,7 @@ import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { buildingFieldsFactory } from '@pillage-first/game-assets/village';
 import type { Building } from '@pillage-first/types/models/building';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
+import { troopEntries } from '@pillage-first/types/models/troop';
 import { villageSchema } from '@pillage-first/types/models/village';
 import {
   insertEffectQuery,
@@ -250,11 +251,12 @@ export const findNewVillageMovementResolver =
           errors.push('Settlers are already on the way to this tile');
         }
 
-        const settlers = troops.length === 1 ? troops[0] : undefined;
-        const unit = settlers && getUnitDefinition(settlers.unitId);
+        const entries = troopEntries(troops);
+        const settlers = entries.length === 1 ? entries[0] : undefined;
+        const unit = settlers && getUnitDefinition(settlers[0]);
 
         if (
-          settlers?.amount !== 3 ||
+          settlers?.[1] !== 3 ||
           unit?.tier !== 'settler' ||
           !isUnitInVillageTribe(database, villageId, unit)
         ) {
@@ -286,7 +288,9 @@ export const findNewVillageMovementResolver =
         });
       },
       afterInsert: () => {
-        removeTroops(database, event.troops);
+        const { originTileId, troops } = event;
+
+        removeTroops(database, originTileId, originTileId, troops);
       },
     }),
     resolveFindNewVillageMovement,

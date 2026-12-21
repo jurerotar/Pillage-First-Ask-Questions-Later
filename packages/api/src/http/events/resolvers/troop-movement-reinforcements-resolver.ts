@@ -32,13 +32,7 @@ const resolveReinforcementMovement: Resolver<
     movementType: 'reinforcement',
   });
 
-  addTroops(
-    database,
-    troops.map((troop) => ({
-      ...troop,
-      tileId: targetTileId,
-    })),
-  );
+  addTroops(database, targetTileId, originTileId, troops);
 
   if (targetTileType !== 'oasis') {
     moveTroopWheatConsumption(
@@ -104,7 +98,9 @@ export const reinforcementMovementResolver =
         });
       },
       afterInsert: () => {
-        removeTroops(database, event.troops);
+        const { originTileId, troops } = event;
+
+        removeTroops(database, originTileId, originTileId, troops);
       },
     }),
     resolveReinforcementMovement,

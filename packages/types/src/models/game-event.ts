@@ -4,7 +4,7 @@ import type { BuildingField } from './building-field';
 import type { TroopTrainingDurationEffectId } from './effect';
 import type { ResourceBundle, Resources } from './resource';
 import type { Tile } from './tile';
-import type { Troop } from './troop';
+import type { TroopAmounts } from './troop';
 import type { Unit } from './unit';
 import type { Village } from './village';
 
@@ -55,7 +55,7 @@ type HuntersLodgeHuntEvent = {
 };
 
 type GatherersHutGatheringTripEvent = {
-  troops: Troop[];
+  troops: TroopAmounts;
 };
 
 type BaseUnitTrainingEvent = {
@@ -67,7 +67,7 @@ type BaseUnitTrainingEvent = {
 };
 
 type BaseTroopMovementEvent = {
-  troops: Troop[];
+  troops: TroopAmounts;
   originTileId: Tile['id'];
   targetTileId: Tile['id'];
   scoutingTarget?: ScoutingTarget;

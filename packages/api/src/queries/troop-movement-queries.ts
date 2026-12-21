@@ -1,8 +1,8 @@
 export const selectCombatParticipantsQuery = `
   WITH participants(role, tile_id, troop_id, unit_id, amount) AS (
-    SELECT 'attacker', $origin_tile_id, NULL, u.id, json_extract(a.value, '$.amount')
+    SELECT 'attacker', $origin_tile_id, NULL, u.id, a.value
     FROM jsonb_each($attackers) a
-    JOIN unit_ids u ON u.unit = json_extract(a.value, '$.unitId')
+    JOIN unit_ids u ON u.unit = a.key
     UNION ALL
     SELECT 'defender', $target_tile_id, NULL, NULL, NULL
     UNION ALL

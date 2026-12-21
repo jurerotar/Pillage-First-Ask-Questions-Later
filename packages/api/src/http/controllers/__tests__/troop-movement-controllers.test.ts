@@ -7,15 +7,22 @@ import {
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
-import type {
-  GameEventType,
-  ScoutingTarget,
-} from '@pillage-first/types/models/game-event';
+import {
+  createResourceTransferEventMock,
+  createTroopMovementAdventureEventMock,
+  createTroopMovementAttackEventMock,
+  createTroopMovementFindNewVillageEventMock,
+  createTroopMovementOasisOccupationEventMock,
+  createTroopMovementRaidEventMock,
+  createTroopMovementReinforcementsEventMock,
+  createTroopMovementRelocationEventMock,
+  createTroopMovementReturnEventMock,
+} from '@pillage-first/mocks/event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
-import type { Troop } from '@pillage-first/types/models/troop';
 import { villageSchema } from '@pillage-first/types/models/village';
-import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
+import { insertEvents } from '../../../utils/insert-events';
 import {
   cancelTroopMovement,
   getTileTroopMovements,
@@ -31,24 +38,19 @@ describe('troop-movement-controllers', () => {
 
     const home = getTestVillage(database);
     const away = createTestVillage(database, 'Loot destination');
-    const eventId = insertTroopMovementEvent(database, {
-      type: 'troopMovementReturn',
-      villageId: home.id,
-      originTileId: away.tileId,
-      targetTileId: home.tileId,
-      startsAt: Date.now(),
-      duration: 60_000,
-      originalMovementType: 'troopMovementRaid',
-    });
 
-    database.exec({
-      sql: `
-        UPDATE events
-        SET meta = json_set(meta, '$.loot', json('[100,200,0,50]'))
-        WHERE id = $id;
-      `,
-      bind: { $id: eventId },
-    });
+    insertEvents(database, [
+      createTroopMovementReturnEventMock({
+        villageId: home.id,
+        originTileId: away.tileId,
+        targetTileId: home.tileId,
+        startsAt: Date.now(),
+        duration: 60_000,
+        originalMovementType: 'troopMovementRaid',
+        loot: [100, 200, 0, 50],
+        troops: { LEGIONNAIRE: 3 },
+      }),
+    ]);
 
     const result = getVillageTroopMovements(
       database,
@@ -68,52 +70,6 @@ describe('troop-movement-controllers', () => {
     vi.useRealTimers();
   });
 
-  const insertTroopMovementEvent = (
-    database: DbFacade,
-    args: {
-      type: GameEventType;
-      villageId: number;
-      originTileId: number;
-      targetTileId: number;
-      startsAt: number;
-      duration: number;
-      troops?: Pick<Troop, 'unitId' | 'amount'>[];
-      originalMovementType?: GameEventType;
-      scoutingTarget?: ScoutingTarget;
-    },
-  ) =>
-    database.selectValue({
-      sql: `
-        INSERT INTO events (type, starts_at, duration, village_id, meta)
-        VALUES ($type, $starts_at, $duration, $village_id, $meta)
-        RETURNING id
-      `,
-      bind: {
-        $type: args.type,
-        $starts_at: args.startsAt,
-        $duration: args.duration,
-        $village_id: args.villageId,
-        $meta: JSON.stringify({
-          originTileId: args.originTileId,
-          targetTileId: args.targetTileId,
-          troops: (args.troops ?? [{ unitId: 'LEGIONNAIRE', amount: 3 }]).map(
-            (troop) => ({
-              ...troop,
-              tileId: args.originTileId,
-              sourceTileId: args.originTileId,
-            }),
-          ),
-          ...(args.originalMovementType
-            ? { originalMovementType: args.originalMovementType }
-            : {}),
-          ...(args.scoutingTarget
-            ? { scoutingTarget: args.scoutingTarget }
-            : {}),
-        }),
-      },
-      schema: z.number(),
-    })!;
-
   test('validateTroopMovement should return validation errors', async () => {
     using database = await prepareTestDatabase();
     const village = getTestVillage(database);
@@ -125,14 +81,7 @@ describe('troop-movement-controllers', () => {
           type: 'troopMovementAttack',
           originTileId: village.tileId,
           targetTileId: 999_999,
-          troops: [
-            {
-              unitId: 'LEGIONNAIRE',
-              amount: 1,
-              tileId: village.tileId,
-              sourceTileId: village.tileId,
-            },
-          ],
+          troops: { LEGIONNAIRE: 1 },
         },
       }),
     );
@@ -160,7 +109,7 @@ describe('troop-movement-controllers', () => {
           type: 'troopMovementAdventure',
           originTileId: tileId,
           targetTileId: tileId,
-          troops: [{ unitId: 'HERO', amount: 1, tileId, sourceTileId: tileId }],
+          troops: { HERO: 1 },
         },
       }),
     );
@@ -185,7 +134,7 @@ describe('troop-movement-controllers', () => {
           type: 'troopMovementReturn',
           originTileId: tileId,
           targetTileId: tileId,
-          troops: [],
+          troops: {},
         },
       }),
     );
@@ -205,20 +154,7 @@ describe('troop-movement-controllers', () => {
           type: 'troopMovementFindNewVillage',
           originTileId: village.tileId,
           targetTileId: village.tileId,
-          troops: [
-            {
-              unitId: 'GAUL_SETTLER',
-              amount: 3,
-              tileId: village.tileId,
-              sourceTileId: village.tileId,
-            },
-            {
-              unitId: 'PHALANX',
-              amount: 1,
-              tileId: village.tileId,
-              sourceTileId: village.tileId,
-            },
-          ],
+          troops: { GAUL_SETTLER: 3, PHALANX: 1 },
         },
       }),
     );
@@ -238,14 +174,7 @@ describe('troop-movement-controllers', () => {
           type: 'troopMovementRaid',
           originTileId: 999_999,
           targetTileId: getTestVillage(database).tileId,
-          troops: [
-            {
-              unitId: 'PHALANX',
-              amount: 1,
-              tileId: 999_999,
-              sourceTileId: 999_999,
-            },
-          ],
+          troops: { PHALANX: 1 },
         },
       }),
     );
@@ -263,28 +192,24 @@ describe('troop-movement-controllers', () => {
     const roster = getUnitsByTribeWithHero(currentVillage.tribe);
     const unitId = roster[0].id;
 
-    insertTroopMovementEvent(database, {
-      type: 'troopMovementAttack',
-      villageId: currentVillage.id,
-      originTileId: currentVillage.tileId,
-      targetTileId: targetVillage.tileId,
-      startsAt: 1000,
-      duration: 500,
-      troops: [
-        { unitId, amount: 1 },
-        { unitId, amount: 2 },
-      ],
-    });
-
-    insertTroopMovementEvent(database, {
-      type: 'troopMovementReinforcements',
-      villageId: targetVillage.id,
-      originTileId: targetVillage.tileId,
-      targetTileId: currentVillage.tileId,
-      startsAt: 2000,
-      duration: 500,
-      troops: [{ unitId, amount: 3 }],
-    });
+    insertEvents(database, [
+      createTroopMovementAttackEventMock({
+        villageId: currentVillage.id,
+        originTileId: currentVillage.tileId,
+        targetTileId: targetVillage.tileId,
+        startsAt: 1000,
+        duration: 500,
+        troops: { [unitId]: 3 },
+      }),
+      createTroopMovementReinforcementsEventMock({
+        villageId: targetVillage.id,
+        originTileId: targetVillage.tileId,
+        targetTileId: currentVillage.tileId,
+        startsAt: 2000,
+        duration: 500,
+        troops: { [unitId]: 3 },
+      }),
+    ]);
 
     const result = getVillageTroopMovements(
       database,
@@ -329,14 +254,16 @@ describe('troop-movement-controllers', () => {
       }),
     })!;
 
-    insertTroopMovementEvent(database, {
-      type: 'troopMovementReinforcements',
-      villageId: sender.id,
-      originTileId: sender.tile_id,
-      targetTileId: home.tileId,
-      startsAt: 1000,
-      duration: 500,
-    });
+    insertEvents(database, [
+      createTroopMovementReinforcementsEventMock({
+        villageId: sender.id,
+        originTileId: sender.tile_id,
+        targetTileId: home.tileId,
+        startsAt: 1000,
+        duration: 500,
+        troops: { LEGIONNAIRE: 3 },
+      }),
+    ]);
 
     using selectValue = vi.spyOn(database, 'selectValue');
     const result = getVillageTroopMovements(
@@ -358,16 +285,17 @@ describe('troop-movement-controllers', () => {
 
     const home = getTestVillage(database);
 
-    insertTroopMovementEvent(database, {
-      type: 'troopMovementReturn',
-      villageId: home.id,
-      originTileId: home.tileId,
-      targetTileId: home.tileId,
-      startsAt: 1000,
-      duration: 500,
-      troops: [{ unitId: 'HERO', amount: 1 }],
-      originalMovementType: 'troopMovementAdventure',
-    });
+    insertEvents(database, [
+      createTroopMovementReturnEventMock({
+        villageId: home.id,
+        originTileId: home.tileId,
+        targetTileId: home.tileId,
+        startsAt: 1000,
+        duration: 500,
+        troops: { HERO: 1 },
+        originalMovementType: 'troopMovementAdventure',
+      }),
+    ]);
 
     const movements = getVillageTroopMovements(
       database,
@@ -379,6 +307,11 @@ describe('troop-movement-controllers', () => {
     expect(movements.map(({ category }) => category)).toStrictEqual([
       'deploymentIncoming',
     ]);
+
+    const roster = getUnitsByTribeWithHero(home.tribe);
+    expect(movements[0].troops).toStrictEqual(
+      roster.map(({ id }) => ({ unitId: id, amount: id === 'HERO' ? 1 : 0 })),
+    );
 
     const stats = getVillageTroopMovementStats(
       database,
@@ -400,15 +333,17 @@ describe('troop-movement-controllers', () => {
     const home = getTestVillage(database);
     const away = createTestVillage(database, 'Return Origin');
 
-    insertTroopMovementEvent(database, {
-      type: 'troopMovementReturn',
-      villageId: home.id,
-      originTileId: away.tileId,
-      targetTileId: home.tileId,
-      startsAt: 1000,
-      duration: 500,
-      originalMovementType: 'troopMovementRaid',
-    });
+    insertEvents(database, [
+      createTroopMovementReturnEventMock({
+        villageId: home.id,
+        originTileId: away.tileId,
+        targetTileId: home.tileId,
+        startsAt: 1000,
+        duration: 500,
+        originalMovementType: 'troopMovementRaid',
+        troops: { LEGIONNAIRE: 3 },
+      }),
+    ]);
 
     const result = getVillageTroopMovements(
       database,
@@ -482,29 +417,29 @@ describe('troop-movement-controllers', () => {
       const unitId = roster[0].id;
       const friendlyRoster = getUnitsByTribeWithHero(home.tribe);
       const friendlyUnitId = friendlyRoster[0].id;
+      const createMovement =
+        type === 'troopMovementAttack'
+          ? createTroopMovementAttackEventMock
+          : createTroopMovementRaidEventMock;
 
-      insertTroopMovementEvent(database, {
-        type,
-        villageId: enemy.id,
-        originTileId: enemy.tile_id,
-        targetTileId: home.tileId,
-        startsAt: 1000,
-        duration: 500,
-        troops: [
-          { unitId, amount: 2 },
-          { unitId: 'HERO', amount: 1 },
-        ],
-      });
-
-      insertTroopMovementEvent(database, {
-        type,
-        villageId: home.id,
-        originTileId: home.tileId,
-        targetTileId: enemy.tile_id,
-        startsAt: 2000,
-        duration: 500,
-        troops: [{ unitId: friendlyUnitId, amount: 3 }],
-      });
+      insertEvents(database, [
+        createMovement({
+          villageId: enemy.id,
+          originTileId: enemy.tile_id,
+          targetTileId: home.tileId,
+          startsAt: 1000,
+          duration: 500,
+          troops: { [unitId]: 2, HERO: 1 },
+        }),
+        createMovement({
+          villageId: home.id,
+          originTileId: home.tileId,
+          targetTileId: enemy.tile_id,
+          startsAt: 2000,
+          duration: 500,
+          troops: { [friendlyUnitId]: 3 },
+        }),
+      ]);
 
       const result = getVillageTroopMovements(
         database,
@@ -558,34 +493,34 @@ describe('troop-movement-controllers', () => {
     const currentVillage = getTestVillage(database);
     const otherVillage = createTestVillage(database, 'Scout Target');
 
-    insertTroopMovementEvent(database, {
-      type: 'troopMovementAttack',
-      villageId: otherVillage.id,
-      originTileId: otherVillage.tileId,
-      targetTileId: currentVillage.tileId,
-      startsAt: 1000,
-      duration: 500,
-      scoutingTarget: 'resources',
-    });
-
-    insertTroopMovementEvent(database, {
-      type: 'troopMovementAttack',
-      villageId: otherVillage.id,
-      originTileId: otherVillage.tileId,
-      targetTileId: currentVillage.tileId,
-      startsAt: 1500,
-      duration: 500,
-    });
-
-    insertTroopMovementEvent(database, {
-      type: 'troopMovementRaid',
-      villageId: currentVillage.id,
-      originTileId: currentVillage.tileId,
-      targetTileId: otherVillage.tileId,
-      startsAt: 2000,
-      duration: 500,
-      scoutingTarget: 'defensiveStructures',
-    });
+    insertEvents(database, [
+      createTroopMovementAttackEventMock({
+        villageId: otherVillage.id,
+        originTileId: otherVillage.tileId,
+        targetTileId: currentVillage.tileId,
+        startsAt: 1000,
+        duration: 500,
+        scoutingTarget: 'resources',
+        troops: { LEGIONNAIRE: 3 },
+      }),
+      createTroopMovementAttackEventMock({
+        villageId: otherVillage.id,
+        originTileId: otherVillage.tileId,
+        targetTileId: currentVillage.tileId,
+        startsAt: 1500,
+        duration: 500,
+        troops: { LEGIONNAIRE: 3 },
+      }),
+      createTroopMovementRaidEventMock({
+        villageId: currentVillage.id,
+        originTileId: currentVillage.tileId,
+        targetTileId: otherVillage.tileId,
+        startsAt: 2000,
+        duration: 500,
+        scoutingTarget: 'defensiveStructures',
+        troops: { LEGIONNAIRE: 3 },
+      }),
+    ]);
 
     const result = getVillageTroopMovements(
       database,
@@ -662,66 +597,65 @@ describe('troop-movement-controllers', () => {
       duration: 4000,
     };
 
-    const raidId = insertTroopMovementEvent(database, {
-      ...base,
-      type: 'troopMovementRaid',
-    });
+    const movement = { ...base, troops: { LEGIONNAIRE: 3 } };
 
-    const secondRaidId = insertTroopMovementEvent(database, {
-      ...base,
-      type: 'troopMovementAttack',
-      villageId: secondHome.id,
-      originTileId: secondHome.tileId,
-      duration: 2000,
-    });
+    const raidId = insertEventFixture(
+      database,
+      createTroopMovementRaidEventMock(movement),
+    );
 
-    const returnId = insertTroopMovementEvent(database, {
-      ...base,
-      type: 'troopMovementReturn',
-      originTileId: enemy.tile_id,
-      targetTileId: home.tileId,
-      duration: 3000,
-      originalMovementType: 'troopMovementRaid',
-    });
+    const secondRaidId = insertEventFixture(
+      database,
+      createTroopMovementAttackEventMock({
+        ...movement,
+        villageId: secondHome.id,
+        originTileId: secondHome.tileId,
+        duration: 2000,
+      }),
+    );
 
-    const incomingId = insertTroopMovementEvent(database, {
-      ...base,
-      type: 'troopMovementAttack',
-      villageId: enemy.id,
-      originTileId: enemy.tile_id,
-      targetTileId: home.tileId,
-      duration: 1500,
-    });
+    const returnId = insertEventFixture(
+      database,
+      createTroopMovementReturnEventMock({
+        ...movement,
+        originTileId: enemy.tile_id,
+        targetTileId: home.tileId,
+        duration: 3000,
+        originalMovementType: 'troopMovementRaid',
+      }),
+    );
 
-    insertTroopMovementEvent(database, {
-      ...base,
-      type: 'troopMovementRaid',
-      villageId: enemy.id,
-    });
+    const incomingId = insertEventFixture(
+      database,
+      createTroopMovementAttackEventMock({
+        ...movement,
+        villageId: enemy.id,
+        originTileId: enemy.tile_id,
+        targetTileId: home.tileId,
+        duration: 1500,
+      }),
+    );
 
-    insertTroopMovementEvent(database, {
-      ...base,
-      type: 'troopMovementRaid',
-      duration: 1000,
-    });
-
-    insertTroopMovementEvent(database, {
-      ...base,
-      type: 'troopMovementRaid',
-      startsAt: 2000,
-    });
-
-    insertTroopMovementEvent(database, { ...base, type: 'resourceTransfer' });
-    insertTroopMovementEvent(database, {
-      ...base,
-      type: 'troopMovementAdventure',
-    });
-
-    insertTroopMovementEvent(database, {
-      ...base,
-      type: 'troopMovementRaid',
-      targetTileId: secondHome.tileId,
-    });
+    insertEvents(database, [
+      createTroopMovementRaidEventMock({
+        ...movement,
+        villageId: enemy.id,
+      }),
+      createTroopMovementRaidEventMock({
+        ...movement,
+        duration: 1000,
+      }),
+      createTroopMovementRaidEventMock({
+        ...movement,
+        startsAt: 2000,
+      }),
+      createResourceTransferEventMock({ ...base, targetVillageId: enemy.id }),
+      createTroopMovementAdventureEventMock(base),
+      createTroopMovementRaidEventMock({
+        ...movement,
+        targetTileId: secondHome.tileId,
+      }),
+    ]);
 
     const movements = getTileTroopMovements(
       database,
@@ -764,14 +698,17 @@ describe('troop-movement-controllers', () => {
       bind: { $village_id: home.id, $tile_id: oasisTileId },
     });
 
-    const eventId = insertTroopMovementEvent(database, {
-      type: 'troopMovementAttack',
-      villageId: enemy.id,
-      originTileId: enemy.tile_id,
-      targetTileId: oasisTileId,
-      startsAt: 0,
-      duration: 2000,
-    });
+    const eventId = insertEventFixture(
+      database,
+      createTroopMovementAttackEventMock({
+        villageId: enemy.id,
+        originTileId: enemy.tile_id,
+        targetTileId: oasisTileId,
+        startsAt: 0,
+        duration: 2000,
+        troops: { LEGIONNAIRE: 3 },
+      }),
+    );
 
     expect(
       getTileTroopMovements(
@@ -792,15 +729,18 @@ describe('troop-movement-controllers', () => {
     const home = getTestVillage(database);
     const target = createTestVillage(database, 'Return Origin');
 
-    const eventId = insertTroopMovementEvent(database, {
-      type: 'troopMovementReturn',
-      villageId: home.id,
-      originTileId: target.tileId,
-      targetTileId: home.tileId,
-      startsAt: 1000,
-      duration: 500,
-      originalMovementType: 'troopMovementRaid',
-    });
+    const eventId = insertEventFixture(
+      database,
+      createTroopMovementReturnEventMock({
+        villageId: home.id,
+        originTileId: target.tileId,
+        targetTileId: home.tileId,
+        startsAt: 1000,
+        duration: 500,
+        originalMovementType: 'troopMovementRaid',
+        troops: { LEGIONNAIRE: 3 },
+      }),
+    );
 
     const movements = getTileTroopMovements(
       database,
@@ -836,26 +776,60 @@ describe('troop-movement-controllers', () => {
     const away = createTestVillage(database, 'Stats Target');
 
     const cases = [
-      ['troopMovementAttack', home, away, 'offensiveMovementOutgoing'],
-      ['troopMovementReinforcements', away, home, 'deploymentIncoming'],
-      ['troopMovementRaid', away, home, 'offensiveMovementIncoming'],
-      ['troopMovementRelocation', home, away, 'deploymentOutgoing'],
-      ['troopMovementOasisOccupation', home, away, 'offensiveMovementOutgoing'],
-      ['troopMovementAdventure', home, away, 'adventure'],
-      ['troopMovementFindNewVillage', home, away, 'findNewVillage'],
-      ['troopMovementReturn', away, home, 'deploymentIncoming'],
+      [
+        createTroopMovementAttackEventMock,
+        home,
+        away,
+        'offensiveMovementOutgoing',
+      ],
+      [
+        createTroopMovementReinforcementsEventMock,
+        away,
+        home,
+        'deploymentIncoming',
+      ],
+      [
+        createTroopMovementRaidEventMock,
+        away,
+        home,
+        'offensiveMovementIncoming',
+      ],
+      [
+        createTroopMovementRelocationEventMock,
+        home,
+        away,
+        'deploymentOutgoing',
+      ],
+      [
+        createTroopMovementOasisOccupationEventMock,
+        home,
+        away,
+        'offensiveMovementOutgoing',
+      ],
+      [createTroopMovementAdventureEventMock, home, away, 'adventure'],
+      [
+        createTroopMovementFindNewVillageEventMock,
+        home,
+        away,
+        'findNewVillage',
+      ],
+      [createTroopMovementReturnEventMock, away, home, 'deploymentIncoming'],
     ] as const;
 
-    for (const [index, [type, origin, target]] of cases.entries()) {
-      insertTroopMovementEvent(database, {
-        type,
-        villageId: type === 'troopMovementReturn' ? target.id : origin.id,
+    const events = cases.map(([createMovement, origin, target], index) =>
+      createMovement({
+        villageId:
+          createMovement === createTroopMovementReturnEventMock
+            ? target.id
+            : origin.id,
         originTileId: origin.tileId,
         targetTileId: target.tileId,
         startsAt: 1000,
         duration: (index + 1) * 500,
-      });
-    }
+      }),
+    );
+
+    insertEvents(database, events);
 
     const path = { tileId: home.tileId };
 
@@ -897,14 +871,17 @@ describe('troop-movement-controllers', () => {
 
     const currentVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Cancel Target');
-    const eventId = insertTroopMovementEvent(database, {
-      type: 'troopMovementAttack',
-      villageId: currentVillage.id,
-      originTileId: currentVillage.tileId,
-      targetTileId: targetVillage.tileId,
-      startsAt: 970_000,
-      duration: 120_000,
-    });
+    const eventId = insertEventFixture(
+      database,
+      createTroopMovementAttackEventMock({
+        villageId: currentVillage.id,
+        originTileId: currentVillage.tileId,
+        targetTileId: targetVillage.tileId,
+        startsAt: 970_000,
+        duration: 120_000,
+        troops: { LEGIONNAIRE: 3 },
+      }),
+    );
 
     cancelTroopMovement(
       database,
@@ -969,15 +946,18 @@ describe('troop-movement-controllers', () => {
 
     const currentVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Return Target');
-    const eventId = insertTroopMovementEvent(database, {
-      type: 'troopMovementReturn',
-      villageId: currentVillage.id,
-      originTileId: targetVillage.tileId,
-      targetTileId: currentVillage.tileId,
-      startsAt: 1000,
-      duration: 500,
-      originalMovementType: 'troopMovementAttack',
-    });
+    const eventId = insertEventFixture(
+      database,
+      createTroopMovementReturnEventMock({
+        villageId: currentVillage.id,
+        originTileId: targetVillage.tileId,
+        targetTileId: currentVillage.tileId,
+        startsAt: 1000,
+        duration: 500,
+        originalMovementType: 'troopMovementAttack',
+        troops: { LEGIONNAIRE: 3 },
+      }),
+    );
 
     expect(() =>
       cancelTroopMovement(
@@ -998,14 +978,17 @@ describe('troop-movement-controllers', () => {
 
     const currentVillage = getTestVillage(database);
     const targetVillage = createTestVillage(database, 'Expired Target');
-    const eventId = insertTroopMovementEvent(database, {
-      type: 'troopMovementAttack',
-      villageId: currentVillage.id,
-      originTileId: currentVillage.tileId,
-      targetTileId: targetVillage.tileId,
-      startsAt: 938_999,
-      duration: 120_000,
-    });
+    const eventId = insertEventFixture(
+      database,
+      createTroopMovementAttackEventMock({
+        villageId: currentVillage.id,
+        originTileId: currentVillage.tileId,
+        targetTileId: targetVillage.tileId,
+        startsAt: 938_999,
+        duration: 120_000,
+        troops: { LEGIONNAIRE: 3 },
+      }),
+    );
 
     expect(() =>
       cancelTroopMovement(

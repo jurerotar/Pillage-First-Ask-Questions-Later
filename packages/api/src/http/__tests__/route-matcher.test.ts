@@ -115,14 +115,7 @@ describe(matchRoute, () => {
       villageId: 1,
       originTileId: 1,
       targetTileId: 2,
-      troops: [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 1,
-          tileId: 1,
-          sourceTileId: 1,
-        },
-      ],
+      troops: { LEGIONNAIRE: 1 },
     };
 
     const result = matchRoute('/events', 'POST', body, context);
@@ -130,19 +123,13 @@ describe(matchRoute, () => {
     expect(result.body).toStrictEqual(body);
   });
 
-  test('rejects troop movement event bodies with incomplete troops', () => {
+  test('rejects troop movement event bodies with a null troop amount', () => {
     const body = {
       type: 'troopMovementAttack',
       villageId: 1,
       originTileId: 1,
       targetTileId: 2,
-      troops: [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 1,
-          sourceTileId: 1,
-        },
-      ],
+      troops: { LEGIONNAIRE: null },
     };
 
     expect(() => matchRoute('/events', 'POST', body, context)).toThrow();

@@ -1,8 +1,13 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  createGatherersHutGatheringTripEventMock,
+  createResourceTransferEventMock,
+  createTroopMovementRaidEventMock,
+  createTroopMovementReturnEventMock,
+} from '@pillage-first/mocks/event';
 import { villageStorageDtoSchema } from '@pillage-first/types/dtos/village';
-import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { insertEffectByEffectNameQuery } from '../../../queries/effect-queries';
@@ -129,30 +134,19 @@ describe('village storage endpoint', () => {
     })!;
 
     const base = {
-      id: 1,
       villageId: village.id,
       startsAt: now,
       duration: hour,
-      resolvesAt: now + hour,
     };
 
-    const gathering: GameEvent<'gatherersHutGatheringTrip'> = {
+    const gathering = createGatherersHutGatheringTripEventMock({
       ...base,
-      type: 'gatherersHutGatheringTrip',
-      troops: [
-        {
-          unitId: 'PHALANX',
-          amount: 10,
-          tileId: village.tileId,
-          sourceTileId: village.tileId,
-        },
-      ],
-    };
+      troops: { PHALANX: 10 },
+    });
 
-    const transfer: GameEvent<'resourceTransfer'> = {
+    const transfer = createResourceTransferEventMock({
       ...base,
       villageId: other.id,
-      type: 'resourceTransfer',
       originTileId: other.tileId,
       targetTileId: village.tileId,
       targetVillageId: village.id,
@@ -160,53 +154,59 @@ describe('village storage endpoint', () => {
       merchantAmount: 1,
       repeatRemaining: 3,
       repeatResources: { wood: 800, clay: 0, iron: 0, wheat: 500 },
-    };
+    });
 
-    const returning: GameEvent<'troopMovementReturn'> = {
+    const returning = createTroopMovementReturnEventMock({
       ...base,
-      type: 'troopMovementReturn',
       originTileId: other.tileId,
       targetTileId: village.tileId,
-      troops: [],
+      troops: {},
       originalMovementType: 'troopMovementRaid',
       loot: [20, 30, 40, 50],
-    };
+    });
 
-    const events: GameEvent<
-      | 'gatherersHutGatheringTrip'
-      | 'resourceTransfer'
-      | 'troopMovementReturn'
-      | 'troopMovementRaid'
-    >[] = [
+    insertEvents(database, [
       gathering,
       transfer,
       returning,
-      { ...gathering, villageId: other.id },
-      {
+      createGatherersHutGatheringTripEventMock({
+        ...gathering,
+        villageId: other.id,
+      }),
+      createResourceTransferEventMock({
         ...transfer,
         villageId: village.id,
         targetVillageId: other.id,
         targetTileId: other.tileId,
-      },
-      { ...returning, targetTileId: other.tileId },
-      { ...transfer, startsAt: now - 2 * hour },
+      }),
+      createTroopMovementReturnEventMock({
+        ...returning,
+        targetTileId: other.tileId,
+      }),
+      createResourceTransferEventMock({
+        ...transfer,
+        startsAt: now - 2 * hour,
+      }),
       // Returning merchants carry no resources, even when repeats remain.
-      { ...transfer, resources: { wood: 0, clay: 0, iron: 0, wheat: 0 } },
-      { ...returning, loot: undefined },
-      { ...returning, loot: [0, 0, 0, 0] },
+      createResourceTransferEventMock({
+        ...transfer,
+        resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
+      }),
+      createTroopMovementReturnEventMock({ ...returning, loot: undefined }),
+      createTroopMovementReturnEventMock({ ...returning, loot: [0, 0, 0, 0] }),
       // Merchant resources are credited to the destination tile.
-      { ...transfer, targetTileId: other.tileId },
+      createResourceTransferEventMock({
+        ...transfer,
+        targetTileId: other.tileId,
+      }),
       // Outbound raids do not have confirmed loot yet.
-      {
+      createTroopMovementRaidEventMock({
         ...base,
-        type: 'troopMovementRaid',
         originTileId: village.tileId,
         targetTileId: other.tileId,
         troops: gathering.troops,
-      },
-    ];
-
-    insertEvents(database, events);
+      }),
+    ]);
 
     const result = readStorage(database, village.id);
 

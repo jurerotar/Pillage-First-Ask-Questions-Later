@@ -16,7 +16,9 @@ import { reportOutcomeSchema } from '@pillage-first/types/models/report';
 import type { Resources } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { insertTradeRouteQuery } from '../../../../queries/trade-route-queries';
+import { insertEventFixture } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
+import { insertEvents } from '../../../../utils/insert-events';
 import { calculateResourceSiteResourcesAt } from '../../../../utils/resource-site';
 import { scheduleTradeRoute } from '../../../../utils/trade-routes';
 import { resolveEvent } from '../../resolve-event';
@@ -26,7 +28,7 @@ import {
   scheduleNextEvent,
 } from '../../scheduler/scheduler';
 import { createSchedulerDataSource } from '../../scheduler/scheduler-data-source';
-import { getVillageResources, insertEvent, NOW } from './marketplace-helpers';
+import { getVillageResources, NOW } from './marketplace-helpers';
 
 const insertTradeRoute = (
   database: Awaited<ReturnType<typeof prepareTestDatabase>>,
@@ -169,8 +171,7 @@ describe('trade route', () => {
     using database = await prepareTestDatabase();
 
     const route = prepareRoute(database);
-    insertEvent(
-      database,
+    insertEvents(database, [
       createResourceTransferEventMock({
         villageId: route.source.id,
         targetVillageId: route.source.id,
@@ -181,7 +182,7 @@ describe('trade route', () => {
         startsAt: NOW,
         duration: 7_200_000,
       }),
-    );
+    ]);
 
     checkRoute(database, route, { statements: 7, wood: 500, transfers: 1 });
   });
@@ -555,7 +556,7 @@ describe('trade route', () => {
       schema: z.number(),
     })!;
 
-    const eventId = insertEvent(
+    const eventId = insertEventFixture(
       database,
       createTradeRouteEventMock({
         villageId: sourceVillage.id,
@@ -833,8 +834,7 @@ describe('trade route', () => {
       NOW,
     );
 
-    insertEvent(
-      database,
+    insertEvents(database, [
       createResourceTransferEventMock({
         villageId: source.id,
         targetVillageId: source.id,
@@ -845,7 +845,7 @@ describe('trade route', () => {
         resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
         merchantAmount: 1,
       }),
-    );
+    ]);
 
     const eventId = insertTradeRoute(
       database,
@@ -933,7 +933,7 @@ describe('trade route', () => {
       schema: z.number(),
     })!;
 
-    const eventId = insertEvent(
+    const eventId = insertEventFixture(
       database,
       createTradeRouteEventMock({
         villageId: sourceVillage.id,

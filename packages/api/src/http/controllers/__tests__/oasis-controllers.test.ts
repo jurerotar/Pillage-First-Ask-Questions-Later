@@ -436,9 +436,9 @@ describe('oasis-controllers', () => {
           village_id,
           JSON_EXTRACT(meta, '$.originTileId') AS origin_tile_id,
           JSON_EXTRACT(meta, '$.targetTileId') AS target_tile_id,
-          JSON_EXTRACT(meta, '$.troops[0].unitId') AS first_unit_id,
-          JSON_EXTRACT(meta, '$.troops[0].amount') AS first_amount,
-          JSON_ARRAY_LENGTH(JSON_EXTRACT(meta, '$.troops')) AS troop_groups
+          (SELECT key FROM json_each(meta, '$.troops') ORDER BY key LIMIT 1) AS first_unit_id,
+          (SELECT value FROM json_each(meta, '$.troops') ORDER BY key LIMIT 1) AS first_amount,
+          (SELECT COUNT(*) FROM json_each(meta, '$.troops')) AS troop_groups
         FROM events
         WHERE type = 'troopMovementReturn'
           AND JSON_EXTRACT(meta, '$.originTileId') = $oasis_tile_id

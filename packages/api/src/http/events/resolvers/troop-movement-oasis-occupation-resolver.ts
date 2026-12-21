@@ -83,7 +83,7 @@ export const oasisOccupationMovementResolver =
             errors.push('No free oasis occupation slots available');
           }
 
-          const hasHero = troops.some(({ unitId }) => unitId === 'HERO');
+          const hasHero = troops.HERO !== undefined;
 
           if (!hasHero) {
             errors.push('Hero must be present in selected troops');
@@ -100,7 +100,9 @@ export const oasisOccupationMovementResolver =
         });
       },
       afterInsert: () => {
-        removeTroops(database, event.troops);
+        const { originTileId, troops } = event;
+
+        removeTroops(database, originTileId, originTileId, troops);
       },
     }),
     resolveOasisOccupationMovement,

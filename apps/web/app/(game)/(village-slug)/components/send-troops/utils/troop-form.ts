@@ -4,6 +4,7 @@ import {
 } from '@pillage-first/game-assets/utils/units';
 import type { Tile } from '@pillage-first/types/models/tile';
 import type { Tribe } from '@pillage-first/types/models/tribe';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { Unit } from '@pillage-first/types/models/unit';
 import {
   coordinatesToTileId,
@@ -102,4 +103,19 @@ export const createUnitSelections = ({
       category: unitDef.category,
     };
   });
+};
+
+export const getSelectedTroopAmounts = (
+  units: Pick<UnitSelection, 'unitId' | 'selected'>[],
+  { includeHero = true } = {},
+): TroopAmounts => {
+  const troops: TroopAmounts = {};
+
+  for (const { unitId, selected } of units) {
+    if (selected > 0 && (includeHero || unitId !== 'HERO')) {
+      troops[unitId] = selected;
+    }
+  }
+
+  return troops;
 };

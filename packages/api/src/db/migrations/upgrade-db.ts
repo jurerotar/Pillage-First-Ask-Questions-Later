@@ -53,6 +53,7 @@ import createVillageFoundingReportsTable from '../schemas/village-founding-repor
 import createWoundedTroopsTable from '../schemas/wounded-troops-schema.sql?raw';
 import { filtersSeeder } from '../seeders/filters-seeder';
 import { oasisCaptureFailureReasonIdsSeeder } from '../seeders/oasis-capture-failure-reason-ids-seeder';
+import { oasisTroopSeeder } from '../seeders/troop-seeder';
 import { villageConquestFailureReasonIdsSeeder } from '../seeders/village-conquest-failure-reason-ids-seeder';
 import { setupGlobalWriteTriggers } from '../triggers/global-write-triggers';
 import createReportRetentionTriggers from '../triggers/report-retention-triggers.sql?raw';
@@ -1049,10 +1050,42 @@ export const upgradeDb = (
           INSERT INTO events (id, type, starts_at, duration, village_id, meta)
           SELECT id, type, starts_at, duration, village_id, meta FROM old_events;
           DROP TABLE old_events;
+
+          UPDATE events
+          SET meta = json_set(meta, '$.troops', (
+            SELECT json_group_object(unit, amount)
+            FROM (
+              SELECT value ->> '$.unitId' AS unit, SUM(value ->> '$.amount') AS amount
+              FROM json_each(events.meta, '$.troops')
+              GROUP BY unit
+            )
+          ))
+          WHERE type IN (
+            'troopMovementReinforcements', 'troopMovementRelocation',
+            'troopMovementReturn', 'troopMovementFindNewVillage',
+            'troopMovementAttack', 'troopMovementRaid',
+            'troopMovementOasisOccupation', 'troopMovementAdventure',
+            'gatherersHutGatheringTrip'
+          ) AND json_type(meta, '$.troops') = 'array';
         `,
       });
 
       tx.execMulti({ sql: createOasisClearCountsTable });
+
+      tx.exec({
+        sql: `
+          DELETE FROM troops
+          WHERE tile_id = source_tile_id
+            AND tile_id IN (SELECT tile_id FROM oasis);
+        `,
+      });
+
+      const seed = tx.selectValue({
+        sql: 'SELECT seed FROM servers',
+        schema: z.string(),
+      })!;
+
+      oasisTroopSeeder(tx, seed);
 
       setupGlobalWriteTriggers(tx);
     });

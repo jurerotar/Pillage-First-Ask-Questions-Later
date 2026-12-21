@@ -44,14 +44,9 @@ const resolveHuntersLodgeHunt: Resolver<GameEvent<'huntersLodgeHunt'>> = (
   const catchableAnimals = getHunterLodgeCatchableAnimals(huntingPartyLevel);
   const unitId = randomArrayElement(catchableAnimals);
 
-  addTroops(database, [
-    {
-      unitId,
-      amount: 1,
-      tileId: huntersLodge.villageTileId,
-      sourceTileId: huntersLodge.sourceTileId,
-    },
-  ]);
+  addTroops(database, huntersLodge.villageTileId, huntersLodge.sourceTileId, {
+    [unitId]: 1,
+  });
 
   insertHuntingPartyReport(database, {
     villageId,

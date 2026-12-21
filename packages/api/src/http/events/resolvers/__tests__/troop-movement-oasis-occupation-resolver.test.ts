@@ -5,7 +5,7 @@ import {
   prepareTestDatabase,
   setTestBuildingLevel,
 } from '@pillage-first/api/testing';
-import { createGameEventMock } from '@pillage-first/mocks/event';
+import { createTroopMovementOasisOccupationEventMock } from '@pillage-first/mocks/event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
@@ -27,10 +27,10 @@ describe('creation validation', () => {
     expect(
       getCreationRules(
         database,
-        createGameEventMock('troopMovementOasisOccupation', {
+        createTroopMovementOasisOccupationEventMock({
           villageId,
           targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
-          troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
+          troops: { HERO: 1 },
         }),
       ).validate(Date.now()),
     ).toContain('No free oasis occupation slots available');
@@ -51,10 +51,10 @@ describe('creation validation', () => {
     expect(
       getCreationRules(
         database,
-        createGameEventMock('troopMovementOasisOccupation', {
+        createTroopMovementOasisOccupationEventMock({
           villageId,
           targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
-          troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
+          troops: { HERO: 1 },
         }),
       ).validate(Date.now()),
     ).toStrictEqual([]);
@@ -84,10 +84,10 @@ describe('creation validation', () => {
     expect(
       getCreationRules(
         database,
-        createGameEventMock('troopMovementOasisOccupation', {
+        createTroopMovementOasisOccupationEventMock({
           villageId,
           targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
-          troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
+          troops: { HERO: 1 },
         }),
       ).validate(Date.now()),
     ).toContain('No free oasis occupation slots available');
@@ -108,10 +108,10 @@ describe('creation validation', () => {
     expect(
       getCreationRules(
         database,
-        createGameEventMock('troopMovementOasisOccupation', {
+        createTroopMovementOasisOccupationEventMock({
           villageId,
           targetTileId: getTileIdByCoordinates(database, { x: 2, y: 2 }),
-          troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
+          troops: { HERO: 1 },
         }),
       ).validate(Date.now()),
     ).toContain('Target must be an oasis');
@@ -149,10 +149,10 @@ describe('creation validation', () => {
     expect(
       getCreationRules(
         database,
-        createGameEventMock('troopMovementOasisOccupation', {
+        createTroopMovementOasisOccupationEventMock({
           villageId,
           targetTileId,
-          troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
+          troops: { HERO: 1 },
         }),
       ).validate(Date.now()),
     ).toContain('Oasis is already occupied by you');
@@ -175,21 +175,14 @@ describe('oasis occupation movement', () => {
 
     oasisOccupationMovementResolver.resolve(
       database,
-      createGameEventMock('troopMovementOasisOccupation', {
+      createTroopMovementOasisOccupationEventMock({
         villageId,
         originTileId,
         targetTileId,
         startsAt: resolvesAt - 1000,
         duration: 1000,
         resolvesAt,
-        troops: [
-          {
-            unitId: 'HERO',
-            amount: 1,
-            tileId: originTileId,
-            sourceTileId: originTileId,
-          },
-        ],
+        troops: { HERO: 1 },
       }),
       createEvents,
     );

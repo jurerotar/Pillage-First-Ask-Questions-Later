@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import {
   nullableVillageIdSchema,
   villageSchema,
@@ -14,10 +15,7 @@ import {
   selectOasisReinforcementsToReturnQuery,
   updateOasisEffectsForVillageQuery,
 } from '../queries/oasis-queries';
-import {
-  type ReinforcementTroopSelection,
-  returnStationedTroops,
-} from './reinforcements';
+import { returnStationedTroops } from './reinforcements';
 import { updateResourceSiteResourcesAt } from './resource-site';
 
 type OccupyOasisForVillageResult = {
@@ -124,40 +122,21 @@ export const returnOasisReinforcements = (
     schema: oasisReinforcementToReturnSchema,
   });
 
-  const troopsBySourceTileId = new Map<
-    number,
-    {
-      troops: ReinforcementTroopSelection[];
-    }
-  >();
+  const troopsBySourceTileId = new Map<number, TroopAmounts>();
 
   for (const troop of troopsToReturn) {
     if (troop.source_village_id === null) {
       throw new Error('Source village not found');
     }
 
-    const sourceGroup = troopsBySourceTileId.get(troop.source_tile_id) ?? {
-      troops: [],
-    };
-
-    sourceGroup.troops.push({
-      amount: troop.amount,
-      unitId: troop.unit_id,
-    });
-
-    troopsBySourceTileId.set(troop.source_tile_id, sourceGroup);
+    const troops: TroopAmounts =
+      troopsBySourceTileId.get(troop.source_tile_id) ?? {};
+    troops[troop.unit_id] = (troops[troop.unit_id] ?? 0) + troop.amount;
+    troopsBySourceTileId.set(troop.source_tile_id, troops);
   }
 
-  for (const [sourceTileId, { troops }] of troopsBySourceTileId) {
-    returnStationedTroops(
-      createEvents,
-      db,
-      oasisId,
-      sourceTileId,
-      sourceTileId,
-      troops,
-      now,
-    );
+  for (const [sourceTileId, troops] of troopsBySourceTileId) {
+    returnStationedTroops(createEvents, db, oasisId, sourceTileId, troops, now);
   }
 };
 

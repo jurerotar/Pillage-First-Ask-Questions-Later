@@ -34,9 +34,7 @@ describe('creation validation', () => {
           villageId,
           originTileId: tileId,
           targetTileId,
-          troops: [
-            { unitId: 'PHALANX', amount: 1, tileId, sourceTileId: tileId },
-          ],
+          troops: { PHALANX: 1 },
         })
         .validate(Date.now());
 
@@ -95,14 +93,7 @@ describe('reinforcement movement', () => {
       villageId: sourceVillageId,
       originTileId: sourceTileId,
       targetTileId: targetVillageTileId,
-      troops: [
-        {
-          unitId: 'HERO',
-          amount: 1,
-          tileId: sourceTileId,
-          sourceTileId,
-        },
-      ],
+      troops: { HERO: 1 },
     });
 
     reinforcementMovementResolver.resolve(database, mockEvent, createEvents);
@@ -194,14 +185,7 @@ describe('reinforcement movement', () => {
       villageId: sourceVillageId,
       originTileId: sourceTileId,
       targetTileId: targetVillageTileId,
-      troops: [
-        {
-          unitId: 'HERO',
-          amount: 1,
-          tileId: sourceTileId,
-          sourceTileId,
-        },
-      ],
+      troops: { HERO: 1 },
     });
 
     reinforcementMovementResolver.resolve(database, mockEvent, createEvents);
@@ -276,20 +260,7 @@ describe('reinforcement movement', () => {
       villageId: sourceVillageId,
       originTileId: sourceTileId,
       targetTileId: targetVillageTileId,
-      troops: [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: troopWheatConsumption,
-          tileId: sourceTileId,
-          sourceTileId,
-        },
-        {
-          unitId: 'WILD_BOAR',
-          amount: 2,
-          tileId: sourceTileId,
-          sourceTileId,
-        },
-      ],
+      troops: { LEGIONNAIRE: troopWheatConsumption, WILD_BOAR: 2 },
     });
 
     reinforcementMovementResolver.resolve(database, mockEvent, createEvents);
@@ -349,20 +320,7 @@ describe('reinforcement movement', () => {
       villageId: sourceVillageId,
       originTileId: sourceTileId,
       targetTileId: targetOasisTileId,
-      troops: [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: troopWheatConsumption,
-          tileId: sourceTileId,
-          sourceTileId,
-        },
-        {
-          unitId: 'WILD_BOAR',
-          amount: 2,
-          tileId: sourceTileId,
-          sourceTileId,
-        },
-      ],
+      troops: { LEGIONNAIRE: troopWheatConsumption, WILD_BOAR: 2 },
     });
 
     reinforcementMovementResolver.resolve(database, mockEvent, createEvents);

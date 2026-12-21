@@ -17,7 +17,7 @@ import { selectWheatProductionEffectIdQuery } from '../../../../queries/effect-q
 import {
   getCreationRules,
   getDatabaseChangeCount,
-  insertTestEvents,
+  insertEventsWithSideEffects,
 } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { insertEvents } from '../../../../utils/insert-events';
@@ -338,7 +338,7 @@ describe('insert side effects', () => {
       Date.now() + 60_000,
     );
 
-    insertTestEvents(database, [
+    insertEventsWithSideEffects(database, [
       createTroopTrainingEventMock({
         villageId,
         buildingId: 'HOSPITAL',

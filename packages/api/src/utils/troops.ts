@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { woundedTroopDtoSchema } from '@pillage-first/types/dtos/player';
-import type { Troop } from '@pillage-first/types/models/troop';
+import type { Troop, TroopAmounts } from '@pillage-first/types/models/troop';
 import type { Unit } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 
@@ -23,9 +23,32 @@ type WoundedTroopUpdate = {
   amount: number;
 };
 
-export const addTroops = (database: DbFacade, troops: Troop[]) => {
-  if (troops.length === 1) {
-    const [troop] = troops;
+export const getTroopBindings = (
+  tileId: number,
+  sourceTileId: number,
+  troops: TroopAmounts,
+) => {
+  return {
+    $amounts: JSON.stringify(troops),
+    $tile_id: tileId,
+    $source_tile_id: sourceTileId,
+  };
+};
+
+export const addTroops = (
+  database: DbFacade,
+  tileId: number,
+  sourceTileId: number,
+  troops: TroopAmounts,
+) => {
+  const units = Object.keys(troops) as Troop['unitId'][];
+
+  if (units.length === 0) {
+    return;
+  }
+
+  if (units.length === 1) {
+    const [unitId] = units;
 
     database.exec({
       sql: `
@@ -45,57 +68,55 @@ export const addTroops = (database: DbFacade, troops: Troop[]) => {
           amount = troops.amount + EXCLUDED.amount;
       `,
       bind: {
-        $unit_id: troop.unitId,
-        $amount: troop.amount,
-        $tile_id: troop.tileId,
-        $source_tile_id: troop.sourceTileId,
+        $unit_id: unitId,
+        $amount: troops[unitId]!,
+        $tile_id: tileId,
+        $source_tile_id: sourceTileId,
       },
     });
 
     return;
   }
 
+  const bind = getTroopBindings(tileId, sourceTileId, troops);
+
   database.exec({
     sql: `
-      INSERT INTO troops (
-        unit_id,
-        amount,
-        tile_id,
-        source_tile_id
-      )
+      INSERT INTO troops (unit_id, amount, tile_id, source_tile_id)
       SELECT
-        unit_ids.id,
-        SUM(json_extract(troop.value, '$.amount')),
-        json_extract(troop.value, '$.tileId'),
-        json_extract(troop.value, '$.sourceTileId')
-      FROM
-        jsonb_each($troops) AS troop
-        CROSS JOIN unit_ids
-      WHERE
-        unit_ids.unit = json_extract(troop.value, '$.unitId')
-      GROUP BY
-        unit_ids.id,
-        json_extract(troop.value, '$.tileId'),
-        json_extract(troop.value, '$.sourceTileId')
+        u.id,
+        t.value,
+        $tile_id,
+        $source_tile_id
+      FROM json_each($amounts) AS t
+        CROSS JOIN unit_ids u
+      WHERE u.unit = t.key
       ON CONFLICT (unit_id, tile_id, source_tile_id) DO UPDATE SET
         amount = troops.amount + EXCLUDED.amount;
     `,
-    bind: { $troops: JSON.stringify(troops) },
+    bind,
   });
 };
 
-export const removeTroops = (database: DbFacade, troops: Troop[]) => {
-  if (troops.length === 0) {
+export const removeTroops = (
+  database: DbFacade,
+  tileId: number,
+  sourceTileId: number,
+  troops: TroopAmounts,
+) => {
+  const units = Object.keys(troops) as Troop['unitId'][];
+
+  if (units.length === 0) {
     return;
   }
 
-  if (troops.length === 1) {
-    const [troop] = troops;
+  if (units.length === 1) {
+    const [unitId] = units;
     const bind = {
-      $unit_id: troop.unitId,
-      $amount: troop.amount,
-      $tile_id: troop.tileId,
-      $source_tile_id: troop.sourceTileId,
+      $unit_id: unitId,
+      $amount: troops[unitId]!,
+      $tile_id: tileId,
+      $source_tile_id: sourceTileId,
     };
 
     database.exec({
@@ -126,67 +147,38 @@ export const removeTroops = (database: DbFacade, troops: Troop[]) => {
     return;
   }
 
+  const bind = getTroopBindings(tileId, sourceTileId, troops);
+
   database.exec({
     sql: `
-      WITH requested_troops AS NOT MATERIALIZED (
-        SELECT
-          unit_ids.id AS unit_id,
-          json_extract(troop.value, '$.tileId') AS tile_id,
-          json_extract(troop.value, '$.sourceTileId') AS source_tile_id,
-          SUM(json_extract(troop.value, '$.amount')) AS amount
-        FROM
-          jsonb_each($troops) AS troop
-          JOIN unit_ids
-            ON unit_ids.unit = json_extract(troop.value, '$.unitId')
-        GROUP BY
-          unit_ids.id,
-          tile_id,
-          source_tile_id
-      )
       DELETE FROM troops
-      WHERE
-        id IN (
+      WHERE id IN (
         SELECT t.id
-        FROM
-          requested_troops requested
-          JOIN troops t ON t.unit_id = requested.unit_id
-            AND t.tile_id = requested.tile_id
-            AND t.source_tile_id = requested.source_tile_id
-        WHERE
-          t.amount <= requested.amount
-        );
+        FROM json_each($amounts) AS requested
+          CROSS JOIN unit_ids u
+          CROSS JOIN troops t
+        WHERE u.unit = requested.key
+          AND t.unit_id = u.id
+          AND t.tile_id = $tile_id
+          AND t.source_tile_id = $source_tile_id
+          AND t.amount <= requested.value
+      );
     `,
-    bind: { $troops: JSON.stringify(troops) },
+    bind,
   });
 
   database.exec({
     sql: `
-      WITH requested_troops AS (
-        SELECT
-          unit_ids.id AS unit_id,
-          json_extract(troop.value, '$.tileId') AS tile_id,
-          json_extract(troop.value, '$.sourceTileId') AS source_tile_id,
-          SUM(json_extract(troop.value, '$.amount')) AS amount
-        FROM
-          jsonb_each($troops) AS troop
-          JOIN unit_ids
-            ON unit_ids.unit = json_extract(troop.value, '$.unitId')
-        GROUP BY
-          unit_ids.id,
-          tile_id,
-          source_tile_id
-      )
       UPDATE troops
-      SET
-        amount = troops.amount - requested_troops.amount
-      FROM
-        requested_troops
-      WHERE
-        requested_troops.unit_id = troops.unit_id
-        AND requested_troops.tile_id = troops.tile_id
-        AND requested_troops.source_tile_id = troops.source_tile_id;
+      SET amount = troops.amount - requested.value
+      FROM json_each($amounts) AS requested
+        CROSS JOIN unit_ids u
+      WHERE u.unit = requested.key
+        AND troops.unit_id = u.id
+        AND troops.tile_id = $tile_id
+        AND troops.source_tile_id = $source_tile_id;
     `,
-    bind: { $troops: JSON.stringify(troops) },
+    bind,
   });
 };
 

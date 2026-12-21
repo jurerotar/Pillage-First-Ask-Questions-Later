@@ -136,7 +136,9 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
       });
     },
     afterInsert: () => {
-      removeTroops(database, event.troops);
+      const { originTileId, troops } = event;
+
+      removeTroops(database, originTileId, originTileId, troops);
     },
   }),
   resolveRaidMovement,

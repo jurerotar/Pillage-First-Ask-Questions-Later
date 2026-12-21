@@ -4,7 +4,7 @@ import {
   getTestVillage,
   prepareTestDatabase,
 } from '@pillage-first/api/testing';
-import { createGameEventMock } from '@pillage-first/mocks/event';
+import { createTroopMovementReturnEventMock } from '@pillage-first/mocks/event';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { getTileIdByCoordinates } from './troop-movement-helpers';
@@ -16,12 +16,10 @@ describe('creation validation', () => {
     expect(
       getCreationRules(
         database,
-        createGameEventMock('troopMovementReturn', {
+        createTroopMovementReturnEventMock({
           targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
           originalMovementType: 'troopMovementReturnReinforcements',
-          troops: [
-            { unitId: 'LEGIONNAIRE', amount: 1, tileId: 1, sourceTileId: 1 },
-          ],
+          troops: { LEGIONNAIRE: 1 },
         }),
       ).validate(Date.now()),
     ).toStrictEqual([]);
@@ -38,7 +36,7 @@ describe('queue start time', () => {
 
     vi.setSystemTime(new Date(now));
 
-    const event = createGameEventMock('troopMovementReturn', {
+    const event = createTroopMovementReturnEventMock({
       originalMovementType: 'troopMovementReturnReinforcements',
       startsAt: 2000,
       duration: 1000,
@@ -62,7 +60,7 @@ describe('queue start time', () => {
       duration: 1000,
       originTileId: tileId,
       targetTileId: tileId,
-      troops: [],
+      troops: {},
       originalMovementType: 'troopMovementAttack',
     });
 

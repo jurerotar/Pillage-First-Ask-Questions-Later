@@ -16,14 +16,14 @@ import {
 } from '@pillage-first/types/models/report';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
-import type { Troop } from '@pillage-first/types/models/troop';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { selectGatheredResourceCountQuery } from '../../../../queries/quest-queries';
 import {
   getCreationRules,
   getDatabaseChangeCount,
-  insertTestEvents,
+  insertEventsWithSideEffects,
 } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { insertReport } from '../../../../utils/report';
@@ -41,7 +41,7 @@ describe('creation validation', () => {
     setTestIdleTroops(database, 'PHALANX', 14, tileId);
     const event = createGatherersHutGatheringTripEventMock({
       villageId,
-      troops: [{ unitId: 'PHALANX', amount: 14, tileId, sourceTileId: tileId }],
+      troops: { PHALANX: 14 },
     });
 
     expect(
@@ -62,9 +62,7 @@ describe('creation validation', () => {
       createEvents<'gatherersHutGatheringTrip'>(database, {
         type: 'gatherersHutGatheringTrip',
         villageId,
-        troops: [
-          { unitId: 'PHALANX', amount: 15, tileId, sourceTileId: tileId },
-        ],
+        troops: { PHALANX: 15 },
       }),
     ).toThrow("Gatherer's Hut party size exceeded");
     expect(getDatabaseChangeCount(database)).toBe(before);
@@ -74,21 +72,13 @@ describe('creation validation', () => {
     using database = await prepareTestDatabase();
 
     const villageId = 1;
-    const villageTileId = getVillageTileId(database, villageId);
 
     expect(
       getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
-          troops: [
-            {
-              unitId: 'PHALANX',
-              amount: 1,
-              tileId: villageTileId,
-              sourceTileId: villageTileId,
-            },
-          ],
+          troops: { PHALANX: 1 },
         }),
       ).validate(Date.now()),
     ).toStrictEqual(["Gatherer's Hut does not exist"]);
@@ -108,14 +98,7 @@ describe('creation validation', () => {
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
-          troops: [
-            {
-              unitId: 'PHALANX',
-              amount: 15,
-              tileId: villageTileId,
-              sourceTileId: villageTileId,
-            },
-          ],
+          troops: { PHALANX: 15 },
         }),
       ).validate(Date.now()),
     ).toStrictEqual(["Gatherer's Hut party size exceeded"]);
@@ -129,22 +112,28 @@ describe('creation validation', () => {
 
     setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
 
+    database.exec({
+      sql: 'DELETE FROM troops WHERE tile_id = $tile AND source_tile_id = $tile',
+      bind: { $tile: villageTileId },
+    });
+
+    database.exec({
+      sql: `
+        INSERT INTO troops (unit_id, amount, tile_id, source_tile_id)
+        SELECT id, 1, $tile, $source FROM unit_ids WHERE unit = 'PHALANX'
+      `,
+      bind: { $tile: villageTileId, $source: villageTileId + 1 },
+    });
+
     expect(
       getCreationRules(
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
-          troops: [
-            {
-              unitId: 'PHALANX',
-              amount: 1,
-              tileId: villageTileId,
-              sourceTileId: villageTileId + 1,
-            },
-          ],
+          troops: { PHALANX: 1 },
         }),
       ).validate(Date.now()),
-    ).toStrictEqual(['Gathering trips can only include idle home troops']);
+    ).toStrictEqual(['Not enough idle troops available']);
   });
 
   test("gatherersHutGatheringTrip - should require troops from player's tribe", async () => {
@@ -161,14 +150,7 @@ describe('creation validation', () => {
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
-          troops: [
-            {
-              unitId: 'LEGIONNAIRE',
-              amount: 1,
-              tileId: villageTileId,
-              sourceTileId: villageTileId,
-            },
-          ],
+          troops: { LEGIONNAIRE: 1 },
         }),
       ).validate(Date.now()),
     ).toStrictEqual([
@@ -180,7 +162,6 @@ describe('creation validation', () => {
     using database = await prepareTestDatabase();
 
     const villageId = 1;
-    const villageTileId = getVillageTileId(database, villageId);
 
     setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
 
@@ -189,14 +170,7 @@ describe('creation validation', () => {
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
-          troops: [
-            {
-              unitId: 'HERO',
-              amount: 1,
-              tileId: villageTileId,
-              sourceTileId: villageTileId,
-            },
-          ],
+          troops: { HERO: 1 },
         }),
       ).validate(Date.now()),
     ).toStrictEqual(['Gathering trips can only include regular troops']);
@@ -216,14 +190,7 @@ describe('creation validation', () => {
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
-          troops: [
-            {
-              unitId: 'PHALANX',
-              amount: 2,
-              tileId: villageTileId,
-              sourceTileId: villageTileId,
-            },
-          ],
+          troops: { PHALANX: 2 },
         }),
       ).validate(Date.now()),
     ).toStrictEqual(['Not enough idle troops available']);
@@ -238,21 +205,12 @@ describe('creation validation', () => {
     setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 20);
     const event = createGatherersHutGatheringTripEventMock({
       villageId,
-      troops: [
-        { unitId: 'PHALANX', amount: 1, tileId, sourceTileId: tileId },
-        { unitId: 'PHALANX', amount: 1, tileId, sourceTileId: tileId },
-        {
-          unitId: 'SWORDSMAN',
-          amount: 1,
-          tileId,
-          sourceTileId: tileId,
-        },
-      ],
+      troops: { PHALANX: 2, SWORDSMAN: 1 },
     });
     return { event, tileId };
   };
 
-  test('allows duplicate entries when enough troops are idle', async () => {
+  test('allows a mixed party when enough troops are idle', async () => {
     using database = await prepareTestDatabase();
 
     const { event, tileId } = createMixedParty(database);
@@ -264,7 +222,7 @@ describe('creation validation', () => {
     ).toStrictEqual([]);
   });
 
-  test('rejects duplicate entries that exceed the idle troop count', async () => {
+  test('rejects a mixed party that exceeds the idle troop count', async () => {
     using database = await prepareTestDatabase();
 
     const { event, tileId } = createMixedParty(database);
@@ -306,14 +264,7 @@ describe('creation validation', () => {
     setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
     setTestIdleTroops(database, 'PHALANX', 10, villageTileId);
 
-    const troops = [
-      {
-        unitId: 'PHALANX',
-        amount: 1,
-        tileId: villageTileId,
-        sourceTileId: villageTileId,
-      },
-    ] satisfies Troop[];
+    const troops = { PHALANX: 1 } satisfies TroopAmounts;
 
     createEvents<'gatherersHutGatheringTrip'>(database, {
       type: 'gatherersHutGatheringTrip',
@@ -342,17 +293,10 @@ describe('insert side effects', () => {
 
     setTestIdleTroops(database, 'PHALANX', 10, villageTileId);
 
-    insertTestEvents(database, [
+    insertEventsWithSideEffects(database, [
       createGatherersHutGatheringTripEventMock({
         villageId,
-        troops: [
-          {
-            unitId: 'PHALANX',
-            amount: 4,
-            tileId: villageTileId,
-            sourceTileId: villageTileId,
-          },
-        ],
+        troops: { PHALANX: 4 },
       }),
     ]);
 
@@ -380,7 +324,6 @@ describe('event duration', () => {
     using database = await prepareTestDatabase();
 
     const villageId = 1;
-    const villageTileId = getVillageTileId(database, villageId);
     const now = 1_000_000;
 
     vi.useFakeTimers();
@@ -391,14 +334,7 @@ describe('event duration', () => {
       createGatherersHutGatheringTripEventMock({
         villageId,
         startsAt: now,
-        troops: [
-          {
-            unitId: 'PHALANX',
-            amount: 1,
-            tileId: villageTileId,
-            sourceTileId: villageTileId,
-          },
-        ],
+        troops: { PHALANX: 1 },
       }),
     ).duration(Date.now());
 
@@ -413,19 +349,11 @@ describe('event duration', () => {
     using database = await prepareTestDatabase();
 
     const villageId = 1;
-    const villageTileId = getVillageTileId(database, villageId);
 
     const event = createGatherersHutGatheringTripEventMock({
       villageId,
       startsAt: 1_000_000,
-      troops: [
-        {
-          unitId: 'PHALANX',
-          amount: 1,
-          tileId: villageTileId,
-          sourceTileId: villageTileId,
-        },
-      ],
+      troops: { PHALANX: 1 },
     });
 
     const retriedEvent = createGatherersHutGatheringTripEventMock({
@@ -443,7 +371,6 @@ describe('event duration', () => {
     using database = await prepareTestDatabase();
 
     const villageId = 1;
-    const villageTileId = getVillageTileId(database, villageId);
 
     setTestDeveloperSetting(database, 'is_instant_unit_travel_enabled', 1);
 
@@ -452,14 +379,7 @@ describe('event duration', () => {
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
-          troops: [
-            {
-              unitId: 'PHALANX',
-              amount: 1,
-              tileId: villageTileId,
-              sourceTileId: villageTileId,
-            },
-          ],
+          troops: { PHALANX: 1 },
         }),
       ).duration(Date.now()),
     ).toBe(0);
@@ -503,14 +423,7 @@ describe('resolve', () => {
     createEvents<'gatherersHutGatheringTrip'>(database, {
       type: 'gatherersHutGatheringTrip',
       villageId,
-      troops: [
-        {
-          unitId: 'PHALANX',
-          amount: 5,
-          tileId: villageTileId,
-          sourceTileId: villageTileId,
-        },
-      ],
+      troops: { PHALANX: 5 },
     });
 
     const troopsAfterDeparture = database.selectValue({
@@ -656,19 +569,13 @@ describe('quest completion', () => {
   ) => {
     const villageId = 1;
 
-    const tileId = database.selectValue({
-      sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',
-      bind: { $village_id: villageId },
-      schema: villageSchema.shape.tileId,
-    })!;
-
     const resolveExpedition = (resolvesAt: number, amount: number) =>
       gatherersHutGatheringTripResolver.resolve(
         database,
         createGatherersHutGatheringTripEventMock({
           villageId,
           resolvesAt,
-          troops: [{ unitId: 'PHALANX', amount, tileId, sourceTileId: tileId }],
+          troops: { PHALANX: amount },
         }),
         createEvents,
       );

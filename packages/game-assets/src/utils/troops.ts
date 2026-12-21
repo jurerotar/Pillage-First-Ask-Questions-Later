@@ -1,5 +1,10 @@
 import type { Tribe } from '@pillage-first/types/models/tribe';
-import type { Troop, TroopLike } from '@pillage-first/types/models/troop';
+import {
+  type Troop,
+  type TroopAmounts,
+  type TroopLike,
+  troopEntries,
+} from '@pillage-first/types/models/troop';
 import { units } from '../units';
 import {
   getUnitDefinition,
@@ -7,8 +12,19 @@ import {
   getUnitWheatUpkeep,
 } from './units';
 
-export const calculateTotalUnitWheatConsumption = (troops: TroopLike[]) => {
+export const calculateTotalUnitWheatConsumption = (
+  troops: TroopLike[] | TroopAmounts,
+) => {
   let totalWheatConsumption = 0;
+
+  if (!Array.isArray(troops)) {
+    for (const [unitId, amount] of troopEntries(troops)) {
+      totalWheatConsumption +=
+        getUnitWheatUpkeep(getUnitDefinition(unitId)) * amount;
+    }
+
+    return totalWheatConsumption;
+  }
 
   for (const { unitId, amount } of troops) {
     totalWheatConsumption +=
@@ -18,10 +34,10 @@ export const calculateTotalUnitWheatConsumption = (troops: TroopLike[]) => {
   return totalWheatConsumption;
 };
 
-export const calculateTotalCarryCapacity = (troops: TroopLike[]): number => {
+export const calculateTotalCarryCapacity = (troops: TroopAmounts): number => {
   let totalCarryCapacity = 0;
 
-  for (const { unitId, amount } of troops) {
+  for (const [unitId, amount] of troopEntries(troops)) {
     const { unitCarryCapacity } = getUnitDefinition(unitId);
     totalCarryCapacity += unitCarryCapacity * amount;
   }

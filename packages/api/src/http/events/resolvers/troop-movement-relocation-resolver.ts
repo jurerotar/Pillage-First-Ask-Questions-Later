@@ -32,16 +32,9 @@ const resolveRelocationMovement: Resolver<
     movementType: 'relocation',
   });
 
-  addTroops(
-    database,
-    troops.map((troop) => ({
-      ...troop,
-      tileId: targetTileId,
-      sourceTileId: targetTileId,
-    })),
-  );
+  addTroops(database, targetTileId, targetTileId, troops);
 
-  if (troops.some(({ unitId }) => unitId === 'HERO')) {
+  if (troops.HERO !== undefined) {
     relocateHero(database, villageId, targetVillageId, resolvesAt);
   }
 
@@ -107,7 +100,9 @@ export const relocationMovementResolver =
         });
       },
       afterInsert: () => {
-        removeTroops(database, event.troops);
+        const { originTileId, troops } = event;
+
+        removeTroops(database, originTileId, originTileId, troops);
       },
     }),
     resolveRelocationMovement,

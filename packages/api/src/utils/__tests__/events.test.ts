@@ -7,16 +7,78 @@ import {
 } from '@pillage-first/api/testing';
 import {
   createBuildingLevelChangeEventMock,
-  createGameEventMock,
+  createGatherersHutGatheringTripEventMock,
+  createTroopMovementAttackEventMock,
+  createTroopMovementFindNewVillageEventMock,
+  createTroopMovementRaidEventMock,
 } from '@pillage-first/mocks/event';
 import { createEventDtoSchema } from '@pillage-first/types/dtos/event';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import type { Unit } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { createEvents } from '../create-event';
-import { getCreationRules, insertTestEvents } from './event-resolver-helpers';
+import {
+  getCreationRules,
+  insertEventsWithSideEffects,
+} from './event-resolver-helpers';
 
 describe('createEventDtoSchema', () => {
+  test('founding and gathering mocks provide valid troop selections', () => {
+    const founding = createTroopMovementFindNewVillageEventMock();
+    const gathering = createGatherersHutGatheringTripEventMock();
+
+    const foundingResult = createEventDtoSchema.safeParse({
+      type: founding.type,
+      villageId: founding.villageId,
+      originTileId: founding.originTileId,
+      targetTileId: founding.targetTileId,
+      troops: founding.troops,
+    });
+    const gatheringResult = createEventDtoSchema.safeParse({
+      type: gathering.type,
+      villageId: gathering.villageId,
+      troops: gathering.troops,
+    });
+
+    expect(foundingResult.success).toBe(true);
+    expect(gatheringResult.success).toBe(true);
+  });
+
+  test('movement troops only accept unit IDs and amounts', () => {
+    const troop = { unitId: 'LEGIONNAIRE', amount: 5 };
+    const movement = {
+      type: 'troopMovementReinforcements',
+      villageId: 1,
+      originTileId: 1,
+      targetTileId: 3,
+      troops: { LEGIONNAIRE: 5 },
+    };
+
+    expect(createEventDtoSchema.safeParse(movement).success).toBe(true);
+    const legacy = createEventDtoSchema.safeParse({
+      ...movement,
+      troops: [{ ...troop, tileId: 1, sourceTileId: 1 }],
+    });
+
+    expect(legacy.success).toBe(false);
+  });
+
+  test('validates compact gathering parties', () => {
+    const parse = (troops: unknown) =>
+      createEventDtoSchema.safeParse({
+        type: 'gatherersHutGatheringTrip',
+        villageId: 1,
+        troops,
+      });
+
+    expect(parse({ PHALANX: 2, SWORDSMAN: 1 }).success).toBe(true);
+    expect(parse({}).success).toBe(false);
+    expect(parse({ UNKNOWN: 1 }).success).toBe(false);
+    expect(parse({ PHALANX: 0 }).success).toBe(false);
+    expect(parse({ PHALANX: 1.5 }).success).toBe(false);
+    expect(parse([{ unitId: 'PHALANX', amount: 2 }]).success).toBe(false);
+  });
+
   test('rejects unit improvement levels above 20', () => {
     const result = createEventDtoSchema.safeParse({
       type: 'unitImprovement',
@@ -82,31 +144,19 @@ describe('insert side effects', () => {
     });
 
     const events = [
-      createGameEventMock('troopMovementAttack', {
+      createTroopMovementAttackEventMock({
         villageId,
-        troops: [
-          {
-            unitId: 'LEGIONNAIRE',
-            amount: 40,
-            tileId: villageTileId,
-            sourceTileId: villageTileId,
-          },
-        ],
+        originTileId: villageTileId,
+        troops: { LEGIONNAIRE: 40 },
       }),
-      createGameEventMock('troopMovementRaid', {
+      createTroopMovementRaidEventMock({
         villageId,
-        troops: [
-          {
-            unitId: 'PRAETORIAN',
-            amount: 60,
-            tileId: villageTileId,
-            sourceTileId: villageTileId,
-          },
-        ],
+        originTileId: villageTileId,
+        troops: { PRAETORIAN: 60 },
       }),
     ];
 
-    insertTestEvents(database, events);
+    insertEventsWithSideEffects(database, events);
 
     const getAmount = (unit: Unit['id']) =>
       database.selectValue({
@@ -222,14 +272,14 @@ describe('createEvents', () => {
     },
   );
 
-  test('should reject incomplete event payloads before persistence', async () => {
+  test('should reject a null gathering troop amount before persistence', async () => {
     using database = await prepareTestDatabase();
 
     expect(() =>
       createEvents(database, {
         type: 'gatherersHutGatheringTrip',
         villageId: 1,
-        troops: [{ unitId: 'PHALANX', amount: 1, sourceTileId: 1 }],
+        troops: { PHALANX: null },
       } as never),
     ).toThrow();
 

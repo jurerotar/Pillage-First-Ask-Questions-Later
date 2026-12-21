@@ -6,6 +6,7 @@ import { resourceSchema } from '@pillage-first/types/models/resource';
 import type { Server } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { type Tribe, tribeSchema } from '@pillage-first/types/models/tribe';
+import { troopEntries } from '@pillage-first/types/models/troop';
 import { type UnitId, unitIdSchema } from '@pillage-first/types/models/unit';
 import type { VillageSize } from '@pillage-first/types/models/village';
 import { villageSchema } from '@pillage-first/types/models/village';
@@ -646,19 +647,64 @@ const npcUnitCompositionByTribeAndSize = new Map<
 
 const BASELINE_TROOP_MULTIPLIER = 1.2;
 
-export const troopSeeder = (database: DbFacade, server: Server): void => {
-  const prng = prngMulberry32(server.seed);
-
-  const results: [number, number, number, number][] = [];
-
+const getUnitIdMap = (database: DbFacade) => {
   const unitIdRows = database.selectObjects({
     sql: 'SELECT id, unit FROM unit_ids',
     schema: z.strictObject({ id: numberSchema, unit: unitIdSchema }),
   });
 
-  const unitIdMap = new Map<UnitId, number>(
-    unitIdRows.map((u) => [u.unit, u.id]),
+  return new Map<UnitId, number>(unitIdRows.map((u) => [u.unit, u.id]));
+};
+
+export const oasisTroopSeeder = (
+  database: DbFacade,
+  seed: string,
+  unitIdMap = getUnitIdMap(database),
+): void => {
+  const results: [number, number, number, number][] = [];
+
+  const oasis = database.selectObjects({
+    sql: `
+      SELECT
+        o.tile_id AS tile_id,
+        COALESCE(MAX(CASE WHEN ri.resource <> 'wheat' THEN ri.resource END), 'wheat') AS resource
+      FROM
+        oasis o
+          JOIN resource_ids ri ON ri.id = o.resource_id
+      WHERE
+        o.bonus > 0
+      GROUP BY
+        o.tile_id
+      HAVING MAX(o.village_id) IS NULL;
+    `,
+    schema: z.strictObject({
+      tile_id: tileIdSchema,
+      resource: resourceSchema,
+    }),
+  });
+
+  for (const { tile_id, resource } of oasis) {
+    const baseline = getOasisBaselineTroops(seed, tile_id, resource);
+
+    for (const [unitId, amount] of troopEntries(baseline)) {
+      results.push([unitIdMap.get(unitId)!, amount, tile_id, tile_id]);
+    }
+  }
+
+  batchInsert(
+    database,
+    'troops',
+    ['unit_id', 'amount', 'tile_id', 'source_tile_id'],
+    results,
   );
+};
+
+export const troopSeeder = (database: DbFacade, server: Server): void => {
+  const prng = prngMulberry32(server.seed);
+
+  const results: [number, number, number, number][] = [];
+
+  const unitIdMap = getUnitIdMap(database);
 
   const villages = database.selectObjects({
     sql: `
@@ -714,40 +760,12 @@ export const troopSeeder = (database: DbFacade, server: Server): void => {
     }
   }
 
-  const oasis = database.selectObjects({
-    sql: `
-      SELECT
-        o.tile_id AS tile_id,
-        COALESCE(MAX(CASE WHEN ri.resource <> 'wheat' THEN ri.resource END), 'wheat') AS resource
-      FROM
-        oasis o
-          JOIN resource_ids ri ON ri.id = o.resource_id
-      WHERE
-        o.bonus > 0
-      GROUP BY
-        o.tile_id
-      HAVING MAX(o.village_id) IS NULL;
-    `,
-    schema: z.strictObject({
-      tile_id: tileIdSchema,
-      resource: resourceSchema,
-    }),
-  });
-
-  for (const { tile_id, resource } of oasis) {
-    for (const { unitId, amount } of getOasisBaselineTroops(
-      server.seed,
-      tile_id,
-      resource,
-    )) {
-      results.push([unitIdMap.get(unitId)!, amount, tile_id, tile_id]);
-    }
-  }
-
   batchInsert(
     database,
     'troops',
     ['unit_id', 'amount', 'tile_id', 'source_tile_id'],
     results,
   );
+
+  oasisTroopSeeder(database, server.seed, unitIdMap);
 };

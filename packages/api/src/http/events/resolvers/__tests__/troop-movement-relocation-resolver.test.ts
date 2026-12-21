@@ -96,17 +96,10 @@ describe('relocation movement', () => {
       villageId: initialVillageId,
       originTileId: sourceTileId,
       targetTileId,
-      troops: [
-        {
-          unitId: 'HERO',
-          amount: 1,
-          tileId: sourceTileId,
-          sourceTileId,
-        },
-      ],
+      troops: { HERO: 1 },
     });
 
-    removeTroops(database, mockEvent.troops);
+    removeTroops(database, sourceTileId, sourceTileId, mockEvent.troops);
     relocationMovementResolver.resolve(database, mockEvent, createEvents);
 
     // Verify hero village_id update
@@ -221,14 +214,7 @@ describe('relocation movement', () => {
       villageId: sourceVillageId,
       originTileId: sourceTileId,
       targetTileId: targetVillageTileId,
-      troops: [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: troopWheatConsumption,
-          tileId: sourceTileId,
-          sourceTileId,
-        },
-      ],
+      troops: { LEGIONNAIRE: troopWheatConsumption },
     });
 
     relocationMovementResolver.resolve(database, mockEvent, createEvents);

@@ -19,12 +19,13 @@ import { selectVillageMerchantStatsByVillageIdQuery } from '../../../../queries/
 import {
   getCreationRules,
   getDatabaseChangeCount,
+  insertEventFixture,
 } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { getVillageMerchantStats } from '../../../../utils/marketplace';
 import { resolveEvent } from '../../resolve-event';
 import { resetSchedulerForTesting } from '../../scheduler/scheduler';
-import { getVillageResources, insertEvent, NOW } from './marketplace-helpers';
+import { getVillageResources, NOW } from './marketplace-helpers';
 
 describe('creation validation', () => {
   const createOutgoingTransfer = (
@@ -322,7 +323,7 @@ describe('resource transfer', () => {
       resolvesAt,
     );
 
-    const eventId = insertEvent(
+    const eventId = insertEventFixture(
       database,
       createResourceTransferEventMock({
         villageId: sourceVillage.id,
@@ -494,7 +495,7 @@ describe('resource transfer', () => {
       NOW,
     );
 
-    const eventId = insertEvent(
+    const eventId = insertEventFixture(
       database,
       createResourceTransferEventMock({
         villageId: sourceVillage.id,
@@ -550,7 +551,7 @@ describe('resource transfer', () => {
       NOW,
     );
 
-    const eventId = insertEvent(
+    const eventId = insertEventFixture(
       database,
       createResourceTransferEventMock({
         villageId: sourceVillage.id,
@@ -647,7 +648,7 @@ describe('resource transfer', () => {
       NOW,
     );
 
-    const eventId = insertEvent(
+    const eventId = insertEventFixture(
       database,
       createResourceTransferEventMock({
         villageId: sourceVillage.id,

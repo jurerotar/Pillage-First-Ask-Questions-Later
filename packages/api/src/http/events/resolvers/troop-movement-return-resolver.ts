@@ -18,13 +18,7 @@ const resolveReturnMovement: Resolver<GameEvent<'troopMovementReturn'>> = (
   const { villageId, originTileId, targetTileId, troops, loot, resolvesAt } =
     args;
 
-  addTroops(
-    database,
-    troops.map((troop) => ({
-      ...troop,
-      tileId: targetTileId,
-    })),
-  );
+  addTroops(database, targetTileId, targetTileId, troops);
 
   if (loot?.some((amount) => amount > 0)) {
     addResourceSiteResourcesAt(database, targetTileId, resolvesAt, loot);

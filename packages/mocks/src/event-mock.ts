@@ -56,7 +56,30 @@ export const createTroopMovementAdventureEventMock = (
   return createGameEventMock('troopMovementAdventure', {
     originTileId: 1,
     targetTileId: 1,
-    troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
+    troops: { HERO: 1 },
+    ...overrides,
+  });
+};
+
+export const createTroopMovementOasisOccupationEventMock = (
+  overrides: Partial<GameEvent<'troopMovementOasisOccupation'>> = {},
+): GameEvent<'troopMovementOasisOccupation'> => {
+  return createGameEventMock('troopMovementOasisOccupation', {
+    originTileId: 1,
+    targetTileId: 2,
+    troops: { HERO: 1 },
+    ...overrides,
+  });
+};
+
+export const createTroopMovementReturnEventMock = (
+  overrides: Partial<GameEvent<'troopMovementReturn'>> = {},
+): GameEvent<'troopMovementReturn'> => {
+  return createGameEventMock('troopMovementReturn', {
+    originTileId: 2,
+    targetTileId: 1,
+    originalMovementType: 'troopMovementRaid',
+    troops: { LEGIONNAIRE: 1 },
     ...overrides,
   });
 };
@@ -67,7 +90,7 @@ export const createTroopMovementRelocationEventMock = (
   return createGameEventMock('troopMovementRelocation', {
     originTileId: 1,
     targetTileId: 1,
-    troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
+    troops: { HERO: 1 },
     ...overrides,
   });
 };
@@ -76,9 +99,10 @@ export const createTroopMovementFindNewVillageEventMock = (
   overrides: Partial<GameEvent<'troopMovementFindNewVillage'>> = {},
 ): GameEvent<'troopMovementFindNewVillage'> => {
   return createGameEventMock('troopMovementFindNewVillage', {
+    villageId: 1,
     originTileId: 1,
-    targetTileId: 1,
-    troops: [],
+    targetTileId: 2,
+    troops: { GAUL_SETTLER: 3 },
     ...overrides,
   });
 };
@@ -89,7 +113,7 @@ export const createTroopMovementAttackEventMock = (
   return createGameEventMock('troopMovementAttack', {
     originTileId: 1,
     targetTileId: 1,
-    troops: [{ unitId: 'LEGIONNAIRE', amount: 10, tileId: 1, sourceTileId: 1 }],
+    troops: { LEGIONNAIRE: 10 },
     ...overrides,
   });
 };
@@ -100,7 +124,7 @@ export const createTroopMovementRaidEventMock = (
   return createGameEventMock('troopMovementRaid', {
     originTileId: 1,
     targetTileId: 1,
-    troops: [{ unitId: 'LEGIONNAIRE', amount: 10, tileId: 1, sourceTileId: 1 }],
+    troops: { LEGIONNAIRE: 10 },
     ...overrides,
   });
 };
@@ -212,7 +236,8 @@ export const createGatherersHutGatheringTripEventMock = (
   overrides: Partial<GameEvent<'gatherersHutGatheringTrip'>> = {},
 ): GameEvent<'gatherersHutGatheringTrip'> => {
   return createGameEventMock('gatherersHutGatheringTrip', {
-    troops: [],
+    villageId: 1,
+    troops: { PHALANX: 1 },
     ...overrides,
   });
 };
@@ -223,7 +248,7 @@ export const createTroopMovementReinforcementsEventMock = (
   return createGameEventMock('troopMovementReinforcements', {
     originTileId: 1,
     targetTileId: 1,
-    troops: [{ unitId: 'LEGIONNAIRE', amount: 1, tileId: 1, sourceTileId: 1 }],
+    troops: { LEGIONNAIRE: 1 },
     ...overrides,
   });
 };

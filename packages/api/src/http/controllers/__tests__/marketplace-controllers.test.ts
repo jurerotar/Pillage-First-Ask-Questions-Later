@@ -13,12 +13,14 @@ import {
   calculateBuildingEffectValues,
   getBuildingDefinition,
 } from '@pillage-first/game-assets/utils/buildings';
+import { createResourceTransferEventMock } from '@pillage-first/mocks/event';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectTribeByVillageId } from '../../../queries/village-queries';
+import { insertEvents } from '../../../utils/insert-events';
 import {
   createTradeRoute,
   deleteTradeRoute,
@@ -700,23 +702,18 @@ describe('marketplace-controllers', () => {
       NOW,
     );
 
-    database.exec({
-      sql: `
-        INSERT INTO events (type, starts_at, duration, village_id, meta)
-        VALUES ('resourceTransfer', $now, 10000, $village_id, $meta);
-      `,
-      bind: {
-        $now: NOW,
-        $village_id: sourceVillage.id,
-        $meta: JSON.stringify({
-          originTileId: targetVillage.tileId,
-          targetVillageId: sourceVillage.id,
-          targetTileId: sourceVillage.tileId,
-          resources: { wood: 1, clay: 0, iron: 0, wheat: 0 },
-          merchantAmount: 1,
-        }),
-      },
-    });
+    insertEvents(database, [
+      createResourceTransferEventMock({
+        villageId: sourceVillage.id,
+        startsAt: NOW,
+        duration: 10_000,
+        originTileId: targetVillage.tileId,
+        targetVillageId: sourceVillage.id,
+        targetTileId: sourceVillage.tileId,
+        resources: { wood: 1, clay: 0, iron: 0, wheat: 0 },
+        merchantAmount: 1,
+      }),
+    ]);
 
     expect(() =>
       transferResources(
@@ -761,23 +758,18 @@ describe('marketplace-controllers', () => {
       NOW,
     );
 
-    database.exec({
-      sql: `
-        INSERT INTO events (type, starts_at, duration, village_id, meta)
-        VALUES ('resourceTransfer', $now, 10000, $village_id, $meta);
-      `,
-      bind: {
-        $now: NOW,
-        $village_id: targetVillage.id,
-        $meta: JSON.stringify({
-          originTileId: targetVillage.tileId,
-          targetVillageId: sourceVillage.id,
-          targetTileId: sourceVillage.tileId,
-          resources: { wood: 1, clay: 0, iron: 0, wheat: 0 },
-          merchantAmount: 1,
-        }),
-      },
-    });
+    insertEvents(database, [
+      createResourceTransferEventMock({
+        villageId: targetVillage.id,
+        startsAt: NOW,
+        duration: 10_000,
+        originTileId: targetVillage.tileId,
+        targetVillageId: sourceVillage.id,
+        targetTileId: sourceVillage.tileId,
+        resources: { wood: 1, clay: 0, iron: 0, wheat: 0 },
+        merchantAmount: 1,
+      }),
+    ]);
 
     expect(() =>
       transferResources(

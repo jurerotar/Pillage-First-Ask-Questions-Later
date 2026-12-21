@@ -1,7 +1,10 @@
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import type { Effect } from '@pillage-first/types/models/effect';
 import type { Tile } from '@pillage-first/types/models/tile';
-import type { Troop } from '@pillage-first/types/models/troop';
+import {
+  type TroopAmounts,
+  troopEntries,
+} from '@pillage-first/types/models/troop';
 import { tileIdToCoordinates } from '../map';
 import { calculateDistanceBetweenPoints } from '../math';
 import { calculateComputedEffect } from './calculate-computed-effect';
@@ -10,7 +13,7 @@ type CalculateTravelDurationArgs = {
   originTileId: Tile['id'];
   targetTileId: Tile['id'];
   mapSize: number;
-  troops: Troop[];
+  troops: TroopAmounts;
   effects: Effect[];
   heroSpeed: number;
 };
@@ -24,7 +27,7 @@ export const calculateTravelDuration = (args: CalculateTravelDurationArgs) => {
     tileIdToCoordinates(targetTileId, mapSize),
   );
 
-  const unitSpeeds = troops.map(({ unitId }) => {
+  const unitSpeeds = troopEntries(troops).map(([unitId]) => {
     if (unitId === 'HERO') {
       return heroSpeed;
     }

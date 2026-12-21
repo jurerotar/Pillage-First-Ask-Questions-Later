@@ -44,18 +44,11 @@ test('builds an attack with smithy levels, defenses and separate reinforcements'
 
   setTestBuildingLevel(database, 2, 'ROMAN_WALL', 5, 40);
 
-  const troop = {
-    unitId: 'LEGIONNAIRE' as const,
-    amount: 10,
-    tileId: originTileId,
-    sourceTileId: originTileId,
-  };
-
   const event = createTroopMovementAttackEventMock({
     villageId: 1,
     originTileId,
     targetTileId,
-    troops: [troop, troop],
+    troops: { LEGIONNAIRE: 20 },
   });
 
   const input = combatInputSchema.parse(getCombatInput(database, event));
@@ -94,14 +87,7 @@ test('builds an oasis raid with hero health at arrival and no village defenses',
     targetTileId,
     startsAt: 5000,
     duration: 500,
-    troops: [
-      {
-        unitId: 'HERO',
-        amount: 1,
-        tileId: originTileId,
-        sourceTileId: originTileId,
-      },
-    ],
+    troops: { HERO: 1 },
   });
 
   database.exec({

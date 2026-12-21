@@ -1,4 +1,5 @@
 import { speedSchema } from '@pillage-first/types/models/server';
+import { troopEntries } from '@pillage-first/types/models/troop';
 import { getOasisBaselineTroops } from '../../../utils/oasis-animals';
 import { addTroops } from '../../../utils/troops';
 import { oasisPopulationRowSchema } from '../../controllers/schemas/oasis-schemas';
@@ -43,17 +44,14 @@ export const oasisRepopulationResolver =
       }
 
       const { seed, resource, clearCount } = population;
-      const baseline = getOasisBaselineTroops(seed, oasisTileId, resource);
+      const troops = getOasisBaselineTroops(seed, oasisTileId, resource);
+      const multiplier = 1 + 0.1 * clearCount ** 0.8;
 
-      addTroops(
-        database,
-        baseline.map(({ unitId, amount: baselineAmount }) => ({
-          unitId,
-          tileId: oasisTileId,
-          sourceTileId: oasisTileId,
-          amount: Math.round(baselineAmount * (1 + 0.1 * clearCount ** 0.8)),
-        })),
-      );
+      for (const [unitId, amount] of troopEntries(troops)) {
+        troops[unitId] = Math.round(amount * multiplier);
+      }
+
+      addTroops(database, oasisTileId, oasisTileId, troops);
 
       return { affectedVillageIds: [], affectedTileIds: [oasisTileId] };
     },

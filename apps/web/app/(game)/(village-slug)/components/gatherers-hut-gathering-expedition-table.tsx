@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { calculateGatherersHutGatheringResources } from '@pillage-first/game-assets/utils/gatherers-hut';
+import { getTroopAmount } from '@pillage-first/types/models/troop';
 import { formatNumber } from '@pillage-first/utils/format';
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
@@ -32,11 +33,7 @@ export const GatherersHutGatheringExpeditionTable = () => {
         </TableHeader>
         <TableBody>
           {gatheringExpeditionEvents.map((event) => {
-            let troopAmount = 0;
-
-            for (const troop of event.troops) {
-              troopAmount += troop.amount;
-            }
+            const troopAmount = getTroopAmount(event.troops);
 
             return (
               <TableRow key={event.id}>

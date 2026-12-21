@@ -38,7 +38,6 @@ import {
 describe('creation validation', () => {
   test.each([
     ['GAUL_SETTLER', 3, 'PHALANX'],
-    ['GAUL_SETTLER', 3, 'GAUL_SETTLER'],
     ['GAUL_SETTLER', 2, null],
     ['GAUL_SETTLER', 4, null],
     ['ROMAN_SETTLER', 3, null],
@@ -55,15 +54,11 @@ describe('creation validation', () => {
         schema: z.number(),
       })!;
 
-      const tile = { tileId: originTileId, sourceTileId: originTileId };
       const event = createTroopMovementFindNewVillageEventMock({
         villageId,
         originTileId,
         targetTileId,
-        troops: [
-          { ...tile, unitId, amount },
-          ...(extra ? [{ ...tile, unitId: extra, amount: 1 }] : []),
-        ],
+        troops: { [unitId]: amount, ...(extra ? { [extra]: 1 } : {}) },
       });
 
       expect(getCreationRules(database, event).validate(Date.now())).toContain(
@@ -82,14 +77,7 @@ describe('creation validation', () => {
         database,
         createTroopMovementFindNewVillageEventMock({
           targetTileId,
-          troops: [
-            {
-              unitId: 'ROMAN_SETTLER',
-              amount: 3,
-              tileId: 1,
-              sourceTileId: 1,
-            },
-          ],
+          troops: { ROMAN_SETTLER: 3 },
         }),
       ).validate(Date.now()),
     ).toContain('Target tile must be unoccupied');
@@ -116,14 +104,7 @@ test('pending founding missions reserve culture-point capacity until removed', a
     originTileId,
     targetTileId: firstTarget,
     duration: 60_000,
-    troops: [
-      {
-        unitId: 'GAUL_SETTLER',
-        amount: 3,
-        tileId: originTileId,
-        sourceTileId: originTileId,
-      },
-    ],
+    troops: { GAUL_SETTLER: 3 },
   });
 
   const initialContext = getPlayerCulturePointsRequirementContext(database);
@@ -256,14 +237,7 @@ describe('find new village movement', () => {
         startsAt,
         duration: hour,
         resolvesAt,
-        troops: [
-          {
-            unitId: 'GAUL_SETTLER',
-            amount: 3,
-            tileId: sourceTileId,
-            sourceTileId,
-          },
-        ],
+        troops: { GAUL_SETTLER: 3 },
       }),
       createEvents,
     );
@@ -321,7 +295,7 @@ describe('find new village movement', () => {
       villageId: 1, // existing village
       originTileId: sourceTileId,
       targetTileId: targetTile.id,
-      troops: [],
+      troops: {},
     });
 
     findNewVillageMovementResolver.resolve(database, mockEvent, createEvents);

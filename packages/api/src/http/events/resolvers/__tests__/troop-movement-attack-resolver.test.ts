@@ -7,17 +7,14 @@ import {
   setTestVillageResources,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
-import {
-  createGameEventMock,
-  createTroopMovementAttackEventMock,
-} from '@pillage-first/mocks/event';
+import { createTroopMovementAttackEventMock } from '@pillage-first/mocks/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { villageSchema } from '@pillage-first/types/models/village';
 import {
   getCreationRules,
-  insertTestEvents,
+  insertEventsWithSideEffects,
 } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { getVillageTileId } from '../../../../utils/village';
@@ -94,9 +91,7 @@ describe('insert side effects', () => {
         villageId,
         originTileId: tileId,
         targetTileId: 999_999,
-        troops: [
-          { unitId: 'PHALANX', amount: 2, tileId, sourceTileId: tileId },
-        ],
+        troops: { PHALANX: 2 },
       }),
     ).toThrow('Target tile does not exist');
 
@@ -128,19 +123,13 @@ describe('insert side effects', () => {
 
     setTestIdleTroops(database, 'LEGIONNAIRE', 100, villageTileId);
 
-    const event = createGameEventMock('troopMovementAttack', {
+    const event = createTroopMovementAttackEventMock({
       villageId,
-      troops: [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 40,
-          tileId: villageTileId,
-          sourceTileId: villageTileId,
-        },
-      ],
+      originTileId: villageTileId,
+      troops: { LEGIONNAIRE: 40 },
     });
 
-    insertTestEvents(database, [event]);
+    insertEventsWithSideEffects(database, [event]);
 
     const amount = database.selectValue({
       sql: `
@@ -189,14 +178,7 @@ describe('event duration', () => {
       villageId: village.id,
       originTileId: village.tileId,
       targetTileId,
-      troops: [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 10,
-          tileId: village.tileId,
-          sourceTileId: village.tileId,
-        },
-      ],
+      troops: { LEGIONNAIRE: 10 },
     });
 
     database.exec({
@@ -268,14 +250,7 @@ describe('event duration', () => {
       villageId: village.id,
       originTileId: village.tileId,
       targetTileId,
-      troops: [
-        {
-          unitId: 'HERO',
-          amount: 1,
-          tileId: village.tileId,
-          sourceTileId: village.tileId,
-        },
-      ],
+      troops: { HERO: 1 },
     });
 
     database.exec({
@@ -321,9 +296,7 @@ describe('attack movement', () => {
       duration: 500,
       villageId,
       originTileId: getVillageTileId(database, villageId),
-      troops: [
-        { unitId: 'LEGIONNAIRE', amount: 10, tileId: 1, sourceTileId: 1 },
-      ],
+      troops: { LEGIONNAIRE: 10 },
       targetTileId: getTileIdByCoordinates(database, { x: 0, y: 1 }),
     });
 
@@ -385,14 +358,7 @@ describe('attack movement', () => {
       villageId,
       originTileId,
       targetTileId: target.tile_id,
-      troops: [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 10,
-          tileId: originTileId,
-          sourceTileId: originTileId,
-        },
-      ],
+      troops: { LEGIONNAIRE: 10 },
     });
 
     attackMovementResolver.resolve(database, mockEvent, createEvents);
@@ -504,14 +470,7 @@ describe('attack movement', () => {
       villageId,
       originTileId,
       targetTileId: target.tile_id,
-      troops: [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 10,
-          tileId: originTileId,
-          sourceTileId: originTileId,
-        },
-      ],
+      troops: { LEGIONNAIRE: 10 },
     });
 
     attackMovementResolver.resolve(database, mockEvent, createEvents);

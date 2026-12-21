@@ -14,7 +14,7 @@ import {
 } from '@pillage-first/types/models/report';
 import {
   getCreationRules,
-  insertTestEvents,
+  insertEventsWithSideEffects,
 } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { getVillageTileId } from '../../../../utils/village';
@@ -171,7 +171,7 @@ describe('insert side effects', () => {
       bind: { $hero_id: heroId },
     });
 
-    insertTestEvents(database, [
+    insertEventsWithSideEffects(database, [
       createTroopMovementAdventureEventMock({ villageId }),
     ]);
 
@@ -236,7 +236,7 @@ describe('adventure movement', () => {
       villageId,
       originTileId: getVillageTileId(database, villageId),
       targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
-      troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
+      troops: { HERO: 1 },
     });
 
     using _random = mockRandom([0.1, 0.7, 0.75]);
@@ -374,14 +374,7 @@ describe('adventure movement', () => {
       villageId,
       originTileId,
       targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
-      troops: [
-        {
-          unitId: 'HERO',
-          amount: 1,
-          tileId: originTileId,
-          sourceTileId: originTileId,
-        },
-      ],
+      troops: { HERO: 1 },
     });
 
     adventureMovementResolver.resolve(database, adventure, createEvents);
@@ -426,7 +419,7 @@ describe('adventure movement', () => {
       villageId,
       originTileId: getVillageTileId(database, villageId),
       targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
-      troops: [{ unitId: 'HERO', amount: 1, tileId: 1, sourceTileId: 1 }],
+      troops: { HERO: 1 },
     });
 
     adventureMovementResolver.resolve(database, mockEvent, createEvents);

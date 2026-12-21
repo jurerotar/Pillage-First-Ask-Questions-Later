@@ -69,9 +69,7 @@ describe('raid movement', () => {
       duration: 200,
       villageId,
       originTileId: getVillageTileId(database, villageId),
-      troops: [
-        { unitId: 'LEGIONNAIRE', amount: 5, tileId: 1, sourceTileId: 1 },
-      ],
+      troops: { LEGIONNAIRE: 5 },
       targetTileId: getTileIdByCoordinates(database, { x: 0, y: 1 }),
     });
 
@@ -127,14 +125,7 @@ describe('raid movement', () => {
       villageId,
       originTileId,
       targetTileId: targetOasisTileId,
-      troops: [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 4,
-          tileId: originTileId,
-          sourceTileId: originTileId,
-        },
-      ],
+      troops: { LEGIONNAIRE: 4 },
     });
 
     raidMovementResolver.resolve(database, mockEvent, createEvents);
@@ -307,14 +298,7 @@ describe('raid movement', () => {
       villageId,
       originTileId,
       targetTileId: targetOasisTileId,
-      troops: [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 1,
-          tileId: originTileId,
-          sourceTileId: originTileId,
-        },
-      ],
+      troops: { LEGIONNAIRE: 1 },
     });
 
     raidMovementResolver.resolve(database, mockEvent, createEvents);
@@ -427,14 +411,7 @@ describe('raid movement', () => {
       villageId,
       originTileId,
       targetTileId: targetOasisTileId,
-      troops: [
-        {
-          unitId: 'LEGIONNAIRE',
-          amount: 1,
-          tileId: originTileId,
-          sourceTileId: originTileId,
-        },
-      ],
+      troops: { LEGIONNAIRE: 1 },
     });
 
     raidMovementResolver.resolve(database, mockEvent, createEvents);
