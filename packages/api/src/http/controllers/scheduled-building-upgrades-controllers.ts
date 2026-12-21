@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { BuildingConstructionQueueFullError } from '@pillage-first/utils/errors';
 import { selectRelevantActiveBuildingConstructionExistsQuery } from '../../queries/event-queries';
 import {
   selectActiveAndScheduledBuildingConstructionCountQuery,
@@ -81,7 +80,7 @@ export const scheduleBuildingUpgrade = createController(
     })!;
 
     if (activeAndScheduledCount >= 5) {
-      throw new BuildingConstructionQueueFullError();
+      throw new Error('Building construction queue is full');
     }
 
     const currentVirtualLevel = db.selectValue({

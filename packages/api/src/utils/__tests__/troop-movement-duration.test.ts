@@ -5,7 +5,7 @@ import {
   unitSpeedHeroBonusEffectMock,
 } from '@pillage-first/mocks/effect';
 import type { Effect } from '@pillage-first/types/models/effect';
-import type { Troop } from '@pillage-first/types/models/troop';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import { calculateTravelDuration } from '@pillage-first/utils/game/troop-movement-duration';
 import { coordinatesToTileId } from '@pillage-first/utils/map';
 
@@ -17,19 +17,14 @@ describe(calculateTravelDuration, () => {
     mapSize,
   );
 
-  const baseTroop = {
-    unitId: 'LEGIONNAIRE',
-    amount: 10,
-    sourceTileId: 1,
-    tileId: 1,
-  } satisfies Troop;
+  const baseTroop = { LEGIONNAIRE: 10 } satisfies TroopAmounts;
 
   const defaultArgs = {
     originTileId,
     targetTileId: targetTileId10FieldsAway,
     mapSize,
     // LEGIONNAIRE speed is 6
-    troops: [baseTroop],
+    troops: baseTroop,
     effects: [] satisfies Effect[],
     heroSpeed: 7,
   };
@@ -55,7 +50,7 @@ describe(calculateTravelDuration, () => {
     // slowest = 5
     const duration = calculateTravelDuration({
       ...defaultArgs,
-      troops: [baseTroop, { ...baseTroop, unitId: 'PRAETORIAN' }],
+      troops: { ...baseTroop, PRAETORIAN: 10 },
     });
 
     expect(duration).toBe(7_200_000);
@@ -121,7 +116,7 @@ describe(calculateTravelDuration, () => {
   test('should use hero speed for hero movements', () => {
     const duration = calculateTravelDuration({
       ...defaultArgs,
-      troops: [{ ...baseTroop, unitId: 'HERO', amount: 1 }],
+      troops: { HERO: 1 },
       heroSpeed: 10,
     });
 

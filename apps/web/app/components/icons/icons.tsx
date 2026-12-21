@@ -114,9 +114,7 @@ import type {
 import type { CamelCase } from '@pillage-first/utils/types';
 
 type UncategorizedIconType =
-  | 'missingIcon'
-  | 'positiveChange'
-  | 'negativeChange';
+  'missingIcon' | 'positiveChange' | 'negativeChange';
 
 type ReportIconType =
   | 'attackerNoLoss'

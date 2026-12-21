@@ -4,7 +4,7 @@ import {
   applyBuildingLevelChange,
   getBuildingChangeDuration,
   getBuildingLevelChangeCost,
-  validateBuildingQueue,
+  isBuildingQueueFull,
   validateDowngrade,
 } from '../../../utils/buildings';
 import { assessBuildingQuestCompletion } from '../../../utils/quests';
@@ -59,16 +59,20 @@ export const buildingLevelChangeResolver =
           event;
 
         if (previousLevel > level) {
-          validateDowngrade(database, villageId);
-          return;
+          return validateDowngrade(database, villageId);
         }
 
-        validateBuildingQueue(database, villageId, buildingFieldId);
+        if (isBuildingQueueFull(database, villageId, buildingFieldId)) {
+          return ['Building construction queue is full'];
+        }
+
         const { maxLevel } = getBuildingDefinition(buildingId);
 
         if (level > maxLevel) {
-          throw new Error('Building level cannot exceed max level');
+          return ['Building level cannot exceed max level'];
         }
+
+        return [];
       },
       cost: () => getBuildingLevelChangeCost(database, event),
       duration: () =>

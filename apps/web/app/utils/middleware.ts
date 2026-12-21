@@ -1,30 +1,49 @@
-import type { RouterContextProvider } from 'react-router';
+const ownedLocks = new Set<string>();
+
+const worldLockName = (slug: string) => {
+  return `pillage-first:${slug}`;
+};
 
 export const isGameWorldLocked = async (
-  context: Readonly<RouterContextProvider>,
   serverSlug: string,
 ): Promise<boolean> => {
-  const { sessionContext } = await import('app/context/session');
+  const { held } = await navigator.locks.query();
+  const name = worldLockName(serverSlug);
 
-  const { sessionId } = context.get(sessionContext);
-
-  const lockManager = await window.navigator.locks.query();
-
-  const lock = lockManager.held!.find((lock) =>
-    lock?.name?.startsWith(serverSlug),
+  return (
+    !ownedLocks.has(name) && (held?.some((lock) => lock.name === name) ?? false)
   );
+};
 
-  if (!lock) {
-    return false;
-  }
+export const acquireGameWorldLock = (
+  serverSlug: string,
+): Promise<() => Promise<void>> => {
+  const name = worldLockName(serverSlug);
+  return new Promise((resolve, reject) => {
+    const released = navigator.locks.request(
+      name,
+      { mode: 'exclusive', ifAvailable: true },
+      async (lock) => {
+        if (!lock) {
+          throw new DOMException(
+            'This game world is already open in another tab.',
+            'NoModificationAllowedError',
+          );
+        }
 
-  const [, lockSessionId] = lock.name!.split(':');
+        ownedLocks.add(name);
 
-  if (!lockSessionId || lockSessionId === sessionId) {
-    return false;
-  }
-
-  return true;
+        await new Promise<void>((release) => {
+          resolve(() => {
+            release();
+            return released;
+          });
+        });
+        ownedLocks.delete(name);
+      },
+    );
+    released.catch(reject);
+  });
 };
 
 export const doesGameWorldExist = async (

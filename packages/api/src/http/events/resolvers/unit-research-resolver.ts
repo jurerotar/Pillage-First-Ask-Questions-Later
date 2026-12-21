@@ -63,7 +63,7 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
       const unit = getUnitDefinition(unitId);
 
       if (!isUnitInVillageTribe(database, villageId, unit)) {
-        throw new Error('Unit does not belong to village tribe');
+        return ['Unit does not belong to village tribe'];
       }
 
       const hasOngoingUnitResearchEventsInThisVillage = database.selectValue({
@@ -76,7 +76,7 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
       });
 
       if (hasOngoingUnitResearchEventsInThisVillage) {
-        throw new Error('Academy is busy');
+        return ['Academy is busy'];
       }
 
       const hasAlreadyResearchedUnitsWithSameIdAndVillage =
@@ -90,7 +90,7 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
         });
 
       if (hasAlreadyResearchedUnitsWithSameIdAndVillage) {
-        throw new Error('Unit is already researched');
+        return ['Unit is already researched'];
       }
 
       if (
@@ -100,8 +100,10 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
           unit.researchRequirements,
         )
       ) {
-        throw new Error('Unit research requirements are not met');
+        return ['Unit research requirements are not met'];
       }
+
+      return [];
     },
     cost: () => {
       const isFreeUnitResearchEnabled = database.selectValue({

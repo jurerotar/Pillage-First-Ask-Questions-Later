@@ -1,12 +1,21 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  getTestVillage,
+  prepareTestDatabase,
+} from '@pillage-first/api/testing';
 import { artifacts, silverItem } from '@pillage-first/game-assets/items';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import {
+  createTroopMovementAdventureEventMock,
+  createTroopMovementReinforcementsEventMock,
+  createTroopMovementReturnEventMock,
+} from '@pillage-first/mocks/event';
 import { effectIdSchema } from '@pillage-first/types/models/effect';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { insertEffectQuery } from '../../../queries/effect-queries';
+import { insertEvents } from '../../../utils/insert-events';
 import { resolveEvent } from '../../events/resolve-event';
 import {
   changeHeroAttributes,
@@ -32,21 +41,17 @@ describe('hero-controllers', () => {
       sql: 'DELETE FROM events;',
     });
 
-    database.exec({
-      sql: `
-        INSERT INTO events (type, starts_at, duration, village_id, meta)
-        VALUES ($type, 1000, 1000,
-          (SELECT village_id FROM heroes WHERE player_id = $player_id), $meta);
-      `,
-      bind: {
-        $type: 'troopMovementAdventure',
-        $player_id: playerId,
-        $meta: JSON.stringify({
-          originalMovementType: null,
-          troops: [{ unitId: 'HERO', amount: 1 }],
-        }),
-      },
-    });
+    const home = getTestVillage(database);
+
+    insertEvents(database, [
+      createTroopMovementAdventureEventMock({
+        villageId: home.id,
+        originTileId: home.tileId,
+        startsAt: 1000,
+        duration: 1000,
+        troops: { HERO: 1 },
+      }),
+    ]);
 
     const hero = getHero(
       database,
@@ -65,21 +70,18 @@ describe('hero-controllers', () => {
       sql: 'DELETE FROM events;',
     });
 
-    database.exec({
-      sql: `
-        INSERT INTO events (type, starts_at, duration, village_id, meta)
-        VALUES ($type, 1000, 1000,
-          (SELECT village_id FROM heroes WHERE player_id = $player_id), $meta);
-      `,
-      bind: {
-        $type: 'troopMovementReturn',
-        $player_id: playerId,
-        $meta: JSON.stringify({
-          originalMovementType: 'troopMovementAdventure',
-          troops: [{ unitId: 'HERO', amount: 1 }],
-        }),
-      },
-    });
+    const home = getTestVillage(database);
+
+    insertEvents(database, [
+      createTroopMovementReturnEventMock({
+        villageId: home.id,
+        targetTileId: home.tileId,
+        originalMovementType: 'troopMovementAdventure',
+        startsAt: 1000,
+        duration: 1000,
+        troops: { HERO: 1 },
+      }),
+    ]);
 
     const hero = getHero(
       database,
@@ -98,21 +100,17 @@ describe('hero-controllers', () => {
       sql: 'DELETE FROM events;',
     });
 
-    database.exec({
-      sql: `
-        INSERT INTO events (type, starts_at, duration, village_id, meta)
-        VALUES ($type, 1000, 1000,
-          (SELECT village_id FROM heroes WHERE player_id = $player_id), $meta);
-      `,
-      bind: {
-        $type: 'troopMovementReinforcements',
-        $player_id: playerId,
-        $meta: JSON.stringify({
-          originalMovementType: null,
-          troops: [{ unitId: 'HERO', amount: 1 }],
-        }),
-      },
-    });
+    const home = getTestVillage(database);
+
+    insertEvents(database, [
+      createTroopMovementReinforcementsEventMock({
+        villageId: home.id,
+        originTileId: home.tileId,
+        startsAt: 1000,
+        duration: 1000,
+        troops: { HERO: 1 },
+      }),
+    ]);
 
     const hero = getHero(
       database,
@@ -132,15 +130,17 @@ describe('hero-controllers', () => {
       bind: { $player_id: playerId },
     });
 
-    database.exec({
-      sql: `
-        INSERT INTO events (type, starts_at, duration, village_id, meta)
-        VALUES ('troopMovementAdventure', 1000, 1000,
-          (SELECT village_id FROM heroes WHERE player_id = $player_id),
-          '{"troops":[{"unitId":"HERO","amount":1}]}');
-      `,
-      bind: { $player_id: playerId },
-    });
+    const home = getTestVillage(database);
+
+    insertEvents(database, [
+      createTroopMovementAdventureEventMock({
+        villageId: home.id,
+        originTileId: home.tileId,
+        startsAt: 1000,
+        duration: 1000,
+        troops: { HERO: 1 },
+      }),
+    ]);
 
     const hero = getHero(
       database,

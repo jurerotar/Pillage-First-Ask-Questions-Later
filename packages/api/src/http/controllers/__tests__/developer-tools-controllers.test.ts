@@ -362,7 +362,7 @@ describe('developer-tools-controllers', () => {
           startsAt: now + 3000,
           duration: 7000,
           villageId: 1,
-          troops: [],
+          troops: {},
         }),
       ]);
 

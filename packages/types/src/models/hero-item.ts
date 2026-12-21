@@ -49,9 +49,7 @@ type CivilArtifactId =
   `${ArtifactRarity}_ARTIFACT_${'BUILD_TIME_REDUCTION' | 'CRANNY_CAPACITY' | 'REVEALED_INCOMING_TROOPS' | 'MERCHANT_CAPACITY' | 'UNIT_IMPROVEMENT_DURATION'}`;
 
 export type ArtifactId =
-  | ResourceArtifactId
-  | MilitaryArtifactId
-  | CivilArtifactId;
+  ResourceArtifactId | MilitaryArtifactId | CivilArtifactId;
 
 type HeroEquipmentArmorTypeId = 'LEATHER' | 'MAIL' | 'PLATE';
 
@@ -100,10 +98,7 @@ type HeroBonus = {
 };
 
 type HeroItemId =
-  | HeroHorseItemId
-  | HeroConsumableItemId
-  | ArtifactId
-  | HeroEquipmentItemId;
+  HeroHorseItemId | HeroConsumableItemId | ArtifactId | HeroEquipmentItemId;
 
 export type HeroItem = {
   id: number;

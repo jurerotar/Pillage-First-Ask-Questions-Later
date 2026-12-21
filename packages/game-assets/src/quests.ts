@@ -174,7 +174,7 @@ export const createQueuedTroopCountByIdQuests = (
 
   // Don't create quests for chiefs and settlers
   const unitsByTribe = getUnitsByTribe(tribe).filter(
-    ({ id }) => !['SETTLER', 'CHIEF'].includes(id),
+    ({ tier }) => tier !== 'settler' && tier !== 'administration',
   );
 
   return unitsByTribe.flatMap(({ id }) => {

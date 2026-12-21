@@ -1,7 +1,7 @@
 import { faro } from '@grafana/faro-web-sdk';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { clsx } from 'clsx';
-import { memo, Suspense, use, useEffect, useState } from 'react';
+import { memo, Suspense, use, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Links,
@@ -51,26 +51,12 @@ const addGameWorldAttributesToFaro = (serverSlug: string): void => {
   });
 };
 
-export const clientLoader = async ({
-  context,
-  params,
-}: Route.ClientLoaderArgs) => {
+export const clientLoader = async ({ params }: Route.ClientLoaderArgs) => {
   const { serverSlug } = params;
-
-  const locale = 'en-US';
-
-  const [sessionModule] = await Promise.all([
-    import('app/context/session'),
-    loadAppTranslations(locale),
-  ]);
-
-  const { sessionContext } = sessionModule;
-  const { sessionId } = context.get(sessionContext);
-
+  await loadAppTranslations('en-US');
   addGameWorldAttributesToFaro(serverSlug);
 
   return {
-    sessionId,
     serverSlug,
   };
 };
@@ -84,9 +70,8 @@ export const clientMiddleware: Route.ClientMiddlewareFunction[] = [
 ];
 
 const LayoutContent = memo<Route.ComponentProps>(
-  ({ params, loaderData }) => {
+  ({ params }) => {
     const { serverSlug } = params;
-    const { sessionId } = loaderData;
 
     const { i18n } = useTranslation();
     const { skinVariant, timeOfDay } = use(CookieContext);
@@ -111,22 +96,6 @@ const LayoutContent = memo<Route.ComponentProps>(
     const toasterPosition: ToasterProps['position'] = isWiderThanLg
       ? 'bottom-right'
       : 'top-right';
-
-    useEffect(() => {
-      let release: (() => void) | undefined;
-
-      navigator.locks.request(
-        `${serverSlug}:${sessionId}`,
-        () =>
-          new Promise<void>((resolve) => {
-            release = resolve;
-          }),
-      );
-
-      return () => {
-        release?.();
-      };
-    }, [serverSlug, sessionId]);
 
     return (
       <ThemedDocument

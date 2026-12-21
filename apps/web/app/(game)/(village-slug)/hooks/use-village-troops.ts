@@ -7,7 +7,7 @@ import type {
   ScoutingTarget,
   TroopMovementEventType,
 } from '@pillage-first/types/models/game-event';
-import type { Unit } from '@pillage-first/types/models/unit';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { Village } from '@pillage-first/types/models/village';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import {
@@ -38,18 +38,12 @@ type SendTroopsArgs = {
 
 type RelocateReinforcementsArgs = {
   sourceTileId: number;
-  troops: {
-    unitId: Unit['id'];
-    amount: number;
-  }[];
+  troops: TroopAmounts;
 };
 
 type ReturnSentReinforcementsArgs = {
   stationedTileId: number;
-  troops: {
-    unitId: Unit['id'];
-    amount: number;
-  }[];
+  troops: TroopAmounts;
 };
 
 type RelocateSentReinforcementsArgs = ReturnSentReinforcementsArgs;

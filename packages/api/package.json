@@ -41,14 +41,14 @@
     "@pillage-first/types": "*",
     "@pillage-first/utils": "*",
     "@sqlite.org/sqlite-wasm": "3.55.0-build1",
-    "moderndash": "6.0.2",
-    "path-to-regexp": "9.0.0",
+    "moderndash": "6.1.0",
+    "path-to-regexp": "9.0.1",
     "ts-seedrandom": "1.6.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "knip": "6.51.0",
-    "typescript": "7.1.0-beta",
+    "knip": "6.57.0",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   },
   "knip": {

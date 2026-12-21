@@ -45,10 +45,7 @@ export type AlternativeBuildingRequirement = {
 };
 
 type BuildingCategory =
-  | 'infrastructure'
-  | 'military'
-  | 'resource-booster'
-  | 'resource-production';
+  'infrastructure' | 'military' | 'resource-booster' | 'resource-production';
 
 export const buildingIdSchema = z.enum([
   'BARRACKS',

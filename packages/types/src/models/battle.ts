@@ -11,6 +11,7 @@ export const battleStatisticsSchema = z.strictObject({
   supplyBefore: z.int().nonnegative(),
   supplyLost: z.int().nonnegative(),
   resourcesLost: z.int().nonnegative(),
+  resourcesLostByType: resourceBundleSchema,
 });
 
 export const battleUnitSchema = z.strictObject({

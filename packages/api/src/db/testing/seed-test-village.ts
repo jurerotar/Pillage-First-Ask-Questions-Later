@@ -1,8 +1,35 @@
+import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { Resources } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { integerVillageIdSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+
+export const getTestVillage = (database: DbFacade) => {
+  return database.selectObject({
+    sql: `
+      SELECT
+        v.id,
+        v.tile_id AS tileId,
+        ti.tribe
+      FROM
+        villages v
+          JOIN players p ON p.id = v.player_id
+          JOIN tribe_ids ti ON ti.id = p.tribe_id
+      WHERE
+        v.player_id = $player_id
+      ORDER BY v.id
+      LIMIT 1;
+    `,
+    bind: { $player_id: PLAYER_ID },
+    schema: z.strictObject({
+      id: integerVillageIdSchema,
+      tileId: tileIdSchema,
+      tribe: tribeSchema,
+    }),
+  })!;
+};
 
 export const setTestVillageResources = (
   database: DbFacade,

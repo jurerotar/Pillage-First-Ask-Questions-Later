@@ -103,7 +103,6 @@ export const heroAdventureVillageRowSchema = z.strictObject({
   health: heroSchema.shape.stats.shape.health,
   isHeroStationedInOwnVillage: coercedBooleanSchema,
   tileId: tileIdSchema,
-  sourceTileId: tileIdSchema,
   villageId: villageSchema.shape.id,
 });
 

@@ -6,6 +6,7 @@ import { useTroopSelectionForm } from 'app/(game)/(village-slug)/(village)/(...b
 import { TroopMovementConfirmationContent } from 'app/(game)/(village-slug)/components/send-troops/components/confirmation-modal';
 import { TroopSelectionForm } from 'app/(game)/(village-slug)/components/send-troops/components/troop-selection-form';
 import type { BaseTroopFormValues } from 'app/(game)/(village-slug)/components/send-troops/utils/schema';
+import { getSelectedTroopAmounts } from 'app/(game)/(village-slug)/components/send-troops/utils/troop-form';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
 import {
@@ -79,20 +80,11 @@ export const ReturnReinforcementsModal = ({
       return;
     }
 
-    const selectedTroops = pendingReturnData.units.filter(
-      ({ selected }) => selected > 0,
-    );
+    const selectedTroops = getSelectedTroopAmounts(pendingReturnData.units);
 
-    if (selectedTroops.length === 0) {
+    if (Object.keys(selectedTroops).length === 0) {
       return;
     }
-
-    const mutationArgs = {
-      troops: selectedTroops.map(({ unitId, selected }) => ({
-        unitId,
-        amount: selected,
-      })),
-    };
 
     const onSuccess = () => {
       closeConfirmationStep();
@@ -102,7 +94,7 @@ export const ReturnReinforcementsModal = ({
     if (mode === 'incoming') {
       returnReinforcements(
         {
-          ...mutationArgs,
+          troops: selectedTroops,
           sourceTileId: tileId,
         },
         { onSuccess },
@@ -113,7 +105,7 @@ export const ReturnReinforcementsModal = ({
 
     returnSentReinforcements(
       {
-        ...mutationArgs,
+        troops: selectedTroops,
         stationedTileId: tileId,
       },
       { onSuccess },

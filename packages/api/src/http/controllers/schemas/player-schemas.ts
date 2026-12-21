@@ -5,7 +5,7 @@ import {
   woundedTroopDtoSchema,
 } from '@pillage-first/types/dtos/player';
 import { tileIdSchema, tileTypeSchema } from '@pillage-first/types/models/tile';
-import { troopSchema } from '@pillage-first/types/models/troop';
+import { nonEmptyTroopAmountsSchema } from '@pillage-first/types/models/troop';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import {
   nullableVillageIdSchema,
@@ -94,30 +94,26 @@ export const stationedVillageRowSchema = z.strictObject({
   stationedVillageId: nullableVillageIdSchema,
 });
 
-export const troopAmountSchema = numberSchema.nullable();
+export const availableTroopAmountSchema = numberSchema.nullable();
 
 const reinforcementTileIdSchema = z.coerce.number().pipe(tileIdSchema);
 
-const reinforcementTroopsSchema = z
-  .array(troopSchema.pick({ unitId: true, amount: true }))
-  .min(1);
-
 export const returnSentReinforcementsSchema = z.strictObject({
   stationedTileId: reinforcementTileIdSchema,
-  troops: reinforcementTroopsSchema,
+  troops: nonEmptyTroopAmountsSchema,
 });
 
 export const relocateReinforcementsSchema = z.strictObject({
   sourceTileId: reinforcementTileIdSchema,
-  troops: reinforcementTroopsSchema,
+  troops: nonEmptyTroopAmountsSchema,
 });
 
 export const returnReinforcementsSchema = z.strictObject({
   sourceTileId: reinforcementTileIdSchema,
-  troops: reinforcementTroopsSchema,
+  troops: nonEmptyTroopAmountsSchema,
 });
 
 export const relocateSentReinforcementsSchema = z.strictObject({
   stationedTileId: reinforcementTileIdSchema,
-  troops: reinforcementTroopsSchema,
+  troops: nonEmptyTroopAmountsSchema,
 });

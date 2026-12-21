@@ -1,6 +1,10 @@
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { villageSchema } from '@pillage-first/types/models/village';
-import { selectRelocationTargetVillageIdByTileIdQuery } from '../../../queries/troop-movement-queries';
+import {
+  selectFriendlyMovementTargetQuery,
+  selectRelocationTargetVillageIdByTileIdQuery,
+} from '../../../queries/troop-movement-queries';
 import { relocateHero } from '../../../utils/hero';
 import { moveTroopWheatConsumption } from '../../../utils/reinforcements';
 import { insertMovementReport } from '../../../utils/report';
@@ -8,11 +12,8 @@ import {
   getMovementDuration,
   getTravelDuration,
 } from '../../../utils/troop-movements';
-import {
-  addTroops,
-  removeTroops,
-  validateTroopMovement,
-} from '../../../utils/troops';
+import { addTroops, removeTroops } from '../../../utils/troops';
+import { troopTargetRowSchema } from '../../../utils/zod/troop-movement-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveRelocationMovement: Resolver<
@@ -31,16 +32,9 @@ const resolveRelocationMovement: Resolver<
     movementType: 'relocation',
   });
 
-  addTroops(
-    database,
-    troops.map((troop) => ({
-      ...troop,
-      tileId: targetTileId,
-      sourceTileId: targetTileId,
-    })),
-  );
+  addTroops(database, targetTileId, targetTileId, troops);
 
-  if (troops.some(({ unitId }) => unitId === 'HERO')) {
+  if (troops.HERO !== undefined) {
     relocateHero(database, villageId, targetVillageId, resolvesAt);
   }
 
@@ -61,20 +55,54 @@ const resolveRelocationMovement: Resolver<
 export const relocationMovementResolver =
   defineEventResolver<'troopMovementRelocation'>(
     (database, event) => ({
-      validate: (now) => {
-        const errors = validateTroopMovement(database, event, now);
+      validate: () => {
+        const { targetTileId, villageId } = event;
 
-        if (errors.length > 0) {
-          throw new Error(errors[0]);
+        const errors: string[] = [];
+
+        const targetVillageInfo = database.selectObject({
+          sql: selectFriendlyMovementTargetQuery,
+          bind: {
+            $target_tile_id: targetTileId,
+            $village_id: villageId,
+            $player_id: PLAYER_ID,
+          },
+          schema: troopTargetRowSchema,
+        });
+
+        if (targetVillageInfo?.owning_village_id === null) {
+          errors.push(
+            'Reinforcements and relocations can only be sent to your own villages or oases',
+          );
+        } else if (targetVillageInfo) {
+          if (
+            targetVillageInfo.tile_id ===
+            targetVillageInfo.current_village_tile_id
+          ) {
+            errors.push('Target tile cannot be the current village');
+          }
+
+          if (!targetVillageInfo.is_player_target) {
+            errors.push('Target tile must belong to you');
+          }
+          if (targetVillageInfo.tile_type === 'oasis') {
+            errors.push('Troops can not be relocated to oasis');
+          }
+        } else {
+          errors.push('Target tile does not exist');
         }
+
+        return errors;
       },
       duration: () => {
-        return getMovementDuration(database, () =>
-          getTravelDuration(database, event),
-        );
+        return getMovementDuration(database, () => {
+          return getTravelDuration(database, event);
+        });
       },
       afterInsert: () => {
-        removeTroops(database, event.troops);
+        const { originTileId, troops } = event;
+
+        removeTroops(database, originTileId, originTileId, troops);
       },
     }),
     resolveRelocationMovement,

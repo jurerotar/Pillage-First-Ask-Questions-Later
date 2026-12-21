@@ -10,8 +10,11 @@ import {
 } from '@pillage-first/types/dtos/player';
 import { playerSchema } from '@pillage-first/types/models/player';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import {
+  type TroopAmounts,
+  troopEntries,
+} from '@pillage-first/types/models/troop';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
-import { partition } from '@pillage-first/utils/array';
 import { isAnimalTroop } from '@pillage-first/utils/guards/troop';
 import {
   selectPlayerByIdQuery,
@@ -29,7 +32,6 @@ import {
 import { createEvents } from '../../utils/create-event';
 import { relocateHero } from '../../utils/hero';
 import {
-  hasHero,
   moveStationedTroops,
   moveTroopWheatConsumption,
   removeStationedTroops,
@@ -278,7 +280,7 @@ export const relocateReinforcements = createController(
       { tileId: currentTileId, sourceTileId: currentTileId },
     );
 
-    if (hasHero(troops)) {
+    if (troops.HERO !== undefined) {
       relocateHero(db, sourceVillageId, currentVillageId, Date.now());
     }
   });
@@ -307,16 +309,22 @@ export const returnReinforcements = createController(
       schema: sourceVillageRowSchema,
     })!;
 
-    const [animalTroops, returningTroops] = partition(troops, isAnimalTroop);
+    const animalTroops: TroopAmounts = {};
+    const returningTroops: TroopAmounts = {};
 
-    if (animalTroops.length > 0) {
+    for (const [unitId, amount] of troopEntries(troops)) {
+      const group = isAnimalTroop({ unitId }) ? animalTroops : returningTroops;
+      group[unitId] = amount;
+    }
+
+    if (Object.keys(animalTroops).length > 0) {
       removeStationedTroops(db, animalTroops, {
         tileId: currentTileId,
         sourceTileId,
       });
     }
 
-    if (returningTroops.length === 0) {
+    if (Object.keys(returningTroops).length === 0) {
       return;
     }
 
@@ -330,7 +338,6 @@ export const returnReinforcements = createController(
       createEvents,
       db,
       currentTileId,
-      sourceTileId,
       sourceTileId,
       returningTroops,
       now,
@@ -380,7 +387,6 @@ export const returnSentReinforcements = createController(
       createEvents,
       db,
       stationedTileId,
-      currentTileId,
       currentTileId,
       troops,
       now,
@@ -449,7 +455,7 @@ export const relocateSentReinforcements = createController(
       { tileId: stationedTileId, sourceTileId: stationedTileId },
     );
 
-    if (hasHero(troops)) {
+    if (troops.HERO !== undefined) {
       relocateHero(db, currentVillageId, stationedVillageId, Date.now());
     }
   });

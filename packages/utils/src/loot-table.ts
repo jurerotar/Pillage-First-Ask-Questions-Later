@@ -38,8 +38,7 @@ type NestedLootTableEntry<T extends LootTableResult> = {
 };
 
 export type LootTableEntry<T extends LootTableResult> =
-  | LootTableResultEntry<T>
-  | NestedLootTableEntry<T>;
+  LootTableResultEntry<T> | NestedLootTableEntry<T>;
 
 export type LootTable<T extends LootTableResult> =
   readonly LootTableEntry<T>[] & {

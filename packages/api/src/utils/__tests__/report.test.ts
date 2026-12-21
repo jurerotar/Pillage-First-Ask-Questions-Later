@@ -32,7 +32,7 @@ test('movement reports return the parent report ID', async () => {
     originTileId: origin.tile_id,
     targetTileId: target.tile_id,
     movementType: 'reinforcement',
-    troops: [],
+    troops: {},
   });
 
   expect(reportId).toBeDefined();

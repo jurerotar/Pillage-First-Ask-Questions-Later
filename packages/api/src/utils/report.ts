@@ -16,6 +16,7 @@ import {
 } from '@pillage-first/types/models/report';
 import type { Resources } from '@pillage-first/types/models/resource';
 import type { Tribe } from '@pillage-first/types/models/tribe';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { UnitId } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
@@ -62,7 +63,7 @@ export type CreateNewGatheringExpeditionReport = Pick<
   villageTileId: number;
   tribeId: number;
   loot: number[];
-  units: { unitId: UnitId; amount: number }[];
+  units: TroopAmounts;
 };
 
 export type CreateNewHuntingPartyReport = Pick<
@@ -290,11 +291,11 @@ export const insertGatheringExpeditionReport = (
       SELECT
         $report_detail_id,
         unit_ids.id,
-        json_extract(unit.value, '$.amount')
+        unit.value
       FROM
         json_each($units) AS unit
         JOIN unit_ids
-          ON unit_ids.unit = json_extract(unit.value, '$.unitId');
+          ON unit_ids.unit = unit.key;
     `,
     bind: {
       $report_detail_id: gatheringExpeditionReportId,
@@ -571,11 +572,11 @@ export const insertMovementReport = (
       SELECT
         $movement_report_id,
         unit_ids.id,
-        JSON_EXTRACT(troop.value, '$.amount')
+        troop.value
       FROM
         JSON_EACH($troops) AS troop
         JOIN unit_ids
-          ON unit_ids.unit = JSON_EXTRACT(troop.value, '$.unitId');
+          ON unit_ids.unit = troop.key;
     `,
     bind: {
       $movement_report_id: movementReportId,

@@ -355,6 +355,9 @@ describe(resolveCombat, () => {
     });
 
     expect(result.statistics.defender.points).toBe(4306);
+    expect(result.statistics.defender.resourcesLostByType).toEqual([
+      10000, 13000, 16000, 7000,
+    ]);
     expect(result.attacker.units.map(({ amountAfter }) => amountAfter)).toEqual(
       [79, 40],
     );

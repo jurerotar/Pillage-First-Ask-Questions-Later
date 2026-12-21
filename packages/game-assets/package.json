@@ -15,6 +15,9 @@
     "./buildings": {
       "default": "./src/buildings.ts"
     },
+    "./oasis": {
+      "default": "./src/oasis.ts"
+    },
     "./units": {
       "default": "./src/units.ts"
     },
@@ -103,7 +106,7 @@
     "ts-seedrandom": "1.6.0"
   },
   "devDependencies": {
-    "typescript": "7.1.0-beta",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }

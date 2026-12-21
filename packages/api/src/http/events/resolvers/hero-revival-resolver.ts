@@ -64,14 +64,7 @@ const resolveHeroRevival: Resolver<GameEvent<'heroRevival'>> = (
     bind: { $player_id: PLAYER_ID },
   });
 
-  addTroops(database, [
-    {
-      unitId: 'HERO',
-      amount: 1,
-      tileId,
-      sourceTileId: tileId,
-    },
-  ]);
+  addTroops(database, tileId, tileId, { HERO: 1 });
 
   return {
     affectedVillageIds: [villageId],
@@ -89,8 +82,10 @@ export const heroRevivalResolver = defineEventResolver<'heroRevival'>(
       });
 
       if (isHeroAlive) {
-        throw new Error('Hero is already alive');
+        return ['Hero is already alive'];
       }
+
+      return [];
     },
     cost: () => {
       const isFreeHeroReviveEnabled = database.selectValue({

@@ -1,9 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  createBuildingConstructionEventMock,
+  createBuildingDestructionEventMock,
+  createBuildingLevelChangeEventMock,
+  createTroopTrainingEventMock,
+} from '@pillage-first/mocks/event';
 import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { effectIdSchema } from '@pillage-first/types/models/effect';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { insertEvents } from '../../../utils/insert-events';
 import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,
@@ -199,18 +206,17 @@ describe('village-controllers', () => {
       });
 
       // Seed event
-      database.exec({
-        sql: "INSERT INTO events (type, starts_at, duration, village_id, meta) VALUES ('buildingLevelChange', 100, 100, $v, $meta)",
-        bind: {
-          $v: villageId,
-          $meta: JSON.stringify({
-            buildingFieldId: fieldId1,
-            buildingId: 'MAIN_BUILDING',
-            level: 2,
-            previousLevel: 1,
-          }),
-        },
-      });
+      insertEvents(database, [
+        createBuildingLevelChangeEventMock({
+          villageId,
+          startsAt: 100,
+          duration: 100,
+          buildingFieldId: fieldId1,
+          buildingId: 'MAIN_BUILDING',
+          level: 2,
+          previousLevel: 1,
+        }),
+      ]);
 
       rearrangeBuildingFields(
         database,
@@ -354,33 +360,31 @@ describe('village-controllers', () => {
       })!;
 
       const eventStartsAt = 123_456_789;
-      const buildingEventTypes = [
-        'buildingConstruction',
-        'buildingLevelChange',
-        'buildingDestruction',
-      ] as const;
+      const buildingEvents = [
+        createBuildingConstructionEventMock,
+        createBuildingLevelChangeEventMock,
+        createBuildingDestructionEventMock,
+      ];
 
       database.exec({
         sql: "INSERT OR REPLACE INTO building_fields (village_id, field_id, building_id, level) VALUES ($v, 19, (SELECT id FROM building_ids WHERE building = 'MAIN_BUILDING'), 7)",
         bind: { $v: villageId },
       });
 
-      for (const [index, eventType] of buildingEventTypes.entries()) {
-        database.exec({
-          sql: 'INSERT INTO events (type, starts_at, duration, village_id, meta) VALUES ($type, $starts_at, 100, $v, $meta)',
-          bind: {
-            $type: eventType,
-            $starts_at: eventStartsAt + index,
-            $v: villageId,
-            $meta: JSON.stringify({
-              buildingFieldId: 19,
-              buildingId: 'MAIN_BUILDING',
-              level: 8,
-              previousLevel: 7,
-            }),
-          },
-        });
-      }
+      insertEvents(
+        database,
+        buildingEvents.map((createEvent, index) =>
+          createEvent({
+            villageId,
+            startsAt: eventStartsAt + index,
+            duration: 100,
+            buildingFieldId: 19,
+            buildingId: 'MAIN_BUILDING',
+            level: 8,
+            previousLevel: 7,
+          }),
+        ),
+      );
 
       database.exec({
         sql: `
@@ -419,12 +423,12 @@ describe('village-controllers', () => {
         sql: 'SELECT * FROM events WHERE starts_at BETWEEN $starts_at AND $ends_at ORDER BY type',
         bind: {
           $starts_at: eventStartsAt,
-          $ends_at: eventStartsAt + buildingEventTypes.length - 1,
+          $ends_at: eventStartsAt + buildingEvents.length - 1,
         },
         schema: baseEventRowSchema.transform(mapEventRowToTypedEvent),
       });
 
-      expect(events).toHaveLength(buildingEventTypes.length);
+      expect(events).toHaveLength(buildingEvents.length);
 
       for (const event of events) {
         expect(event).toMatchObject({
@@ -467,56 +471,38 @@ describe('village-controllers', () => {
         bind: { $v: villageId },
       });
 
+      const base = { villageId, duration: 100, level: 2, previousLevel: 1 };
       const eventsToInsert = [
+        // Unrelated event metadata must survive a building move.
         {
-          type: 'troopTraining',
-          villageId,
-          meta: {
-            buildingFieldId: 19,
-            buildingId: 'MAIN_BUILDING',
-          },
+          ...createTroopTrainingEventMock({
+            villageId,
+            startsAt: eventStartsAt,
+            duration: 100,
+          }),
+          buildingFieldId: 19,
         },
-        {
-          type: 'buildingLevelChange',
+        createBuildingLevelChangeEventMock({
+          ...base,
           villageId: otherVillageId,
-          meta: {
-            buildingFieldId: 19,
-            buildingId: 'MAIN_BUILDING',
-          },
-        },
-        {
-          type: 'buildingConstruction',
-          villageId,
-          meta: {
-            buildingFieldId: 20,
-            buildingId: 'BARRACKS',
-          },
-        },
-        {
-          type: 'buildingDestruction',
-          villageId,
-          meta: {
-            buildingFieldId: 21,
-            buildingId: 'ACADEMY',
-          },
-        },
+          startsAt: eventStartsAt + 1,
+          buildingFieldId: 19,
+        }),
+        createBuildingConstructionEventMock({
+          ...base,
+          startsAt: eventStartsAt + 2,
+          buildingFieldId: 20,
+          buildingId: 'BARRACKS',
+        }),
+        createBuildingDestructionEventMock({
+          ...base,
+          startsAt: eventStartsAt + 3,
+          buildingFieldId: 21,
+          buildingId: 'ACADEMY',
+        }),
       ];
 
-      for (const [index, event] of eventsToInsert.entries()) {
-        database.exec({
-          sql: 'INSERT INTO events (type, starts_at, duration, village_id, meta) VALUES ($type, $starts_at, 100, $v, $meta)',
-          bind: {
-            $type: event.type,
-            $starts_at: eventStartsAt + index,
-            $v: event.villageId,
-            $meta: JSON.stringify({
-              ...event.meta,
-              level: 2,
-              previousLevel: 1,
-            }),
-          },
-        });
-      }
+      insertEvents(database, eventsToInsert);
 
       rearrangeBuildingFields(
         database,
@@ -741,18 +727,17 @@ describe('village-controllers', () => {
         bind: { $v: villageId },
       });
 
-      database.exec({
-        sql: "INSERT INTO events (type, starts_at, duration, village_id, meta) VALUES ('buildingLevelChange', 100, 100, $v, $meta)",
-        bind: {
-          $v: villageId,
-          $meta: JSON.stringify({
-            buildingFieldId: 18,
-            buildingId: 'WOODCUTTER',
-            level: 10,
-            previousLevel: 9,
-          }),
-        },
-      });
+      insertEvents(database, [
+        createBuildingLevelChangeEventMock({
+          villageId,
+          startsAt: 100,
+          duration: 100,
+          buildingFieldId: 18,
+          buildingId: 'WOODCUTTER',
+          level: 10,
+          previousLevel: 9,
+        }),
+      ]);
 
       rearrangeBuildingFields(
         database,
@@ -882,19 +867,17 @@ describe('village-controllers', () => {
         bind: { $v: villageId },
       });
 
-      database.exec({
-        sql: "INSERT INTO events (type, starts_at, duration, village_id, meta) VALUES ('buildingLevelChange', $starts_at, 100, $v, $meta)",
-        bind: {
-          $v: villageId,
-          $starts_at: eventStartsAt,
-          $meta: JSON.stringify({
-            buildingFieldId: 20,
-            buildingId: 'GRANARY',
-            level: 12,
-            previousLevel: 11,
-          }),
-        },
-      });
+      insertEvents(database, [
+        createBuildingLevelChangeEventMock({
+          villageId,
+          startsAt: eventStartsAt,
+          duration: 100,
+          buildingFieldId: 20,
+          buildingId: 'GRANARY',
+          level: 12,
+          previousLevel: 11,
+        }),
+      ]);
 
       rearrangeBuildingFields(
         database,

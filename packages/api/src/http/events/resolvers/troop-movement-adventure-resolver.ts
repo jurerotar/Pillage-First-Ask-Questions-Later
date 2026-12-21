@@ -1,14 +1,17 @@
-import { z } from 'zod';
 import { adventureLootTable } from '@pillage-first/game-assets/loot-tables';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { heroSchema } from '@pillage-first/types/models/hero';
-import { playerSchema } from '@pillage-first/types/models/player';
-import { adventureReportSchema } from '@pillage-first/types/models/report';
 import { rollLootTable } from '@pillage-first/utils/loot-table';
-import { insertHeroItemIntoHeroInventoryQuery } from '../../../queries/hero-queries';
 import {
+  insertHeroItemIntoHeroInventoryQuery,
+  selectHeroIdByPlayerIdQuery,
+} from '../../../queries/hero-queries';
+import {
+  decrementHeroAdventurePointsQuery,
+  selectAdventureHeroIsHomeQuery,
   selectHeroAdventureContextByVillageIdQuery,
+  selectMovementTargetExistsQuery,
   updateCompletedHeroAdventuresByHeroIdQuery,
   updateHeroAfterAdventureByHeroIdQuery,
 } from '../../../queries/troop-movement-queries';
@@ -28,14 +31,8 @@ import { getMovementDuration } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
 import { getVillagePlayerId } from '../../../utils/village';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
+import { heroAdventureContextRowSchema } from '../../../utils/zod/troop-movement-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
-
-const heroAdventureContextRowSchema = z.strictObject({
-  heroId: heroSchema.shape.id,
-  playerId: playerSchema.shape.id,
-  damageReduction: heroSchema.shape.stats.shape.damageReduction,
-  adventureId: adventureReportSchema.shape.adventureId,
-});
 
 const resolveAdventureMovement: Resolver<
   GameEvent<'troopMovementAdventure'>
@@ -140,42 +137,42 @@ export const adventureMovementResolver =
           getVillagePlayerId(database, event.villageId),
         );
 
+        const errors: string[] = [];
+
         if (adventurePoints === 0) {
-          throw new Error('No adventure points available');
+          errors.push('No adventure points available');
         }
 
         const isHeroHome = database.selectValue({
-          sql: `
-            SELECT EXISTS (
-              SELECT 1
-              FROM
-                heroes h
-                JOIN villages v ON v.id = h.village_id
-                JOIN troops t
-                  ON t.tile_id = v.tile_id
-                  AND t.source_tile_id = v.tile_id
-                JOIN unit_ids ui ON ui.id = t.unit_id
-              WHERE
-                h.player_id = $player_id
-                AND ui.unit = 'HERO'
-                AND t.amount > 0
-            ) AS is_hero_home;
-          `,
+          sql: selectAdventureHeroIsHomeQuery,
           bind: { $player_id: PLAYER_ID },
           schema: coercedBooleanSchema,
         });
 
         if (!isHeroHome) {
-          throw new Error('Hero is not stationed in his home village');
+          errors.push('Hero is not stationed in his home village');
         }
+
+        const tileExists = database.selectValue({
+          sql: selectMovementTargetExistsQuery,
+          bind: { $target_tile_id: event.targetTileId },
+          schema: coercedBooleanSchema,
+        });
+
+        if (!tileExists) {
+          errors.push('Target tile does not exist');
+        }
+
+        return errors;
       },
-      duration: () =>
-        getMovementDuration(database, () =>
-          calculateAdventureDuration(database, false),
-        ),
+      duration: () => {
+        return getMovementDuration(database, () => {
+          return calculateAdventureDuration(database, false);
+        });
+      },
       afterInsert: (_startsAt, now) => {
         const heroId = database.selectValue({
-          sql: 'SELECT id FROM heroes WHERE player_id = $player_id',
+          sql: selectHeroIdByPlayerIdQuery,
           bind: {
             $player_id: PLAYER_ID,
           },
@@ -193,21 +190,16 @@ export const adventureMovementResolver =
         }
 
         database.exec({
-          sql: `
-            UPDATE hero_adventures
-            SET
-              available = available - 1,
-              last_updated_at = $now
-            WHERE
-              hero_id = $hero_id
-          `,
+          sql: decrementHeroAdventurePointsQuery,
           bind: {
             $hero_id: heroId,
             $now: now,
           },
         });
 
-        removeTroops(database, event.troops);
+        const { originTileId, troops } = event;
+
+        removeTroops(database, originTileId, originTileId, troops);
       },
     }),
     resolveAdventureMovement,

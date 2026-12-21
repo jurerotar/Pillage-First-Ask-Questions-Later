@@ -1,10 +1,12 @@
 import ApiWorker from '@pillage-first/api?worker&url';
 import type { Server } from '@pillage-first/types/models/server';
 import { deserializeError } from '@pillage-first/utils/errors';
+import { isFileSystemLockError } from '@pillage-first/utils/opfs-lock-retry';
 import {
   isDatabaseInitializationErrorNotificationMessageEvent,
   isDatabaseInitializationSuccessNotificationMessageEvent,
 } from 'app/(game)/providers/guards/api-notification-event-guards';
+import { acquireGameWorldLock } from 'app/utils/middleware';
 
 type WorkerNotificationListener = (event: MessageEvent) => void;
 
@@ -22,6 +24,7 @@ const createApiWorkerHandle = (
   serverSlug: Server['slug'],
   worker: Worker,
   notificationPort: MessagePort,
+  releaseLock: () => Promise<void>,
 ): ApiWorkerHandle => {
   let subscriberCount = 0;
   let isClosed = false;
@@ -50,10 +53,6 @@ const createApiWorkerHandle = (
   };
 
   const closeApiWorker = () => {
-    if (isClosed) {
-      return Promise.resolve();
-    }
-
     // Reuse the in-flight close so duplicate callers wait for the same database/OPFS cleanup.
     closePromise ??= new Promise<void>((resolve) => {
       const handleClose = ({ data }: MessageEvent) => {
@@ -66,8 +65,11 @@ const createApiWorkerHandle = (
         subscriberCount = 0;
         notificationPort.close();
         worker.terminate();
-        apiWorkerHandles.delete(serverSlug);
-        resolve();
+        resolve(
+          releaseLock().then(() => {
+            apiWorkerHandles.delete(serverSlug);
+          }),
+        );
       };
 
       notificationPort.addEventListener('message', handleClose);
@@ -86,6 +88,7 @@ const createApiWorkerHandle = (
 
 const createWorkerWithReadySignal = (
   serverSlug: Server['slug'],
+  releaseLock: () => Promise<void>,
 ): Promise<ApiWorkerHandle> => {
   return new Promise((resolve, reject) => {
     const worker = new Worker(ApiWorker, { type: 'module' });
@@ -93,23 +96,35 @@ const createWorkerWithReadySignal = (
 
     port1.start();
 
+    const failInitialization = (error: Error) => {
+      worker.removeEventListener('error', handleWorkerError);
+      port1.close();
+      worker.terminate();
+      reject(error);
+    };
+
+    const handleWorkerError = (event: ErrorEvent) => {
+      failInitialization(
+        new Error(event.message || 'Failed to load API worker'),
+      );
+    };
+
     const handleWorkerInitializationMessage = (event: MessageEvent) => {
       if (isDatabaseInitializationSuccessNotificationMessageEvent(event)) {
         port1.removeEventListener('message', handleWorkerInitializationMessage);
-        resolve(createApiWorkerHandle(serverSlug, worker, port1));
+        worker.removeEventListener('error', handleWorkerError);
+        resolve(createApiWorkerHandle(serverSlug, worker, port1, releaseLock));
       }
 
       if (isDatabaseInitializationErrorNotificationMessageEvent(event)) {
         port1.removeEventListener('message', handleWorkerInitializationMessage);
 
         const { error } = event.data;
-        port1.close();
-        worker.terminate();
-
-        reject(deserializeError(error));
+        failInitialization(deserializeError(error));
       }
     };
 
+    worker.addEventListener('error', handleWorkerError);
     port1.addEventListener('message', handleWorkerInitializationMessage);
 
     worker.postMessage(
@@ -122,6 +137,30 @@ const createWorkerWithReadySignal = (
   });
 };
 
+const openLockedWorker = async (
+  serverSlug: string,
+): Promise<ApiWorkerHandle> => {
+  const releaseLock = await acquireGameWorldLock(serverSlug);
+
+  // OPFS may still be releasing a previous document's handles after reload.
+  const retryDelays = [100, 300];
+
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await createWorkerWithReadySignal(serverSlug, releaseLock);
+    } catch (error) {
+      const delay = retryDelays[attempt];
+
+      if (!isFileSystemLockError(error) || delay === undefined) {
+        await releaseLock();
+        throw error;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+};
+
 export const getApiWorkerHandle = async (
   serverSlug: Server['slug'],
 ): Promise<ApiWorkerHandle> => {
@@ -132,7 +171,7 @@ export const getApiWorkerHandle = async (
     return existingHandle;
   }
 
-  const handle = createWorkerWithReadySignal(serverSlug).catch((error) => {
+  const handle = openLockedWorker(serverSlug).catch((error) => {
     apiWorkerHandles.delete(serverSlug);
     throw error;
   });

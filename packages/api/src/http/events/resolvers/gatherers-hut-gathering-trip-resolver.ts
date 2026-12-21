@@ -10,13 +10,18 @@ import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { gatherersHutExpeditionsSchema } from '@pillage-first/types/models/gatherers-hut-expeditions';
 import { serverSchema, speedSchema } from '@pillage-first/types/models/server';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
+import {
+  getTroopAmount,
+  troopEntries,
+} from '@pillage-first/types/models/troop';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
-import { requireVillageBuildingLevel } from '../../../utils/buildings';
+import { getVillageBuildingLevel } from '../../../utils/buildings';
 import { assessGatheredResourceCountQuestCompletion } from '../../../utils/quests';
 import { insertGatheringExpeditionReport } from '../../../utils/report';
 import { addResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { addTroops, removeTroops } from '../../../utils/troops';
+import { getVillageTileId } from '../../../utils/village';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
@@ -42,11 +47,7 @@ const resolveGatherersHutGatheringTrip: Resolver<
 > = (database, args) => {
   const { resolvesAt, troops, villageId } = args;
 
-  let sentTroopAmount = 0;
-
-  for (const troop of troops) {
-    sentTroopAmount += troop.amount;
-  }
+  const sentTroopAmount = getTroopAmount(troops);
 
   const loot = calculateGatherersHutGatheringResources(sentTroopAmount);
 
@@ -55,8 +56,6 @@ const resolveGatherersHutGatheringTrip: Resolver<
   for (const amount of loot) {
     totalGathered += amount;
   }
-
-  addTroops(database, troops);
 
   const village = database.selectObject({
     sql: `
@@ -67,6 +66,8 @@ const resolveGatherersHutGatheringTrip: Resolver<
     bind: { $village_id: villageId },
     schema: gatheringVillageRowSchema,
   })!;
+
+  addTroops(database, village.tile_id, village.tile_id, troops);
 
   addResourceSiteResourcesAt(database, village.tile_id, resolvesAt, loot);
 
@@ -122,12 +123,15 @@ export const gatherersHutGatheringTripResolver =
       validate: () => {
         const { villageId, troops } = event;
 
-        const gatherersHutLevel = requireVillageBuildingLevel(
+        const gatherersHutLevel = getVillageBuildingLevel(
           database,
           villageId,
           'GATHERERS_HUT',
-          "Gatherer's Hut does not exist",
         );
+
+        if (gatherersHutLevel < 1) {
+          return ["Gatherer's Hut does not exist"];
+        }
 
         const hasOngoingGatheringTrip = database.selectValue({
           sql: selectVillageEventExistsByTypeQuery,
@@ -139,7 +143,7 @@ export const gatherersHutGatheringTripResolver =
         });
 
         if (hasOngoingGatheringTrip) {
-          throw new Error("Gatherer's Hut is busy");
+          return ["Gatherer's Hut is busy"];
         }
 
         const { villageTileId, playerTribe } = database.selectObject({
@@ -159,45 +163,32 @@ export const gatherersHutGatheringTripResolver =
         })!;
 
         let troopAmount = 0;
-        const troopAmountsByUnitId = new Map<string, number>();
+        const entries = troopEntries(troops);
 
-        for (const troop of troops) {
-          const unit = getUnitDefinition(troop.unitId);
+        for (const [unitId, amount] of entries) {
+          const unit = getUnitDefinition(unitId);
 
           if (unit.id === 'HERO') {
-            throw new Error('Gathering trips can only include regular troops');
+            return ['Gathering trips can only include regular troops'];
           }
 
           if (unit.tribe !== playerTribe) {
-            throw new Error(
+            return [
               "Gathering trips can only include troops from player's tribe",
-            );
+            ];
           }
 
-          if (
-            troop.tileId !== villageTileId ||
-            troop.sourceTileId !== villageTileId
-          ) {
-            throw new Error(
-              'Gathering trips can only include idle home troops',
-            );
-          }
-
-          troopAmount += troop.amount;
-          troopAmountsByUnitId.set(
-            troop.unitId,
-            (troopAmountsByUnitId.get(troop.unitId) ?? 0) + troop.amount,
-          );
+          troopAmount += amount;
         }
 
         const maxPartySize = calculateGatherersHutPartySize(gatherersHutLevel);
 
         if (troopAmount > maxPartySize) {
-          throw new Error("Gatherer's Hut party size exceeded");
+          return ["Gatherer's Hut party size exceeded"];
         }
 
-        if (troopAmountsByUnitId.size === 1) {
-          const [unitId, amount] = troopAmountsByUnitId.entries().next().value!;
+        if (entries.length === 1) {
+          const [unitId, amount] = entries[0];
           const availableTroops =
             database.selectValue({
               sql: `
@@ -218,49 +209,36 @@ export const gatherersHutGatheringTripResolver =
             }) ?? 0;
 
           if (amount > availableTroops) {
-            throw new Error('Not enough idle troops available');
+            return ['Not enough idle troops available'];
           }
-          return;
+
+          return [];
         }
 
         const hasUnavailableTroops = database.selectValue({
           sql: `
-            WITH requested_troops AS (
-              SELECT
-                unit_ids.id AS unit_id,
-                json_extract(troop.value, '$.amount') AS amount
-              FROM
-                json_each($troops) AS troop
-                JOIN unit_ids
-                  ON unit_ids.unit = json_extract(troop.value, '$.unitId')
-            )
             SELECT EXISTS (
               SELECT 1
-              FROM
-                requested_troops
-                LEFT JOIN troops
-                  ON troops.unit_id = requested_troops.unit_id
-                  AND troops.tile_id = $tile_id
-                  AND troops.source_tile_id = $tile_id
-              WHERE
-                COALESCE(troops.amount, 0) < requested_troops.amount
+              FROM json_each($troops) AS requested
+                JOIN unit_ids u ON u.unit = requested.key
+                LEFT JOIN troops t ON t.unit_id = u.id
+                  AND t.tile_id = $tile_id
+                  AND t.source_tile_id = $tile_id
+              WHERE COALESCE(t.amount, 0) < requested.value
             );
           `,
           bind: {
-            $troops: JSON.stringify(
-              [...troopAmountsByUnitId].map(([unitId, amount]) => ({
-                unitId,
-                amount,
-              })),
-            ),
+            $troops: JSON.stringify(troops),
             $tile_id: villageTileId,
           },
           schema: coercedBooleanSchema,
         })!;
 
         if (hasUnavailableTroops) {
-          throw new Error('Not enough idle troops available');
+          return ['Not enough idle troops available'];
         }
+
+        return [];
       },
       duration: () => {
         const isInstantUnitTravelEnabled = database.selectValue({
@@ -301,7 +279,9 @@ export const gatherersHutGatheringTripResolver =
         );
       },
       afterInsert: () => {
-        removeTroops(database, event.troops);
+        const tileId = getVillageTileId(database, event.villageId);
+
+        removeTroops(database, tileId, tileId, event.troops);
       },
     }),
     resolveGatherersHutGatheringTrip,

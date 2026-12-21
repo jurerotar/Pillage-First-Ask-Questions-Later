@@ -38,16 +38,6 @@ export class OutdatedDatabaseSchemaError extends Error {
   }
 }
 
-export class BuildingConstructionQueueFullError extends Error {
-  public static readonly name = 'BuildingConstructionQueueFullError';
-
-  public constructor() {
-    super('Building construction queue is full');
-    this.name = 'BuildingConstructionQueueFullError';
-    Object.setPrototypeOf(this, BuildingConstructionQueueFullError.prototype);
-  }
-}
-
 export const serializeError = (error: unknown): SerializedError => {
   if (!(error instanceof Error)) {
     return { name: 'Error', message: String(error) };

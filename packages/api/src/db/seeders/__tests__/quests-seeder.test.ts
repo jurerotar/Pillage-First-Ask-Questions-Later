@@ -2,9 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getUnitsByTribe } from '@pillage-first/game-assets/utils/units';
+import { serverMock } from '@pillage-first/mocks/server';
 import { questIdSchema } from '@pillage-first/types/models/quest';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
-import type { UnitId } from '@pillage-first/types/models/unit';
 import { prepareTestDatabase } from '../../testing';
 
 describe('questsSeeder', () => {
@@ -160,47 +160,30 @@ describe('questsSeeder', () => {
     expect(gatheredResourceCount).toBeGreaterThan(0);
   });
 
-  test('queuedTroopCountById quests exist and only for the player tribe units', async () => {
+  test('training milestones exclude chiefs and settlers', async () => {
     using database = await prepareTestDatabase();
 
-    const tribe = database.selectValue({
+    const ids = database.selectValues({
       sql: `
-        SELECT ti.tribe
-        FROM
-          players p
-            JOIN tribe_ids ti ON p.tribe_id = ti.id
-        WHERE
-          p.id = $player_id;
+        SELECT quest_id FROM quests
+        WHERE player_id = $player_id AND village_id IS NULL
+          AND quest_id GLOB 'queuedTroopCountById-*';
       `,
       bind: { $player_id: PLAYER_ID },
-      schema: tribeSchema,
-    })!;
-
-    const queuedTroopCountByIdQuests = database.selectValues({
-      sql: `
-        SELECT quest_id
-        FROM
-          quests
-        WHERE
-          village_id IS NULL
-          AND quest_id LIKE 'queuedTroopCountById-%';
-      `,
-      schema: z.string(),
+      schema: questIdSchema,
     });
 
-    expect(queuedTroopCountByIdQuests.length).toBeGreaterThan(0);
-
-    const unitsByTribe = getUnitsByTribe(tribe).filter(
-      ({ id }) => !['SETTLER', 'CHIEF'].includes(id),
+    const units = getUnitsByTribe(serverMock.playerConfiguration.tribe).filter(
+      ({ id }) => !/_(CHIEF|SETTLER)$/.test(id),
     );
 
-    const allowedUnitIds = unitsByTribe.map(({ id }) => id);
-    const allowed = new Set<UnitId>(allowedUnitIds);
+    expect(ids).toHaveLength(units.length * 12);
 
-    for (const qid of queuedTroopCountByIdQuests) {
-      const [_, unitId] = qid.split('-');
-
-      expect(allowed.has(unitId as UnitId)).toBe(true);
+    for (const { id } of units) {
+      const milestones = ids.filter((quest) =>
+        quest.startsWith(`queuedTroopCountById-${id}-`),
+      );
+      expect(milestones, id).toHaveLength(12);
     }
   });
 

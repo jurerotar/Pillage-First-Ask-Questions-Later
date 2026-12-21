@@ -1,8 +1,8 @@
 export const selectCombatParticipantsQuery = `
   WITH participants(role, tile_id, troop_id, unit_id, amount) AS (
-    SELECT 'attacker', $origin_tile_id, NULL, u.id, json_extract(a.value, '$.amount')
+    SELECT 'attacker', $origin_tile_id, NULL, u.id, a.value
     FROM jsonb_each($attackers) a
-    JOIN unit_ids u ON u.unit = json_extract(a.value, '$.unitId')
+    JOIN unit_ids u ON u.unit = a.key
     UNION ALL
     SELECT 'defender', $target_tile_id, NULL, NULL, NULL
     UNION ALL
@@ -242,4 +242,156 @@ export const selectRelocationTargetVillageIdByTileIdQuery = `
       LEFT JOIN villages v ON v.tile_id = t.id
   WHERE
     t.id = $tile_id;
+`;
+
+export const selectMovementTargetExistsQuery = `
+  SELECT EXISTS (
+    SELECT 1
+    FROM
+      tiles
+    WHERE
+      id = $target_tile_id
+  ) AS tile_exists;
+`;
+
+export const selectMovementTargetIsVillageOrOasisQuery = `
+  SELECT EXISTS (
+    SELECT 1
+    FROM
+      tiles t
+      LEFT JOIN villages v ON v.tile_id = t.id
+      LEFT JOIN oasis o ON o.tile_id = t.id
+    WHERE
+      t.id = $target_tile_id
+      AND (v.id IS NOT NULL OR o.id IS NOT NULL)
+  ) AS is_village_or_oasis;
+`;
+
+export const selectFriendlyMovementTargetQuery = `
+  SELECT
+    t.id AS tile_id,
+    tt.type AS tile_type,
+    cv.tile_id AS current_village_tile_id,
+    CASE
+      WHEN tt.type = 'free' THEN v.id
+      WHEN tt.type = 'oasis' THEN ov.id
+    END AS owning_village_id,
+    CASE
+      WHEN tt.type = 'free' THEN v.player_id
+      WHEN tt.type = 'oasis' THEN ov.player_id
+    END = $player_id AS is_player_target
+  FROM
+    tiles t
+    JOIN tile_type_ids tt ON tt.id = t.type_id
+    JOIN villages cv ON cv.id = $village_id
+    LEFT JOIN villages v ON v.tile_id = t.id
+    LEFT JOIN villages ov ON ov.id = (
+        SELECT MAX(o.village_id)
+        FROM
+          oasis o
+        WHERE
+          o.tile_id = t.id
+    )
+  WHERE
+    t.id = $target_tile_id;
+`;
+
+export const selectFoundingTileIsUnoccupiedQuery = `
+  SELECT EXISTS (
+    SELECT 1
+    FROM
+      tiles t
+      LEFT JOIN villages v ON v.tile_id = t.id
+      LEFT JOIN oasis o ON o.tile_id = t.id
+    WHERE
+      t.id = $target_tile_id
+      AND v.id IS NULL
+      AND o.id IS NULL
+  ) AS is_unoccupied;
+`;
+
+export const selectPendingFoundingMovementQuery = `
+  SELECT EXISTS (
+    SELECT 1
+    FROM
+      events
+    WHERE
+      type = 'troopMovementFindNewVillage'
+      AND JSON_EXTRACT(meta, '$.targetTileId') = $target_tile_id
+  ) AS is_already_on_the_way;
+`;
+
+export const selectOasisOccupationTargetQuery = `
+  SELECT
+    EXISTS (
+      SELECT 1
+      FROM
+        oasis o
+      WHERE
+        o.tile_id = t.id
+    ) AS is_oasis,
+    (
+      SELECT MAX(o.village_id)
+      FROM
+        oasis o
+      WHERE
+        o.tile_id = t.id
+    ) = $village_id AS is_occupied_by_you
+  FROM
+    tiles t
+  WHERE
+    t.id = $target_tile_id;
+`;
+
+export const selectOasisOccupationSlotsQuery = `
+  SELECT
+    (
+      SELECT COUNT(DISTINCT tile_id)
+      FROM
+        oasis
+      WHERE
+        village_id = $village_id
+    ) AS occupiedOases,
+    (
+      SELECT
+        CASE
+          WHEN bf.level >= 20 THEN 3
+          WHEN bf.level >= 15 THEN 2
+          WHEN bf.level >= 10 THEN 1
+          ELSE 0
+        END
+      FROM
+        building_fields bf
+        JOIN building_ids bi ON bi.id = bf.building_id
+      WHERE
+        bf.village_id = $village_id
+        AND bi.building = 'HEROS_MANSION'
+      LIMIT 1
+    ) AS occupiedOasisSlots;
+`;
+
+export const selectAdventureHeroIsHomeQuery = `
+  SELECT EXISTS (
+    SELECT 1
+    FROM
+      heroes h
+      JOIN villages v ON v.id = h.village_id
+      JOIN troops t
+        ON t.tile_id = v.tile_id
+        AND t.source_tile_id = v.tile_id
+      JOIN unit_ids ui ON ui.id = t.unit_id
+    WHERE
+      h.player_id = $player_id
+      AND ui.unit = 'HERO'
+      AND t.amount > 0
+  ) AS is_hero_home;
+`;
+
+export const decrementHeroAdventurePointsQuery = `
+  UPDATE hero_adventures
+  SET
+    available = available - 1,
+    last_updated_at = $now
+  WHERE
+    hero_id = $hero_id;
 `;

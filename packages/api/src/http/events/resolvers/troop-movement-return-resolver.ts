@@ -18,13 +18,7 @@ const resolveReturnMovement: Resolver<GameEvent<'troopMovementReturn'>> = (
   const { villageId, originTileId, targetTileId, troops, loot, resolvesAt } =
     args;
 
-  addTroops(
-    database,
-    troops.map((troop) => ({
-      ...troop,
-      tileId: targetTileId,
-    })),
-  );
+  addTroops(database, targetTileId, targetTileId, troops);
 
   if (loot?.some((amount) => amount > 0)) {
     addResourceSiteResourcesAt(database, targetTileId, resolvesAt, loot);
@@ -45,12 +39,16 @@ const resolveReturnMovement: Resolver<GameEvent<'troopMovementReturn'>> = (
 export const returnMovementResolver =
   defineEventResolver<'troopMovementReturn'>(
     (database, event) => ({
-      duration: () =>
-        getMovementDuration(database, () =>
-          event.originalMovementType === 'troopMovementAdventure'
-            ? calculateAdventureDuration(database, true)
-            : getTravelDuration(database, event),
-        ),
+      validate: () => [],
+      duration: () => {
+        return getMovementDuration(database, () => {
+          if (event.originalMovementType === 'troopMovementAdventure') {
+            return calculateAdventureDuration(database, true);
+          }
+
+          return getTravelDuration(database, event);
+        });
+      },
     }),
     resolveReturnMovement,
   );
