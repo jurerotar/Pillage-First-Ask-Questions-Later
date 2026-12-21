@@ -9,6 +9,7 @@ import {
   calculateHeroLevel,
 } from '@pillage-first/game-assets/utils/hero';
 import type { HeroResourceToProduce } from '@pillage-first/types/models/hero';
+import { getHeroCombatMultiplier } from '@pillage-first/utils/game/combat';
 import { HeroRevival } from 'app/(game)/(village-slug)/(hero)/components/hero-revival';
 import { allocateHeroAttributePoints } from 'app/(game)/(village-slug)/(hero)/components/utils/hero-attribute-points';
 import {
@@ -115,7 +116,15 @@ export const HeroAttributes = () => {
   const isLevelUpAvailable = availableAttributePoints > totalSpentPoints;
   const freePoints = availableAttributePoints - totalSpentPoints;
 
-  const heroStrength = baseAttackPower;
+  // Combat bonuses use tenths of a percent, with two per allocated point.
+  const attackPoints = Math.round(
+    baseAttackPower *
+      getHeroCombatMultiplier(selectableAttributes.attackBonus * 2),
+  );
+  const defencePoints = Math.round(
+    baseAttackPower *
+      getHeroCombatMultiplier(selectableAttributes.defenceBonus * 2),
+  );
 
   const handleAttributeChange = (
     key: keyof typeof selectableAttributes,
@@ -139,6 +148,24 @@ export const HeroAttributes = () => {
           <Text>
             {t(
               'You can improve your hero by gaining experience and leveling up, which will give you ability points to spend on different attributes.',
+            )}
+          </Text>
+          <Text className="mt-2">
+            <strong>{t('Strength')}</strong> -{' '}
+            {t(
+              "Your hero's starting power, allocated strength points and equipment.",
+            )}
+          </Text>
+          <Text className="mt-2">
+            <strong>{t('attackPower')}</strong> -{' '}
+            {t(
+              'Strength with the attack bonus applied. Applies during offensive battles.',
+            )}
+          </Text>
+          <Text className="mt-2">
+            <strong>{t('Defence power')}</strong> -{' '}
+            {t(
+              'Strength with the defence bonus applied. Applies during defensive battles.',
             )}
           </Text>
         </InformationPopover>
@@ -204,9 +231,21 @@ export const HeroAttributes = () => {
           </div>
           <div className="flex flex-col">
             <Text className="text-xs font-medium text-muted-foreground uppercase">
+              {t('attackPower')}
+            </Text>
+            <Text className="font-medium">{attackPoints}</Text>
+          </div>
+          <div className="flex flex-col">
+            <Text className="text-xs font-medium text-muted-foreground uppercase">
+              {t('Defence power')}
+            </Text>
+            <Text className="font-medium">{defencePoints}</Text>
+          </div>
+          <div className="flex flex-col">
+            <Text className="text-xs font-medium text-muted-foreground uppercase">
               {t('Strength')}
             </Text>
-            <Text className="font-medium">{heroStrength}</Text>
+            <Text className="font-medium">{baseAttackPower}</Text>
           </div>
           <div className="flex flex-col">
             <Text className="text-xs font-medium text-muted-foreground uppercase">

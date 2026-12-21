@@ -224,6 +224,8 @@ export const getWallLevelAfterAttack = (
   return level;
 };
 
+export const getHeroCombatMultiplier = (bonus: number) => 1 + bonus / 1000;
+
 export const calculateTroopStrength = (
   troops: readonly FightingTroop[],
   hero: CombatHeroStats | null,
@@ -249,7 +251,7 @@ export const calculateTroopStrength = (
       }
 
       const bonus = side === 'attacker' ? attackBonus : defenceBonus;
-      heroMultiplier = 1 + bonus / 1000;
+      heroMultiplier = getHeroCombatMultiplier(bonus);
       continue;
     }
 
