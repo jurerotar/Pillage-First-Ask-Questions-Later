@@ -1,3 +1,10 @@
+## Version 0.4.92
+
+#### Dec 21, 2026
+
+- [BugFix] Fixed an issue where your game world could fail to load if you had troops on the move or on a
+  gathering trip when you updated to 0.4.91.
+
 ## Version 0.4.91
 
 #### Dec 20, 2026

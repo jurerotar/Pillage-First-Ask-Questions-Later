@@ -959,14 +959,14 @@ export const upgradeDb = (
           DROP TABLE old_events;
 
           UPDATE events
-          SET meta = json_set(meta, '$.troops', (
+          SET meta = json_set(meta, '$.troops', json((
             SELECT json_group_object(unit, amount)
             FROM (
               SELECT value ->> '$.unitId' AS unit, SUM(value ->> '$.amount') AS amount
               FROM json_each(events.meta, '$.troops')
               GROUP BY unit
             )
-          ))
+          )))
           WHERE type IN (
             'troopMovementReinforcements', 'troopMovementRelocation',
             'troopMovementReturn', 'troopMovementFindNewVillage',
@@ -995,6 +995,19 @@ export const upgradeDb = (
       oasisTroopSeeder(tx, seed);
 
       setupGlobalWriteTriggers(tx);
+    });
+  });
+
+  migrate('0.4.92', (db) => {
+    // SQLite can lose the JSON subtype across the 0.4.91 scalar subquery.
+    // Repair pending movements and gathering trips that stored a quoted map.
+    db.exec({
+      sql: `
+        UPDATE events
+        SET meta = json_set(meta, '$.troops', json(meta ->> '$.troops'))
+        WHERE json_type(meta, '$.troops') = 'text'
+          AND json_type(meta ->> '$.troops') = 'object';
+      `,
     });
   });
 
