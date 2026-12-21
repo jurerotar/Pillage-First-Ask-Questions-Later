@@ -13,12 +13,16 @@ export const getOasisBaselineTroops = (
 
   const troops: Troop[] = [];
 
-  for (const [unitId, min, max] of oasisTroopCombinations.get(resource)!) {
+  for (const [unitId, min, max, spawnChance] of oasisTroopCombinations.get(
+    resource,
+  )!) {
+    if (spawnChance < 1 && prng() >= spawnChance) {
+      continue;
+    }
+
     const amount = seededRandomIntFromInterval(prng, min, max);
 
-    if (amount > 0) {
-      troops.push({ unitId, amount, tileId, sourceTileId: tileId });
-    }
+    troops.push({ unitId, amount, tileId, sourceTileId: tileId });
   }
 
   return troops;
