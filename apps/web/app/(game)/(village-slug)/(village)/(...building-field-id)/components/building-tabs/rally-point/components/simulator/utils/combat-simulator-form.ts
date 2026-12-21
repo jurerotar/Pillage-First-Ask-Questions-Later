@@ -11,6 +11,7 @@ import type {
   CombatInput,
   CombatParticipant,
 } from '@pillage-first/types/models/combat';
+import type { Hero } from '@pillage-first/types/models/hero';
 import type {
   HeroItem,
   HeroItemSlot,
@@ -37,6 +38,29 @@ export type CombatSimulatorHeroFormValues = {
   defenceBonus: number;
   mounted: boolean;
   itemIdsBySlot: Partial<Record<CombatSimulatorHeroItemSlot, HeroItem['id']>>;
+};
+
+export const getSimulatorHeroFormValues = (
+  hp: number,
+  { attackPower, attackBonus, defenceBonus }: Hero['selectableAttributes'],
+  loadout: readonly { slot: HeroItemSlot; itemId: HeroItem['id'] }[],
+): CombatSimulatorHeroFormValues => {
+  const itemIdsBySlot: CombatSimulatorHeroFormValues['itemIdsBySlot'] = {};
+
+  for (const { slot, itemId } of loadout) {
+    if (slot === 'right-hand' || slot === 'left-hand' || slot === 'torso') {
+      itemIdsBySlot[slot] = itemId;
+    }
+  }
+
+  return {
+    hp,
+    strength: attackPower,
+    attackBonus,
+    defenceBonus,
+    mounted: loadout.some(({ slot }) => slot === 'horse'),
+    itemIdsBySlot,
+  };
 };
 
 type WithHeroFormValues<T> = Omit<T, 'heroStats'> & {
