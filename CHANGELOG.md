@@ -2,9 +2,16 @@
 
 #### Dec 20, 2026
 
+- [Feature] Animals now return to unoccupied oases some time after you've cleared them.
+- [Feature] You can now see how distributing attribute points affects your hero's stats before saving your changes.
 - [Feature] You can now see how many culture points you produce each day and how long it'll take to unlock
   your next village slot directly in the village overview.
 - [Feature] Added a guide on how to host your own game on Netlify.
+- [UIUXImprovement] You can now see your hero's total attack and defence in the Attributes tab.
+- [UIUXImprovement] You can now see how many experience points your hero has earned towards the next level
+  and how many are required to level up.
+- [UIUXImprovement] Loading your troops in the combat simulator now also fills in your hero's stats and equipment.
+- [UIUXImprovement] You can now see a breakdown of resources lost by each side in the combat simulator.
 - [UIUXImprovement] Clicking on your village's name in the village overview now takes you directly to the
   Village management tab in the Main Building.
 - [UIUXImprovement] Clicking on your population now takes you to Statistics. Your player and current village
@@ -15,6 +22,7 @@
 - [UIUXImprovement] The Hero Adventures screen now explains how much health your hero loses on an adventure
   and how protective gear reduces that loss.
 - [UIUXImprovement] Countdowns now use your selected language's time format.
+- [Performance] Reduced the amount of data stored for troop movements.
 - [Performance] The game now adjusts how many events it processes at once when catching up after you've been offline.
 - [Performance] Improved several database queries and reduced how often SQLite recompiles them.
 - [BugFix] Fixed an issue where cancelling construction could refund an incorrect amount of resources.
