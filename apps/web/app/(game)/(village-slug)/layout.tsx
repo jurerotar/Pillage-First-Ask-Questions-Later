@@ -45,7 +45,6 @@ import type { Resource } from '@pillage-first/types/models/resource';
 import { formatNumber } from '@pillage-first/utils/format';
 import { parseResourcesFromRFC } from '@pillage-first/utils/map';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/+types/layout';
-import mapStyles from 'app/(game)/(village-slug)/(map)/components/cell.module.scss';
 import { ConstructionQueue } from 'app/(game)/(village-slug)/components/construction-queue';
 import { DeveloperToolsButton } from 'app/(game)/(village-slug)/components/developer-tools-button';
 import { PreferencesUpdater } from 'app/(game)/(village-slug)/components/preferences-updater';
@@ -71,6 +70,10 @@ import { CurrentVillageLiveResourcesProvider } from 'app/(game)/(village-slug)/p
 import { GameLayoutContext } from 'app/(game)/(village-slug)/providers/game-layout-context';
 import { GameLayoutProvider } from 'app/(game)/(village-slug)/providers/game-layout-provider';
 import { VillageSlugProvider } from 'app/(game)/(village-slug)/providers/village-slug-provider';
+import {
+  gameViews,
+  preserveMapGrid,
+} from 'app/(game)/(village-slug)/utils/game-view-transition';
 import { GameStartupContentReady } from 'app/(game)/components/game-startup-splash';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
@@ -1010,52 +1013,18 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   return currentParams.villageSlug !== nextParams.villageSlug;
 };
 
-const gameViews = new Set(['map-page', 'resources-page', 'village-page']);
-
-// Safari stalls compositing the old scrollable map. Keep just the visible
-// grid behind the incoming fields until React's view transition finishes.
-const preserveMapGrid = (view: HTMLDivElement) => {
-  return () => {
-    const transition = document.activeViewTransition;
-    const grid = view.querySelector<HTMLElement>('[data-map-grid]');
-    if (!transition || !grid) {
-      return;
-    }
-
-    const { top, left, width, height } = grid.getBoundingClientRect();
-    const layer = document.createElement('div');
-    layer.className = mapStyles.exit;
-    layer.inert = true;
-    layer.dataset.mapExit = '';
-    Object.assign(layer.style, {
-      top: `${top}px`,
-      left: `${left}px`,
-      width: `${width}px`,
-      height: `${height}px`,
-    });
-
-    const tiles = grid.cloneNode(true) as HTMLElement;
-    layer.append(tiles);
-    document.body.append(layer);
-    tiles.scrollTo(grid.scrollLeft, grid.scrollTop);
-
-    const remove = () => layer.remove();
-    transition.finished.then(remove, remove);
-  };
-};
-
 const GameOutlet = () => {
   const { preferences } = usePreferences();
-  const page = useMatches().at(-1)?.id;
-
-  if (!page || !gameViews.has(page) || preferences.isReducedMotionModeEnabled) {
-    return <Outlet />;
-  }
+  const page = useMatches().at(-1)?.id ?? '';
+  const gameView = gameViews.has(page) ? page : undefined;
+  const animatedPage = preferences.isReducedMotionModeEnabled
+    ? undefined
+    : gameView;
 
   return (
     <ViewTransition
-      key={page}
-      name="game-view"
+      key={gameView}
+      name={animatedPage ? 'game-view' : undefined}
       default="none"
       share="auto"
       onShare={() => {
@@ -1064,8 +1033,8 @@ const GameOutlet = () => {
       }}
     >
       <div
-        ref={page === 'map-page' ? preserveMapGrid : undefined}
-        data-game-view={page}
+        ref={animatedPage === 'map-page' ? preserveMapGrid : undefined}
+        data-game-view={animatedPage}
       >
         <Outlet />
       </div>
