@@ -27,18 +27,20 @@
   --zoom-in-scale: 0.3025;
 }
 
-// Keep the raised mobile navigation buttons above the zooming map.
-::view-transition-group(bottom-nav) {
-  z-index: 1;
-  animation: none;
-}
+// Keep the surrounding controls above the zoom without crossfading them.
+@each $panel in bottom-nav, resource-panel, troop-list {
+  ::view-transition-group(#{$panel}) {
+    z-index: 1;
+    animation: none;
+  }
 
-::view-transition-old(bottom-nav) {
-  display: none;
-}
+  ::view-transition-old(#{$panel}) {
+    display: none;
+  }
 
-::view-transition-new(bottom-nav) {
-  animation: none;
+  ::view-transition-new(#{$panel}) {
+    animation: none;
+  }
 }
 
 ::view-transition-group(game-view) {
@@ -52,7 +54,7 @@
 }
 
 // Compositing the outgoing map snapshot stalls the zoom in Safari.
-:root:has([data-from-map])::view-transition-old(game-view) {
+:root:has([data-from='map-page'])::view-transition-old(game-view) {
   display: none;
 }
 
@@ -69,6 +71,48 @@
   &::view-transition-new(game-view) {
     animation-name: zoom-outgoing;
     animation-direction: reverse;
+  }
+}
+
+:root:has([data-from='resources-page'][data-to='village-page']) {
+  &::view-transition-old(game-view) {
+    animation-name: approach-village;
+  }
+
+  &::view-transition-new(game-view) {
+    animation-name: expand-building-fields;
+  }
+}
+
+:root:has([data-from='village-page'][data-to='resources-page']) {
+  &::view-transition-old(game-view) {
+    animation-name: expand-building-fields;
+  }
+
+  &::view-transition-new(game-view) {
+    animation-name: approach-village;
+  }
+}
+
+@keyframes approach-village {
+  20% {
+    opacity: 1;
+  }
+  55%, 100% {
+    opacity: 0;
+  }
+  75%, 100% {
+    transform: scale(4);
+  }
+}
+
+@keyframes expand-building-fields {
+  0%, 30% {
+    transform: scale(0.14);
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
   }
 }
 

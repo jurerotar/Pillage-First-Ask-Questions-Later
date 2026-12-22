@@ -811,7 +811,7 @@ const TopNavigation = ({ onDeveloperToolsToggle }: TopNavigationProps) => {
           <HeroNavigationItem />
         </div>
       )}
-      <div className="flex relative rounded-md lg:rounded-t-none px-2 lg:absolute top-full lg:-bottom-16 left-1/2 -translate-x-1/2 bg-card max-w-xl w-full lg:z-5 shadow-lg dark:shadow-none">
+      <div className="flex relative rounded-md lg:rounded-t-none px-2 lg:absolute top-full lg:-bottom-16 lg:[view-transition-name:resource-panel] left-1/2 -translate-x-1/2 bg-card max-w-xl w-full lg:z-5 shadow-lg dark:shadow-none">
         <ResourceCounters />
       </div>
     </header>
@@ -1015,14 +1015,10 @@ const zoomLevels = ['map-page', 'resources-page', 'village-page'];
 const GameOutlet = () => {
   const page = useMatches().at(-1)?.id;
   const level = zoomLevels.indexOf(page ?? '');
-  const [zoom, setZoom] = useState({ level, steps: 0, fromMap: false });
+  const [zoom, setZoom] = useState({ level, previousLevel: level });
 
   if (zoom.level !== level) {
-    setZoom({
-      level,
-      steps: level - zoom.level,
-      fromMap: zoomLevels[zoom.level] === 'map-page',
-    });
+    setZoom({ level, previousLevel: zoom.level });
   }
 
   if (level === -1) {
@@ -1037,8 +1033,9 @@ const GameOutlet = () => {
       share="auto"
     >
       <div
-        data-zoom={zoom.steps}
-        data-from-map={zoom.fromMap || undefined}
+        data-zoom={level - zoom.previousLevel}
+        data-from={zoomLevels[zoom.previousLevel]}
+        data-to={page}
       >
         <Outlet />
       </div>
