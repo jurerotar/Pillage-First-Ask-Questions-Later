@@ -28,14 +28,8 @@ import {
   MapRulerCell,
   MapRulerGridCell,
 } from 'app/(game)/(village-slug)/(map)/components/map-ruler-cell';
-import {
-  type MapSendResourcesAction,
-  MapSendResourcesModal,
-} from 'app/(game)/(village-slug)/(map)/components/map-send-resources-modal';
-import {
-  type MapSendTroopsAction,
-  MapSendTroopsModal,
-} from 'app/(game)/(village-slug)/(map)/components/map-send-troops-modal';
+import type { MapSendResourcesAction } from 'app/(game)/(village-slug)/(map)/components/map-send-resources-modal';
+import type { MapSendTroopsAction } from 'app/(game)/(village-slug)/(map)/components/map-send-troops-modal';
 import { useMapFilters } from 'app/(game)/(village-slug)/(map)/hooks/use-map-filters';
 import { useMapMarkers } from 'app/(game)/(village-slug)/(map)/hooks/use-map-markers';
 import { MapContext } from 'app/(game)/(village-slug)/(map)/providers/map-context';
@@ -58,6 +52,16 @@ const TileDialog = lazyWithRetry(async () => ({
   default: (
     await import('app/(game)/(village-slug)/(map)/components/tile-modal')
   ).TileDialog,
+}));
+
+const MapSendResourcesModal = lazyWithRetry(async () => ({
+  default: (await import('./components/map-send-resources-modal'))
+    .MapSendResourcesModal,
+}));
+
+const MapSendTroopsModal = lazyWithRetry(async () => ({
+  default: (await import('./components/map-send-troops-modal'))
+    .MapSendTroopsModal,
 }));
 
 // Height/width of ruler on the left-bottom.
@@ -467,30 +471,31 @@ const MapPageContents = () => {
           />
         </Suspense>
       </Dialog>
-      <MapSendTroopsModal
-        action={sendTroopsModalData}
-        isOpen={isSendTroopsModalOpen}
-        onClose={closeSendTroopsModal}
-      />
-      <MapSendResourcesModal
-        action={sendResourcesModalData}
-        isOpen={isSendResourcesModalOpen}
-        onClose={closeSendResourcesModal}
-      />
-      <Tooltip
-        anchorSelect="[data-tile-id]"
-        className="text-xs!"
-        closeEvents={{
-          mouseleave: true,
-        }}
-        hidden={
-          !isWiderThanLg ||
-          !mapFilters.shouldShowTileTooltips ||
-          isTileModalOpened ||
-          isDragScrolling
-        }
-        render={renderTooltip}
-      />
+      <Suspense fallback={null}>
+        {isSendTroopsModalOpen && (
+          <MapSendTroopsModal
+            action={sendTroopsModalData}
+            isOpen
+            onClose={closeSendTroopsModal}
+          />
+        )}
+        {isSendResourcesModalOpen && (
+          <MapSendResourcesModal
+            action={sendResourcesModalData}
+            isOpen
+            onClose={closeSendResourcesModal}
+          />
+        )}
+      </Suspense>
+      {isWiderThanLg && mapFilters.shouldShowTileTooltips && (
+        <Tooltip
+          anchorSelect="[data-tile-id]"
+          className="text-xs!"
+          closeEvents={{ mouseleave: true }}
+          hidden={isTileModalOpened || isDragScrolling}
+          render={renderTooltip}
+        />
+      )}
       <Grid
         data-map-grid=""
         key={tileSize}
