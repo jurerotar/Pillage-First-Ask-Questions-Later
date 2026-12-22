@@ -43,7 +43,6 @@ import { MapProvider } from 'app/(game)/(village-slug)/(map)/providers/map-provi
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useMediaQuery } from 'app/(game)/(village-slug)/hooks/dom/use-media-query';
 import { useMap } from 'app/(game)/(village-slug)/hooks/use-map';
-import { usePreferences } from 'app/(game)/(village-slug)/hooks/use-preferences';
 import { useReputations } from 'app/(game)/(village-slug)/hooks/use-reputations';
 import { GameLayoutContext } from 'app/(game)/(village-slug)/providers/game-layout-context';
 import { PageContents } from 'app/components/page-contents';
@@ -99,7 +98,6 @@ const MapPageContents = () => {
   const { gridSize, tileSize, magnification } = use(MapContext);
   const { currentVillage } = useCurrentVillage();
   const location = useLocation();
-  const { preferences } = usePreferences();
   const { getReputation } = useReputations();
 
   const { x, y } = currentVillage.coordinates;
@@ -144,11 +142,8 @@ const MapPageContents = () => {
       gridSize,
       mapFilters,
       magnification,
-      preferences,
       getReputation,
       mapMarkersByTileId,
-      createMapMarker,
-      deleteMapMarker,
       onClick: (tileId: number) => {
         if (didDragScroll.current) {
           didDragScroll.current = false;
@@ -166,11 +161,8 @@ const MapPageContents = () => {
     gridSize,
     magnification,
     openModal,
-    preferences,
     getReputation,
     mapMarkersByTileId,
-    createMapMarker,
-    deleteMapMarker,
   ]);
 
   const openMapSendTroopsModal = useCallback(
