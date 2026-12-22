@@ -8,7 +8,6 @@ import {
   Suspense,
   use,
   useRef,
-  ViewTransition,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CiCircleList } from 'react-icons/ci';
@@ -33,9 +32,7 @@ import {
   Link,
   NavLink,
   type NavLinkProps,
-  Outlet,
   type ShouldRevalidateFunction,
-  useMatches,
 } from 'react-router';
 import {
   calculateHeroAttributePoints,
@@ -47,6 +44,7 @@ import { parseResourcesFromRFC } from '@pillage-first/utils/map';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/+types/layout';
 import { ConstructionQueue } from 'app/(game)/(village-slug)/components/construction-queue';
 import { DeveloperToolsButton } from 'app/(game)/(village-slug)/components/developer-tools-button';
+import { GameOutlet } from 'app/(game)/(village-slug)/components/game-outlet';
 import { PreferencesUpdater } from 'app/(game)/(village-slug)/components/preferences-updater';
 import { ResourceCounter } from 'app/(game)/(village-slug)/components/resource-counter';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
@@ -70,10 +68,6 @@ import { CurrentVillageLiveResourcesProvider } from 'app/(game)/(village-slug)/p
 import { GameLayoutContext } from 'app/(game)/(village-slug)/providers/game-layout-context';
 import { GameLayoutProvider } from 'app/(game)/(village-slug)/providers/game-layout-provider';
 import { VillageSlugProvider } from 'app/(game)/(village-slug)/providers/village-slug-provider';
-import {
-  gameViews,
-  preserveMapGrid,
-} from 'app/(game)/(village-slug)/utils/game-view-transition';
 import { GameStartupContentReady } from 'app/(game)/components/game-startup-splash';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
@@ -1011,35 +1005,6 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   nextParams,
 }) => {
   return currentParams.villageSlug !== nextParams.villageSlug;
-};
-
-const GameOutlet = () => {
-  const { preferences } = usePreferences();
-  const page = useMatches().at(-1)?.id ?? '';
-  const gameView = gameViews.has(page) ? page : undefined;
-  const animatedPage = preferences.isReducedMotionModeEnabled
-    ? undefined
-    : gameView;
-
-  return (
-    <ViewTransition
-      key={gameView}
-      name={animatedPage ? 'game-view' : undefined}
-      default="none"
-      share="auto"
-      onShare={() => {
-        // React calls onShare on the outgoing view. The new view supplies data-game-view.
-        document.activeViewTransition?.types.add(page);
-      }}
-    >
-      <div
-        ref={animatedPage === 'map-page' ? preserveMapGrid : undefined}
-        data-game-view={animatedPage}
-      >
-        <Outlet />
-      </div>
-    </ViewTransition>
-  );
 };
 
 const GameLayout = memo<Route.ComponentProps>(
