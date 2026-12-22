@@ -8,7 +8,6 @@ import {
   Suspense,
   use,
   useRef,
-  useState,
   ViewTransition,
 } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -1048,11 +1047,6 @@ const preserveMapGrid = (view: HTMLDivElement) => {
 const GameOutlet = () => {
   const { preferences } = usePreferences();
   const page = useMatches().at(-1)?.id;
-  const [route, setRoute] = useState({ from: page, to: page });
-
-  if (route.to !== page) {
-    setRoute({ from: route.to, to: page });
-  }
 
   if (!page || !gameViews.has(page) || preferences.isReducedMotionModeEnabled) {
     return <Outlet />;
@@ -1064,11 +1058,14 @@ const GameOutlet = () => {
       name="game-view"
       default="none"
       share="auto"
+      onShare={() => {
+        // React calls onShare on the outgoing view. The new view supplies data-game-view.
+        document.activeViewTransition?.types.add(page);
+      }}
     >
       <div
         ref={page === 'map-page' ? preserveMapGrid : undefined}
-        data-from={route.from}
-        data-to={page}
+        data-game-view={page}
       >
         <Outlet />
       </div>
