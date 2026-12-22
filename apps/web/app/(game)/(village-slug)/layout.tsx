@@ -46,6 +46,7 @@ import type { Resource } from '@pillage-first/types/models/resource';
 import { formatNumber } from '@pillage-first/utils/format';
 import { parseResourcesFromRFC } from '@pillage-first/utils/map';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/+types/layout';
+import mapStyles from 'app/(game)/(village-slug)/(map)/components/cell.module.scss';
 import { ConstructionQueue } from 'app/(game)/(village-slug)/components/construction-queue';
 import { DeveloperToolsButton } from 'app/(game)/(village-slug)/components/developer-tools-button';
 import { PreferencesUpdater } from 'app/(game)/(village-slug)/components/preferences-updater';
@@ -1012,6 +1013,38 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 
 const zoomLevels = ['map-page', 'resources-page', 'village-page'];
 
+// Safari stalls compositing the old scrollable map. Keep just the visible
+// grid behind the incoming fields until React's view transition finishes.
+const preserveMapGrid = (view: HTMLDivElement) => {
+  return () => {
+    const transition = document.activeViewTransition;
+    const grid = view.querySelector<HTMLElement>('[data-map-grid]');
+    if (!transition || !grid) {
+      return;
+    }
+
+    const { top, left, width, height } = grid.getBoundingClientRect();
+    const layer = document.createElement('div');
+    layer.className = mapStyles.exit;
+    layer.inert = true;
+    layer.dataset.mapExit = '';
+    Object.assign(layer.style, {
+      top: `${top}px`,
+      left: `${left}px`,
+      width: `${width}px`,
+      height: `${height}px`,
+    });
+
+    const tiles = grid.cloneNode(true) as HTMLElement;
+    layer.append(tiles);
+    document.body.append(layer);
+    tiles.scrollTo(grid.scrollLeft, grid.scrollTop);
+
+    const remove = () => layer.remove();
+    transition.finished.then(remove, remove);
+  };
+};
+
 const GameOutlet = () => {
   const page = useMatches().at(-1)?.id;
   const level = zoomLevels.indexOf(page ?? '');
@@ -1033,6 +1066,7 @@ const GameOutlet = () => {
       share="auto"
     >
       <div
+        ref={page === 'map-page' ? preserveMapGrid : undefined}
         data-zoom={level - zoom.previousLevel}
         data-from={zoomLevels[zoom.previousLevel]}
         data-to={page}

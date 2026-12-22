@@ -500,6 +500,7 @@ const MapPageContents = () => {
         render={renderTooltip}
       />
       <Grid
+        data-map-grid=""
         key={tileSize}
         className="scrollbar-hidden bg-[#8EBF64] transition-[height] duration-300 ease-out lg:transition-none"
         gridRef={setMapGrid}
