@@ -914,15 +914,15 @@ const MobileBottomNavigation = ({
 
   useCenterHorizontally(container, centeredElement);
 
-  // Basically, fixed header, overflow-x & translate-y do not work together at all.
-  // There's always either non-working scroll or elements being cut. The way it works now is that technically, nothing is overflowing with translate,
-  // we just have a transparent container and some very hacky gradient to make it look like it works.
-  // There's also massive Tailwind brain rot on display here. :S
   return (
-    <header className="isolate lg:hidden fixed bottom-0 left-0 z-20 w-full px-safe pb-safe-or-8 [contain:paint] [view-transition-name:bottom-nav] transition-[bottom] before:pointer-events-none before:absolute before:inset-0 before:bg-[linear-gradient(0deg,rgba(255,255,255,1)_0%,rgba(232,232,232,1)_83%,rgba(255,255,255,1)_83.1%,rgba(255,255,255,1)_84%,rgba(255,255,255,0)_84.1%,rgba(255,255,255,0)_100%)] before:transition-opacity after:pointer-events-none after:absolute after:inset-0 after:bg-[linear-gradient(0deg,var(--background)_0%,var(--card)_83%,var(--background)_83.1%,var(--background)_84%,transparent_84.1%,transparent_100%)] after:opacity-0 after:transition-opacity dark:before:opacity-0 dark:after:opacity-100">
+    <header className="fixed bottom-0 left-0 z-20 w-full px-safe pb-safe-or-8 [view-transition-name:bottom-nav] transition-[bottom] lg:hidden">
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 top-[16%] border-t border-background bg-linear-to-t from-background to-[#e8e8e8] transition-colors dark:to-card"
+      />
       <nav
         ref={container}
-        className="relative z-10 flex flex-col w-full overflow-x-scroll scrollbar-hidden"
+        className="relative overflow-x-auto scrollbar-hidden"
       >
         <ul className="flex w-fit gap-2 justify-between items-center px-2 pt-5 pb-2 mx-auto">
           <li>
