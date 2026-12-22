@@ -27,6 +27,20 @@
   --zoom-in-scale: 0.3025;
 }
 
+// Keep the raised mobile navigation buttons above the zooming map.
+::view-transition-group(bottom-nav) {
+  z-index: 1;
+  animation: none;
+}
+
+::view-transition-old(bottom-nav) {
+  display: none;
+}
+
+::view-transition-new(bottom-nav) {
+  animation: none;
+}
+
 ::view-transition-group(game-view) {
   animation-duration: 400ms;
   animation-timing-function: ease-in-out;
