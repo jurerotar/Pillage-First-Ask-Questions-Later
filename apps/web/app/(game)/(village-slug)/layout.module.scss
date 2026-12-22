@@ -17,14 +17,9 @@
   }
 }
 
-:root:has([data-zoom])::view-transition-old(root) {
+:root:has([data-from][data-to])::view-transition-old(root) {
   animation: none;
   display: none;
-}
-
-:root:has([data-zoom='2'], [data-zoom='-2']) {
-  --zoom-out-scale: 3.24;
-  --zoom-in-scale: 0.3025;
 }
 
 // Keep the surrounding controls above the zoom without crossfading them.
@@ -49,15 +44,40 @@
   overflow: clip;
 }
 
-::view-transition-old(game-view) {
-  animation: zoom-outgoing 400ms ease-in-out both;
+@mixin zoom($outgoing, $incoming, $direction: normal) {
+  &::view-transition-old(game-view) {
+    animation: $outgoing 400ms ease-in-out $direction both;
+  }
+
+  &::view-transition-new(game-view) {
+    animation: $incoming 400ms ease-in-out $direction both;
+  }
 }
 
-:root:has([data-from='map-page']:not([data-zoom='0'])) {
+:root:has([data-from='resources-page'][data-to='village-page']) {
+  @include zoom(approach-village, expand-building-fields);
+}
+
+:root:has([data-from='village-page'][data-to='resources-page']) {
+  @include zoom(expand-building-fields, approach-village, reverse);
+}
+
+:root:has([data-to='map-page']:is([data-from='resources-page'], [data-from='village-page'])) {
+  @include zoom(zoom-incoming, zoom-outgoing, reverse);
+
+  &:has([data-from='village-page']) {
+    --zoom-out-scale: 3.24;
+    --zoom-in-scale: 0.3025;
+  }
+}
+
+:root:has([data-from='map-page']:is([data-to='resources-page'], [data-to='village-page'])) {
+  @include zoom(zoom-outgoing, expand-building-fields);
+
   --zoom-out-scale: 2;
   --zoom-in-scale: 0.24;
 
-  &:has([data-zoom='2']) {
+  &:has([data-to='village-page']) {
     --zoom-out-scale: 3.4;
     --zoom-in-scale: 0.14;
   }
@@ -76,46 +96,6 @@
 
   &::view-transition-new(root) {
     animation: none;
-  }
-
-  &::view-transition-new(game-view) {
-    animation-name: expand-building-fields;
-  }
-}
-
-::view-transition-new(game-view) {
-  animation: zoom-incoming 400ms ease-in-out both;
-}
-
-:root:has([data-zoom^='-']) {
-  &::view-transition-old(game-view) {
-    animation-name: zoom-incoming;
-    animation-direction: reverse;
-  }
-
-  &::view-transition-new(game-view) {
-    animation-name: zoom-outgoing;
-    animation-direction: reverse;
-  }
-}
-
-:root:has([data-from='resources-page'][data-to='village-page']) {
-  &::view-transition-old(game-view) {
-    animation-name: approach-village;
-  }
-
-  &::view-transition-new(game-view) {
-    animation-name: expand-building-fields;
-  }
-}
-
-:root:has([data-from='village-page'][data-to='resources-page']) {
-  &::view-transition-old(game-view) {
-    animation-name: expand-building-fields;
-  }
-
-  &::view-transition-new(game-view) {
-    animation-name: approach-village;
   }
 }
 

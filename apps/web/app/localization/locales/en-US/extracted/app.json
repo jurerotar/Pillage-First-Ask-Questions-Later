@@ -1015,6 +1015,7 @@
   "Use equipped cages to capture animals": "Use equipped cages to capture animals",
   "Use the simulator to estimate battle outcomes before sending troops. Results depend on the units, defenses, bonuses, and wall levels you enter.": "Use the simulator to estimate battle outcomes before sending troops. Results depend on the units, defenses, bonuses, and wall levels you enter.",
   "View {{building}} details": "View {{building}} details",
+  "View animations": "View animations",
   "Village": "Village",
   "Village activity": "Village activity",
   "Village conquest": "Village conquest",
@@ -1097,5 +1098,6 @@
   "Your village will lose all the benefits of {{buildingName}}.": "Your village will lose all the benefits of {{buildingName}}.",
   "Your warehouses are too small. You need {{amount}} more capacity.": "Your warehouses are too small. You need {{amount}} more capacity.",
   "Zoom in": "Zoom in",
-  "Zoom out": "Zoom out"
+  "Zoom out": "Zoom out",
+  "Zoom when switching between Resources, Village and Map.": "Zoom when switching between Resources, Village and Map."
 }

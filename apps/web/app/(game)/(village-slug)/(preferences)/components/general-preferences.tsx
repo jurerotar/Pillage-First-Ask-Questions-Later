@@ -68,6 +68,27 @@ export const GeneralPreferences = () => {
             </Select>
           </div>
         </div>
+        <Separator orientation="horizontal" />
+        <div className="flex gap-2">
+          <Text className="flex flex-4 gap-1 flex-col transition-colors">
+            <span className="font-medium">{t('View animations')}</span>
+            <span>
+              {t('Zoom when switching between Resources, Village and Map.')}
+            </span>
+          </Text>
+          <div className="flex flex-1 justify-end items-center">
+            <Switch
+              aria-label={t('View animations')}
+              checked={!preferences.isReducedMotionModeEnabled}
+              onCheckedChange={(checked) =>
+                updatePreference({
+                  preferenceName: 'isReducedMotionModeEnabled',
+                  value: !checked,
+                })
+              }
+            />
+          </div>
+        </div>
       </SectionContent>
       <Separator orientation="horizontal" />
       <SectionContent>

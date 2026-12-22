@@ -1011,7 +1011,7 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   return currentParams.villageSlug !== nextParams.villageSlug;
 };
 
-const zoomLevels = ['map-page', 'resources-page', 'village-page'];
+const gameViews = new Set(['map-page', 'resources-page', 'village-page']);
 
 // Safari stalls compositing the old scrollable map. Keep just the visible
 // grid behind the incoming fields until React's view transition finishes.
@@ -1046,29 +1046,28 @@ const preserveMapGrid = (view: HTMLDivElement) => {
 };
 
 const GameOutlet = () => {
+  const { preferences } = usePreferences();
   const page = useMatches().at(-1)?.id;
-  const level = zoomLevels.indexOf(page ?? '');
-  const [zoom, setZoom] = useState({ level, previousLevel: level });
+  const [route, setRoute] = useState({ from: page, to: page });
 
-  if (zoom.level !== level) {
-    setZoom({ level, previousLevel: zoom.level });
+  if (route.to !== page) {
+    setRoute({ from: route.to, to: page });
   }
 
-  if (level === -1) {
+  if (!page || !gameViews.has(page) || preferences.isReducedMotionModeEnabled) {
     return <Outlet />;
   }
 
   return (
     <ViewTransition
-      key={level}
+      key={page}
       name="game-view"
       default="none"
       share="auto"
     >
       <div
         ref={page === 'map-page' ? preserveMapGrid : undefined}
-        data-zoom={level - zoom.previousLevel}
-        data-from={zoomLevels[zoom.previousLevel]}
+        data-from={route.from}
         data-to={page}
       >
         <Outlet />
