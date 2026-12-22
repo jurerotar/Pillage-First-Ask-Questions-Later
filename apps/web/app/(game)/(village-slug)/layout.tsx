@@ -1015,10 +1015,14 @@ const zoomLevels = ['map-page', 'resources-page', 'village-page'];
 const GameOutlet = () => {
   const page = useMatches().at(-1)?.id;
   const level = zoomLevels.indexOf(page ?? '');
-  const [zoom, setZoom] = useState({ level, steps: 0 });
+  const [zoom, setZoom] = useState({ level, steps: 0, fromMap: false });
 
   if (zoom.level !== level) {
-    setZoom({ level, steps: level - zoom.level });
+    setZoom({
+      level,
+      steps: level - zoom.level,
+      fromMap: zoomLevels[zoom.level] === 'map-page',
+    });
   }
 
   if (level === -1) {
@@ -1032,7 +1036,10 @@ const GameOutlet = () => {
       default="none"
       share="auto"
     >
-      <div data-zoom={zoom.steps}>
+      <div
+        data-zoom={zoom.steps}
+        data-from-map={zoom.fromMap || undefined}
+      >
         <Outlet />
       </div>
     </ViewTransition>

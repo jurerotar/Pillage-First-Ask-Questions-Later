@@ -37,6 +37,11 @@
   animation: zoom-outgoing 400ms ease-in-out both;
 }
 
+// Compositing the outgoing map snapshot stalls the zoom in Safari.
+:root:has([data-from-map])::view-transition-old(game-view) {
+  display: none;
+}
+
 ::view-transition-new(game-view) {
   animation: zoom-incoming 400ms ease-in-out both;
 }
