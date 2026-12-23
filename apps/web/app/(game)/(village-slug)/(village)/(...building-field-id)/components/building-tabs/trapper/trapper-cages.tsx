@@ -24,6 +24,7 @@ import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-develo
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { currentVillageCacheKey } from 'app/(game)/constants/query-keys';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
@@ -105,15 +106,16 @@ export const TrapperCages = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="cages" />
-        <InformationPopover ariaLabel={t('Trapper cages')}>
-          <Text>
-            {t(
-              'Trapper cages are village traps. Free cages can capture incoming enemy troops; occupied cages keep one captured unit each until it is released or freed.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Trapper cages')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Trapper cages')}</Text>}>
+          <Bookmark tab="cages" />
+          <InformationPopover ariaLabel={t('Trapper cages')}>
+            <Text>
+              {t(
+                'Trapper cages are village traps. Free cages can capture incoming enemy troops; occupied cages keep one captured unit each until it is released or freed.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <Text as="h2">{t('Current cages')}</Text>
@@ -145,21 +147,26 @@ export const TrapperCages = () => {
       <SectionContent>
         <div className="p-2 border border-border">
           <article className="flex flex-col gap-2 relative">
-            <InformationPopover ariaLabel={t('Trapper cage')}>
-              <Text>
-                {t(
-                  'A hidden trap slot that can hold one captured enemy unit after a failed raid or attack.',
-                )}
-              </Text>
-            </InformationPopover>
             <section>
-              <div className="inline-flex gap-2 items-center font-semibold">
-                <Icon
-                  className="size-6"
-                  type="trapperCapacity"
-                />
-                <Text as="h2">{t('Trapper cage')}</Text>
-              </div>
+              <SectionHeader
+                title={
+                  <div className="flex gap-2 items-center font-semibold">
+                    <Icon
+                      className="size-6 shrink-0"
+                      type="trapperCapacity"
+                    />
+                    <Text as="h2">{t('Trapper cage')}</Text>
+                  </div>
+                }
+              >
+                <InformationPopover ariaLabel={t('Trapper cage')}>
+                  <Text>
+                    {t(
+                      'A hidden trap slot that can hold one captured enemy unit after a failed raid or attack.',
+                    )}
+                  </Text>
+                </InformationPopover>
+              </SectionHeader>
             </section>
             <section className="flex flex-col gap-2">
               <Text as="h3">{t('Cost and production duration')}</Text>

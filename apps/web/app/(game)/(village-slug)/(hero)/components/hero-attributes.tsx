@@ -25,6 +25,7 @@ import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-pla
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
@@ -157,32 +158,33 @@ export const HeroAttributes = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Attributes')}>
-          <Text>
-            {t(
-              'You can improve your hero by gaining experience and leveling up, which will give you ability points to spend on different attributes.',
-            )}
-          </Text>
-          <Text className="mt-2">
-            <strong>{t('Strength')}</strong> -{' '}
-            {t(
-              "Your hero's starting power, allocated strength points and equipment.",
-            )}
-          </Text>
-          <Text className="mt-2">
-            <strong>{t('attackPower')}</strong> -{' '}
-            {t(
-              'Strength with the attack bonus applied. Applies during offensive battles.',
-            )}
-          </Text>
-          <Text className="mt-2">
-            <strong>{t('Defence power')}</strong> -{' '}
-            {t(
-              'Strength with the defence bonus applied. Applies during defensive battles.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Attributes')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Attributes')}</Text>}>
+          <InformationPopover ariaLabel={t('Attributes')}>
+            <Text>
+              {t(
+                'You can improve your hero by gaining experience and leveling up, which will give you ability points to spend on different attributes.',
+              )}
+            </Text>
+            <Text className="mt-2">
+              <strong>{t('Strength')}</strong> -{' '}
+              {t(
+                "Your hero's starting power, allocated strength points and equipment.",
+              )}
+            </Text>
+            <Text className="mt-2">
+              <strong>{t('attackPower')}</strong> -{' '}
+              {t(
+                'Strength with the attack bonus applied. Applies during offensive battles.',
+              )}
+            </Text>
+            <Text className="mt-2">
+              <strong>{t('Defence power')}</strong> -{' '}
+              {t(
+                'Strength with the defence bonus applied. Applies during defensive battles.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <div className="inline-flex gap-2 items-center font-medium">
@@ -334,21 +336,26 @@ export const HeroAttributes = () => {
       {isHeroAlive && (
         <>
           <SectionContent>
-            <InformationPopover ariaLabel={t('Ability points')}>
-              <Text>
-                {t(
-                  'Ability points can be used to improve your hero. Hero starts their journey with 4 ability points. Each time a hero gains a level they earn 4 additional ability points that can be used to increase any of the four abilities. Each ability can only be increased a hundred times.',
-                )}
-              </Text>
-            </InformationPopover>
-            <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-2 pr-12">
-              <Text as="h2">{t('Ability points')}</Text>
-              {isLevelUpAvailable && (
-                <Text className="text-primary font-bold">
-                  {t('Free ability points')}: {freePoints}
+            <SectionHeader
+              title={
+                <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
+                  <Text as="h2">{t('Ability points')}</Text>
+                  {isLevelUpAvailable && (
+                    <Text className="text-primary font-bold">
+                      {t('Free ability points')}: {freePoints}
+                    </Text>
+                  )}
+                </div>
+              }
+            >
+              <InformationPopover ariaLabel={t('Ability points')}>
+                <Text>
+                  {t(
+                    'Ability points can be used to improve your hero. Hero starts their journey with 4 ability points. Each time a hero gains a level they earn 4 additional ability points that can be used to increase any of the four abilities. Each ability can only be increased a hundred times.',
+                  )}
                 </Text>
-              )}
-            </div>
+              </InformationPopover>
+            </SectionHeader>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 mt-2">
               {(
@@ -414,14 +421,17 @@ export const HeroAttributes = () => {
             </Button>
           </SectionContent>
           <SectionContent>
-            <InformationPopover ariaLabel={t('Resource production')}>
-              <Text>
-                {t(
-                  'Your hero can produce a specific resource or a shared amount of all resources. Shared production means your hero will produce an equal amount of wood, clay, iron, and wheat.',
-                )}
-              </Text>
-            </InformationPopover>
-            <Text as="h2">{t('Resource production')}</Text>
+            <SectionHeader
+              title={<Text as="h2">{t('Resource production')}</Text>}
+            >
+              <InformationPopover ariaLabel={t('Resource production')}>
+                <Text>
+                  {t(
+                    'Your hero can produce a specific resource or a shared amount of all resources. Shared production means your hero will produce an equal amount of wood, clay, iron, and wheat.',
+                  )}
+                </Text>
+              </InformationPopover>
+            </SectionHeader>
             <div className="flex flex-col gap-2 mt-2">
               <Text className="text-xs font-medium text-muted-foreground uppercase">
                 {t('Select resource to produce')}

@@ -12,6 +12,7 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import {
@@ -32,14 +33,15 @@ export const BuildingStatsUpgradeCost = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Upgrade cost')}>
-          <Text>
-            {t(
-              'This section displays the resource costs required to upgrade a building at each level. It includes a breakdown of wood, clay, iron, and wheat needed for each level from 1 upward.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Upgrade cost')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Upgrade cost')}</Text>}>
+          <InformationPopover ariaLabel={t('Upgrade cost')}>
+            <Text>
+              {t(
+                'This section displays the resource costs required to upgrade a building at each level. It includes a breakdown of wood, clay, iron, and wheat needed for each level from 1 upward.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <OverflowContainer>

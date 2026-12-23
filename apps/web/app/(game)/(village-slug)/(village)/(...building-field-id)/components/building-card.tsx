@@ -35,6 +35,7 @@ import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { CurrentVillageBuildingQueueContext } from 'app/(game)/(village-slug)/providers/current-village-building-queue-context';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
@@ -81,7 +82,6 @@ export const BuildingCard = ({
   shouldAllowUnmetRequirementsForScheduledConstruction,
   children,
 }: PropsWithChildren<BuildingCardProps>) => {
-  const { t } = useTranslation();
   const building = getBuildingDefinition(buildingId);
 
   const value = useMemo(
@@ -103,17 +103,12 @@ export const BuildingCard = ({
 
   return (
     <BuildingCardContext value={value}>
-      <article className="flex flex-col gap-2 relative">
-        <InformationPopover ariaLabel={t(`BUILDINGS.${building.id}.NAME`)}>
-          <Text>{t(`BUILDINGS.${building.id}.DESCRIPTION`)}</Text>
-        </InformationPopover>
-        {children}
-      </article>
+      <article className="flex flex-col gap-2 relative">{children}</article>
     </BuildingCardContext>
   );
 };
 
-export const BuildingOverview = () => {
+export const BuildingOverview = ({ children }: PropsWithChildren) => {
   const { t } = useTranslation();
   const { buildingId, buildingInstanceNumber } = use(BuildingCardContext);
   const { actualLevel, virtualLevel, isUpgrading, isDowngrading } =
@@ -132,14 +127,12 @@ export const BuildingOverview = () => {
 
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex flex-col gap-1 md:max-w-4/5">
-        <Text
-          as="h2"
-          className="inline-flex"
-        >
-          {buildingHeading}
-        </Text>
-      </div>
+      <SectionHeader title={<Text as="h2">{buildingHeading}</Text>}>
+        {children}
+        <InformationPopover ariaLabel={t(`BUILDINGS.${building.id}.NAME`)}>
+          <Text>{t(`BUILDINGS.${building.id}.DESCRIPTION`)}</Text>
+        </InformationPopover>
+      </SectionHeader>
       {(isUpgrading || isDowngrading) && (
         <span className="inline-flex text-warning">
           {t(

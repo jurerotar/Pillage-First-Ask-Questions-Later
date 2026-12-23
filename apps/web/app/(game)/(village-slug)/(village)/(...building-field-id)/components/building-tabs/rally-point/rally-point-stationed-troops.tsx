@@ -9,6 +9,7 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
 
@@ -24,15 +25,16 @@ export const RallyPointStationedTroops = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="stationed-troops" />
-        <InformationPopover ariaLabel={t('Stationed troops')}>
-          <Text>
-            {t(
-              'Troops stationed in this village, either as deployable troops or as reinforcements.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Stationed troops')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Stationed troops')}</Text>}>
+          <Bookmark tab="stationed-troops" />
+          <InformationPopover ariaLabel={t('Stationed troops')}>
+            <Text>
+              {t(
+                'Troops stationed in this village, either as deployable troops or as reinforcements.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <Tabs
         value={tabs[tabIndex] ?? tabs[0]}

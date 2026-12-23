@@ -9,6 +9,7 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
 
@@ -31,15 +32,16 @@ export const RallyPointSendTroops = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="send-troops" />
-        <InformationPopover ariaLabel={t('Send troops')}>
-          <Text>
-            {t(
-              'Send troops to reinforce, relocate, or found a new village. Choose the action tab that matches the mission before selecting the destination and units.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Send troops')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Send troops')}</Text>}>
+          <Bookmark tab="send-troops" />
+          <InformationPopover ariaLabel={t('Send troops')}>
+            <Text>
+              {t(
+                'Send troops to reinforce, relocate, or found a new village. Choose the action tab that matches the mission before selecting the destination and units.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <Tabs
         value={tabs[tabIndex] ?? tabs[0]}

@@ -24,6 +24,7 @@ import { useQuests } from 'app/(game)/(village-slug)/hooks/use-quests';
 import { CurrentVillageComputedEffectsContext } from 'app/(game)/(village-slug)/providers/current-village-computed-effects-context';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
@@ -192,11 +193,21 @@ const QuestListItem = ({
     <div className="relative border rounded-xs p-2 shadow-xs">
       <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-2 w-full">
-          <div className="flex items-center gap-1.5 pr-10">
-            <Text className="font-semibold">{title}</Text>
+          <SectionHeader
+            title={
+              <div className="flex items-center gap-1.5">
+                <Text className="font-semibold">{title}</Text>
+                {isDone && (
+                  <LuCheck
+                    aria-label={t('Quest completed')}
+                    className="size-4 shrink-0 text-success"
+                  />
+                )}
+              </div>
+            }
+          >
             <InformationPopover
               ariaLabel={t('Quest rewards')}
-              className="top-2! right-2!"
               contentClassName="w-96"
             >
               <ul className="mt-2 flex max-h-80 flex-col gap-3 overflow-y-auto">
@@ -220,13 +231,7 @@ const QuestListItem = ({
                 ))}
               </ul>
             </InformationPopover>
-            {isDone && (
-              <LuCheck
-                aria-label={t('Quest completed')}
-                className="size-4 text-success"
-              />
-            )}
-          </div>
+          </SectionHeader>
           <Text>{description}</Text>
           <Text className="text-muted-foreground text-sm">
             {t('Progress')}{' '}

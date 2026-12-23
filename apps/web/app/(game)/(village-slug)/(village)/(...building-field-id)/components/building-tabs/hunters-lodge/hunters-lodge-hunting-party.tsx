@@ -22,6 +22,7 @@ import { useEventsByType } from 'app/(game)/(village-slug)/hooks/use-events-by-t
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { currentVillageCacheKey } from 'app/(game)/constants/query-keys';
 import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
@@ -249,15 +250,16 @@ export const HuntersLodgeHuntingParty = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="hunting-party" />
-        <InformationPopover ariaLabel={t('Hunting party')}>
-          <Text>
-            {t(
-              "Hunters periodically set out from your village. A successful hunt captures one eligible animal and brings it back to this village. By upgrading Hunter's Lodge, you can start capturing stronger animals.",
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Hunting party')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Hunting party')}</Text>}>
+          <Bookmark tab="hunting-party" />
+          <InformationPopover ariaLabel={t('Hunting party')}>
+            <Text>
+              {t(
+                "Hunters periodically set out from your village. A successful hunt captures one eligible animal and brings it back to this village. By upgrading Hunter's Lodge, you can start capturing stronger animals.",
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         {isHuntingPartyActive && (

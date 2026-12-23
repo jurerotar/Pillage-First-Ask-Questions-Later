@@ -12,6 +12,7 @@ import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-para
 import { useCulturePoints } from 'app/(game)/(village-slug)/hooks/use-culture-points';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import {
   Table,
@@ -91,15 +92,16 @@ export const ResidenceExpansion = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="expansion" />
-        <InformationPopover ariaLabel={t('Expansion')}>
-          <Text>
-            {t(
-              'Track your culture point production and see how many points you need to unlock more villages.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Expansion')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Expansion')}</Text>}>
+          <Bookmark tab="expansion" />
+          <InformationPopover ariaLabel={t('Expansion')}>
+            <Text>
+              {t(
+                'Track your culture point production and see how many points you need to unlock more villages.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <Tabs

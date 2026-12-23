@@ -20,6 +20,7 @@ import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { buildOasisSimulatorUrl } from 'app/(game)/(village-slug)/utils/combat-simulator-params';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { oasisAnimalFinderCacheKey } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { Icon } from 'app/components/icon';
@@ -140,13 +141,13 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
   return (
     <PageContents>
       <title>{title}</title>
-      <InformationPopover
-        ariaLabel={t('Oasis animal finder')}
-        className="top-2 right-2"
-      >
-        <Text>{t('Search for oasis tiles with specific nature troops.')}</Text>
-      </InformationPopover>
-      <Text as="h1">{t('Oasis animal finder')}</Text>
+      <SectionHeader title={<Text as="h1">{t('Oasis animal finder')}</Text>}>
+        <InformationPopover ariaLabel={t('Oasis animal finder')}>
+          <Text>
+            {t('Search for oasis tiles with specific nature troops.')}
+          </Text>
+        </InformationPopover>
+      </SectionHeader>
       <Section>
         <SectionContent>
           <Form {...form}>

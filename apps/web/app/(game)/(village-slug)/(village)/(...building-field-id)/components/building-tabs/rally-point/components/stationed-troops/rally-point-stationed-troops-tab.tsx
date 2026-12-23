@@ -10,6 +10,7 @@ import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-villa
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import {
   UnitTable,
   UnitTableRow,
@@ -39,14 +40,15 @@ export const RallyPointStationedTroopsTab = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Stationed troops')}>
-          <Text>
-            {t(
-              'These are the troops currently stationed in this village and available as part of your local garrison.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Stationed troops')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Stationed troops')}</Text>}>
+          <InformationPopover ariaLabel={t('Stationed troops')}>
+            <Text>
+              {t(
+                'These are the troops currently stationed in this village and available as part of your local garrison.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <UnitTable tribe={tribe}>

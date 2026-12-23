@@ -9,6 +9,7 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import {
   Table,
@@ -59,15 +60,16 @@ export const TreasuryArtifacts = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="artifacts" />
-        <InformationPopover ariaLabel={t('Artifacts')}>
-          <Text>
-            {t(
-              'Artifacts are powerful items created by the ancient Natars. Once activated, they provide strong advantages such as reduced crop consumption or increased troop speed.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Artifacts')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Artifacts')}</Text>}>
+          <Bookmark tab="artifacts" />
+          <InformationPopover ariaLabel={t('Artifacts')}>
+            <Text>
+              {t(
+                'Artifacts are powerful items created by the ancient Natars. Once activated, they provide strong advantages such as reduced crop consumption or increased troop speed.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <Text as="h2">{t('Artifact in this village')}</Text>

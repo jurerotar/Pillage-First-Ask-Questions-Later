@@ -9,6 +9,7 @@ import { usePlayerVillages } from 'app/(game)/(village-slug)/(players)/(...playe
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import {
   getOasisBonusIconType,
@@ -57,17 +58,17 @@ const PlayerDetails = ({ player }: PlayerDetailsProps) => {
 
   return (
     <>
-      <InformationPopover
-        ariaLabel={t('{{playerName}}', { playerName: player.name })}
-        className="top-2 right-2"
-      >
-        <Text>
-          {t(
-            "Review the player's tribe, faction, population, village count and village list.",
-          )}
-        </Text>
-      </InformationPopover>
-      <Text as="h1">{player.name}</Text>
+      <SectionHeader title={<Text as="h1">{player.name}</Text>}>
+        <InformationPopover
+          ariaLabel={t('{{playerName}}', { playerName: player.name })}
+        >
+          <Text>
+            {t(
+              "Review the player's tribe, faction, population, village count and village list.",
+            )}
+          </Text>
+        </InformationPopover>
+      </SectionHeader>
 
       <table className="w-80">
         <tbody>

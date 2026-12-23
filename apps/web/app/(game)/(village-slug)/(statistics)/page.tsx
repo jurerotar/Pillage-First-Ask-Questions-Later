@@ -5,6 +5,7 @@ import { PopulationRankings } from 'app/(game)/(village-slug)/(statistics)/compo
 import { VillageRankings } from 'app/(game)/(village-slug)/(statistics)/components/village-rankings';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
@@ -28,17 +29,15 @@ const StatisticsPage = ({ params }: Route.ComponentProps) => {
   return (
     <PageContents>
       <title>{title}</title>
-      <InformationPopover
-        ariaLabel={t('Statistics')}
-        className="top-2 right-2"
-      >
-        <Text>
-          {t(
-            'Review player rankings, village rankings and game world overview statistics.',
-          )}
-        </Text>
-      </InformationPopover>
-      <Text as="h1">{t('Statistics')}</Text>
+      <SectionHeader title={<Text as="h1">{t('Statistics')}</Text>}>
+        <InformationPopover ariaLabel={t('Statistics')}>
+          <Text>
+            {t(
+              'Review player rankings, village rankings and game world overview statistics.',
+            )}
+          </Text>
+        </InformationPopover>
+      </SectionHeader>
       <Tabs
         value={tabs[tabIndex] ?? 'population'}
         onValueChange={(value) => {

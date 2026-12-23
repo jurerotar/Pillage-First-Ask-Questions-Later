@@ -24,6 +24,7 @@ import { useCageProductionQueue } from 'app/(game)/(village-slug)/hooks/use-cage
 import { useEventsByType } from 'app/(game)/(village-slug)/hooks/use-events-by-type';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
@@ -135,23 +136,16 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
   return (
     <PageContents>
       <title>{title}</title>
-      <InformationPopover
-        ariaLabel={t('Village overview')}
-        className="top-2 right-2"
+      <SectionHeader
+        title={
+          <Text
+            as="h1"
+            className="[text-box:trim-both_cap_alphabetic]"
+          >
+            {currentVillage.name}
+          </Text>
+        }
       >
-        <Text>
-          {t(
-            'Village overview allows you to track construction queue, active troop training, smithy and academy queues, monitor merchant availability and movements, hunting parties, gathering expeditions and ongoing celebrations.',
-          )}
-        </Text>
-      </InformationPopover>
-      <Text
-        as="h1"
-        className="flex items-center gap-2 pr-10"
-      >
-        <span className="min-w-0 break-all [text-box:trim-both_cap_alphabetic]">
-          {currentVillage.name}
-        </span>
         {mainBuilding && mainBuilding.level > 0 && (
           <Link
             to={`../village/${mainBuilding.id}?tab=village-management`}
@@ -166,7 +160,14 @@ const OverviewPage = ({ params }: Route.ComponentProps) => {
             <LuPencil aria-hidden="true" />
           </Link>
         )}
-      </Text>
+        <InformationPopover ariaLabel={t('Village overview')}>
+          <Text>
+            {t(
+              'Village overview allows you to track construction queue, active troop training, smithy and academy queues, monitor merchant availability and movements, hunting parties, gathering expeditions and ongoing celebrations.',
+            )}
+          </Text>
+        </InformationPopover>
+      </SectionHeader>
       <Section>
         <CulturePoints />
         <Separator orientation="horizontal" />

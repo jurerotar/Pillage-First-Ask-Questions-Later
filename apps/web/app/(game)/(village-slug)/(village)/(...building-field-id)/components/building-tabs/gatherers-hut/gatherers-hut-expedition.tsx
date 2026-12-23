@@ -47,6 +47,7 @@ import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import {
   currentVillageCacheKey,
   villageTroopsCacheKey,
@@ -348,26 +349,27 @@ export const GatherersHutExpedition = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="gathering-expedition" />
-        <InformationPopover ariaLabel={t('Gathering expedition')}>
-          <Text>
-            {t(
-              "Send idle troops from this village to gather resources. The Gatherer's Hut level controls how many troops can join the expedition.",
-            )}
-            <br />
-            {completed === 0
-              ? t(
-                  'This village has not completed any gathering expeditions yet.',
-                )
-              : t(
-                  'This village has already completed {{count}} gathering expeditions.',
-                  {
-                    count: completed,
-                  },
-                )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Gathering expedition')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Gathering expedition')}</Text>}>
+          <Bookmark tab="gathering-expedition" />
+          <InformationPopover ariaLabel={t('Gathering expedition')}>
+            <Text>
+              {t(
+                "Send idle troops from this village to gather resources. The Gatherer's Hut level controls how many troops can join the expedition.",
+              )}
+              <br />
+              {completed === 0
+                ? t(
+                    'This village has not completed any gathering expeditions yet.',
+                  )
+                : t(
+                    'This village has already completed {{count}} gathering expeditions.',
+                    {
+                      count: completed,
+                    },
+                  )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <div className="flex flex-col gap-6">

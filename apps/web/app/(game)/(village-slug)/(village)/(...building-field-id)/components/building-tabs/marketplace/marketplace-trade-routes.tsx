@@ -21,6 +21,7 @@ import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { tradeRoutesCacheKey } from 'app/(game)/constants/query-keys';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
@@ -651,15 +652,16 @@ export const MarketplaceTradeRoutes = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="trade-routes" />
-        <InformationPopover ariaLabel={t('Trade routes')}>
-          <Text>
-            {t(
-              'Schedule recurring marketplace transfers from this village to one of your other villages. Each transfer sends up to the delivery amounts while keeping the minimum resources and free merchants set under Advanced. Departures with no surplus resources or not enough free merchants are skipped. Pause a route to stop future departures while keeping its settings. Transfers already in progress will continue.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Trade routes')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Trade routes')}</Text>}>
+          <Bookmark tab="trade-routes" />
+          <InformationPopover ariaLabel={t('Trade routes')}>
+            <Text>
+              {t(
+                'Schedule recurring marketplace transfers from this village to one of your other villages. Each transfer sends up to the delivery amounts while keeping the minimum resources and free merchants set under Advanced. Departures with no surplus resources or not enough free merchants are skipped. Pause a route to stop future departures while keeping its settings. Transfers already in progress will continue.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <SavedTradeRoutes

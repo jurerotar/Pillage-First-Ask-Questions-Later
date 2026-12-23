@@ -1,5 +1,4 @@
 import { clsx } from 'clsx';
-import { t } from 'i18next';
 import {
   createContext,
   Fragment,
@@ -45,6 +44,7 @@ import { usePreferences } from 'app/(game)/(village-slug)/hooks/use-preferences'
 import { useVillageUnitCount } from 'app/(game)/(village-slug)/hooks/use-village-unit-count';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import {
   currentVillageCacheKey,
   woundedTroopsCacheKey,
@@ -161,9 +161,6 @@ export const UnitCard = (props: PropsWithChildren<UnitCardProps>) => {
   return (
     <UnitCardContext value={value}>
       <article className="flex flex-col gap-2 relative [&>section:nth-of-type(2)]:!pt-0 [&>section:nth-of-type(2)]:!border-t-0">
-        <InformationPopover ariaLabel={t(`UNITS.${unitId}.NAME`)}>
-          <Text>{t(`UNITS.${unitId}.DESCRIPTION`)}</Text>
-        </InformationPopover>
         {children}
       </article>
     </UnitCardContext>
@@ -195,14 +192,22 @@ export const UnitOverview = ({ showUnitLevel = false }: UnitOverviewProps) => {
 
   return (
     <section className="flex flex-col gap-2">
-      <div className="inline-flex gap-2 items-center font-semibold">
-        <Icon
-          className="size-6"
-          type={unitIdToUnitIconMapper(unitId)}
-        />
-        <Text as="h2">{t(`UNITS.${unitId}.NAME`)}</Text>
-        {showUnitLevel && <UnitImprovementLevel />}
-      </div>
+      <SectionHeader
+        title={
+          <div className="flex flex-wrap gap-2 items-center font-semibold">
+            <Icon
+              className="size-6 shrink-0"
+              type={unitIdToUnitIconMapper(unitId)}
+            />
+            <Text as="h2">{t(`UNITS.${unitId}.NAME`)}</Text>
+            {showUnitLevel && <UnitImprovementLevel />}
+          </div>
+        }
+      >
+        <InformationPopover ariaLabel={t(`UNITS.${unitId}.NAME`)}>
+          <Text>{t(`UNITS.${unitId}.DESCRIPTION`)}</Text>
+        </InformationPopover>
+      </SectionHeader>
     </section>
   );
 };

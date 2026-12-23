@@ -4,6 +4,7 @@ import { GeneralPreferences } from 'app/(game)/(village-slug)/(preferences)/comp
 import { NotificationPreferences } from 'app/(game)/(village-slug)/(preferences)/components/notification-preferences';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
@@ -22,17 +23,15 @@ const PreferencesPage = ({ params }: Route.ComponentProps) => {
   return (
     <PageContents>
       <title>{title}</title>
-      <InformationPopover
-        ariaLabel={t('Preferences')}
-        className="top-2 right-2"
-      >
-        <Text>
-          {t(
-            'Adjust gameplay, appearance, localization, accessibility, display, notification, report generation and navigation preferences.',
-          )}
-        </Text>
-      </InformationPopover>
-      <Text as="h1">{t('Preferences')}</Text>
+      <SectionHeader title={<Text as="h1">{t('Preferences')}</Text>}>
+        <InformationPopover ariaLabel={t('Preferences')}>
+          <Text>
+            {t(
+              'Adjust gameplay, appearance, localization, accessibility, display, notification, report generation and navigation preferences.',
+            )}
+          </Text>
+        </InformationPopover>
+      </SectionHeader>
       <Tabs
         value={tabs[tabIndex] ?? 'default'}
         onValueChange={(value) => {

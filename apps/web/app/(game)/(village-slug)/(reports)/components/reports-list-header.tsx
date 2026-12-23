@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { ReportScope } from '@pillage-first/types/dtos/report';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 
 type ReportsListHeaderProps = {
@@ -14,7 +15,7 @@ export const ReportsListHeader = ({ scope }: ReportsListHeaderProps) => {
 
   if (scope === 'global') {
     return (
-      <>
+      <SectionHeader title={<Text as="h2">{t('All reports')}</Text>}>
         <InformationPopover ariaLabel={t('All reports')}>
           <Text>
             {t(
@@ -22,14 +23,13 @@ export const ReportsListHeader = ({ scope }: ReportsListHeaderProps) => {
             )}
           </Text>
         </InformationPopover>
-        <Text as="h2">{t('All reports')}</Text>
-      </>
+      </SectionHeader>
     );
   }
 
   if (scope === 'unread') {
     return (
-      <>
+      <SectionHeader title={<Text as="h2">{t('Unread reports')}</Text>}>
         <InformationPopover ariaLabel={t('Unread reports')}>
           <Text>
             {t(
@@ -37,14 +37,13 @@ export const ReportsListHeader = ({ scope }: ReportsListHeaderProps) => {
             )}
           </Text>
         </InformationPopover>
-        <Text as="h2">{t('Unread reports')}</Text>
-      </>
+      </SectionHeader>
     );
   }
 
   if (scope === 'archived') {
     return (
-      <>
+      <SectionHeader title={<Text as="h2">{t('Archived reports')}</Text>}>
         <InformationPopover ariaLabel={t('Archived reports')}>
           <Text>
             {t(
@@ -52,13 +51,20 @@ export const ReportsListHeader = ({ scope }: ReportsListHeaderProps) => {
             )}
           </Text>
         </InformationPopover>
-        <Text as="h2">{t('Archived reports')}</Text>
-      </>
+      </SectionHeader>
     );
   }
 
   return (
-    <>
+    <SectionHeader
+      title={
+        <Text as="h2">
+          {t('Reports in {{villageName}}', {
+            villageName: currentVillage.name,
+          })}
+        </Text>
+      }
+    >
       <InformationPopover
         ariaLabel={t('Reports in {{villageName}}', {
           villageName: currentVillage.name,
@@ -71,9 +77,6 @@ export const ReportsListHeader = ({ scope }: ReportsListHeaderProps) => {
           )}
         </Text>
       </InformationPopover>
-      <Text as="h2">
-        {t('Reports in {{villageName}}', { villageName: currentVillage.name })}
-      </Text>
-    </>
+    </SectionHeader>
   );
 };

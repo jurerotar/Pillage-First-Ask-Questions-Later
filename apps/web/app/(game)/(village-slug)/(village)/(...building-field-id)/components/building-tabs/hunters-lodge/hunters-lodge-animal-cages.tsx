@@ -21,6 +21,7 @@ import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-develo
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { currentVillageCacheKey } from 'app/(game)/constants/query-keys';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
@@ -84,15 +85,16 @@ export const HuntersLodgeAnimalCages = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="animal-cages" />
-        <InformationPopover ariaLabel={t('Animal cages')}>
-          <Text>
-            {t(
-              'Animal cages are used by your Hero to capture animals from oasis. Each cage is delivered to your hero inventory as it finishes production.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Animal cages')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Animal cages')}</Text>}>
+          <Bookmark tab="animal-cages" />
+          <InformationPopover ariaLabel={t('Animal cages')}>
+            <Text>
+              {t(
+                'Animal cages are used by your Hero to capture animals from oasis. Each cage is delivered to your hero inventory as it finishes production.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
         <Alert variant="warning">
           {t(
             'Hero inventory is not yet implemented. You will not be able to use your cages until then.',
@@ -108,23 +110,30 @@ export const HuntersLodgeAnimalCages = () => {
       <SectionContent>
         <div className="p-2 border border-border">
           <article className="flex flex-col gap-2 relative">
-            <InformationPopover
-              ariaLabel={t('ITEMS.ANIMAL_CAGE.NAME', { count: 2 })}
-            >
-              <Text>
-                {t(
-                  'A reinforced cage designed for capturing and transporting wild animals.',
-                )}
-              </Text>
-            </InformationPopover>
             <section>
-              <div className="inline-flex gap-2 items-center font-semibold">
-                <Icon
-                  className="size-6"
-                  type="trapperCapacity"
-                />
-                <Text as="h2">{t('ITEMS.ANIMAL_CAGE.NAME', { count: 2 })}</Text>
-              </div>
+              <SectionHeader
+                title={
+                  <div className="flex gap-2 items-center font-semibold">
+                    <Icon
+                      className="size-6 shrink-0"
+                      type="trapperCapacity"
+                    />
+                    <Text as="h2">
+                      {t('ITEMS.ANIMAL_CAGE.NAME', { count: 2 })}
+                    </Text>
+                  </div>
+                }
+              >
+                <InformationPopover
+                  ariaLabel={t('ITEMS.ANIMAL_CAGE.NAME', { count: 2 })}
+                >
+                  <Text>
+                    {t(
+                      'A reinforced cage designed for capturing and transporting wild animals.',
+                    )}
+                  </Text>
+                </InformationPopover>
+              </SectionHeader>
             </section>
             <section className="flex flex-col gap-2">
               <Text as="h3">{t('Cost and production duration')}</Text>

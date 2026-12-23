@@ -17,6 +17,7 @@ import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useComputedEffect } from 'app/(game)/(village-slug)/hooks/use-computed-effect';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
 import { Text } from 'app/components/text';
@@ -68,14 +69,15 @@ export const SmithyUnitUpgradeTable = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Unit upgrade table')}>
-          <Text>
-            {t(
-              'This section displays each smithy-upgradable unit level with its resource cost, duration and upgraded combat attributes.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Unit upgrade table')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Unit upgrade table')}</Text>}>
+          <InformationPopover ariaLabel={t('Unit upgrade table')}>
+            <Text>
+              {t(
+                'This section displays each smithy-upgradable unit level with its resource cost, duration and upgraded combat attributes.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <Select

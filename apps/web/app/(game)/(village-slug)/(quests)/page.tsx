@@ -11,6 +11,7 @@ import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-villa
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { useQuests } from 'app/(game)/(village-slug)/hooks/use-quests';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
@@ -35,17 +36,15 @@ const QuestsPage = ({ params }: Route.ComponentProps) => {
   return (
     <PageContents>
       <title>{title}</title>
-      <InformationPopover
-        ariaLabel={t('Quests')}
-        className="top-2 right-2"
-      >
-        <Text>
-          {t(
-            'This is a categorized overview of available quests. Quests are divided into village-specific and global tasks, each with multiple levels to complete. Rewards vary from resources, hero experience, troops and hero items. Reward is added immediately on collection.',
-          )}
-        </Text>
-      </InformationPopover>
-      <Text as="h1">{t('Quests')}</Text>
+      <SectionHeader title={<Text as="h1">{t('Quests')}</Text>}>
+        <InformationPopover ariaLabel={t('Quests')}>
+          <Text>
+            {t(
+              'This is a categorized overview of available quests. Quests are divided into village-specific and global tasks, each with multiple levels to complete. Rewards vary from resources, hero experience, troops and hero items. Reward is added immediately on collection.',
+            )}
+          </Text>
+        </InformationPopover>
+      </SectionHeader>
       <Tabs
         value={tabs[tabIndex] ?? tabs[0]}
         onValueChange={(value) => {
@@ -59,22 +58,27 @@ const QuestsPage = ({ params }: Route.ComponentProps) => {
         <TabPanel value="default">
           <Section>
             <SectionContent>
-              <InformationPopover
-                ariaLabel={t('Quests for village "{{villageName}}"', {
-                  villageName: currentVillage.name,
-                })}
+              <SectionHeader
+                title={
+                  <Text as="h2">
+                    {t('Quests for village "{{villageName}}"', {
+                      villageName: currentVillage.name,
+                    })}
+                  </Text>
+                }
               >
-                <Text>
-                  {t(
-                    'These quests are tied to the current village and can only be progressed in current village.',
-                  )}
-                </Text>
-              </InformationPopover>
-              <Text as="h2">
-                {t('Quests for village "{{villageName}}"', {
-                  villageName: currentVillage.name,
-                })}
-              </Text>
+                <InformationPopover
+                  ariaLabel={t('Quests for village "{{villageName}}"', {
+                    villageName: currentVillage.name,
+                  })}
+                >
+                  <Text>
+                    {t(
+                      'These quests are tied to the current village and can only be progressed in current village.',
+                    )}
+                  </Text>
+                </InformationPopover>
+              </SectionHeader>
             </SectionContent>
             <SectionContent>
               <QuestList quests={villageQuests} />
@@ -84,14 +88,15 @@ const QuestsPage = ({ params }: Route.ComponentProps) => {
         <TabPanel value="global">
           <Section>
             <SectionContent>
-              <InformationPopover ariaLabel={t('Global quests')}>
-                <Text>
-                  {t(
-                    'These quests are not tied to any village and are progress in all villages.',
-                  )}
-                </Text>
-              </InformationPopover>
-              <Text as="h2">{t('Global quests')}</Text>
+              <SectionHeader title={<Text as="h2">{t('Global quests')}</Text>}>
+                <InformationPopover ariaLabel={t('Global quests')}>
+                  <Text>
+                    {t(
+                      'These quests are not tied to any village and are progress in all villages.',
+                    )}
+                  </Text>
+                </InformationPopover>
+              </SectionHeader>
             </SectionContent>
             <SectionContent>
               <QuestList quests={globalQuests} />

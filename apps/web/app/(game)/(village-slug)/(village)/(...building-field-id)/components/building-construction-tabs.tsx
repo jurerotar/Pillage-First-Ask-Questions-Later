@@ -23,6 +23,7 @@ import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-para
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { CurrentVillageBuildingQueueContext } from 'app/(game)/(village-slug)/providers/current-village-building-queue-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Input } from 'app/components/ui/input';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
@@ -182,19 +183,15 @@ export const BuildingConstructionTabs = () => {
 
   return (
     <>
-      <InformationPopover
-        ariaLabel={t('Construct new building')}
-        className="top-2 right-2"
-      >
-        <Text>
-          {t(
-            'Choose an infrastructure, military or resource building to construct on this empty building field.',
-          )}
-        </Text>
-      </InformationPopover>
-      <div className="flex justify-between items-center">
-        <Text as="h1">{t('Construct new building')}</Text>
-      </div>
+      <SectionHeader title={<Text as="h1">{t('Construct new building')}</Text>}>
+        <InformationPopover ariaLabel={t('Construct new building')}>
+          <Text>
+            {t(
+              'Choose an infrastructure, military or resource building to construct on this empty building field.',
+            )}
+          </Text>
+        </InformationPopover>
+      </SectionHeader>
       <search className="relative w-64 max-w-full">
         <LuSearch
           aria-hidden="true"
@@ -228,14 +225,17 @@ export const BuildingConstructionTabs = () => {
           <TabPanel value="infrastructure">
             <Section>
               <SectionContent>
-                <InformationPopover ariaLabel={t('Infrastructure buildings')}>
-                  <Text>
-                    {t(
-                      'Buildings focused on providing village services, growth and utility. They generally support administration and logistics rather than producing raw resources.',
-                    )}
-                  </Text>
-                </InformationPopover>
-                <Text as="h2">{t('Infrastructure buildings')}</Text>
+                <SectionHeader
+                  title={<Text as="h2">{t('Infrastructure buildings')}</Text>}
+                >
+                  <InformationPopover ariaLabel={t('Infrastructure buildings')}>
+                    <Text>
+                      {t(
+                        'Buildings focused on providing village services, growth and utility. They generally support administration and logistics rather than producing raw resources.',
+                      )}
+                    </Text>
+                  </InformationPopover>
+                </SectionHeader>
               </SectionContent>
               <SectionContent>
                 <BuildingConstructionList buildingCategory="infrastructure" />
@@ -245,14 +245,17 @@ export const BuildingConstructionTabs = () => {
           <TabPanel value="military">
             <Section>
               <SectionContent>
-                <InformationPopover ariaLabel={t('Military buildings')}>
-                  <Text>
-                    {t(
-                      'Buildings focused on raising, upgrading and supporting armed forces and village defense. This category covers training, unit production, upgrades and defensive capabilities that increase a village’s combat effectiveness.',
-                    )}
-                  </Text>
-                </InformationPopover>
-                <Text as="h2">{t('Military buildings')}</Text>
+                <SectionHeader
+                  title={<Text as="h2">{t('Military buildings')}</Text>}
+                >
+                  <InformationPopover ariaLabel={t('Military buildings')}>
+                    <Text>
+                      {t(
+                        'Buildings focused on raising, upgrading and supporting armed forces and village defense. This category covers training, unit production, upgrades and defensive capabilities that increase a village’s combat effectiveness.',
+                      )}
+                    </Text>
+                  </InformationPopover>
+                </SectionHeader>
               </SectionContent>
               <SectionContent>
                 <BuildingConstructionList buildingCategory="military" />
@@ -262,12 +265,15 @@ export const BuildingConstructionTabs = () => {
           <TabPanel value="resources">
             <Section>
               <SectionContent>
-                <InformationPopover ariaLabel={t('Resource buildings')}>
-                  <Text>
-                    {t('Buildings focused on improving village economy.')}
-                  </Text>
-                </InformationPopover>
-                <Text as="h2">{t('Resource buildings')}</Text>
+                <SectionHeader
+                  title={<Text as="h2">{t('Resource buildings')}</Text>}
+                >
+                  <InformationPopover ariaLabel={t('Resource buildings')}>
+                    <Text>
+                      {t('Buildings focused on improving village economy.')}
+                    </Text>
+                  </InformationPopover>
+                </SectionHeader>
               </SectionContent>
               <SectionContent>
                 <BuildingConstructionList buildingCategory="resource-booster" />

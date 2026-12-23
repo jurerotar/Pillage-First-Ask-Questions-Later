@@ -19,6 +19,7 @@ import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { useHeroInventory } from 'app/(game)/(village-slug)/hooks/use-hero-inventory';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { Input } from 'app/components/ui/input';
@@ -72,14 +73,15 @@ export const AuctionsSellItem = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Sell items')}>
-          <Text>
-            {t(
-              'Sell hero items immediately for quick silver, or list them on auction for a better return after 24 hours.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Sell items')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Sell items')}</Text>}>
+          <InformationPopover ariaLabel={t('Sell items')}>
+            <Text>
+              {t(
+                'Sell hero items immediately for quick silver, or list them on auction for a better return after 24 hours.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <AuctionFilters {...auctionFilters} />
       <div className="overflow-x-auto">

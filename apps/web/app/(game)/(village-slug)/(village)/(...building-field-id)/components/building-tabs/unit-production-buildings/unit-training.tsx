@@ -22,6 +22,7 @@ import {
 import { TroopTrainingTable } from 'app/(game)/(village-slug)/components/troop-training-table';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
 import { Text } from 'app/components/text';
@@ -48,15 +49,16 @@ export const UnitTraining = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="train" />
-        <InformationPopover ariaLabel={t('Train units')}>
-          <Text>
-            {t(
-              'Select the type and number of units to train. Once queued, units will be trained one at a time, in the order you queued them in.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Train units')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Train units')}</Text>}>
+          <Bookmark tab="train" />
+          <InformationPopover ariaLabel={t('Train units')}>
+            <Text>
+              {t(
+                'Select the type and number of units to train. Once queued, units will be trained one at a time, in the order you queued them in.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <TroopTrainingTable buildingId={buildingId} />
       <Tabs

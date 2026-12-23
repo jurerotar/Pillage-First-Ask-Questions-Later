@@ -10,6 +10,7 @@ import {
 import { useMe } from 'app/(game)/(village-slug)/hooks/use-me';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Pagination } from 'app/components/ui/pagination';
 import {
@@ -46,14 +47,15 @@ export const PopulationRankings = () => {
 
   return (
     <Section>
-      <InformationPopover ariaLabel={t('Population rankings')}>
-        <Text>
-          {t(
-            'A paginated list of player sorted by total population of all their villages.',
-          )}
-        </Text>
-      </InformationPopover>
-      <Text as="h2">{t('Population rankings')}</Text>
+      <SectionHeader title={<Text as="h2">{t('Population rankings')}</Text>}>
+        <InformationPopover ariaLabel={t('Population rankings')}>
+          <Text>
+            {t(
+              'A paginated list of player sorted by total population of all their villages.',
+            )}
+          </Text>
+        </InformationPopover>
+      </SectionHeader>
       <OverflowContainer>
         <Table>
           <TableHeader>

@@ -20,6 +20,7 @@ import { getReportSubject } from 'app/(game)/(village-slug)/(reports)/utils/repo
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import {
   UnitTable,
   UnitTableContentRow,
@@ -655,12 +656,8 @@ export const BattleStatisticsTable = () => {
               colSpan={3}
               className="text-left col-span-full"
             >
-              <div className="flex items-center justify-between gap-2">
-                <Text>{t('Statistics')}</Text>
-                <InformationPopover
-                  ariaLabel={t('Statistics')}
-                  className="static!"
-                >
+              <SectionHeader title={<Text>{t('Statistics')}</Text>}>
+                <InformationPopover ariaLabel={t('Statistics')}>
                   <div className="flex flex-col gap-2">
                     <Text>
                       <strong>{t('Combat strength')}</strong> -{' '}
@@ -688,7 +685,7 @@ export const BattleStatisticsTable = () => {
                     </Text>
                   </div>
                 </InformationPopover>
-              </div>
+              </SectionHeader>
             </TableHeaderCell>
           </TableRow>
         </TableHeader>

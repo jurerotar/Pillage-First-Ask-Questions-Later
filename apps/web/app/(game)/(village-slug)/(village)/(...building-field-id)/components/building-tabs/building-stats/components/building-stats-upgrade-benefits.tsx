@@ -20,6 +20,7 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import {
@@ -62,14 +63,15 @@ export const BuildingStatsUpgradeBenefits = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Upgrade benefits')}>
-          <Text>
-            {t(
-              'This section displays the benefits gained from upgrading a building at each level. It includes a breakdown of population, culture points, and other effects needed for each level from 1 upward.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Upgrade benefits')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Upgrade benefits')}</Text>}>
+          <InformationPopover ariaLabel={t('Upgrade benefits')}>
+            <Text>
+              {t(
+                'This section displays the benefits gained from upgrading a building at each level. It includes a breakdown of population, culture points, and other effects needed for each level from 1 upward.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <OverflowContainer>

@@ -12,6 +12,7 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 
 const RallyPointSimulatorContent = () => {
@@ -28,15 +29,16 @@ const RallyPointSimulatorContent = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="simulator" />
-        <InformationPopover ariaLabel={t('Simulator')}>
-          <Text>
-            {t(
-              'Use the simulator to estimate battle outcomes before sending troops. Results depend on the units, defenses, bonuses, and wall levels you enter.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Simulator')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Simulator')}</Text>}>
+          <Bookmark tab="simulator" />
+          <InformationPopover ariaLabel={t('Simulator')}>
+            <Text>
+              {t(
+                'Use the simulator to estimate battle outcomes before sending troops. Results depend on the units, defenses, bonuses, and wall levels you enter.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <CombatSimulatorAttackerControlsRow

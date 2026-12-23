@@ -21,6 +21,7 @@ import { useHeroInventory } from 'app/(game)/(village-slug)/hooks/use-hero-inven
 import { useHeroLoadout } from 'app/(game)/(village-slug)/hooks/use-hero-loadout';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Badge } from 'app/components/ui/badge';
 import { Button } from 'app/components/ui/button';
@@ -61,14 +62,15 @@ export const AuctionsBuyItem = ({ silverAmount }: AuctionsBuyItemProps) => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Buy items')}>
-          <Text>
-            {t(
-              'Browse and bid on hero items using silver. Find equipment or consumables that fit your needs.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Buy items')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Buy items')}</Text>}>
+          <InformationPopover ariaLabel={t('Buy items')}>
+            <Text>
+              {t(
+                'Browse and bid on hero items using silver. Find equipment or consumables that fit your needs.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <AuctionFilters {...auctionFilters} />
       <OverflowContainer>
