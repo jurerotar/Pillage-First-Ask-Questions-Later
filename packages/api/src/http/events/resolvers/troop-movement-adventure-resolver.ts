@@ -27,7 +27,10 @@ import {
 } from '../../../utils/hero';
 import { assessAdventureCountQuestCompletion } from '../../../utils/quests';
 import { insertAdventureReport } from '../../../utils/report';
-import { getMovementDuration } from '../../../utils/troop-movements';
+import {
+  getMovementDuration,
+  validateTroopDeparture,
+} from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
 import { getVillagePlayerId } from '../../../utils/village';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
@@ -161,6 +164,10 @@ export const adventureMovementResolver =
 
         if (!tileExists) {
           errors.push('Target tile does not exist');
+        }
+
+        if (errors.length === 0) {
+          errors.push(...validateTroopDeparture(database, event));
         }
 
         return errors;

@@ -90,6 +90,30 @@ describe('troop-movement-controllers', () => {
     expect(result.errors).toContain('Target must be a village or an oasis');
   });
 
+  test('raid preview rejects a mixed army if one unit is unavailable', async () => {
+    using database = await prepareTestDatabase();
+
+    const { tileId: originTileId } = getTestVillage(database);
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM oasis LIMIT 1',
+      schema: z.number(),
+    })!;
+
+    const result = validateTroopMovement(
+      database,
+      createControllerArgs<'/troop-movements/validate', 'post'>({
+        body: {
+          type: 'troopMovementRaid',
+          originTileId,
+          targetTileId,
+          troops: { HERO: 1, LEGIONNAIRE: 999999 },
+        },
+      }),
+    );
+
+    expect(result.errors).toStrictEqual(['Not enough troops available']);
+  });
+
   test('adventure preview counts accrued points without spending them', async () => {
     using database = await prepareTestDatabase();
 

@@ -39,7 +39,7 @@ describe('creation validation', () => {
   test('troopMovementOasisOccupation - accepts the movement if free oasis occupation slot exists', async () => {
     using database = await prepareTestDatabase();
 
-    const { id: villageId } = getTestVillage(database);
+    const { id: villageId, tileId: originTileId } = getTestVillage(database);
 
     setTestBuildingLevel(database, villageId, 'HEROS_MANSION', 10);
 
@@ -52,6 +52,7 @@ describe('creation validation', () => {
       getCreationRules(
         database,
         createTroopMovementOasisOccupationEventMock({
+          originTileId,
           villageId,
           targetTileId: getTileIdByCoordinates(database, { x: 1, y: 1 }),
           troops: { HERO: 1 },

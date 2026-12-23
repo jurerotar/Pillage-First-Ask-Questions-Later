@@ -45,7 +45,7 @@ export const moveTroopWheatConsumption = (
   });
 };
 
-const assertTroopsAvailable = (
+export const hasAvailableTroops = (
   database: DbFacade,
   tileId: number,
   sourceTileId: number,
@@ -65,10 +65,7 @@ const assertTroopsAvailable = (
       schema: availableTroopAmountSchema,
     });
 
-    if ((availableAmount ?? 0) < amount) {
-      throw new Error('Not enough troops available');
-    }
-    return;
+    return (availableAmount ?? 0) >= amount;
   }
 
   const bind = getTroopBindings(tileId, sourceTileId, troops);
@@ -89,7 +86,16 @@ const assertTroopsAvailable = (
     schema: coercedBooleanSchema,
   })!;
 
-  if (hasUnavailableTroops) {
+  return !hasUnavailableTroops;
+};
+
+const assertTroopsAvailable = (
+  database: DbFacade,
+  tileId: number,
+  sourceTileId: number,
+  troops: TroopAmounts,
+) => {
+  if (!hasAvailableTroops(database, tileId, sourceTileId, troops)) {
     throw new Error('Not enough troops available');
   }
 };

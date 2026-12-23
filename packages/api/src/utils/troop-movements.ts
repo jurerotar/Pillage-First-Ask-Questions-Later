@@ -1,12 +1,25 @@
 import { z } from 'zod';
 import type { TroopMovementEventType } from '@pillage-first/types/models/game-event';
 import { heroSchema } from '@pillage-first/types/models/hero';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateTravelDuration } from '@pillage-first/utils/game/troop-movement-duration';
 import type { EventCreationArgs } from '../http/events/resolver';
 import { selectTroopTravelDurationInputsQuery } from '../queries/effect-queries';
+import { hasAvailableTroops } from './reinforcements';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
 import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
+
+export const validateTroopDeparture = (
+  database: DbFacade,
+  { originTileId, troops }: { originTileId: number; troops: TroopAmounts },
+): string[] => {
+  if (!hasAvailableTroops(database, originTileId, originTileId, troops)) {
+    return ['Not enough troops available'];
+  }
+
+  return [];
+};
 
 export const getMovementDuration = (
   database: DbFacade,

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   getTestVillage,
   prepareTestDatabase,
+  setTestIdleTroops,
   setTestVillageResources,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
@@ -88,6 +89,8 @@ test('pending founding missions reserve culture-point capacity until removed', a
   using database = await prepareTestDatabase();
 
   const { id: villageId, tileId: originTileId } = getTestVillage(database);
+
+  setTestIdleTroops(database, 'GAUL_SETTLER', 3, originTileId);
 
   const [firstTarget, secondTarget] = database.selectValues({
     sql: `

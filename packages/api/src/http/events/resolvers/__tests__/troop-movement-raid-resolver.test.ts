@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import {
+  getTestVillage,
   prepareTestDatabase,
+  setTestIdleTroops,
   setTestVillageResources,
 } from '@pillage-first/api/testing';
 import { createTroopMovementRaidEventMock } from '@pillage-first/mocks/event';
@@ -43,6 +45,10 @@ describe('creation validation', () => {
   test('troopMovementRaid - accepts the movement if target is oasis', async () => {
     using database = await prepareTestDatabase();
 
+    const { id: villageId, tileId: originTileId } = getTestVillage(database);
+
+    setTestIdleTroops(database, 'LEGIONNAIRE', 10, originTileId);
+
     const targetTileId = database.selectValue({
       sql: 'SELECT tile_id FROM oasis LIMIT 1',
       schema: z.number(),
@@ -51,7 +57,11 @@ describe('creation validation', () => {
     expect(
       getCreationRules(
         database,
-        createTroopMovementRaidEventMock({ targetTileId }),
+        createTroopMovementRaidEventMock({
+          villageId,
+          originTileId,
+          targetTileId,
+        }),
       ).validate(Date.now()),
     ).toStrictEqual([]);
   });

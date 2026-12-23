@@ -20,6 +20,7 @@ import { scheduleOasisRepopulation } from '../../../utils/oasis';
 import {
   getMovementDuration,
   getTravelDuration,
+  validateTroopDeparture,
 } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
 import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
@@ -127,6 +128,10 @@ export const attackMovementResolver =
 
         if (!isVillageOrOasis) {
           errors.push('Target must be a village or an oasis');
+        }
+
+        if (errors.length === 0) {
+          errors.push(...validateTroopDeparture(database, event));
         }
 
         return errors;

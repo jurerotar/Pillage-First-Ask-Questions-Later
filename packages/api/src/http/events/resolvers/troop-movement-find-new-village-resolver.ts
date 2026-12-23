@@ -35,6 +35,7 @@ import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import {
   getMovementDuration,
   getTravelDuration,
+  validateTroopDeparture,
 } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
 import { isUnitInVillageTribe } from '../../../utils/unit-event-validation';
@@ -278,6 +279,10 @@ export const findNewVillageMovementResolver =
           errors.push(
             `Not enough culture points. ${nextVillageCulturePointsRequirement} culture points are required to found the next village.`,
           );
+        }
+
+        if (errors.length === 0) {
+          errors.push(...validateTroopDeparture(database, event));
         }
 
         return errors;

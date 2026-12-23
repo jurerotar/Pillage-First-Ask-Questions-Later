@@ -51,18 +51,30 @@ describe('creation validation', () => {
   test('troopMovementAttack - accepts the movement if target is village', async () => {
     using database = await prepareTestDatabase();
 
+    const { id: villageId, tileId: originTileId } = getTestVillage(database);
+
+    setTestIdleTroops(database, 'LEGIONNAIRE', 10, originTileId);
+
     const { tileId: targetTileId } = getTestVillage(database);
 
     expect(
       getCreationRules(
         database,
-        createTroopMovementAttackEventMock({ targetTileId }),
+        createTroopMovementAttackEventMock({
+          villageId,
+          originTileId,
+          targetTileId,
+        }),
       ).validate(Date.now()),
     ).toStrictEqual([]);
   });
 
   test('troopMovementAttack - accepts the movement if target is oasis', async () => {
     using database = await prepareTestDatabase();
+
+    const { id: villageId, tileId: originTileId } = getTestVillage(database);
+
+    setTestIdleTroops(database, 'LEGIONNAIRE', 10, originTileId);
 
     const targetTileId = database.selectValue({
       sql: 'SELECT tile_id FROM oasis LIMIT 1',
@@ -72,7 +84,11 @@ describe('creation validation', () => {
     expect(
       getCreationRules(
         database,
-        createTroopMovementAttackEventMock({ targetTileId }),
+        createTroopMovementAttackEventMock({
+          villageId,
+          originTileId,
+          targetTileId,
+        }),
       ).validate(Date.now()),
     ).toStrictEqual([]);
   });
@@ -114,6 +130,39 @@ describe('insert side effects', () => {
         schema: z.number(),
       }),
     ).toBe(10);
+  });
+
+  test('cannot send the same troops twice', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId, tileId: originTileId } = getTestVillage(database);
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM oasis LIMIT 1',
+      schema: z.number(),
+    })!;
+
+    setTestIdleTroops(database, 'PHALANX', 10, originTileId);
+
+    const attack = () =>
+      createEvents<'troopMovementAttack'>(database, {
+        type: 'troopMovementAttack',
+        villageId,
+        originTileId,
+        targetTileId,
+        troops: { PHALANX: 10 },
+      });
+
+    attack();
+
+    expect(attack).toThrow('Not enough troops available');
+
+    expect(
+      database.selectValue({
+        sql: "SELECT COUNT(*) FROM events WHERE type = 'troopMovementAttack' AND village_id = $village_id",
+        bind: { $village_id: villageId },
+        schema: z.number(),
+      }),
+    ).toBe(1);
   });
 
   test('troopMovement - should remove troops for movements', async () => {

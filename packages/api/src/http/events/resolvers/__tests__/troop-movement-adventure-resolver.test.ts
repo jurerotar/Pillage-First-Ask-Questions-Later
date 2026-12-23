@@ -73,7 +73,11 @@ describe('creation validation', () => {
     expect(
       getCreationRules(
         database,
-        createTroopMovementAdventureEventMock({ villageId, targetTileId }),
+        createTroopMovementAdventureEventMock({
+          villageId,
+          originTileId: targetTileId,
+          targetTileId,
+        }),
       ).validate(Date.now()),
     ).toStrictEqual([]);
   });

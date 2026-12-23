@@ -7,6 +7,7 @@ import { insertMovementReport } from '../../../utils/report';
 import {
   getMovementDuration,
   getTravelDuration,
+  validateTroopDeparture,
 } from '../../../utils/troop-movements';
 import { addTroops, removeTroops } from '../../../utils/troops';
 import {
@@ -88,6 +89,10 @@ export const reinforcementMovementResolver =
           }
         } else {
           errors.push('Target tile does not exist');
+        }
+
+        if (errors.length === 0) {
+          errors.push(...validateTroopDeparture(database, event));
         }
 
         return errors;

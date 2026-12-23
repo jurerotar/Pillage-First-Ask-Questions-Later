@@ -8,6 +8,7 @@ import { occupyOasisForVillage } from '../../../utils/oasis';
 import {
   getMovementDuration,
   getTravelDuration,
+  validateTroopDeparture,
 } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
@@ -90,6 +91,10 @@ export const oasisOccupationMovementResolver =
           }
         } else {
           errors.push('Target must be an oasis');
+        }
+
+        if (errors.length === 0) {
+          errors.push(...validateTroopDeparture(database, event));
         }
 
         return errors;
