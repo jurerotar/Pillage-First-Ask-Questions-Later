@@ -1,11 +1,11 @@
-import type { ChangeEvent } from 'react';
-import { Input, type InputProps } from 'app/components/ui/input';
+import type { InputProps } from 'app/components/ui/input';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from 'app/components/ui/popover';
 import { Slider } from 'app/components/ui/slider';
+import { SimulatorNumberInput } from './simulator-number-input';
 
 type LevelInputPopoverProps = {
   id: string;
@@ -30,30 +30,20 @@ export const LevelInputPopover = ({
   min = 0,
   max = 20,
 }: LevelInputPopoverProps) => {
-  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
-    onValueChange(event.currentTarget.valueAsNumber);
-  };
-
   return (
     <Popover>
       <PopoverTrigger
         id={id}
         nativeButton={false}
         render={
-          <Input
+          <SimulatorNumberInput
             aria-label={label}
-            autoComplete="off"
             className={className}
-            hideSpinner
             max={max}
             min={min}
             size={inputSize}
-            type="number"
             value={value}
-            onChange={handleInputChange}
-            onFocus={(event) => {
-              event.currentTarget.select();
-            }}
+            onValueChange={onValueChange}
           />
         }
       />

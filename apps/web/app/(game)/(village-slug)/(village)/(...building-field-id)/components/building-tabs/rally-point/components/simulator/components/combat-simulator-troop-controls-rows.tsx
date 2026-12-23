@@ -11,8 +11,8 @@ import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { UnitId } from '@pillage-first/types/models/unit';
 import { UnitTableUnitIcons } from 'app/(game)/components/unit-table';
 import { Checkbox } from 'app/components/ui/checkbox';
-import { Input } from 'app/components/ui/input';
 import { LevelInputPopover } from './level-input-popover';
+import { SimulatorNumberInput } from './simulator-number-input';
 
 type CombatSimulatorTroopControlsRowsProps = {
   id: string;
@@ -93,25 +93,14 @@ export const CombatSimulatorTroopControlsRows = ({
                     />
                   </div>
                 ) : (
-                  <Input
+                  <SimulatorNumberInput
                     aria-label={amountLabel}
-                    autoComplete="off"
                     className="mx-auto px-1 max-w-12 text-center"
-                    hideSpinner
-                    min={0}
                     size="fit"
-                    type="number"
                     value={troop?.amount ?? 0}
-                    onFocus={(event) => {
-                      event.currentTarget.select();
-                    }}
-                    onChange={(event) => {
+                    onValueChange={(amount) => {
                       onTroopsChange(
-                        updateTroopAmount(
-                          troops,
-                          unit.id,
-                          event.currentTarget.valueAsNumber || 0,
-                        ),
+                        updateTroopAmount(troops, unit.id, amount),
                       );
                     }}
                   />
