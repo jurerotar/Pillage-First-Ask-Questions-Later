@@ -10,6 +10,7 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
+import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-developer-settings';
 import { useHeroAdventures } from 'app/(game)/(village-slug)/hooks/use-hero-adventures';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { InformationPopover } from 'app/(game)/components/information-popover';
@@ -22,6 +23,7 @@ import {
   formatDuration,
   formatTime,
 } from 'app/utils/time';
+import { AdventureSurvivalWarning } from './adventure-survival-warning';
 
 const ageFormatOptions: FormatDurationOptions = {
   omitZeroSeconds: true,
@@ -36,6 +38,7 @@ export const HeroAdventures = () => {
   const { t } = useTranslation();
   const intl = useIntl();
   const { server } = useServer();
+  const { developerSettings } = useDeveloperSettings();
   const { available, completed, nextAvailableAt, startAdventure } =
     useHeroAdventures();
   const { errorBag } = useAdventuresActionsErrorBag();
@@ -57,7 +60,9 @@ export const HeroAdventures = () => {
   const firstWeek = formatDuration(weekDuration, intl, ageFormatOptions);
   const firstMonth = formatDuration(monthDuration, intl, ageFormatOptions);
 
-  const adventureDuration = getAdventureDuration(seed, completed, speed);
+  const adventureDuration = developerSettings.isInstantUnitTravelEnabled
+    ? 0
+    : getAdventureDuration(seed, completed, speed);
 
   return (
     <Section>
@@ -139,6 +144,9 @@ export const HeroAdventures = () => {
         </Text>
       </SectionContent>
       <SectionContent>
+        {canStartAdventure && (
+          <AdventureSurvivalWarning duration={adventureDuration} />
+        )}
         <Button
           disabled={!canStartAdventure}
           onClick={() => startAdventure()}

@@ -5,6 +5,10 @@ import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
 const SHORTEST_ADVENTURE_IN_SECONDS = 8 * 60;
 const LONGEST_ADVENTURE_IN_SECONDS = 12 * 60;
 
+export const calculateAdventureHealthLoss = (damageReduction: number) => {
+  return Math.max(0, 5 - damageReduction);
+};
+
 export const getAdventureDuration = (
   seed: Server['seed'],
   completedAdventures: number,

@@ -1,5 +1,6 @@
 import { adventureLootTable } from '@pillage-first/game-assets/loot-tables';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { calculateAdventureHealthLoss } from '@pillage-first/game-assets/utils/adventures';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { heroSchema } from '@pillage-first/types/models/hero';
 import { rollLootTable } from '@pillage-first/utils/loot-table';
@@ -57,7 +58,7 @@ const resolveAdventureMovement: Resolver<
 
   const healthAfter = Math.max(
     0,
-    healthBefore - Math.max(0, 5 - damageReduction),
+    healthBefore - calculateAdventureHealthLoss(damageReduction),
   );
 
   database.exec({

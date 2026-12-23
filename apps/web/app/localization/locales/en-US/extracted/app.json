@@ -1094,6 +1094,7 @@
   "Your hero is eager to explore and bring back rewards.": "Your hero is eager to explore and bring back rewards.",
   "Your hero is level {{level}}.": "Your hero is level {{level}}.",
   "Your hero is travelling. Arrives in ": "Your hero is travelling. Arrives in ",
+  "Your hero will die on this adventure. Wait for more health or equip protective gear.": "Your hero will die on this adventure. Wait for more health or equip protective gear.",
   "Your hero's equipment will give you advantages that will help you outperform your opponents. You may change your hero's equipment whenever your hero is not travelling. Items that affect villages or buildings apply to the village the hero is currently assigned to.": "Your hero's equipment will give you advantages that will help you outperform your opponents. You may change your hero's equipment whenever your hero is not travelling. Items that affect villages or buildings apply to the village the hero is currently assigned to.",
   "Your hero's home village is set to <villageLink>{{name}}</villageLink>. Should your hero die, it can only be revived from its home village.": "Your hero's home village is set to <villageLink>{{name}}</villageLink>. Should your hero die, it can only be revived from its home village.",
   "Your hero's home village is set to the current village. Should your hero die, it can only be revived from here.": "Your hero's home village is set to the current village. Should your hero die, it can only be revived from here.",
