@@ -70,6 +70,7 @@ export const CombatSimulatorDefenderControlsRow = ({
                   {canSetHero && (
                     <Button
                       aria-label={t('Swap roles')}
+                      className="text-foreground"
                       data-tooltip-content={t('Swap roles')}
                       data-tooltip-id="general-tooltip"
                       size="icon"
