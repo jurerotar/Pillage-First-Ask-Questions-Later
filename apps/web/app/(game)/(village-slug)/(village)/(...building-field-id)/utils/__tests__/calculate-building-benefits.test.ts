@@ -47,4 +47,38 @@ describe(calculateBuildingBenefits, () => {
     expect(defence.nextLevelValue).toBe(200);
     expect(bonus.nextLevelValue).toBe(1.806);
   });
+
+  test('shows Residence defence alongside its training duration', () => {
+    const residence = getBuildingDefinition('RESIDENCE');
+    const benefits = calculateBuildingBenefits(residence, 10, 'romans');
+
+    expect(benefits).toContainEqual(
+      expect.objectContaining({ effectId: 'residenceTrainingDuration' }),
+    );
+    expect(benefits).toContainEqual(
+      expect.objectContaining({
+        effectId: 'defence',
+        type: 'base',
+        currentLevelValue: 200,
+        nextLevelValue: 242,
+      }),
+    );
+  });
+
+  test('caps Residence defence at level 20', () => {
+    const residence = getBuildingDefinition('RESIDENCE');
+    const benefits = calculateBuildingBenefits(
+      residence,
+      residence.maxLevel,
+      'gauls',
+    );
+
+    expect(benefits).toContainEqual(
+      expect.objectContaining({
+        effectId: 'defence',
+        currentLevelValue: 800,
+        nextLevelValue: 800,
+      }),
+    );
+  });
 });
