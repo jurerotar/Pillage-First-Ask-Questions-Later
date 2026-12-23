@@ -86,8 +86,11 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
     ({ buildingId, level }) => buildingId === 'RALLY_POINT' && level > 0,
   );
 
-  const x = Number.parseInt(searchParams.get('x')!, 10) ?? coordinates.x;
-  const y = Number.parseInt(searchParams.get('y')!, 10) ?? coordinates.y;
+  const searchParamX = Number.parseInt(searchParams.get('x') ?? '', 10);
+  const searchParamY = Number.parseInt(searchParams.get('y') ?? '', 10);
+
+  const x = Number.isNaN(searchParamX) ? coordinates.x : searchParamX;
+  const y = Number.isNaN(searchParamY) ? coordinates.y : searchParamY;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
