@@ -9,6 +9,7 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useVillageBuilding } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { useMe } from 'app/(game)/(village-slug)/hooks/use-me';
 import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
@@ -247,13 +248,7 @@ export const HerosMansionOasis = () => {
   const { occupiableOasisInRange } = useOccupiableOasisInRange();
   const { currentVillage } = useCurrentVillage();
 
-  const heroMansionLevel = useMemo(() => {
-    return (
-      currentVillage.buildingFields.find(
-        ({ buildingId }) => buildingId === 'HEROS_MANSION',
-      )?.level ?? 0
-    );
-  }, [currentVillage.buildingFields]);
+  const heroMansionLevel = useVillageBuilding('HEROS_MANSION')?.level ?? 0;
 
   const oasisOccupiedByCurrentVillage = occupiableOasisInRange.filter(
     ({ village }) => {

@@ -35,6 +35,7 @@ import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useResourceAvailability } from 'app/(game)/(village-slug)/hooks/current-village/use-has-enough-resources';
 import { useHasEnoughStorageCapacity } from 'app/(game)/(village-slug)/hooks/current-village/use-has-enough-storage-capacity';
+import { useMeetsBuildingRequirements } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
 import { useComputedEffect } from 'app/(game)/(village-slug)/hooks/use-computed-effect';
 import { useCreateEvent } from 'app/(game)/(village-slug)/hooks/use-create-event';
 import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-developer-settings';
@@ -555,13 +556,9 @@ export const UnitImprovement = () => {
   const { errorBag: hasEnoughGranaryCapacityErrorBag } =
     useHasEnoughStorageCapacity('granaryCapacity', upgradeCost);
 
-  const smithyLevel =
-    currentVillage.buildingFields.find(
-      ({ buildingId }) => buildingId === 'SMITHY',
-    )?.level ?? 0;
-
-  const isSmithyLevelHigherThanNextUpgradeLevel =
-    smithyLevel >= unitVirtualLevel + 1;
+  const hasRequiredSmithyLevel = useMeetsBuildingRequirements([
+    ['SMITHY', unitVirtualLevel + 1],
+  ]);
 
   const errorBag = [
     ...hasEnoughResourcesErrorBag,
@@ -569,7 +566,7 @@ export const UnitImprovement = () => {
     ...hasEnoughGranaryCapacityErrorBag,
   ];
 
-  if (!isSmithyLevelHigherThanNextUpgradeLevel) {
+  if (!hasRequiredSmithyLevel) {
     errorBag.push(t('Your Smithy level is too low to start next upgrade.'));
   }
 

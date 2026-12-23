@@ -1,12 +1,11 @@
 import { useCallback, useMemo } from 'react';
-import type { Building } from '@pillage-first/types/models/building';
 import type { CatapultTarget } from '@pillage-first/types/models/game-event';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import {
   getCatapultTargetBuildingIds,
   getCatapultTargetCount,
 } from '@pillage-first/utils/game/combat';
-import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useVillageBuilding } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
 import type { UnitSelection } from '../utils/schema';
 
 type CatapultTargetData = {
@@ -40,15 +39,6 @@ const getSelectedCatapultCount = (units: UnitSelection[]) => {
   return selectedCatapultCount;
 };
 
-const getRallyPointLevel = (
-  buildingFields: { buildingId: Building['id']; level: number }[],
-) => {
-  return (
-    buildingFields.find(({ buildingId }) => buildingId === 'RALLY_POINT')
-      ?.level ?? 0
-  );
-};
-
 export const hasRequiredCatapultTargetData = (
   data: Pick<CatapultTargetData, 'catapultTargets'>,
   option: CatapultTargetsConfirmationOption,
@@ -71,11 +61,7 @@ export const getDefaultCatapultTargets = (
 };
 
 export const useCatapultTargets = (targetTribe: Tribe | undefined) => {
-  const { currentVillage } = useCurrentVillage();
-
-  const rallyPointLevel = useMemo(() => {
-    return getRallyPointLevel(currentVillage.buildingFields);
-  }, [currentVillage.buildingFields]);
+  const rallyPointLevel = useVillageBuilding('RALLY_POINT')?.level ?? 0;
 
   const catapultTargetBuildingIds = useMemo(() => {
     return getCatapultTargetBuildingIds(rallyPointLevel, targetTribe);

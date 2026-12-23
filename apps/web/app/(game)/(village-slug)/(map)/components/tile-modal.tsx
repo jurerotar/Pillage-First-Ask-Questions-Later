@@ -34,6 +34,10 @@ import { useMarketplaceMerchants } from 'app/(game)/(village-slug)/(village)/(..
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import {
+  useMeetsBuildingRequirements,
+  useVillageBuilding,
+} from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
 import { useGameNavigation } from 'app/(game)/(village-slug)/hooks/routes/use-game-navigation';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { useReputations } from 'app/(game)/(village-slug)/hooks/use-reputations';
@@ -365,12 +369,9 @@ type OasisTileModalAnimalsProps = {
 
 const OasisTileModalAnimals = ({ tile }: OasisTileModalAnimalsProps) => {
   const { t } = useTranslation();
-  const { currentVillage } = useCurrentVillage();
   const { tileTroops } = useTileTroops(tile.id);
 
-  const rallyPoint = currentVillage.buildingFields.find(
-    ({ buildingId, level }) => buildingId === 'RALLY_POINT' && level > 0,
-  );
+  const rallyPoint = useVillageBuilding('RALLY_POINT', 1);
 
   return (
     <div className="flex flex-col flex-wrap gap-2">
@@ -525,6 +526,8 @@ const FoundNewVillageAction = ({
   const { villageTroops } = useVillageTroops();
   const { currentVillage } = useCurrentVillage();
 
+  const hasRallyPoint = useMeetsBuildingRequirements([['RALLY_POINT', 1]]);
+
   const hasOngoingVillageFindEventOnThisTile = troopMovements.some(
     (movement) =>
       movement.type === 'troopMovementFindNewVillage' &&
@@ -538,12 +541,6 @@ const FoundNewVillageAction = ({
       </Text>
     );
   }
-
-  const hasRallyPoint = currentVillage.buildingFields.some(
-    ({ buildingId, level }) => {
-      return buildingId === 'RALLY_POINT' && level > 0;
-    },
-  );
 
   if (!hasRallyPoint) {
     return (

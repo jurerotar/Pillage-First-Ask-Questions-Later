@@ -15,6 +15,7 @@ import {
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { MainBuildingDemolitionTable } from 'app/(game)/(village-slug)/components/main-building-demolition-table';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useMeetsBuildingRequirements } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
 import { usePreferences } from 'app/(game)/(village-slug)/hooks/use-preferences';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
@@ -37,11 +38,9 @@ export const DemolishBuilding = () => {
   const { t } = useTranslation();
   const { currentVillage } = useCurrentVillage();
   const { preferences } = usePreferences();
-
-  const canDemolishBuildings =
-    (currentVillage.buildingFields.find(
-      ({ buildingId }) => buildingId === 'MAIN_BUILDING',
-    )?.level ?? 0) >= 10;
+  const canDemolishBuildings = useMeetsBuildingRequirements([
+    ['MAIN_BUILDING', 10],
+  ]);
 
   const demolishableBuildings = currentVillage.buildingFields.filter(
     ({ level }) => level > 0,

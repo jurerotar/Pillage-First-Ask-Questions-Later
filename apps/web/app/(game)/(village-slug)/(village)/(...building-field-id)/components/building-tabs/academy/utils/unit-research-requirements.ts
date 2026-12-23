@@ -4,6 +4,7 @@ import type {
   UnitResearchRequirement,
 } from '@pillage-first/types/models/unit';
 import type { Village } from '@pillage-first/types/models/village';
+import { findVillageBuilding } from 'app/(game)/(village-slug)/utils/village-buildings';
 
 type AssessedResearchRequirement = UnitResearchRequirement & {
   fulfilled: boolean;
@@ -15,17 +16,6 @@ type AssessUnitResearchReadinessReturn = {
   assessedRequirements: AssessedResearchRequirement[];
 };
 
-const assessBuildingLevelRequirement = (
-  requirement: UnitResearchRequirement,
-  village: Village,
-): boolean => {
-  const { buildingFields } = village;
-  return (
-    (buildingFields.find(({ buildingId: id }) => requirement.buildingId === id)
-      ?.level ?? 0) >= requirement.level
-  );
-};
-
 export const assessUnitResearchReadiness = (
   unitId: Unit['id'],
   village: Village,
@@ -34,7 +24,11 @@ export const assessUnitResearchReadiness = (
 
   const assessedRequirements: AssessedResearchRequirement[] =
     researchRequirements.map((requirement) => {
-      const fulfilled = assessBuildingLevelRequirement(requirement, village);
+      const fulfilled = !!findVillageBuilding(
+        village.buildingFields,
+        requirement.buildingId,
+        requirement.level,
+      );
 
       return {
         ...requirement,
