@@ -34,9 +34,10 @@ const FormFieldContext = createContext<FormFieldContextValue>(
 export const FormField = <
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
+  TTransformedValues = TFieldValues,
 >({
   ...props
-}: ControllerProps<TFieldValues, TName>) => {
+}: ControllerProps<TFieldValues, TName, TTransformedValues>) => {
   const value = useMemo(() => {
     return {
       name: props.name,
