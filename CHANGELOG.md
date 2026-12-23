@@ -1,3 +1,38 @@
+## Version 0.4.93
+
+#### Dec 23, 2026
+
+- [BugFix] Fixed an issue where using multiple experience scrolls at once only removed one from your hero's inventory.
+- [BugFix] Fixed an issue where you could start reviving your hero twice.
+- [BugFix] Your hero now continues producing the resource you selected after being revived.
+- [BugFix] Fixed an issue where your hero couldn't equip boots.
+- [BugFix] Your hero's travel time to and from an adventure now matches the time shown before you send them.
+- [BugFix] Your culture points are now updated as soon as you collect a quest reward.
+- [BugFix] Fixed an issue where you could send troops that had already left your village.
+- [BugFix] Troops returning home now benefit from their village's Tournament Square. This also applies to
+  reinforcements you call back.
+- [BugFix] Fixed an issue where the first 13 levels of the Horse Drinking Trough didn't reduce cavalry
+  training time by the correct amount.
+- [BugFix] Fixed an issue where Romans could queue more than five construction projects at once.
+- [BugFix] Downgrading or demolishing a Trapper now removes excess cages. Cages already in production can
+  no longer exceed the new capacity.
+- [BugFix] Fixed an issue where new farm lists were created in your current village even if you selected
+  a different village.
+- [BugFix] Oases you occupy are now removed from your farm lists.
+- [BugFix] The oasis animal finder now uses your current village's coordinates if you haven't specified
+  a starting point.
+- [BugFix] Changing tribes in the combat simulator no longer removes your hero.
+- [BugFix] You can now clear a number in the combat simulator before entering a new one.
+- [BugFix] Fixed an issue where tabs were hidden behind the "More" button even when there was enough room
+  to display them.
+- [BugFix] Fixed an issue where clicking on an option's name in a scrollable list didn't select it.
+- [BugFix] Long building names and other headings no longer overlap the bookmark and information buttons.
+- [BugFix] Numbers are now formatted according to your selected language.
+- [BugFix] Corrected the wheat cost of Hoplites and Spartan Catapults, the training time of Spartan Catapults
+  and the wheat consumption of Ephors.
+- [BugFix] Added missing names and descriptions for the Defensive Wall, Thicket and Natarian Wall.
+- [BugFix] Corrected the descriptions of the Stonemason, Cranny, Academy, Rally Point and Earth Wall.
+
 ## Version 0.4.92
 
 #### Dec 21, 2026
