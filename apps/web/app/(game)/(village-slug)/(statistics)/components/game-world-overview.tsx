@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { factionSchema } from '@pillage-first/types/models/faction';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
@@ -22,6 +21,7 @@ import {
   TableRow,
 } from 'app/components/ui/table';
 import { useIntl } from 'app/hooks/use-intl';
+import { GameWorldAge } from './game-world-age';
 
 const overviewTribes = tribeSchema.exclude(['nature', 'spartans']).options;
 
@@ -36,10 +36,6 @@ export const GameWorldOverview = () => {
 
     return `${formatNumber(value)} (${formatPercentage(percentage, false)})`;
   };
-
-  const serverStartDate = useMemo(() => {
-    return new Date(server.createdAt).toLocaleDateString();
-  }, [server.createdAt]);
 
   return (
     <Section>
@@ -70,10 +66,10 @@ export const GameWorldOverview = () => {
             </TableRow>
             <TableRow>
               <TableHeaderCell className="border-r-0 text-left">
-                <Text>{t('Start date')}</Text>
+                <Text>{t('Age')}</Text>
               </TableHeaderCell>
               <TableCell className="text-left">
-                <Text>{serverStartDate}</Text>
+                <GameWorldAge createdAt={server.createdAt} />
               </TableCell>
             </TableRow>
             <TableRow>
