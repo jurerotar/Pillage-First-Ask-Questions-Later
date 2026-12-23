@@ -7,7 +7,6 @@ import {
   calculateTotalPopulationForLevel,
   getBuildingDefinition,
 } from '@pillage-first/game-assets/utils/buildings';
-import { formatNumber } from '@pillage-first/utils/format';
 import { useEffectServerValue } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/hooks/use-effect-server-value';
 import { buildingEffectUnits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/constants/building-benefits';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
@@ -31,17 +30,20 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useIntl } from 'app/hooks/use-intl';
 
 type BenefitCellProps = {
   effect: CalculatedCumulativeEffect;
 };
 
 const BenefitCell = ({ effect }: BenefitCellProps) => {
+  const { formatNumber } = useIntl();
   const { hasEffect, serverEffectValue } = useEffectServerValue(
     effect.effectId,
   );
 
   const value = formatBuildingEffectValue(
+    formatNumber,
     effect,
     effect.currentLevelValue,
     hasEffect ? serverEffectValue : 1,
@@ -50,6 +52,7 @@ const BenefitCell = ({ effect }: BenefitCellProps) => {
 };
 
 export const BuildingStatsUpgradeBenefits = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { buildingField } = use(BuildingFieldContext);
   const tribe = useTribe();

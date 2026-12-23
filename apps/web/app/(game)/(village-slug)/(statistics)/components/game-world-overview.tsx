@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { factionSchema } from '@pillage-first/types/models/faction';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
-import { formatNumber, formatPercentage } from '@pillage-first/utils/format';
+import { formatPercentage } from '@pillage-first/utils/format';
 import { useGameWorldOverview } from 'app/(game)/(village-slug)/(statistics)/components/hooks/use-game-world-overview';
 import {
   OverflowContainer,
@@ -21,19 +21,21 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useIntl } from 'app/hooks/use-intl';
 
 const overviewTribes = tribeSchema.exclude(['nature', 'spartans']).options;
 
-const formatStatisticValue = (value: number, total: number) => {
-  const percentage = total === 0 ? 0 : value / total;
-
-  return `${formatNumber(value)} (${formatPercentage(percentage, false)})`;
-};
-
 export const GameWorldOverview = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { server } = useServer();
   const { gameWorldOverviewStatistics } = useGameWorldOverview();
+
+  const formatStatisticValue = (value: number, total: number) => {
+    const percentage = total === 0 ? 0 : value / total;
+
+    return `${formatNumber(value)} (${formatPercentage(percentage, false)})`;
+  };
 
   const serverStartDate = useMemo(() => {
     return new Date(server.createdAt).toLocaleDateString();

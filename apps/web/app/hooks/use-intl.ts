@@ -1,7 +1,9 @@
 import { use } from 'react';
+import { formatNumber } from '@pillage-first/utils/format';
 import { CookieContext } from 'app/providers/cookie-context';
 
 export type IntlFormatters = {
+  formatNumber: (value: number) => string;
   dateTime: Intl.DateTimeFormat;
   duration: Intl.DurationFormat;
   list: Intl.ListFormat;
@@ -21,6 +23,7 @@ export const useIntl = (): IntlFormatters => {
   }
 
   const formatters: IntlFormatters = {
+    formatNumber: (value) => formatNumber(value, locale),
     duration: new Intl.DurationFormat(locale, {
       style: 'narrow',
       secondsDisplay: 'always',

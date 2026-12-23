@@ -7,7 +7,6 @@ import type {
   Quest,
   QuestReward as QuestRewardType,
 } from '@pillage-first/types/models/quest';
-import { formatNumber } from '@pillage-first/utils/format';
 import {
   isHeroExperienceQuestReward,
   isQuestCollectable,
@@ -29,12 +28,14 @@ import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
 import { Pagination } from 'app/components/ui/pagination';
+import { useIntl } from 'app/hooks/use-intl';
 
 const overflow = (stored: number, capacity: number, amount: number) => {
   return Math.max(0, amount - Math.max(0, capacity - Math.floor(stored)));
 };
 
 const QuestOverflowWarning = ({ amount }: { amount: number }) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { wood, clay, iron, wheat } = use(
     CurrentVillageLiveResourcesSnapshotContext,

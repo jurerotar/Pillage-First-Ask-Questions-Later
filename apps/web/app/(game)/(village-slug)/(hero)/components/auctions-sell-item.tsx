@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
-import { formatNumber } from '@pillage-first/utils/format';
 import { AuctionFilters } from 'app/(game)/(village-slug)/(hero)/components/auction-filters';
 import { AuctionPrice } from 'app/(game)/(village-slug)/(hero)/components/auction-price';
 import { useAuctionFilters } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-auction-filters';
@@ -39,6 +38,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useIntl } from 'app/hooks/use-intl';
 
 const getEstimatedPriceRange = (
   basePrice: number,
@@ -52,6 +52,7 @@ const getEstimatedPriceRange = (
 };
 
 export const AuctionsSellItem = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { page, handlePageChange, ...auctionFilters } = useAuctionFilters();
   const { heroInventory } = useHeroInventory();

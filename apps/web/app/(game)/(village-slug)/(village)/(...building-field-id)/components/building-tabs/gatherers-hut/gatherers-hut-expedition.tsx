@@ -11,7 +11,6 @@ import {
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import { getTroopAmount } from '@pillage-first/types/models/troop';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import { useGatherersHutExpeditions } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/gatherers-hut/hooks/use-gatherers-hut-expeditions';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
@@ -65,6 +64,7 @@ import {
   TableRow,
 } from 'app/components/ui/table';
 import { useDialog } from 'app/hooks/use-dialog';
+import { useIntl } from 'app/hooks/use-intl';
 import { getFormErrorBag } from 'app/utils/forms';
 import { formatTime } from 'app/utils/time';
 
@@ -98,6 +98,7 @@ type ActiveGatheringPartyTableProps = {
 const ActiveGatheringPartyTable = ({
   events,
 }: ActiveGatheringPartyTableProps) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
 
   return (
@@ -151,6 +152,7 @@ const GatheringExpeditionConfirmationModal = ({
   onConfirm,
   formData,
 }: GatheringExpeditionConfirmationModalProps) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const tribe = useTribe();
 
@@ -209,6 +211,7 @@ const GatheringExpeditionConfirmationModal = ({
 };
 
 export const GatherersHutExpedition = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const tribe = useTribe();
   const { currentVillage } = useCurrentVillage();

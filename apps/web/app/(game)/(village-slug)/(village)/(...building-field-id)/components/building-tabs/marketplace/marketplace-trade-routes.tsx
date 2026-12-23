@@ -10,7 +10,6 @@ import { useTranslation } from 'react-i18next';
 import { LuEllipsis } from 'react-icons/lu';
 import { Link } from 'react-router';
 import type { TradeRoute } from '@pillage-first/types/models/trade-route';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import {
   OverflowContainer,
@@ -51,6 +50,7 @@ import {
   TableRow,
 } from 'app/components/ui/table';
 import { useDialog } from 'app/hooks/use-dialog';
+import { useIntl } from 'app/hooks/use-intl';
 import { invalidateQueries } from 'app/utils/react-query';
 import { formatTime } from 'app/utils/time';
 import { ResourceSelector } from './components/resource-selector';
@@ -184,6 +184,7 @@ const SavedTradeRoutes = ({
   onEdit: (route: TradeRoute) => void;
   routes: TradeRoute[];
 }) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const gameToast = useGameToast();
   const { apiClient } = use(ApiContext);

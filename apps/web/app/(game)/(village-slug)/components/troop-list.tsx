@@ -5,7 +5,6 @@ import { Tooltip } from 'react-tooltip';
 import { sortTroopsByUnitOrder } from '@pillage-first/game-assets/utils/troops';
 import type { Troop } from '@pillage-first/types/models/troop';
 import { partition } from '@pillage-first/utils/array';
-import { formatNumber } from '@pillage-first/utils/format';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useMediaQuery } from 'app/(game)/(village-slug)/hooks/dom/use-media-query';
 import { useGameLayoutState } from 'app/(game)/(village-slug)/hooks/use-game-layout-state';
@@ -13,8 +12,10 @@ import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-tr
 import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
 import { Text } from 'app/components/text';
+import { useIntl } from 'app/hooks/use-intl';
 
 const TroopListContent = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { currentVillage } = useCurrentVillage();
   const { villageTroops } = useVillageTroops();

@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
-import { formatNumber } from '@pillage-first/utils/format';
 import { AuctionPrice } from 'app/(game)/(village-slug)/(hero)/components/auction-price';
 import { useHeroAuctionHistory } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-hero-auction-history';
 import { ItemTooltip } from 'app/(game)/(village-slug)/(hero)/components/item-tooltip';
@@ -77,7 +76,9 @@ export const AuctionsTradeHistory = () => {
                         {t(`ITEMS.${item.name}.NAME`)}
                       </ItemTooltip>
                     </TableCell>
-                    <TableCell>{formatNumber(historyEntry.amount)}</TableCell>
+                    <TableCell>
+                      {intl.formatNumber(historyEntry.amount)}
+                    </TableCell>
                     <TableCell>
                       <AuctionPrice price={historyEntry.price} />
                     </TableCell>

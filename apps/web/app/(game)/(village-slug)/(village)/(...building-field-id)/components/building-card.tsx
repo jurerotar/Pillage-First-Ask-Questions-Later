@@ -42,6 +42,7 @@ import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
 import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
 import { useDialog } from 'app/hooks/use-dialog';
+import { useIntl } from 'app/hooks/use-intl';
 import { formatTime } from 'app/utils/time';
 
 type BuildingCardContextState = {
@@ -216,6 +217,7 @@ type BuildingBenefitProps = {
 };
 
 const BuildingBenefit = ({ effect, isMaxLevel }: BuildingBenefitProps) => {
+  const { formatNumber } = useIntl();
   const { serverEffectValueByEffectId } = use(BuildingFieldContext);
   const serverEffectValue = serverEffectValueByEffectId.get(effect.effectId);
 
@@ -237,6 +239,7 @@ const BuildingBenefit = ({ effect, isMaxLevel }: BuildingBenefitProps) => {
         {!isMaxLevel && effect.currentLevelValue !== effect.nextLevelValue && (
           <span>
             {formatBuildingEffectValue(
+              formatNumber,
               effect,
               effect.currentLevelValue,
               serverEffectValue,
@@ -246,6 +249,7 @@ const BuildingBenefit = ({ effect, isMaxLevel }: BuildingBenefitProps) => {
         )}
         <span>
           {formatBuildingEffectValue(
+            formatNumber,
             effect,
             isMaxLevel ? effect.currentLevelValue : effect.nextLevelValue,
             serverEffectValue,

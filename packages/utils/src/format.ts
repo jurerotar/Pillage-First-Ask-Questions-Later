@@ -37,10 +37,10 @@ export const formatPercentage = (num: number, isIncreasing = true): string => {
   return `${Math.round(percentage)}%`;
 };
 
-export const formatNumber = (number: number): string => {
+export const formatNumber = (number: number, locale: string): string => {
   if (!Number.isInteger(number)) {
     return 'NaN';
   }
 
-  return number.toLocaleString();
+  return number.toLocaleString(locale);
 };

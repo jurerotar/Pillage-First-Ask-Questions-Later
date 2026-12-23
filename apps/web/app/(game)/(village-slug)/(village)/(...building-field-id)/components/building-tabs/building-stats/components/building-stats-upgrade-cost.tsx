@@ -4,7 +4,6 @@ import {
   calculateBuildingCostForLevel,
   getBuildingDefinition,
 } from '@pillage-first/game-assets/utils/buildings';
-import { formatNumber } from '@pillage-first/utils/format';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import {
   OverflowContainer,
@@ -23,8 +22,10 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useIntl } from 'app/hooks/use-intl';
 
 export const BuildingStatsUpgradeCost = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { buildingField } = use(BuildingFieldContext);
   const { buildingId, level } = buildingField!;

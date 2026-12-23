@@ -6,7 +6,6 @@ import {
   TRAPPER_CAGE_COST,
 } from '@pillage-first/game-assets/utils/trapper';
 import { calculateMaxUnits } from '@pillage-first/game-assets/utils/units';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import {
   Section,
@@ -32,10 +31,12 @@ import { Button } from 'app/components/ui/button';
 import { Input } from 'app/components/ui/input';
 import { Progress } from 'app/components/ui/progress';
 import { Slider } from 'app/components/ui/slider';
+import { useIntl } from 'app/hooks/use-intl';
 import { formatTime } from 'app/utils/time';
 import { useTrapperCageStats } from './use-trapper-cage-stats';
 
 export const TrapperCages = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const currentResources = use(CurrentVillageLiveResourcesSnapshotContext);
   const { currentVillage } = useCurrentVillage();

@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import type { Resources as ResourcesType } from '@pillage-first/types/models/resource';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
@@ -10,6 +9,7 @@ import {
   DialogTitle,
 } from 'app/components/ui/dialog';
 import { Separator } from 'app/components/ui/separator';
+import { useIntl } from 'app/hooks/use-intl';
 import { formatTime } from 'app/utils/time';
 import type { VillageOption } from '../utils/villages';
 import { VillageLabel } from './village-label';
@@ -35,6 +35,7 @@ export const ResourceTransferConfirmationContent = ({
   merchantAmount,
   isPending,
 }: ResourceTransferConfirmationContentProps) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
 
   return (

@@ -7,7 +7,6 @@ import {
   getHunterLodgeCatchableAnimals,
 } from '@pillage-first/game-assets/utils/hunters-lodge';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import {
@@ -37,6 +36,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useIntl } from 'app/hooks/use-intl';
 import { formatTime } from 'app/utils/time';
 
 // TODO: These aren't localized
@@ -72,6 +72,7 @@ type WheatCostProps = {
 };
 
 const WheatCost = ({ amount, availableAmount }: WheatCostProps) => {
+  const { formatNumber } = useIntl();
   const isMissing = availableAmount !== undefined && amount > availableAmount;
 
   return (

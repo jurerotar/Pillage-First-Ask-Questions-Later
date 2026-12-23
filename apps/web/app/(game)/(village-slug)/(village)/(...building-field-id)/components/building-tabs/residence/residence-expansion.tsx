@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { calculateCulturePointsRequirementForVillageCount } from '@pillage-first/game-assets/utils/culture-points';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import {
   OverflowContainer,
@@ -23,11 +22,13 @@ import {
   TableRow,
 } from 'app/components/ui/table';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
+import { useIntl } from 'app/hooks/use-intl';
 
 const tabs = ['culture-points', 'culture-point-requirements'];
 const minimumRequirementRows = 20;
 
 const CulturePointRequirements = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { server } = useServer();
   const { culturePoints } = useCulturePoints();

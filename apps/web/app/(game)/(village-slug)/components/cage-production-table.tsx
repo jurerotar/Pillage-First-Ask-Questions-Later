@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { formatNumber } from '@pillage-first/utils/format';
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import type {
@@ -16,6 +15,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useIntl } from 'app/hooks/use-intl';
 
 type CageProductionTableProps = {
   type: CageProductionEventType;
@@ -26,6 +26,7 @@ export const CageProductionTable = ({
   type,
   batches,
 }: CageProductionTableProps) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const isAnimalCage = type === 'animalCageProduction';
 

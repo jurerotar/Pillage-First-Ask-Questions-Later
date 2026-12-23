@@ -7,7 +7,6 @@ import {
   calculateCulturePointsCelebrationReward,
 } from '@pillage-first/game-assets/utils/culture-points';
 import type { CulturePointsCelebrationType } from '@pillage-first/types/models/celebration';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
@@ -33,6 +32,7 @@ import { ApiContext } from 'app/(game)/providers/api-context';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
+import { useIntl } from 'app/hooks/use-intl';
 import { invalidateQueries } from 'app/utils/react-query';
 import { formatTime } from 'app/utils/time';
 
@@ -45,6 +45,7 @@ export const CelebrationCard = ({
   celebrationType,
   townHallLevel,
 }: CelebrationCardProps) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const gameToast = useGameToast();
   const { serverSpeed } = useServer();

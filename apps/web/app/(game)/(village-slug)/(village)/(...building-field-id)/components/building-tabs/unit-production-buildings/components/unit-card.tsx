@@ -24,7 +24,6 @@ import type {
 } from '@pillage-first/types/models/building';
 import type { TroopTrainingDurationEffectId } from '@pillage-first/types/models/effect';
 import type { Unit } from '@pillage-first/types/models/unit';
-import { formatNumber } from '@pillage-first/utils/format';
 import { assessUnitResearchReadiness } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/academy/utils/unit-research-requirements';
 import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/hooks/use-unit-research';
 import { useUnitImprovementLevel } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/unit-production-buildings/components/hooks/use-unit-improvement-level';
@@ -60,6 +59,7 @@ import {
   PopoverTrigger,
 } from 'app/components/ui/popover';
 import { Slider } from 'app/components/ui/slider';
+import { useIntl } from 'app/hooks/use-intl';
 import { formatTime } from 'app/utils/time';
 
 const defaultTroopTrainingDurationEffect = 'barracksTrainingDuration';
@@ -213,6 +213,7 @@ export const UnitOverview = ({ showUnitLevel = false }: UnitOverviewProps) => {
 };
 
 export const UnitOwnedTroops = () => {
+  const { formatNumber } = useIntl();
   const { unitId } = use(UnitCardContext);
   const { t } = useTranslation();
   const { villageUnitCount } = useVillageUnitCount(unitId);

@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import { useMarketplaceMerchants } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/marketplace/hooks/use-marketplace-merchants';
 import {
@@ -10,8 +9,10 @@ import { MerchantMovementTable } from 'app/(game)/(village-slug)/components/merc
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
+import { useIntl } from 'app/hooks/use-intl';
 
 export const MarketplaceMerchants = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { marketplaceLevel, availableMerchantAmount, merchant, totalCapacity } =
     useMarketplaceMerchants();

@@ -13,7 +13,6 @@ import { sortTroops } from '@pillage-first/game-assets/utils/troops';
 import type { CombatDto } from '@pillage-first/types/dtos/combat';
 import type { ReportDto as ReportType } from '@pillage-first/types/dtos/report';
 import type { BattleStatistics } from '@pillage-first/types/models/battle';
-import { formatNumber } from '@pillage-first/utils/format';
 import { calculateBattleUnitCasualties } from '@pillage-first/utils/game/combat';
 import { ItemTooltip } from 'app/(game)/(village-slug)/(hero)/components/item-tooltip';
 import { getReportSubject } from 'app/(game)/(village-slug)/(reports)/utils/report-subject';
@@ -49,6 +48,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useIntl } from 'app/hooks/use-intl';
 import { SiegeResultInformation } from './siege-result-information';
 
 type AdventureReport = Extract<ReportType, { type: 'adventure' }>;
@@ -149,6 +149,7 @@ type ReportItemProps = {
 };
 
 const ReportItem = ({ itemId, itemAmount }: ReportItemProps) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const item = getItemDefinition(itemId);
 
@@ -184,6 +185,7 @@ export const BattleParticipantTable = ({
   participant,
   participantRole,
 }: BattleParticipantTableProps) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { report: _report } = use(ReportContext);
 
@@ -401,6 +403,7 @@ const BattleInformationRow = ({
   outcome,
   siegeResults,
 }: BattleInformationRowProps) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
 
   if (siegeResults === null) {
@@ -561,35 +564,40 @@ type StatisticsRowProps = {
   values: [attacker: number, defender: number | null];
 };
 
-const StatisticsRow = ({ name, icons, values }: StatisticsRowProps) => (
-  <TableRow>
-    <TableCell className="text-left">{name}</TableCell>
-    <TableCell className="text-left">
-      <span className="inline-flex gap-2 items-center text-left">
-        <Icon
-          type={icons[0]}
-          className="size-5"
-        />
-        {formatNumber(Math.round(values[0]))}
-      </span>
-    </TableCell>
-    <TableCell className="text-left">
-      <span className="inline-flex gap-2 items-center">
-        <Icon
-          type={icons[1]}
-          className="size-5"
-        />
-        {values[1] === null ? '?' : formatNumber(Math.round(values[1]))}
-      </span>
-    </TableCell>
-  </TableRow>
-);
+const StatisticsRow = ({ name, icons, values }: StatisticsRowProps) => {
+  const { formatNumber } = useIntl();
+
+  return (
+    <TableRow>
+      <TableCell className="text-left">{name}</TableCell>
+      <TableCell className="text-left">
+        <span className="inline-flex gap-2 items-center text-left">
+          <Icon
+            type={icons[0]}
+            className="size-5"
+          />
+          {formatNumber(Math.round(values[0]))}
+        </span>
+      </TableCell>
+      <TableCell className="text-left">
+        <span className="inline-flex gap-2 items-center">
+          <Icon
+            type={icons[1]}
+            className="size-5"
+          />
+          {values[1] === null ? '?' : formatNumber(Math.round(values[1]))}
+        </span>
+      </TableCell>
+    </TableRow>
+  );
+};
 
 type ResourcesLostCellProps = {
   stats: BattleStatistics | null;
 };
 
 const ResourcesLostCell = ({ stats }: ResourcesLostCellProps) => {
+  const { formatNumber } = useIntl();
   const tooltipId = useId();
 
   if (stats === null) {
@@ -1091,6 +1099,7 @@ export const GatheringExpeditionReportTable = () => {
 };
 
 export const AdventureReportTable = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { report: _report } = use(ReportContext);
   const report = _report as AdventureReport;
