@@ -18,13 +18,20 @@ const resolveTrapperCageProduction: Resolver<
   GameEvent<'trapperCageProduction'>
 > = (database, args) => {
   const { villageId } = args;
+  const trapperLevel = getVillageBuildingLevel(database, villageId, 'TRAPPER');
 
   database.exec({
     sql: `
-      INSERT INTO trapper_cages (village_id, unit_id)
-      VALUES ($village_id, NULL);
+      INSERT INTO trapper_cages (village_id)
+      SELECT $village_id
+      WHERE (
+        SELECT COUNT(*) FROM trapper_cages WHERE village_id = $village_id
+      ) < $capacity;
     `,
-    bind: { $village_id: villageId },
+    bind: {
+      $village_id: villageId,
+      $capacity: calculateTrapperCapacity(trapperLevel),
+    },
   });
 
   return {

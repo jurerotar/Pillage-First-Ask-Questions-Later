@@ -12,6 +12,7 @@ import {
 import { selectTribeByVillageId } from '../../../queries/village-queries';
 import {
   getBuildingChangeDuration,
+  trimTrapperCages,
   validateDowngrade,
 } from '../../../utils/buildings';
 import { updatePlayerCulturePointsAt } from '../../../utils/culture-points';
@@ -47,6 +48,10 @@ const resolveBuildingDestruction: Resolver<GameEvent<'buildingDestruction'>> = (
 
   // Remove building field
   demolishBuilding(database, villageId, buildingFieldId);
+
+  if (buildingId === 'TRAPPER') {
+    trimTrapperCages(database, villageId, 0);
+  }
 
   // Remove or reset building effects depending on whether the building can be fully destroyed
   const tribe = database.selectValue({

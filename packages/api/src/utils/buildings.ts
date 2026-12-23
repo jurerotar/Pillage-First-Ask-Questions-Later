@@ -8,6 +8,7 @@ import {
   getBuildingDefinition,
   MAX_BUILDING_QUEUE_LENGTH,
 } from '@pillage-first/game-assets/utils/buildings';
+import { calculateTrapperCapacity } from '@pillage-first/game-assets/utils/trapper';
 import {
   type Building,
   buildingIdSchema,
@@ -521,6 +522,28 @@ export const getBuildingLevelChangeCost = (
   return calculateBuildingCostForLevel(buildingId, level);
 };
 
+export const trimTrapperCages = (
+  database: DbFacade,
+  villageId: number,
+  level: number,
+) => {
+  database.exec({
+    sql: `
+      DELETE FROM trapper_cages
+      WHERE unit_id IS NULL AND id IN (
+        SELECT id FROM trapper_cages
+        WHERE village_id = $village_id
+        ORDER BY unit_id IS NULL, id
+        LIMIT -1 OFFSET $capacity
+      );
+    `,
+    bind: {
+      $village_id: villageId,
+      $capacity: calculateTrapperCapacity(level),
+    },
+  });
+};
+
 export const applyBuildingLevelChange = (
   database: DbFacade,
   {
@@ -657,6 +680,10 @@ export const applyBuildingLevelChange = (
   const hasCapacityEffects = effects.some(({ effectId }) => {
     return effectId === 'warehouseCapacity' || effectId === 'granaryCapacity';
   });
+
+  if (level < previousLevel && buildingId === 'TRAPPER') {
+    trimTrapperCages(database, villageId, level);
+  }
 
   if (level < previousLevel && hasCapacityEffects) {
     updateResourceSiteResourcesAt(database, tileId, resolvesAt);

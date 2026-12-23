@@ -10,12 +10,17 @@ import {
   TRAPPER_CAGE_BASE_DURATION,
   TRAPPER_CAGE_COST,
 } from '@pillage-first/game-assets/utils/trapper';
-import { createTrapperCageProductionEventMock } from '@pillage-first/mocks/event';
+import {
+  createBuildingDestructionEventMock,
+  createTrapperCageProductionEventMock,
+} from '@pillage-first/mocks/event';
 import {
   getCreationRules,
   getDatabaseChangeCount,
 } from '../../../../utils/__tests__/event-resolver-helpers';
+import { applyBuildingLevelChange } from '../../../../utils/buildings';
 import { createEvents } from '../../../../utils/create-event';
+import { buildingDestructionResolver } from '../building-destruction-resolver';
 import { trapperCageProductionResolver } from '../trapper-cage-production-resolver';
 
 describe('creation validation', () => {
@@ -140,6 +145,8 @@ describe('event duration', () => {
 test('trapper cage production creates one free cage per event', async () => {
   using database = await prepareTestDatabase();
 
+  setTestBuildingLevel(database, 1, 'TRAPPER', 1);
+
   trapperCageProductionResolver.resolve(
     database,
     createTrapperCageProductionEventMock({
@@ -158,4 +165,74 @@ test('trapper cage production creates one free cage per event', async () => {
       schema: z.strictObject({ total: z.number(), free: z.number() }),
     }),
   ).toStrictEqual({ total: 1, free: 1 });
+});
+
+test('downgrading a Trapper removes only cages above the new capacity', async () => {
+  using database = await prepareTestDatabase();
+
+  setTestBuildingLevel(database, 1, 'TRAPPER', 2);
+
+  database.exec({
+    sql: 'INSERT INTO trapper_cages (village_id) SELECT 1 FROM tiles LIMIT 15',
+  });
+
+  applyBuildingLevelChange(database, {
+    villageId: 1,
+    buildingId: 'TRAPPER',
+    buildingFieldId: 20,
+    previousLevel: 2,
+    level: 1,
+    resolvesAt: Date.now(),
+  });
+
+  expect(
+    database.selectValue({
+      sql: 'SELECT COUNT(*) FROM trapper_cages WHERE village_id = 1',
+      schema: z.number(),
+    }),
+  ).toBe(10);
+});
+
+test('demolishing a Trapper removes its cages', async () => {
+  using database = await prepareTestDatabase();
+
+  setTestBuildingLevel(database, 1, 'TRAPPER', 1);
+  database.exec({ sql: 'INSERT INTO trapper_cages (village_id) VALUES (1)' });
+
+  buildingDestructionResolver.resolve(
+    database,
+    createBuildingDestructionEventMock({
+      villageId: 1,
+      buildingId: 'TRAPPER',
+      buildingFieldId: 20,
+      previousLevel: 1,
+    }),
+    createEvents,
+  );
+
+  expect(
+    database.selectValue({
+      sql: 'SELECT COUNT(*) FROM trapper_cages WHERE village_id = 1',
+      schema: z.number(),
+    }),
+  ).toBe(0);
+});
+
+test('queued cage production cannot exceed the reduced Trapper capacity', async () => {
+  using database = await prepareTestDatabase();
+
+  setTestBuildingLevel(database, 1, 'TRAPPER', 1);
+  database.exec({
+    sql: 'INSERT INTO trapper_cages (village_id) SELECT 1 FROM tiles LIMIT 10',
+  });
+
+  const before = getDatabaseChangeCount(database);
+
+  trapperCageProductionResolver.resolve(
+    database,
+    createTrapperCageProductionEventMock({ villageId: 1 }),
+    createEvents,
+  );
+
+  expect(getDatabaseChangeCount(database)).toBe(before);
 });

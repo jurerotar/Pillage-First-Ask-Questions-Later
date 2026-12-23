@@ -67,6 +67,12 @@ export const cachesToClearOnResolve: Handlers = {
       [culturePointsCacheKey],
       [currentVillageCacheKey],
       [effectsCacheKey],
+      ...(buildingId === 'TRAPPER'
+        ? affectedVillageIds.map((villageId) => [
+            trapperCagesCacheKey,
+            villageId,
+          ])
+        : []),
       ...(buildingId === 'RESIDENCE'
         ? affectedTileIds.map((tileId) => [loyaltyCacheKey, tileId])
         : []),
@@ -87,6 +93,12 @@ export const cachesToClearOnResolve: Handlers = {
       [culturePointsCacheKey],
       [currentVillageCacheKey],
       [effectsCacheKey],
+      ...(buildingId === 'TRAPPER'
+        ? affectedVillageIds.map((villageId) => [
+            trapperCagesCacheKey,
+            villageId,
+          ])
+        : []),
       ...(buildingId === 'RESIDENCE'
         ? affectedTileIds.map((tileId) => [loyaltyCacheKey, tileId])
         : []),
