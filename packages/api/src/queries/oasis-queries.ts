@@ -15,6 +15,7 @@ export const selectOasisOccupationContextQuery = `
       tile_id = $oasis_tile_id
   )
   SELECT
+    v.player_id,
     v.tile_id AS village_tile_id,
     po.village_id AS previous_owner_village_id,
     pv.tile_id AS previous_owner_tile_id

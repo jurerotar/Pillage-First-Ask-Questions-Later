@@ -149,6 +149,55 @@ describe('oasis-controllers', () => {
     expect(occupyingVillageId).toBe(village.id);
   });
 
+  test("occupyOasis removes the oasis only from the occupying player's farm lists", async () => {
+    using database = await prepareTestDatabase();
+
+    const [owner, other] = database.selectObjects({
+      sql: 'SELECT id, player_id, tile_id FROM villages GROUP BY player_id LIMIT 2',
+      schema: villageRowSchema,
+    });
+
+    const oasisTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM oasis WHERE village_id IS NULL LIMIT 1',
+      schema: z.number(),
+    })!;
+
+    database.exec({
+      sql: `
+        INSERT INTO farm_lists (village_id, name)
+        VALUES ($owner, 'First'), ($owner, 'Second'), ($other, 'Other');
+      `,
+      bind: { $owner: owner.id, $other: other.id },
+    });
+
+    database.exec({
+      sql: `
+        INSERT INTO farm_list_tiles (farm_list_id, tile_id)
+        SELECT id, $tile_id FROM farm_lists;
+      `,
+      bind: { $tile_id: oasisTileId },
+    });
+
+    occupyOasis(
+      database,
+      createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
+        path: { tileId: owner.tile_id, oasisTileId },
+      }),
+    );
+
+    const remainingLists = database.selectValues({
+      sql: `
+        SELECT name FROM farm_lists
+        JOIN farm_list_tiles ON farm_list_id = farm_lists.id
+        WHERE tile_id = $tile_id
+      `,
+      bind: { $tile_id: oasisTileId },
+      schema: z.string(),
+    });
+
+    expect(remainingLists).toStrictEqual(['Other']);
+  });
+
   test('occupyOasis should move oasis effects from previous owner', async () => {
     using database = await prepareTestDatabase();
 

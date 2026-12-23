@@ -7,6 +7,7 @@ import {
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { oasisReinforcementToReturnSchema } from '../http/controllers/schemas/oasis-schemas';
 import type { CreateEvents } from '../http/events/resolver';
+import { deletePlayerFarmListTileQuery } from '../queries/farm-list-queries';
 import {
   deleteOasisEffectsByTileIdQuery,
   insertOasisEffectsForVillageQuery,
@@ -23,6 +24,7 @@ type OccupyOasisForVillageResult = {
 };
 
 const oasisOccupationContextSchema = z.strictObject({
+  player_id: villageSchema.shape.playerId,
   village_tile_id: villageSchema.shape.tileId,
   previous_owner_village_id: nullableVillageIdSchema,
   previous_owner_tile_id: villageSchema.shape.tileId.nullable(),
@@ -47,6 +49,7 @@ export const occupyOasisForVillage = (
   timestamp: number,
 ): OccupyOasisForVillageResult => {
   const {
+    player_id: playerId,
     village_tile_id: villageTileId,
     previous_owner_village_id: previousOwnerVillageId,
     previous_owner_tile_id: previousOwnerTileId,
@@ -90,6 +93,14 @@ export const occupyOasisForVillage = (
     bind: {
       $oasis_tile_id: oasisTileId,
       $village_id: villageId,
+    },
+  });
+
+  db.exec({
+    sql: deletePlayerFarmListTileQuery,
+    bind: {
+      $player_id: playerId,
+      $tile_id: oasisTileId,
     },
   });
 

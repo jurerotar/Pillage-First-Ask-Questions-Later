@@ -4,6 +4,7 @@ import type { Tile } from '@pillage-first/types/models/tile';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import {
   effectsCacheKey,
+  farmListsCacheKey,
   occupiableOasisInRangeCacheKey,
 } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
@@ -69,6 +70,7 @@ export const useOccupiableOasisInRange = () => {
     },
     onSuccess: async (_data, _vars, _onMutateResult, context) => {
       await invalidateQueries(context, [
+        [farmListsCacheKey],
         [occupiableOasisInRangeCacheKey, currentVillage.tileId],
         [effectsCacheKey, currentVillage.tileId],
       ]);

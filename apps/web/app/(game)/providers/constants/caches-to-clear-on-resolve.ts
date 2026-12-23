@@ -8,6 +8,7 @@ import {
   currentVillageCacheKey,
   effectsCacheKey,
   eventsCacheKey,
+  farmListsCacheKey,
   gatherersHutExpeditionsCacheKey,
   heroCacheKey,
   heroInventoryCacheKey,
@@ -180,6 +181,7 @@ export const cachesToClearOnResolve: Handlers = {
   },
   troopMovementOasisOccupation: ({ affectedVillageIds }) => {
     return [
+      [farmListsCacheKey],
       [heroCacheKey],
       [reportListingsCacheKey],
       [tilesCacheKey],
