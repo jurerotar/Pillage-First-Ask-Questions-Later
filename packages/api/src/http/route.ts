@@ -1,27 +1,12 @@
-import type { Controller, ControllerOperation, Method } from './controller';
+import { match } from 'path-to-regexp';
+import type { Controller } from './controller';
 
-type ControllerRouteMetadata = {
-  path: string;
-  method: Method;
-  operation: ControllerOperation;
-};
+type RouteController = ((...args: never[]) => unknown) &
+  Pick<Controller, 'path' | 'method' | 'operation'>;
 
-export type Route<
-  TController extends ControllerRouteMetadata = ControllerRouteMetadata,
-> = {
-  path: TController['path'];
-  method: string;
-  controller: TController;
-};
-
-export const createRoute = <
-  TPath extends string,
-  TMethod extends Method,
-  TOperation extends ControllerOperation,
->(
-  controller: Controller<TPath, TMethod, TOperation>,
-): Route<Controller<TPath, TMethod, TOperation>> => ({
+export const createRoute = <T extends RouteController>(controller: T) => ({
   path: controller.path,
   method: controller.method.toUpperCase(),
   controller,
+  matcher: match(controller.path, { decode: false }),
 });

@@ -30,12 +30,6 @@ export type ControllerOperationConfig = Omit<
   response?: z.core.$ZodType;
 };
 
-type ResponseSchemaFor<TOperation> = TOperation extends {
-  response: infer TSchema extends z.core.$ZodType;
-}
-  ? TSchema
-  : never;
-
 type NormalizeControllerOperation<
   TOperation extends ControllerOperationConfig,
 > = Omit<TOperation, 'requestBody' | 'response' | 'responses'> &
@@ -56,14 +50,14 @@ type NormalizeControllerOperation<
         }
       ? { requestBody: TRequestBody }
       : unknown) &
-  (TOperation extends { response: z.core.$ZodType }
+  (TOperation extends { response: infer TSchema extends z.core.$ZodType }
     ? {
         responses: {
           '200': {
             description: string;
             content: {
               'application/json': {
-                schema: ResponseSchemaFor<TOperation>;
+                schema: TSchema;
               };
             };
           };
@@ -187,67 +181,33 @@ const normalizeControllerOperation = <
   operation: TOperation,
 ): NormalizeControllerOperation<TOperation> => {
   const { response, ...rest } = operation;
-  const normalizedRequestBody =
-    rest.requestBody instanceof z.ZodType
-      ? {
-          content: {
-            'application/json': {
-              schema: rest.requestBody,
-            },
-          },
-        }
-      : rest.requestBody;
+  if (rest.requestBody instanceof z.ZodType) {
+    rest.requestBody = {
+      content: { 'application/json': { schema: rest.requestBody } },
+    };
+  }
 
-  return {
-    ...rest,
-    ...(normalizedRequestBody ? { requestBody: normalizedRequestBody } : {}),
-    responses: response
-      ? {
-          '200': {
-            description: operation.summary ?? 'OK',
-            content: {
-              'application/json': {
-                schema: response,
-              },
-            },
-          },
-        }
-      : (operation.responses ?? {
-          '204': {
-            description: operation.summary ?? 'No Content',
-          },
-        }),
-  } as NormalizeControllerOperation<TOperation>;
+  if (response) {
+    rest.responses = {
+      '200': {
+        description: operation.summary ?? 'OK',
+        content: { 'application/json': { schema: response } },
+      },
+    };
+  } else {
+    rest.responses ??= {
+      '204': { description: operation.summary ?? 'No Content' },
+    };
+  }
+
+  return rest as NormalizeControllerOperation<TOperation>;
 };
 
-export function createController<
-  const TPath extends string,
-  const TOperation extends ControllerOperationConfig,
->(
-  path: TPath,
-  operation: TOperation,
-): <TReturn = SuccessResponseFor<TOperation>>(
-  fn: (
-    args: ControllerArgs<TPath, 'get', undefined, TOperation> & {
-      database: DbFacade;
-    },
-  ) => TReturn,
-) => Controller<
-  TPath,
-  'get',
-  NormalizeControllerOperation<TOperation>,
-  TReturn
->;
-
-export function createController<
-  const TPath extends string,
-  const TMethod extends Method,
-  const TOperation extends ControllerOperationConfig,
->(
-  path: TPath,
-  method: TMethod,
-  operation: TOperation,
-): <TReturn = SuccessResponseFor<TOperation>>(
+type ControllerFactory<
+  TPath extends string,
+  TMethod extends Method,
+  TOperation extends ControllerOperationConfig,
+> = <TReturn = SuccessResponseFor<TOperation>>(
   fn: (
     args: ControllerArgs<TPath, TMethod, undefined, TOperation> & {
       database: DbFacade;
@@ -259,6 +219,24 @@ export function createController<
   NormalizeControllerOperation<TOperation>,
   TReturn
 >;
+
+export function createController<
+  const TPath extends string,
+  const TOperation extends ControllerOperationConfig,
+>(
+  path: TPath,
+  operation: TOperation,
+): ControllerFactory<TPath, 'get', TOperation>;
+
+export function createController<
+  const TPath extends string,
+  const TMethod extends Method,
+  const TOperation extends ControllerOperationConfig,
+>(
+  path: TPath,
+  method: TMethod,
+  operation: TOperation,
+): ControllerFactory<TPath, TMethod, TOperation>;
 
 export function createController<
   const TPath extends string,

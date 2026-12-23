@@ -1,4 +1,3 @@
-import { match } from 'path-to-regexp';
 import {
   getBookmarks,
   updateBookmark,
@@ -157,7 +156,7 @@ import {
   rearrangeBuildingFields,
 } from './controllers/village-controllers';
 import { getArtifactsAroundVillage } from './controllers/world-items-controllers';
-import { createRoute, type Route } from './route';
+import { createRoute } from './route';
 
 export const apiRoutes = [
   // Server
@@ -331,9 +330,5 @@ export const apiRoutes = [
   createRoute(getTrapperCageStats),
 ] as const;
 
-type CompiledRoute = Route & { matcher: ReturnType<typeof match> };
-
-export const compiledApiRoutes: CompiledRoute[] = apiRoutes.map((route) => ({
-  ...route,
-  matcher: match(route.path, { decode: false }),
-}));
+export const compiledApiRoutes: readonly ReturnType<typeof createRoute>[] =
+  apiRoutes;
