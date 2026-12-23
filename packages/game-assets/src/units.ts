@@ -917,7 +917,7 @@ export const hunUnits: Unit[] = [
 export const spartanUnits: Unit[] = [
   {
     id: 'HOPLITE',
-    baseRecruitmentCost: [110, 185, 110, 40],
+    baseRecruitmentCost: [110, 185, 110, 35],
     baseRecruitmentDuration: 1_700_000,
     unitWheatConsumption: 1,
     attack: 50,
@@ -1038,8 +1038,8 @@ export const spartanUnits: Unit[] = [
   },
   {
     id: 'SPARTAN_CATAPULT',
-    baseRecruitmentCost: [550, 1240, 825, 125],
-    baseRecruitmentDuration: 0,
+    baseRecruitmentCost: [550, 1240, 825, 135],
+    baseRecruitmentDuration: 9_900_000,
     unitWheatConsumption: 6,
     attack: 50,
     infantryDefence: 60,
@@ -1059,7 +1059,7 @@ export const spartanUnits: Unit[] = [
     id: 'SPARTAN_CHIEF',
     baseRecruitmentCost: [33_450, 30_665, 36_240, 13_935],
     baseRecruitmentDuration: 77_550_000,
-    unitWheatConsumption: 1,
+    unitWheatConsumption: 4,
     attack: 40,
     infantryDefence: 60,
     cavalryDefence: 40,
