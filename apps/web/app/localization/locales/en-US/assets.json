@@ -516,7 +516,7 @@
     "STONEMASON": {
       "NAME": "Stonemason",
       "NAME_other": "Stonemasons",
-      "DESCRIPTION": "The Stonemason adds 5% building durability per level in this village."
+      "DESCRIPTION": "Each level of the Stonemason increases the durability of buildings in this village by 10%."
     },
     "EMBASSY": {
       "NAME": "Embassy",
@@ -586,7 +586,7 @@
     "ACADEMY": {
       "NAME": "Academy",
       "NAME_other": "Academies",
-      "DESCRIPTION": "New unit types can be researched and existing units can be improved in the Academy. By increasing its level, you can order the research of better units."
+      "DESCRIPTION": "Research new unit types in the Academy. Higher levels unlock more units for research."
     },
     "BARRACKS": {
       "NAME": "Barracks",
@@ -601,7 +601,7 @@
     "TEUTONIC_WALL": {
       "NAME": "Earth wall",
       "NAME_other": "Earth Walls",
-      "DESCRIPTION": "By building an Earth Wall, you can protect your village against the barbarian hordes of your enemies. The higher its level, the higher is the bonus given to your forces' defense. The Earth Wall can only be built by Teutons. The Earth Wall offers the lowest defence bonus but it is almost impossible to destroy it."
+      "DESCRIPTION": "The Teutonic Earth Wall is highly resistant to rams. Each level increases the defense of troops protecting the village."
     },
     "GREAT_BARRACKS": {
       "NAME": "Great Barracks",
@@ -641,7 +641,7 @@
     "RALLY_POINT": {
       "NAME": "Rally Point",
       "NAME_other": "Rally Points",
-      "DESCRIPTION": "Your village's troops gather here. From here, you can send them out to conquer, raid or reinforce other villages. If there are less attacking units than the level of the Rally Point, you can see the type of unit attacking."
+      "DESCRIPTION": "Your village's troops gather here. From here, you can send them out to conquer, raid or reinforce other villages. If the number of attacking troops is equal to or lower than the Rally Point level, you can see which unit types are attacking."
     },
     "STABLE": {
       "NAME": "Stable",
@@ -691,7 +691,7 @@
     "CRANNY": {
       "NAME": "Cranny",
       "NAME_other": "Crannies",
-      "DESCRIPTION": "The Cranny hides some of your resources in case the village gets attacked. These resources cannot get stolen. The capacity of Gallic crannies is 1.5 times larger. If a Teutonic hero attacks a village, Crannies can hide only 80% of their normal capacity."
+      "DESCRIPTION": "The Cranny protects resources from looting during attacks and raids. Gallic Crannies hide 100% more resources than those of other tribes at the same level."
     },
     "HORSE_DRINKING_TROUGH": {
       "NAME": "Horse Drinking Trough",
