@@ -30,11 +30,7 @@ import {
 } from 'app/components/ui/select';
 
 type SortOrder =
-  | 'lastOpenedDesc'
-  | 'lastOpenedAsc'
-  | 'createdDesc'
-  | 'createdAsc'
-  | 'name';
+  'lastOpenedDesc' | 'lastOpenedAsc' | 'createdDesc' | 'createdAsc' | 'name';
 
 const compareWorlds = (
   first: GameWorldListingEntry,

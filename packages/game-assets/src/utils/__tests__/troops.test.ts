@@ -40,24 +40,18 @@ describe(calculateTotalUnitWheatConsumption, () => {
 
 describe(calculateTotalCarryCapacity, () => {
   test('returns 0 for empty troop selection', () => {
-    expect(calculateTotalCarryCapacity([])).toBe(0);
+    expect(calculateTotalCarryCapacity({})).toBe(0);
   });
 
   test('sums carry capacity across troop types', () => {
     expect(
-      calculateTotalCarryCapacity([
-        { unitId: 'LEGIONNAIRE', amount: 10 },
-        { unitId: 'EQUITES_IMPERATORIS', amount: 3 },
-      ]),
+      calculateTotalCarryCapacity({ LEGIONNAIRE: 10, EQUITES_IMPERATORIS: 3 }),
     ).toBe(10 * 50 + 3 * 100);
   });
 
   test('includes units with no carry capacity', () => {
     expect(
-      calculateTotalCarryCapacity([
-        { unitId: 'ROMAN_RAM', amount: 5 },
-        { unitId: 'ROMAN_CATAPULT', amount: 2 },
-      ]),
+      calculateTotalCarryCapacity({ ROMAN_RAM: 5, ROMAN_CATAPULT: 2 }),
     ).toBe(0);
   });
 });

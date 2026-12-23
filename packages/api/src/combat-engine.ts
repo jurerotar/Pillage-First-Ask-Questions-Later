@@ -21,6 +21,7 @@ import {
   calculateCombatLossRates,
   calculateSiegePower,
   calculateTroopStrength,
+  createCombatStatistics,
   getBuildingDefence,
   getCatapultTargetBuildingIds,
   getCatapultTargetCount,
@@ -236,7 +237,7 @@ const calculateParticipantStatistics = (
   units: readonly BattleUnit[],
   troops: PreparedTroops,
 ) => {
-  const statistics = { supplyBefore: 0, supplyLost: 0, resourcesLost: 0 };
+  const statistics = createCombatStatistics();
 
   for (let index = 0; index < units.length; index += 1) {
     addCombatUnitStatistics(statistics, units[index], troops[index].definition);
@@ -473,16 +474,15 @@ export const resolveCombat = (
     calculateParticipantStatistics(units, defendingTroops[index].units),
   );
 
-  const defenderStatistics = {
-    supplyBefore: 0,
-    supplyLost: 0,
-    resourcesLost: 0,
-  };
+  const defenderStatistics = createCombatStatistics();
 
   for (const statistics of statisticsByDefender) {
     defenderStatistics.supplyBefore += statistics.supplyBefore;
     defenderStatistics.supplyLost += statistics.supplyLost;
     defenderStatistics.resourcesLost += statistics.resourcesLost;
+    for (const [index, loss] of statistics.resourcesLostByType.entries()) {
+      defenderStatistics.resourcesLostByType[index] += loss;
+    }
   }
 
   if (

@@ -1,12 +1,11 @@
 import type { z } from 'zod';
-import { sortTroops } from '@pillage-first/game-assets/utils/troops';
 import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
 import {
   type TroopMovementItemDto,
   troopMovementDisplayTroopsSchema,
   type troopMovementStatsItemDtoSchema,
 } from '@pillage-first/types/dtos/troop-movement';
-import type { Troop } from '@pillage-first/types/models/troop';
+import { getTroopAmount } from '@pillage-first/types/models/troop';
 import { isOffensiveTroopMovementType } from '@pillage-first/utils/guards/event';
 import type {
   getVillageTroopMovementStatsRowSchema,
@@ -20,27 +19,20 @@ export const mapTroopMovementRowToDto = (
 ): TroopMovementItemDto => {
   const { troops, loot } = row.meta;
 
+  const units = getUnitsByTribeWithHero(row.player_tribe);
   let displayTroops: TroopMovementItemDto['troops'];
+
   if (row.player_id !== playerId && isOffensiveTroopMovementType(row.type)) {
-    let total = 0;
-    const presentUnitIds = new Set<Troop['unitId']>();
+    const revealUnitTypes =
+      revealLimit > 0 && getTroopAmount(troops) <= revealLimit;
 
-    if (revealLimit > 0) {
-      for (const { unitId, amount } of troops) {
-        total += amount;
-        presentUnitIds.add(unitId);
-      }
-    }
-
-    const revealUnitTypes = revealLimit > 0 && total <= revealLimit;
-
-    displayTroops = getUnitsByTribeWithHero(row.player_tribe).map(({ id }) => ({
+    displayTroops = units.map(({ id }) => ({
       unitId: id,
-      amount: revealUnitTypes && !presentUnitIds.has(id) ? 0 : '?',
+      amount: revealUnitTypes && troops[id] === undefined ? 0 : '?',
     }));
   } else {
     displayTroops = troopMovementDisplayTroopsSchema.parse(
-      sortTroops(row.player_tribe, troops),
+      units.map(({ id }) => ({ unitId: id, amount: troops[id] ?? 0 })),
     );
   }
 

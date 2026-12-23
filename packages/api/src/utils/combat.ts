@@ -4,7 +4,6 @@ import type {
 } from '@pillage-first/types/models/combat';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
-import type { UnitId } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   calculateLootableCarryCapacity,
@@ -25,8 +24,7 @@ import {
 } from './zod/battle-schemas';
 
 type OffensiveMovement =
-  | GameEvent<'troopMovementAttack'>
-  | GameEvent<'troopMovementRaid'>;
+  GameEvent<'troopMovementAttack'> | GameEvent<'troopMovementRaid'>;
 
 export type MovementParticipant = Omit<CombatParticipant, 'heroStats'> & {
   tileId: number;
@@ -36,18 +34,10 @@ export const getCombatParticipants = (
   database: DbFacade,
   { originTileId, targetTileId, troops }: OffensiveMovement,
 ) => {
-  const amounts = new Map<UnitId, number>();
-
-  for (const { unitId, amount } of troops) {
-    amounts.set(unitId, (amounts.get(unitId) ?? 0) + amount);
-  }
-
   const rows = database.selectObjects({
     sql: selectCombatParticipantsQuery,
     bind: {
-      $attackers: JSON.stringify(
-        Array.from(amounts, ([unitId, amount]) => ({ unitId, amount })),
-      ),
+      $attackers: JSON.stringify(troops),
       $origin_tile_id: originTileId,
       $target_tile_id: targetTileId,
     },

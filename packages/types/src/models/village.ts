@@ -7,15 +7,7 @@ import { tileIdSchema } from './tile';
 
 // Used mostly in seeders
 export type VillageSize =
-  | 'xxs'
-  | 'xs'
-  | 'sm'
-  | 'md'
-  | 'lg'
-  | 'xl'
-  | '2xl'
-  | '3xl'
-  | '4xl';
+  'xxs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
 
 export const villageSchema = z.strictObject({
   id: z.number(),

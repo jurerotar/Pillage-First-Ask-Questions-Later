@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
 import { formatNumber } from '@pillage-first/utils/format';
 import { AuctionFilters } from 'app/(game)/(village-slug)/(hero)/components/auction-filters';
+import { AuctionPrice } from 'app/(game)/(village-slug)/(hero)/components/auction-price';
 import { useAuctionFilters } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-auction-filters';
 import { useHeroAuctionSellListings } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-hero-auctions';
 import { ItemTooltip } from 'app/(game)/(village-slug)/(hero)/components/item-tooltip';
@@ -185,7 +186,7 @@ export const AuctionsSellItem = () => {
                         />
                         <PopoverContent
                           align="end"
-                          className="w-48 rounded-lg p-2 shadow-xl"
+                          className="w-auto min-w-48 rounded-lg p-2 shadow-xl"
                         >
                           <div className="flex flex-col gap-2">
                             <PopoverClose
@@ -201,10 +202,10 @@ export const AuctionsSellItem = () => {
                                   }}
                                 >
                                   <span>{t('Sell now')}</span>
-                                  <span className="font-normal">
-                                    {formatNumber(instantPrice.minimum)}-
-                                    {formatNumber(instantPrice.maximum)}
-                                  </span>
+                                  <AuctionPrice
+                                    price={instantPrice.minimum}
+                                    maximum={instantPrice.maximum}
+                                  />
                                 </Button>
                               }
                             />
@@ -222,10 +223,10 @@ export const AuctionsSellItem = () => {
                                   }}
                                 >
                                   <span>{t('Auction')}</span>
-                                  <span className="font-normal">
-                                    {formatNumber(auctionPrice.minimum)}-
-                                    {formatNumber(auctionPrice.maximum)}
-                                  </span>
+                                  <AuctionPrice
+                                    price={auctionPrice.minimum}
+                                    maximum={auctionPrice.maximum}
+                                  />
                                 </Button>
                               }
                             />
@@ -281,7 +282,9 @@ export const AuctionsSellItem = () => {
                       </ItemTooltip>
                     </TableCell>
                     <TableCell>{formatNumber(listing.amount)}</TableCell>
-                    <TableCell>{formatNumber(listing.price)}</TableCell>
+                    <TableCell>
+                      <AuctionPrice price={listing.price} />
+                    </TableCell>
                     <TableCell>
                       <Countdown endsAt={listing.sellsAt} />
                     </TableCell>

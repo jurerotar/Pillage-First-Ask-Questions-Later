@@ -10,7 +10,9 @@ import {
   createRearrangeSourceFieldsTableQuery,
   deleteRearrangedBuildingFieldsQuery,
   dropRearrangeSourceFieldsTableQuery,
+  insertRearrangedBuildingFieldsMaterializedQuery,
   insertRearrangedBuildingFieldsQuery,
+  selectInvalidRearrangeSourceFieldCountMaterializedQuery,
   selectInvalidRearrangeSourceFieldCountQuery,
   selectOccupiableOasisInRangeQuery,
   selectVillageBySlugQuery,
@@ -171,59 +173,60 @@ export const rearrangeBuildingFields = createController(
       },
     });
 
-    const invalidSourceFieldCount = database.selectValue({
-      sql: selectInvalidRearrangeSourceFieldCountQuery,
-      bind: {
-        $updates: JSON.stringify(updates),
-      },
+    // On the 22-slot village layout, both queries benefited from materializing
+    // the JSON rows starting at 13 occupied movable fields. Sparse layouts regressed.
+    const materialize =
+      updates.length <= 22 &&
+      updates.filter(
+        ({ buildingFieldId, buildingId }) =>
+          buildingFieldId >= 19 && buildingFieldId <= 38 && buildingId !== null,
+      ).length >= 13;
+    const serializedUpdates = JSON.stringify(updates);
+    const sourceArgs = {
+      bind: { $updates: serializedUpdates },
       schema: numberSchema,
-    })!;
+    };
+    const invalidSourceFieldCount = materialize
+      ? database.selectValue({
+          sql: selectInvalidRearrangeSourceFieldCountMaterializedQuery,
+          ...sourceArgs,
+        })
+      : database.selectValue({
+          sql: selectInvalidRearrangeSourceFieldCountQuery,
+          ...sourceArgs,
+        });
 
-    if (invalidSourceFieldCount > 0) {
+    if (invalidSourceFieldCount! > 0) {
       throw new Error('Invalid rearranged building source field');
     }
 
-    database.exec({
-      sql: deleteRearrangedBuildingFieldsQuery,
-      bind: {
-        $village_id: villageId,
-        $updates: JSON.stringify(updates),
-      },
-    });
-
-    database.exec({
-      sql: insertRearrangedBuildingFieldsQuery,
-      bind: {
-        $village_id: villageId,
-        $updates: JSON.stringify(updates),
-      },
-    });
+    const bind = { $village_id: villageId, $updates: serializedUpdates };
+    database.exec({ sql: deleteRearrangedBuildingFieldsQuery, bind });
+    if (materialize) {
+      database.exec({
+        sql: insertRearrangedBuildingFieldsMaterializedQuery,
+        bind,
+      });
+    } else {
+      database.exec({ sql: insertRearrangedBuildingFieldsQuery, bind });
+    }
 
     // Keep building effects attached to the field that now contains their source building.
     database.exec({
       sql: updateRearrangedBuildingFieldEffectsQuery,
-      bind: {
-        $village_id: villageId,
-        $updates: JSON.stringify(updates),
-      },
+      bind,
     });
 
     // Update events
     // We only update events of types that have buildingFieldId and buildingId in meta
     database.exec({
       sql: updateRearrangedBuildingFieldEventsQuery,
-      bind: {
-        $village_id: villageId,
-        $updates: JSON.stringify(updates),
-      },
+      bind,
     });
 
     database.exec({
       sql: updateRearrangedScheduledBuildingUpgradesQuery,
-      bind: {
-        $village_id: villageId,
-        $updates: JSON.stringify(updates),
-      },
+      bind,
     });
 
     database.exec({

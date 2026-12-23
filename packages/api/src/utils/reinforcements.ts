@@ -1,21 +1,23 @@
 import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
-import type { Troop } from '@pillage-first/types/models/troop';
+import {
+  type Troop,
+  type TroopAmounts,
+  troopEntries,
+} from '@pillage-first/types/models/troop';
 import { nullableVillageIdSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { troopAmountSchema } from '../http/controllers/schemas/player-schemas';
+import { availableTroopAmountSchema } from '../http/controllers/schemas/player-schemas';
 import type { CreateEvents } from '../http/events/resolver';
 import { updateWheatProductionByTroopsAndTileIdEffectQuery } from '../queries/effect-queries';
 import { selectTroopAmountQuery } from '../queries/player-queries';
 import { selectVillageIdByTileIdQuery } from '../queries/village-queries';
 import { updateResourceSiteResourcesAt } from './resource-site';
-import { addTroops, removeTroops } from './troops';
+import { addTroops, getTroopBindings, removeTroops } from './troops';
 import { coercedBooleanSchema } from './zod/primitive-schemas';
-
-export type ReinforcementTroopSelection = Pick<Troop, 'unitId' | 'amount'>;
 
 export const moveTroopWheatConsumption = (
   database: DbFacade,
-  troops: ReinforcementTroopSelection[],
+  troops: TroopAmounts,
   sourceTileId: number,
   targetTileId: number,
   timestamp: number,
@@ -43,71 +45,47 @@ export const moveTroopWheatConsumption = (
   });
 };
 
-const toTroops = ({
-  troops,
-  tileId,
-  sourceTileId,
-}: {
-  troops: ReinforcementTroopSelection[];
-  tileId: number;
-  sourceTileId: number;
-}): Troop[] =>
-  troops.map((troop) => ({
-    ...troop,
-    tileId,
-    sourceTileId,
-  }));
+const assertTroopsAvailable = (
+  database: DbFacade,
+  tileId: number,
+  sourceTileId: number,
+  troops: TroopAmounts,
+) => {
+  const entries = troopEntries(troops);
 
-const assertTroopsAvailable = (database: DbFacade, troops: Troop[]) => {
-  if (troops.length === 1) {
-    const [troop] = troops;
+  if (entries.length === 1) {
+    const [[unitId, amount]] = entries;
     const availableAmount = database.selectValue({
       sql: selectTroopAmountQuery,
       bind: {
-        $unit_id: troop.unitId,
-        $tile_id: troop.tileId,
-        $source_tile_id: troop.sourceTileId,
+        $unit_id: unitId,
+        $tile_id: tileId,
+        $source_tile_id: sourceTileId,
       },
-      schema: troopAmountSchema,
+      schema: availableTroopAmountSchema,
     });
 
-    if ((availableAmount ?? 0) < troop.amount) {
+    if ((availableAmount ?? 0) < amount) {
       throw new Error('Not enough troops available');
     }
     return;
   }
 
-  // The UNIQUE troop key guarantees at most one match per aggregated request.
+  const bind = getTroopBindings(tileId, sourceTileId, troops);
+
   const hasUnavailableTroops = database.selectValue({
     sql: `
-      WITH requested_troops AS (
-        SELECT
-          unit_ids.id AS unit_id,
-          json_extract(troop.value, '$.tileId') AS tile_id,
-          json_extract(troop.value, '$.sourceTileId') AS source_tile_id,
-          SUM(json_extract(troop.value, '$.amount')) AS amount
-        FROM
-          jsonb_each($troops) AS troop
-          JOIN unit_ids
-            ON unit_ids.unit = json_extract(troop.value, '$.unitId')
-        GROUP BY
-          unit_ids.id,
-          tile_id,
-          source_tile_id
-      )
       SELECT EXISTS (
         SELECT 1
-        FROM
-          requested_troops
-          LEFT JOIN troops
-            ON troops.unit_id = requested_troops.unit_id
-            AND troops.tile_id = requested_troops.tile_id
-            AND troops.source_tile_id = requested_troops.source_tile_id
-        WHERE
-          COALESCE(troops.amount, 0) < requested_troops.amount
+        FROM json_each($amounts) AS requested
+          JOIN unit_ids u ON u.unit = requested.key
+          LEFT JOIN troops t ON t.unit_id = u.id
+            AND t.tile_id = $tile_id
+            AND t.source_tile_id = $source_tile_id
+        WHERE COALESCE(t.amount, 0) < requested.value
       );
     `,
-    bind: { $troops: JSON.stringify(troops) },
+    bind,
     schema: coercedBooleanSchema,
   })!;
 
@@ -118,26 +96,13 @@ const assertTroopsAvailable = (database: DbFacade, troops: Troop[]) => {
 
 export const moveStationedTroops = (
   database: DbFacade,
-  troops: ReinforcementTroopSelection[],
+  troops: TroopAmounts,
   source: Pick<Troop, 'tileId' | 'sourceTileId'>,
   target: Pick<Troop, 'tileId' | 'sourceTileId'>,
 ) => {
-  const sourceTroops = toTroops({
-    troops,
-    tileId: source.tileId,
-    sourceTileId: source.sourceTileId,
-  });
-
-  assertTroopsAvailable(database, sourceTroops);
-  removeTroops(database, sourceTroops);
-  addTroops(
-    database,
-    toTroops({
-      troops,
-      tileId: target.tileId,
-      sourceTileId: target.sourceTileId,
-    }),
-  );
+  assertTroopsAvailable(database, source.tileId, source.sourceTileId, troops);
+  removeTroops(database, source.tileId, source.sourceTileId, troops);
+  addTroops(database, target.tileId, target.sourceTileId, troops);
 };
 
 export const returnStationedTroops = (
@@ -145,18 +110,11 @@ export const returnStationedTroops = (
   database: DbFacade,
   originTileId: number,
   targetTileId: number,
-  homeTileId: number,
-  troops: ReinforcementTroopSelection[],
+  troops: TroopAmounts,
   startsAt?: number,
 ) => {
-  const selectedTroops = toTroops({
-    troops,
-    tileId: originTileId,
-    sourceTileId: homeTileId,
-  });
-
-  assertTroopsAvailable(database, selectedTroops);
-  removeTroops(database, selectedTroops);
+  assertTroopsAvailable(database, originTileId, targetTileId, troops);
+  removeTroops(database, originTileId, targetTileId, troops);
 
   const eventVillageId = database.selectValue({
     sql: selectVillageIdByTileIdQuery,
@@ -175,25 +133,15 @@ export const returnStationedTroops = (
     originTileId,
     targetTileId,
     originalMovementType: 'troopMovementReturnReinforcements',
-    troops: selectedTroops,
+    troops,
   });
 };
 
 export const removeStationedTroops = (
   database: DbFacade,
-  troops: ReinforcementTroopSelection[],
+  troops: TroopAmounts,
   source: Pick<Troop, 'tileId' | 'sourceTileId'>,
 ) => {
-  const selectedTroops = toTroops({
-    troops,
-    tileId: source.tileId,
-    sourceTileId: source.sourceTileId,
-  });
-
-  assertTroopsAvailable(database, selectedTroops);
-  removeTroops(database, selectedTroops);
-};
-
-export const hasHero = (troops: ReinforcementTroopSelection[]) => {
-  return troops.some(({ unitId }) => unitId === 'HERO');
+  assertTroopsAvailable(database, source.tileId, source.sourceTileId, troops);
+  removeTroops(database, source.tileId, source.sourceTileId, troops);
 };

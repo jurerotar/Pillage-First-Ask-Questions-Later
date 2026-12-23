@@ -9,6 +9,7 @@ import { calculateUnitUpgradeCostForLevel } from '@pillage-first/game-assets/uti
 import {
   createBuildingDestructionEventMock,
   createBuildingLevelChangeEventMock,
+  createResourceTransferEventMock,
   createUnitImprovementEventMock,
 } from '@pillage-first/mocks/event';
 import { buildingIdSchema } from '@pillage-first/types/models/building';
@@ -17,6 +18,7 @@ import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectEventByIdQuery } from '../../../queries/event-queries';
 import { updateResourceSiteResourcesByTileIdToValuesQuery } from '../../../queries/resource-site-queries';
+import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
 import { insertEvents } from '../../../utils/insert-events';
 import { insertScheduledBuildingUpgrade } from '../../../utils/scheduled-building-upgrades';
 import {
@@ -359,49 +361,44 @@ describe('event-controllers', () => {
       'Unrelated Target Village',
     );
 
-    database.exec({
-      sql: `
-        INSERT INTO events (type, starts_at, duration, village_id, meta)
-        VALUES
-          ('resourceTransfer', $outgoing_starts_at, 100, $source_village_id, $outgoing_meta),
-          ('resourceTransfer', $incoming_starts_at, 100, $target_village_id, $incoming_meta),
-          ('resourceTransfer', $unrelated_starts_at, 100, $target_village_id, $unrelated_meta);
-      `,
-      bind: {
-        $outgoing_starts_at: 1000,
-        $incoming_starts_at: 2000,
-        $unrelated_starts_at: 500,
-        $source_village_id: sourceVillage.id,
-        $target_village_id: targetVillage.id,
-        $outgoing_meta: JSON.stringify({
-          originTileId: sourceVillage.tileId,
-          targetTileId: targetVillage.tileId,
-          targetVillageId: targetVillage.id,
-          resources: { wood: 100, clay: 50, iron: 25, wheat: 10 },
-          merchantAmount: 1,
-          repeatRemaining: 0,
-          repeatResources: { wood: 100, clay: 50, iron: 25, wheat: 10 },
-        }),
-        $incoming_meta: JSON.stringify({
-          originTileId: targetVillage.tileId,
-          targetTileId: sourceVillage.tileId,
-          targetVillageId: sourceVillage.id,
-          resources: { wood: 10, clay: 25, iron: 50, wheat: 100 },
-          merchantAmount: 1,
-          repeatRemaining: 0,
-          repeatResources: { wood: 10, clay: 25, iron: 50, wheat: 100 },
-        }),
-        $unrelated_meta: JSON.stringify({
-          originTileId: targetVillage.tileId,
-          targetTileId: unrelatedVillage.tileId,
-          targetVillageId: unrelatedVillage.id,
-          resources: { wood: 1, clay: 1, iron: 1, wheat: 1 },
-          merchantAmount: 1,
-          repeatRemaining: 0,
-          repeatResources: { wood: 1, clay: 1, iron: 1, wheat: 1 },
-        }),
-      },
-    });
+    insertEvents(database, [
+      createResourceTransferEventMock({
+        villageId: sourceVillage.id,
+        startsAt: 1000,
+        duration: 100,
+        originTileId: sourceVillage.tileId,
+        targetTileId: targetVillage.tileId,
+        targetVillageId: targetVillage.id,
+        resources: { wood: 100, clay: 50, iron: 25, wheat: 10 },
+        merchantAmount: 1,
+        repeatRemaining: 0,
+        repeatResources: { wood: 100, clay: 50, iron: 25, wheat: 10 },
+      }),
+      createResourceTransferEventMock({
+        villageId: targetVillage.id,
+        startsAt: 2000,
+        duration: 100,
+        originTileId: targetVillage.tileId,
+        targetTileId: sourceVillage.tileId,
+        targetVillageId: sourceVillage.id,
+        resources: { wood: 10, clay: 25, iron: 50, wheat: 100 },
+        merchantAmount: 1,
+        repeatRemaining: 0,
+        repeatResources: { wood: 10, clay: 25, iron: 50, wheat: 100 },
+      }),
+      createResourceTransferEventMock({
+        villageId: targetVillage.id,
+        startsAt: 500,
+        duration: 100,
+        originTileId: targetVillage.tileId,
+        targetTileId: unrelatedVillage.tileId,
+        targetVillageId: unrelatedVillage.id,
+        resources: { wood: 1, clay: 1, iron: 1, wheat: 1 },
+        merchantAmount: 1,
+        repeatRemaining: 0,
+        repeatResources: { wood: 1, clay: 1, iron: 1, wheat: 1 },
+      }),
+    ]);
 
     const events = getVillageEventsByType(
       database,
@@ -437,7 +434,8 @@ describe('event-controllers', () => {
     const startsAt = now;
     const duration = 100_000;
 
-    insertEvents(database, [
+    const eventId = insertEventFixture(
+      database,
       createBuildingLevelChangeEventMock({
         startsAt,
         duration,
@@ -446,12 +444,7 @@ describe('event-controllers', () => {
         level: 1,
         previousLevel: 0,
       }),
-    ]);
-
-    const eventId = database.selectValue({
-      sql: 'SELECT last_insert_rowid() AS eventId',
-      schema: z.number(),
-    })!;
+    );
 
     // Set low resources to avoid warehouse capacity cap
     database.exec({
@@ -506,7 +499,8 @@ describe('event-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
 
-    insertEvents(database, [
+    const eventId = insertEventFixture(
+      database,
       createBuildingLevelChangeEventMock({
         startsAt,
         duration,
@@ -515,12 +509,7 @@ describe('event-controllers', () => {
         level: 1,
         previousLevel: 0,
       }),
-    ]);
-
-    const eventId = database.selectValue({
-      sql: 'SELECT last_insert_rowid() as id',
-      schema: z.number(),
-    })!;
+    );
 
     // Set low resources to avoid warehouse capacity cap
     database.exec({
@@ -582,7 +571,8 @@ describe('event-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
 
-    insertEvents(database, [
+    const eventId = insertEventFixture(
+      database,
       createBuildingLevelChangeEventMock({
         startsAt,
         duration,
@@ -591,12 +581,7 @@ describe('event-controllers', () => {
         level: 1,
         previousLevel: 0,
       }),
-    ]);
-
-    const eventId = database.selectValue({
-      sql: 'SELECT last_insert_rowid() as id',
-      schema: z.number(),
-    })!;
+    );
 
     // Set low resources to avoid warehouse capacity cap
     database.exec({
@@ -644,6 +629,45 @@ describe('event-controllers', () => {
     vi.useRealTimers();
   });
 
+  test('a repeated cancellation cannot remove a replacement upgrade', async () => {
+    using database = await prepareTestDatabase();
+
+    const queue = (unitId: 'PHALANX' | 'SWORDSMAN') => {
+      const eventId = insertEventFixture(
+        database,
+        createUnitImprovementEventMock({ villageId: 1, unitId }),
+      );
+
+      return eventId;
+    };
+
+    const eventId = queue('PHALANX');
+
+    const cancel = () =>
+      cancelUnitImprovementEvent(
+        database,
+        createControllerArgs<
+          '/events/unit-improvement-event/:eventId',
+          'delete'
+        >({
+          path: { eventId },
+        }),
+      );
+
+    cancel();
+
+    const replacementId = queue('SWORDSMAN');
+
+    expect(cancel).not.toThrow();
+    expect(
+      database.selectValue({
+        sql: 'SELECT COUNT(*) FROM events WHERE id = $id;',
+        bind: { $id: replacementId },
+        schema: z.number(),
+      }),
+    ).toBe(1);
+  });
+
   test('cancelUnitImprovementEvent should delete the event and refund the full upgrade cost', async () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
@@ -656,7 +680,8 @@ describe('event-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(startsAt + 10_000); // Set time to somewhere in the middle of the upgrade
 
-    insertEvents(database, [
+    const eventId = insertEventFixture(
+      database,
       createUnitImprovementEventMock({
         startsAt,
         duration,
@@ -664,12 +689,7 @@ describe('event-controllers', () => {
         unitId,
         level,
       }),
-    ]);
-
-    const eventId = database.selectValue({
-      sql: 'SELECT last_insert_rowid() as id',
-      schema: z.number(),
-    })!;
+    );
 
     // Set baseline resources to avoid warehouse capacity caps during refund
     database.exec({

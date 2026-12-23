@@ -7,6 +7,7 @@ import { buildingLevelChangeResolver } from './resolvers/building-level-change-r
 import { gatherersHutGatheringTripResolver } from './resolvers/gatherers-hut-gathering-trip-resolver';
 import { heroRevivalResolver } from './resolvers/hero-revival-resolver';
 import { huntersLodgeHuntResolver } from './resolvers/hunters-lodge-hunt-resolver';
+import { oasisRepopulationResolver } from './resolvers/oasis-repopulation-resolver';
 import { resourceTransferResolver } from './resolvers/resource-transfer-resolver';
 import { tradeRouteResolver } from './resolvers/trade-route-resolver';
 import { trapperCageProductionResolver } from './resolvers/trapper-cage-production-resolver';
@@ -39,6 +40,7 @@ const gameEventResolvers: GameEventResolverMap = {
   troopMovementRaid: raidMovementResolver,
   troopMovementOasisOccupation: oasisOccupationMovementResolver,
   troopMovementAdventure: adventureMovementResolver,
+  oasisRepopulation: oasisRepopulationResolver,
   heroRevival: heroRevivalResolver,
   unitResearch: unitResearchResolver,
   unitImprovement: unitImprovementResolver,

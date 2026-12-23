@@ -22,15 +22,14 @@ export const selectPlayerVillageListingQuery = `
     v.name,
     v.slug,
     COALESCE((
-      SELECT SUM(CASE WHEN ei.effect = 'wheatProduction' THEN e.value * -1 ELSE 0 END)
+      SELECT SUM(-e.value)
       FROM effects e
-        JOIN effect_ids ei ON ei.id = e.effect_id
       WHERE
         e.tile_id = v.tile_id
-        AND e.effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
-        AND e.type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
-        AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
-        AND e.source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
+        AND e.effect_id = 1 /* wheatProduction */
+        AND e.type_id = 1 /* base */
+        AND e.scope_id = 2 /* village */
+        AND e.source_id = 1 /* building */
         AND e.source_specifier = 0
     ), 0) AS population,
     rfc.resource_field_composition AS resource_field_composition
@@ -51,7 +50,7 @@ export const selectPlayerVillagesWithPopulationQuery = `
     v.name,
     v.slug,
     rfc.resource_field_composition AS resource_field_composition,
-    COALESCE(SUM(CASE WHEN ei.effect = 'wheatProduction' THEN e.value * -1 ELSE 0 END), 0) AS population,
+    COALESCE(SUM(-e.value), 0) AS population,
     COALESCE(
       (
         SELECT JSON_GROUP_ARRAY(
@@ -107,12 +106,11 @@ export const selectPlayerVillagesWithPopulationQuery = `
       JOIN tiles t ON t.id = v.tile_id
       LEFT JOIN resource_field_composition_ids rfc ON t.resource_field_composition_id = rfc.id
       LEFT JOIN effects e ON e.tile_id = v.tile_id
-        AND e.effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
-        AND e.type_id = (SELECT id FROM effect_type_ids WHERE type = 'base')
-        AND e.scope_id = (SELECT id FROM effect_scope_ids WHERE scope = 'village')
-        AND e.source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
+        AND e.effect_id = 1 /* wheatProduction */
+        AND e.type_id = 1 /* base */
+        AND e.scope_id = 2 /* village */
+        AND e.source_id = 1 /* building */
         AND e.source_specifier = 0
-      LEFT JOIN effect_ids ei ON ei.id = e.effect_id
   WHERE
     v.player_id = $player_id
   GROUP BY
@@ -164,12 +162,15 @@ export const selectVillageUnitCountQuery = `
     ) AS at_home,
     COALESCE(
       (
-        SELECT SUM(CAST(JSON_EXTRACT(troop.value, '$.amount') AS INTEGER))
+        SELECT SUM(json_extract(e.meta, '$.troops.' || $unit_id))
         FROM
           events e
-            JOIN jsonb_each(e.meta, '$.troops') AS troop
             JOIN village v
-              ON CAST(JSON_EXTRACT(troop.value, '$.sourceTileId') AS INTEGER) = v.tile_id
+              ON CASE e.type
+                WHEN 'troopMovementReturn' THEN (e.meta ->> '$.targetTileId') = v.tile_id
+                WHEN 'gatherersHutGatheringTrip' THEN e.village_id = $village_id
+                ELSE (e.meta ->> '$.originTileId') = v.tile_id
+              END
         WHERE
           -- Only these event payloads carry troops; use the existing type index.
           e.type IN (
@@ -179,8 +180,6 @@ export const selectVillageUnitCountQuery = `
             'troopMovementOasisOccupation', 'troopMovementAdventure',
             'gatherersHutGatheringTrip'
           )
-          AND JSON_TYPE(e.meta, '$.troops') = 'array'
-          AND JSON_EXTRACT(troop.value, '$.unitId') = $unit_id
       ),
       0
     ) AS in_transit,
@@ -210,7 +209,7 @@ export const selectWoundedTroopsByVillageQuery = `
   WHERE
     wt.village_id = $village_id
   ORDER BY
-    ui.id;
+    wt.unit_id;
 `;
 
 export const updateVillageNameQuery = `

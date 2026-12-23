@@ -8,7 +8,7 @@ import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { mapResourceBundle } from '@pillage-first/types/models/resource';
 import { speedSchema } from '@pillage-first/types/models/server';
 import { insertHeroItemIntoHeroInventoryQuery } from '../../../queries/hero-queries';
-import { requireVillageBuildingLevel } from '../../../utils/buildings';
+import { getVillageBuildingLevel } from '../../../utils/buildings';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
@@ -36,12 +36,14 @@ export const animalCageProductionResolver =
   defineEventResolver<'animalCageProduction'>(
     (database, event) => ({
       validate: () => {
-        requireVillageBuildingLevel(
-          database,
-          event.villageId,
-          'HUNTERS_LODGE',
-          "Hunter's Lodge does not exist",
-        );
+        if (
+          getVillageBuildingLevel(database, event.villageId, 'HUNTERS_LODGE') <
+          1
+        ) {
+          return ["Hunter's Lodge does not exist"];
+        }
+
+        return [];
       },
       cost: () => {
         const isFreeUnitTrainingEnabled = database.selectValue({

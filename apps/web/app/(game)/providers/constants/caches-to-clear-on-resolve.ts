@@ -12,12 +12,14 @@ import {
   heroCacheKey,
   heroInventoryCacheKey,
   loyaltyCacheKey,
+  oasisAnimalFinderCacheKey,
   occupiableOasisInRangeCacheKey,
   questsCacheKey,
   reportListingsCacheKey,
   scheduledBuildingUpgradesCacheKey,
   sentReinforcementsCacheKey,
   tilesCacheKey,
+  tileTroopsCacheKey,
   tradeRoutesCacheKey,
   trapperCagesCacheKey,
   troopMovementsCacheKey,
@@ -149,6 +151,10 @@ export const cachesToClearOnResolve: Handlers = {
       ...getVillageUnitCountQueryKeys(affectedVillageIds),
     ];
   },
+  oasisRepopulation: ({ affectedTileIds }) => [
+    [oasisAnimalFinderCacheKey],
+    ...affectedTileIds.map((tileId) => [tileTroopsCacheKey, tileId]),
+  ],
   troopMovementAttack: ({ affectedVillageIds, affectedTileIds }) => {
     return [
       [currentVillageCacheKey],

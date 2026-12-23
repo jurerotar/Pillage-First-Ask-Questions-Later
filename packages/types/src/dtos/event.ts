@@ -9,7 +9,10 @@ import {
   scoutingTargetSchema,
 } from '../models/game-event';
 import { resourceBundleSchema, resourcesSchema } from '../models/resource';
-import { troopSchema } from '../models/troop';
+import {
+  nonEmptyTroopAmountsSchema,
+  troopAmountsSchema,
+} from '../models/troop';
 import { unitIdSchema } from '../models/unit';
 
 // Base shape for API events; specific event types add extra fields via looseObject
@@ -42,7 +45,7 @@ const buildingEventSchema = {
 
 const troopMovementEventSchema = {
   ...villageEventSchema,
-  troops: z.array(troopSchema),
+  troops: troopAmountsSchema,
   originTileId: tileIdSchema,
   targetTileId: tileIdSchema,
   scoutingTarget: scoutingTargetSchema.optional(),
@@ -141,7 +144,7 @@ export const createEventDtoSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('gatherersHutGatheringTrip'),
     ...villageEventSchema,
-    troops: z.array(troopSchema).min(1),
+    troops: nonEmptyTroopAmountsSchema,
   }),
   z.strictObject({
     type: gameEventTypeSchema.extract([
@@ -154,13 +157,19 @@ export const createEventDtoSchema = z.discriminatedUnion('type', [
       'troopMovementAdventure',
     ]),
     ...troopMovementEventSchema,
-    troops: z.array(troopSchema).min(1),
+    troops: nonEmptyTroopAmountsSchema,
   }),
   z.strictObject({
     type: z.literal('troopMovementReturn'),
     ...troopMovementEventSchema,
     originalMovementType: returnMovementTypeSchema,
     loot: resourceBundleSchema.optional(),
+  }),
+  z.strictObject({
+    type: z.literal('oasisRepopulation'),
+    villageId: z.null(),
+    oasisTileId: tileIdSchema,
+    ...optionalTimingSchema,
   }),
   z.strictObject({
     type: z.literal('heroRevival'),

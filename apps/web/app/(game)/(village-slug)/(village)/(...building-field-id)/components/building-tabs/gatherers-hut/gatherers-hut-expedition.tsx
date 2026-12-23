@@ -9,7 +9,8 @@ import {
   calculateGatherersHutPartySize,
 } from '@pillage-first/game-assets/utils/gatherers-hut';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import type { Troop } from '@pillage-first/types/models/troop';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
+import { getTroopAmount } from '@pillage-first/types/models/troop';
 import { formatNumber } from '@pillage-first/utils/format';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import { useGatherersHutExpeditions } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/gatherers-hut/hooks/use-gatherers-hut-expeditions';
@@ -34,7 +35,10 @@ import {
   troopFormChecks,
   unitSelectionSchema,
 } from 'app/(game)/(village-slug)/components/send-troops/utils/schema';
-import { createUnitSelections } from 'app/(game)/(village-slug)/components/send-troops/utils/troop-form';
+import {
+  createUnitSelections,
+  getSelectedTroopAmounts,
+} from 'app/(game)/(village-slug)/components/send-troops/utils/troop-form';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useCreateEvent } from 'app/(game)/(village-slug)/hooks/use-create-event';
 import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-developer-settings';
@@ -69,7 +73,7 @@ type GatheringExpeditionFormValues = {
 
 type GatheringExpeditionConfirmationData = GatheringExpeditionFormValues & {
   duration: number;
-  troops: Troop[];
+  troops: TroopAmounts;
   troopAmount: number;
   expectedResources: number[];
 };
@@ -107,16 +111,7 @@ const ActiveGatheringPartyTable = ({
         </TableHeader>
         <TableBody>
           {events.map((event) => {
-            let troopAmount = 0;
-            const troopsByUnitId = new Map<Troop['unitId'], number>();
-
-            for (const troop of event.troops) {
-              troopAmount += troop.amount;
-              troopsByUnitId.set(
-                troop.unitId,
-                (troopsByUnitId.get(troop.unitId) ?? 0) + troop.amount,
-              );
-            }
+            const troopAmount = getTroopAmount(event.troops);
 
             return (
               <TableRow key={event.id}>
@@ -312,26 +307,9 @@ export const GatherersHutExpedition = () => {
     );
   };
 
-  const getSelectedTroops = (data: GatheringExpeditionFormValues): Troop[] => {
-    const selectedTroops: Troop[] = [];
-
-    for (const { unitId, selected } of data.units) {
-      if (selected > 0 && unitId !== 'HERO') {
-        selectedTroops.push({
-          unitId,
-          amount: selected,
-          tileId: currentVillage.tileId,
-          sourceTileId: currentVillage.tileId,
-        });
-      }
-    }
-
-    return selectedTroops;
-  };
-
   const handleSubmit = (data: GatheringExpeditionFormValues) => {
-    const troops = getSelectedTroops(data);
-    const troopAmount = getSelectedTroopAmount(data.units);
+    const troops = getSelectedTroopAmounts(data.units, { includeHero: false });
+    const troopAmount = getTroopAmount(troops);
     const duration = getGatheringDuration();
 
     openConfirmationStep({

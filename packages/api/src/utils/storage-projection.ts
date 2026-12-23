@@ -2,6 +2,7 @@ import { calculateGatherersHutGatheringResources } from '@pillage-first/game-ass
 import type { VillageStorageResourceDto } from '@pillage-first/types/dtos/village';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { Resource, Resources } from '@pillage-first/types/models/resource';
+import { getTroopAmount } from '@pillage-first/types/models/troop';
 import { calculateCurrentAmount } from '@pillage-first/utils/game/calculate-current-resources';
 
 export type StorageDelivery = {
@@ -26,10 +27,8 @@ export const getStorageDeliveries = (
 
     switch (event.type) {
       case 'gatherersHutGatheringTrip': {
-        let troopAmount = 0;
-        for (const troop of event.troops) {
-          troopAmount += troop.amount;
-        }
+        const troopAmount = getTroopAmount(event.troops);
+
         source = 'gathering';
         const [wood, clay, iron, wheat] =
           calculateGatherersHutGatheringResources(troopAmount);

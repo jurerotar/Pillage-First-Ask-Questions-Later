@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import {
   nullableVillageIdSchema,
   villageSchema,
@@ -14,10 +15,7 @@ import {
   selectOasisReinforcementsToReturnQuery,
   updateOasisEffectsForVillageQuery,
 } from '../queries/oasis-queries';
-import {
-  type ReinforcementTroopSelection,
-  returnStationedTroops,
-} from './reinforcements';
+import { returnStationedTroops } from './reinforcements';
 import { updateResourceSiteResourcesAt } from './resource-site';
 
 type OccupyOasisForVillageResult = {
@@ -95,6 +93,16 @@ export const occupyOasisForVillage = (
     },
   });
 
+  db.exec({
+    sql: "DELETE FROM events WHERE type = 'oasisRepopulation' AND meta ->> '$.oasisTileId' = $tile",
+    bind: { $tile: oasisTileId },
+  });
+
+  db.exec({
+    sql: 'DELETE FROM troops WHERE tile_id = $tile AND source_tile_id = $tile',
+    bind: { $tile: oasisTileId },
+  });
+
   return { previousOwnerVillageId };
 };
 
@@ -114,39 +122,66 @@ export const returnOasisReinforcements = (
     schema: oasisReinforcementToReturnSchema,
   });
 
-  const troopsBySourceTileId = new Map<
-    number,
-    {
-      troops: ReinforcementTroopSelection[];
-    }
-  >();
+  const troopsBySourceTileId = new Map<number, TroopAmounts>();
 
   for (const troop of troopsToReturn) {
     if (troop.source_village_id === null) {
       throw new Error('Source village not found');
     }
 
-    const sourceGroup = troopsBySourceTileId.get(troop.source_tile_id) ?? {
-      troops: [],
-    };
+    const troops: TroopAmounts =
+      troopsBySourceTileId.get(troop.source_tile_id) ?? {};
+    troops[troop.unit_id] = (troops[troop.unit_id] ?? 0) + troop.amount;
+    troopsBySourceTileId.set(troop.source_tile_id, troops);
+  }
 
-    sourceGroup.troops.push({
-      amount: troop.amount,
-      unitId: troop.unit_id,
+  for (const [sourceTileId, troops] of troopsBySourceTileId) {
+    returnStationedTroops(createEvents, db, oasisId, sourceTileId, troops, now);
+  }
+};
+
+export const scheduleOasisRepopulation = (
+  createEvents: CreateEvents,
+  db: DbFacade,
+  oasisTileId: number,
+  startsAt: number,
+  reason: 'clear' | 'abandonment',
+): void => {
+  const bind = { $tile: oasisTileId };
+
+  const eligible = db.selectValue({
+    sql: `
+      SELECT EXISTS (
+          SELECT 1 FROM oasis
+          WHERE tile_id = $tile AND bonus > 0 AND village_id IS NULL
+        )
+        AND NOT EXISTS (SELECT 1 FROM troops WHERE tile_id = $tile AND source_tile_id = $tile)
+        AND NOT EXISTS (
+          SELECT 1 FROM events WHERE type = 'oasisRepopulation' AND meta ->> '$.oasisTileId' = $tile
+        )
+    `,
+    bind,
+    schema: z.number(),
+  });
+
+  if (!eligible) {
+    return;
+  }
+
+  if (reason === 'clear') {
+    db.exec({
+      sql: `
+        INSERT INTO oasis_clear_counts (tile_id, clear_count) VALUES ($tile, 1)
+        ON CONFLICT(tile_id) DO UPDATE SET clear_count = clear_count + 1
+      `,
+      bind,
     });
-
-    troopsBySourceTileId.set(troop.source_tile_id, sourceGroup);
   }
 
-  for (const [sourceTileId, { troops }] of troopsBySourceTileId) {
-    returnStationedTroops(
-      createEvents,
-      db,
-      oasisId,
-      sourceTileId,
-      sourceTileId,
-      troops,
-      now,
-    );
-  }
+  createEvents<'oasisRepopulation'>(db, {
+    type: 'oasisRepopulation',
+    villageId: null,
+    oasisTileId,
+    startsAt,
+  });
 };

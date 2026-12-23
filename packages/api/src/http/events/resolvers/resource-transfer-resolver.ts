@@ -155,22 +155,20 @@ export const resourceTransferResolver = defineEventResolver<'resourceTransfer'>(
 
       if (isReturnTransfer) {
         if (event.targetVillageId !== event.villageId) {
-          throw new Error('Merchant return must target the source village');
+          return ['Merchant return must target the source village'];
         }
 
         const village = getMarketplaceVillage(database, event.villageId);
 
         if (!village) {
-          throw new Error(
-            'Target village does not exist or does not belong to player',
-          );
+          return ['Target village does not exist or does not belong to player'];
         }
 
         if (event.targetTileId !== village.tileId) {
-          throw new Error('Merchant return target tile must be source village');
+          return ['Merchant return target tile must be source village'];
         }
 
-        return;
+        return [];
       }
 
       const { village, merchant, marketplaceLevel, usedMerchantAmount } =
@@ -182,21 +180,19 @@ export const resourceTransferResolver = defineEventResolver<'resourceTransfer'>(
       );
 
       if (!targetVillage || targetVillage.playerId !== village.playerId) {
-        throw new Error(
-          'Target village does not exist or does not belong to player',
-        );
+        return ['Target village does not exist or does not belong to player'];
       }
 
       if (targetVillage.tileId !== event.targetTileId) {
-        throw new Error('Target tile does not belong to target village');
+        return ['Target tile does not belong to target village'];
       }
 
       if (event.targetVillageId === event.villageId) {
-        throw new Error('Target village must be different from source village');
+        return ['Target village must be different from source village'];
       }
 
       if (village.tileId !== event.originTileId) {
-        throw new Error('Origin tile does not belong to source village');
+        return ['Origin tile does not belong to source village'];
       }
 
       const merchantAmount = getMerchantAmount(
@@ -205,12 +201,14 @@ export const resourceTransferResolver = defineEventResolver<'resourceTransfer'>(
       );
 
       if (event.merchantAmount !== merchantAmount) {
-        throw new Error('Invalid merchant amount');
+        return ['Invalid merchant amount'];
       }
 
       if (merchantAmount > marketplaceLevel - usedMerchantAmount) {
-        throw new Error('Not enough free merchants');
+        return ['Not enough free merchants'];
       }
+
+      return [];
     },
     cost: () => {
       const { wood, clay, iron, wheat } = event.resources;

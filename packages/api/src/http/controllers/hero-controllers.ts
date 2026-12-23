@@ -102,11 +102,7 @@ export const getHero = createController('/me/hero', {
                 JOIN villages v ON v.id = movement.village_id
               WHERE v.player_id = h.player_id
                 AND movement.type LIKE 'troopMovement%'
-                AND EXISTS (
-                  SELECT 1 FROM jsonb_each(movement.meta, '$.troops') troop
-                  WHERE json_extract(troop.value, '$.unitId') = 'HERO'
-                    AND json_extract(troop.value, '$.amount') > 0
-                )
+                AND json_extract(movement.meta, '$.troops.HERO') > 0
               ORDER BY movement.resolves_at
               LIMIT 1
             )
@@ -188,36 +184,30 @@ export const startHeroAdventure = createController(
     summary: 'Start hero adventure',
   },
 )(({ database, context: { playerId } }) => {
-  const {
-    health,
-    isHeroStationedInOwnVillage,
-    tileId,
-    sourceTileId,
-    villageId,
-  } = database.selectObject({
-    sql: `
-      SELECT
-        h.health,
-        t.tile_id = v.tile_id
-          AND t.source_tile_id = v.tile_id
-          AND t.amount > 0
-          AS isHeroStationedInOwnVillage,
-        t.tile_id AS tileId,
-        t.source_tile_id AS sourceTileId,
-        v.id AS villageId
-      FROM
-        heroes h
-          JOIN unit_ids ui ON ui.unit = 'HERO'
-          JOIN troops t ON t.unit_id = ui.id
-          JOIN villages v ON v.tile_id = t.tile_id
-          AND v.player_id = h.player_id
-      WHERE
-        h.player_id = $player_id
-      LIMIT 1;
-    `,
-    bind: { $player_id: playerId },
-    schema: heroAdventureVillageRowSchema,
-  })!;
+  const { health, isHeroStationedInOwnVillage, tileId, villageId } =
+    database.selectObject({
+      sql: `
+        SELECT
+          h.health,
+          t.tile_id = v.tile_id
+            AND t.source_tile_id = v.tile_id
+            AND t.amount > 0
+            AS isHeroStationedInOwnVillage,
+          t.tile_id AS tileId,
+          v.id AS villageId
+        FROM
+          heroes h
+            JOIN unit_ids ui ON ui.unit = 'HERO'
+            JOIN troops t ON t.unit_id = ui.id
+            JOIN villages v ON v.tile_id = t.tile_id
+            AND v.player_id = h.player_id
+        WHERE
+          h.player_id = $player_id
+        LIMIT 1;
+      `,
+      bind: { $player_id: playerId },
+      schema: heroAdventureVillageRowSchema,
+    })!;
 
   if (health <= 0) {
     throw new Error('Hero is dead');
@@ -237,14 +227,7 @@ export const startHeroAdventure = createController(
     villageId,
     originTileId: tileId,
     targetTileId: adventureTargetTileId,
-    troops: [
-      {
-        unitId: 'HERO',
-        amount: 1,
-        tileId,
-        sourceTileId,
-      },
-    ],
+    troops: { HERO: 1 },
   });
 });
 

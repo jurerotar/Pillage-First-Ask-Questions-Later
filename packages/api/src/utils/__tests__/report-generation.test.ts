@@ -339,7 +339,7 @@ describe('report generation settings', () => {
         villageTileId: village.tile_id,
         tribeId,
         loot: [1, 2, 3, 4],
-        units: [{ unitId: 'LEGIONNAIRE', amount: 10 }],
+        units: { LEGIONNAIRE: 10 },
       }),
     ).toBeUndefined();
     expect(exec).not.toHaveBeenCalled();

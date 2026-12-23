@@ -111,6 +111,24 @@ describe('buildings utils', () => {
   });
 
   describe(calculateBuildingCancellationRefundForLevel, () => {
+    test('refunds exactly 55% at 43% completion before truncation', () => {
+      expect(
+        calculateBuildingCancellationRefundForLevel('BAKERY', 1, 0.43),
+      ).toStrictEqual([660, 814, 478, 880]);
+    });
+
+    test('preserves whole units with a repeating refund rate', () => {
+      expect(
+        calculateBuildingCancellationRefundForLevel('WHEAT_FIELD', 7, 0.06),
+      ).toStrictEqual([1428, 1836, 1428, 408]);
+    });
+
+    test('still truncates fractional units just past a refund boundary', () => {
+      expect(
+        calculateBuildingCancellationRefundForLevel('BAKERY', 1, 0.430000001),
+      ).toStrictEqual([659, 813, 478, 879]);
+    });
+
     test('should calculate 95% refund for <= 5% completion', () => {
       const refundAt0 = calculateBuildingCancellationRefundForLevel(
         'MAIN_BUILDING',

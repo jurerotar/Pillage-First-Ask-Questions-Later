@@ -11,6 +11,7 @@ export default [
   layout('(public)/layout.tsx', [
     index('(public)/(index)/page.tsx'),
     route('get-involved', '(public)/(get-involved)/page.tsx'),
+    route('self-hosting', '(public)/(self-hosting)/page.tsx'),
     route(
       'frequently-asked-questions',
       '(public)/(frequently-asked-questions)/page.tsx',

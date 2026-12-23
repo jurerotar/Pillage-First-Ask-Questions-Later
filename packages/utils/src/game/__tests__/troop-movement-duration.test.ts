@@ -8,7 +8,7 @@ import {
   unitSpeedHeroBonusEffectMock,
 } from '@pillage-first/mocks/effect';
 import type { Effect } from '@pillage-first/types/models/effect';
-import type { Troop } from '@pillage-first/types/models/troop';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { Village } from '@pillage-first/types/models/village';
 import { coordinatesToTileId } from '../../map';
 import { calculateTravelDuration } from '../troop-movement-duration';
@@ -42,10 +42,7 @@ describe(calculateTravelDuration, () => {
       }
     }
 
-    const troops: Troop[] = [
-      { unitId: fastest.id, amount: 1, tileId: 0, sourceTileId: 0 },
-      { unitId: slowest.id, amount: 1, tileId: 0, sourceTileId: 0 },
-    ];
+    const troops: TroopAmounts = { [fastest.id]: 1, [slowest.id]: 1 };
 
     const effects: Effect[] = [];
 
@@ -69,14 +66,7 @@ describe(calculateTravelDuration, () => {
     const romans = getUnitsByTribe('romans');
     const [unit] = romans;
 
-    const troops: Troop[] = [
-      {
-        unitId: unit.id,
-        amount: 1,
-        tileId: 0,
-        sourceTileId: 0,
-      },
-    ];
+    const troops: TroopAmounts = { [unit.id]: 1 };
     const effects: Effect[] = [
       { ...unitSpeedHeroBonusEffectMock, tileId: originTileId },
     ];
@@ -103,14 +93,7 @@ describe(calculateTravelDuration, () => {
     const romans = getUnitsByTribe('romans');
     const [unit] = romans;
 
-    const troops: Troop[] = [
-      {
-        unitId: unit.id,
-        amount: 1,
-        tileId: 0,
-        sourceTileId: 0,
-      },
-    ];
+    const troops: TroopAmounts = { [unit.id]: 1 };
     const effects: Effect[] = [
       { ...unitSpeedHeroBonusEffectMock, tileId: originTileId },
       {
@@ -150,7 +133,7 @@ describe(calculateTravelDuration, () => {
       originTileId,
       targetTileId: coordinatesToTileId(target, mapSize),
       mapSize,
-      troops: [{ unitId: unit.id, amount: 1, tileId: 0, sourceTileId: 0 }],
+      troops: { [unit.id]: 1 },
       effects: [effect],
       heroSpeed,
     });
@@ -169,7 +152,7 @@ describe(calculateTravelDuration, () => {
       originTileId,
       targetTileId: coordinatesToTileId(target, mapSize),
       mapSize,
-      troops: [{ unitId: 'HERO', amount: 1, tileId: 0, sourceTileId: 0 }],
+      troops: { HERO: 1 },
       effects: [],
       heroSpeed: 10,
     });
@@ -185,10 +168,7 @@ describe(calculateTravelDuration, () => {
       originTileId,
       targetTileId: coordinatesToTileId(target, mapSize),
       mapSize,
-      troops: [
-        { unitId: 'LEGIONNAIRE', amount: 1, tileId: 0, sourceTileId: 0 },
-        { unitId: 'HERO', amount: 1, tileId: 0, sourceTileId: 0 },
-      ],
+      troops: { LEGIONNAIRE: 1, HERO: 1 },
       effects: [],
       heroSpeed: 4,
     });

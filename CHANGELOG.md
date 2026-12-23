@@ -1,3 +1,50 @@
+## Version 0.4.92
+
+#### Dec 21, 2026
+
+- [BugFix] Fixed an issue where your game world could fail to load if you had troops on the move or on a
+  gathering trip when you updated to 0.4.91.
+
+## Version 0.4.91
+
+#### Dec 20, 2026
+
+- [Feature] Animals now return to unoccupied oases some time after you've cleared them.
+- [Feature] You can now see how distributing attribute points affects your hero's stats before saving your changes.
+- [Feature] You can now see how many culture points you produce each day and how long it'll take to unlock
+  your next village slot directly in the village overview.
+- [Feature] Added a guide on how to host your own game on Netlify.
+- [UIUXImprovement] You can now see your hero's total attack and defence in the Attributes tab.
+- [UIUXImprovement] You can now see how many experience points your hero has earned towards the next level
+  and how many are required to level up.
+- [UIUXImprovement] Loading your troops in the combat simulator now also fills in your hero's stats and equipment.
+- [UIUXImprovement] You can now see a breakdown of resources lost by each side in the combat simulator.
+- [UIUXImprovement] Clicking on your village's name in the village overview now takes you directly to the
+  Village management tab in the Main Building.
+- [UIUXImprovement] Clicking on your population now takes you to Statistics. Your player and current village
+  are now highlighted in their respective rankings.
+- [UIUXImprovement] You can now see how much silver you have in the Auctions tab. Item prices are color-coded
+  based on whether you have enough silver to buy the item.
+- [UIUXImprovement] Added units of measurement to building benefits.
+- [UIUXImprovement] The Hero Adventures screen now explains how much health your hero loses on an adventure
+  and how protective gear reduces that loss.
+- [UIUXImprovement] Countdowns now use your selected language's time format.
+- [Performance] Reduced the amount of data stored for troop movements.
+- [Performance] The game now adjusts how many events it processes at once when catching up after you've been offline.
+- [Performance] Improved several database queries and reduced how often SQLite recompiles them.
+- [BugFix] Fixed an issue where cancelling construction could refund an incorrect amount of resources.
+- [BugFix] Fixed an issue where repeatedly clicking the cancel button for a unit improvement could also cancel
+  improvements in other villages.
+- [BugFix] Fixed an issue where you could end up buying a different item than the one you selected in the Auctions tab.
+- [BugFix] Fixed an issue where you could get quests to train settlers and chiefs.
+- [BugFix] Fixed an issue where bookmarks didn't work properly in villages other than your starting village.
+- [BugFix] Fixed an issue where the Rally Point could show your hero returning from an adventure as an outgoing
+  troop movement.
+- [BugFix] Fixed an issue where your hero's experience was sometimes displayed incorrectly.
+- [BugFix] Fixed an issue where tooltip contents weren't visible in light mode.
+- [BugFix] Fixed an issue where scheduled events could be missed.
+- [BugFix] Fixed an issue where the same game world could be opened in multiple tabs at once.
+
 ## Version 0.4.90
 
 #### Dec 14, 2026

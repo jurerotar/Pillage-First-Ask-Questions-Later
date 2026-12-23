@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
+import { createTroopTrainingEventMock } from '@pillage-first/mocks/event';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { insertEvents } from '../../../utils/insert-events';
 import { assessQueuedTroopCountQuestCompletion } from '../../../utils/quests';
 import {
   collectQuest,
@@ -87,17 +89,24 @@ describe('quest-controllers', () => {
       bind: { $village_id: villageId },
     });
 
-    database.exec({
-      sql: `
-        INSERT INTO events (type, starts_at, duration, village_id, meta)
-        VALUES
-          ('troopTraining', 1, 2, $village_id, '{"unitId":"PHALANX","amount":2}'),
-          ('troopTraining', 2, 2, $village_id, '{"unitId":"PHALANX","buildingId":"BARRACKS"}'),
-          ('troopTraining', 3, 2, $village_id, '{"unitId":"PHALANX","buildingId":"HOSPITAL"}'),
-          ('troopTraining', 4, 2, $village_id, '{"unitId":"PHALANX","buildingId":"ASCLEPEION"}');
-      `,
-      bind: { $village_id: villageId },
-    });
+    const training = { villageId, unitId: 'PHALANX', duration: 2 } as const;
+
+    insertEvents(database, [
+      createTroopTrainingEventMock({ ...training, startsAt: 1, amount: 2 }),
+      createTroopTrainingEventMock({ ...training, startsAt: 2 }),
+      createTroopTrainingEventMock({
+        ...training,
+        startsAt: 3,
+        buildingId: 'HOSPITAL',
+        durationEffectId: 'hospitalTrainingDuration',
+      }),
+      createTroopTrainingEventMock({
+        ...training,
+        startsAt: 4,
+        buildingId: 'ASCLEPEION',
+        durationEffectId: 'hospitalTrainingDuration',
+      }),
+    ]);
 
     database.exec({
       sql: `

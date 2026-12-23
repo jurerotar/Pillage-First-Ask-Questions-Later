@@ -2,13 +2,7 @@ import { clsx } from 'clsx';
 import type { HTMLProps, PropsWithChildren } from 'react';
 
 export type BorderIndicatorBorderVariant =
-  | 'green'
-  | 'blue'
-  | 'red'
-  | 'gray'
-  | 'yellow'
-  | 'purple'
-  | 'orange';
+  'green' | 'blue' | 'red' | 'gray' | 'yellow' | 'purple' | 'orange';
 
 export type BorderIndicatorBackgroundVariant = 'orange' | 'white';
 

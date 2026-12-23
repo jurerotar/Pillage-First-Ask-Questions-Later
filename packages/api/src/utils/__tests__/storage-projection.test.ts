@@ -194,7 +194,7 @@ describe('incoming storage deliveries', () => {
     const gathering: GameEvent<'gatherersHutGatheringTrip'> = {
       ...base,
       type: 'gatherersHutGatheringTrip',
-      troops: [{ unitId: 'PHALANX', amount: 10, tileId: 10, sourceTileId: 10 }],
+      troops: { PHALANX: 10 },
     };
 
     const transfer: GameEvent<'resourceTransfer'> = {
@@ -212,7 +212,7 @@ describe('incoming storage deliveries', () => {
     const returning: GameEvent<'troopMovementReturn'> = {
       ...base,
       type: 'troopMovementReturn',
-      troops: [],
+      troops: {},
       originTileId: 20,
       targetTileId: 10,
       originalMovementType: 'troopMovementRaid',
@@ -231,7 +231,7 @@ describe('incoming storage deliveries', () => {
         },
         { ...returning, loot: undefined },
         { ...returning, loot: [0, 0, 0, 0] },
-        { ...gathering, troops: [] },
+        { ...gathering, troops: {} },
       ]),
     ).toStrictEqual([
       {

@@ -211,8 +211,8 @@ const VillageOverviewDesktopItem = () => {
       data-tooltip-delay-show={TOOLTIP_DELAY_SHOW}
       tabIndex={0}
       className={clsx(
-        'flex items-center justify-center shadow-md rounded-md p-1.5 border border-[#f1f1f1] dark:border-border relative',
-        'transition-[background-color,border-color,transform] active:scale-95 active:shadow-inner',
+        'flex items-center justify-center bg-transparent rounded-md p-1.5 border border-[#f1f1f1] dark:border-border relative',
+        'transition-[background-color,border-color,transform] active:scale-95',
       )}
     >
       <span className="rounded-md flex items-center justify-center">

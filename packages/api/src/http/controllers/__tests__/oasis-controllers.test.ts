@@ -309,13 +309,12 @@ describe('oasis-controllers', () => {
       schema: z.number(),
     })!;
 
-    database.exec({
-      sql: 'UPDATE oasis SET village_id = $village_id WHERE tile_id = $tile_id',
-      bind: {
-        $tile_id: oasisTileId,
-        $village_id: village.id,
-      },
-    });
+    occupyOasis(
+      database,
+      createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
+        path: { tileId: village.tile_id, oasisTileId },
+      }),
+    );
 
     abandonOasis(
       database,
@@ -330,7 +329,24 @@ describe('oasis-controllers', () => {
       schema: z.number().nullable(),
     });
 
+    const clearCountRows = database.selectValue({
+      sql: 'SELECT COUNT(*) FROM oasis_clear_counts',
+      schema: z.number(),
+    });
+
+    const durations = database.selectValues({
+      sql: `
+        SELECT duration * speed
+        FROM events CROSS JOIN servers
+        WHERE type = 'oasisRepopulation' AND meta ->> '$.oasisTileId' = $tile
+      `,
+      bind: { $tile: oasisTileId },
+      schema: z.number(),
+    });
+
     expect(occupyingVillageId).toBeNull();
+    expect(clearCountRows).toBe(0);
+    expect(durations).toEqual([43_200_000]);
   });
 
   test('abandonOasis should return oasis reinforcements to each source village', async () => {
@@ -420,9 +436,9 @@ describe('oasis-controllers', () => {
           village_id,
           JSON_EXTRACT(meta, '$.originTileId') AS origin_tile_id,
           JSON_EXTRACT(meta, '$.targetTileId') AS target_tile_id,
-          JSON_EXTRACT(meta, '$.troops[0].unitId') AS first_unit_id,
-          JSON_EXTRACT(meta, '$.troops[0].amount') AS first_amount,
-          JSON_ARRAY_LENGTH(JSON_EXTRACT(meta, '$.troops')) AS troop_groups
+          (SELECT key FROM json_each(meta, '$.troops') ORDER BY key LIMIT 1) AS first_unit_id,
+          (SELECT value FROM json_each(meta, '$.troops') ORDER BY key LIMIT 1) AS first_amount,
+          (SELECT COUNT(*) FROM json_each(meta, '$.troops')) AS troop_groups
         FROM events
         WHERE type = 'troopMovementReturn'
           AND JSON_EXTRACT(meta, '$.originTileId') = $oasis_tile_id

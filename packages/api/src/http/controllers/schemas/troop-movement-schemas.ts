@@ -11,7 +11,7 @@ import { playerSchema } from '@pillage-first/types/models/player';
 import { resourceBundleSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
-import { troopSchema } from '@pillage-first/types/models/troop';
+import { troopAmountsSchema } from '@pillage-first/types/models/troop';
 import {
   positiveVillageIdSchema,
   villageSchema,
@@ -28,15 +28,16 @@ export const troopMovementValidationBodySchema = z
     type: troopMovementTypeSchema,
     originTileId: tileIdSchema,
     targetTileId: tileIdSchema,
-    troops: z.array(troopSchema.pick({ unitId: true, amount: true })),
+    troops: troopAmountsSchema,
   })
   .refine(
-    ({ type, troops }) => type === 'troopMovementReturn' || troops.length > 0,
+    ({ type, troops }) =>
+      type === 'troopMovementReturn' || Object.keys(troops).length > 0,
     { message: 'At least 1 troop must be selected', path: ['troops'] },
   );
 
 const troopMovementMetaSchema = z.object({
-  troops: z.array(troopSchema),
+  troops: troopAmountsSchema,
   loot: resourceBundleSchema.optional(),
 });
 

@@ -11,7 +11,6 @@ import type {
   ScheduledConstructionCancellationReport,
 } from '@pillage-first/types/models/report';
 import type { Village } from '@pillage-first/types/models/village';
-import { BuildingConstructionQueueFullError } from '@pillage-first/utils/errors';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import type { CreateEvents } from '../http/events/resolver';
 import {
@@ -30,6 +29,7 @@ import {
   assertBuildingConstructionRequirementsAreMet,
   assessBuildingConstructionRequirements,
   getBuildingLevelChangeCost,
+  isBuildingQueueFull,
   removeBuildingPlaceholder,
 } from './buildings';
 import { insertScheduledConstructionCancellationReport } from './report';
@@ -356,6 +356,16 @@ export const promoteNextScheduledBuildingUpgrade = (
         );
       }
 
+      if (
+        isBuildingQueueFull(
+          database,
+          villageId,
+          scheduledUpgrade.buildingFieldId,
+        )
+      ) {
+        return;
+      }
+
       createEvents<'buildingLevelChange'>(database, {
         type: 'buildingLevelChange',
         villageId,
@@ -372,10 +382,6 @@ export const promoteNextScheduledBuildingUpgrade = (
       });
       return;
     } catch (error) {
-      if (error instanceof BuildingConstructionQueueFullError) {
-        return;
-      }
-
       const cancellationReason =
         getScheduledConstructionCancellationReason(error);
 

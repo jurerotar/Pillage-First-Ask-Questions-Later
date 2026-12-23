@@ -592,12 +592,14 @@ describe('report-controllers', () => {
         supplyBefore: 40,
         supplyLost: 8,
         resourcesLost: 3620,
+        resourcesLostByType: [1340, 1080, 940, 260],
       },
       defender: {
         points: 50,
         supplyBefore: 17,
         supplyLost: 6,
         resourcesLost: 2820,
+        resourcesLostByType: [1100, 880, 640, 200],
       },
     });
   });

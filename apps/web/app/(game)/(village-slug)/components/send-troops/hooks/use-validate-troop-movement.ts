@@ -2,12 +2,12 @@ import { useMutation } from '@tanstack/react-query';
 import { use } from 'react';
 import { z } from 'zod';
 import type { TroopMovementEventType } from '@pillage-first/types/models/game-event';
-import type { Troop } from '@pillage-first/types/models/troop';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import { ApiContext } from 'app/(game)/providers/api-context';
 
 type ValidateTroopMovementArgs = {
   type: TroopMovementEventType;
-  troops: Troop[];
+  troops: TroopAmounts;
   targetTileId: number;
   originTileId: number;
 };
@@ -30,13 +30,7 @@ export const useValidateTroopMovement = () => {
   >({
     mutationFn: async (args) => {
       const { data } = await apiClient.post('/troop-movements/validate', {
-        body: {
-          ...args,
-          troops: args.troops.map(({ unitId, amount }) => ({
-            unitId,
-            amount,
-          })),
-        },
+        body: args,
       });
 
       return data;

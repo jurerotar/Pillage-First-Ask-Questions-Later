@@ -29,20 +29,7 @@ export const calculateAdventureDuration = (
   const { seed, speed, completed } = database.selectObject({
     sql: `
       SELECT
-        (
-          SELECT
-            seed
-          FROM
-            servers
-          LIMIT 1
-        ) AS seed,
-        (
-          SELECT
-            speed
-          FROM
-            servers
-          LIMIT 1
-        ) AS speed,
+        seed, speed,
         (
           SELECT ha.completed - $completed_adventure_count_modifier
           FROM
@@ -51,6 +38,8 @@ export const calculateAdventureDuration = (
           WHERE
             h.player_id = $player_id
         ) AS completed
+      FROM servers
+      LIMIT 1
     `,
     bind: {
       $player_id: PLAYER_ID,

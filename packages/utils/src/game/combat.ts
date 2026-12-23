@@ -224,6 +224,8 @@ export const getWallLevelAfterAttack = (
   return level;
 };
 
+export const getHeroCombatMultiplier = (bonus: number) => 1 + bonus / 1000;
+
 export const calculateTroopStrength = (
   troops: readonly FightingTroop[],
   hero: CombatHeroStats | null,
@@ -249,7 +251,7 @@ export const calculateTroopStrength = (
       }
 
       const bonus = side === 'attacker' ? attackBonus : defenceBonus;
-      heroMultiplier = 1 + bonus / 1000;
+      heroMultiplier = getHeroCombatMultiplier(bonus);
       continue;
     }
 
@@ -416,6 +418,13 @@ export type CombatUnit = BattleUnit &
 
 type CombatStatistics = Omit<BattleStatistics, 'points'>;
 
+export const createCombatStatistics = (): CombatStatistics => ({
+  supplyBefore: 0,
+  supplyLost: 0,
+  resourcesLost: 0,
+  resourcesLostByType: [0, 0, 0, 0],
+});
+
 export const addCombatUnitStatistics = (
   statistics: CombatStatistics,
   unit: BattleUnit,
@@ -425,21 +434,22 @@ export const addCombatUnitStatistics = (
   }: Pick<Unit, 'unitWheatConsumption' | 'baseRecruitmentCost'>,
 ): void => {
   const casualties = calculateBattleUnitCasualties(unit);
-  let resourceCost = 0;
+  const replacements = casualties - unit.amountBandaged;
 
-  for (const cost of baseRecruitmentCost) {
-    resourceCost += cost;
+  for (const [index, cost] of baseRecruitmentCost.entries()) {
+    const loss = cost * replacements;
+    statistics.resourcesLostByType[index] += loss;
+    statistics.resourcesLost += loss;
   }
 
   statistics.supplyBefore += unit.amountBefore * unitWheatConsumption;
   statistics.supplyLost += casualties * unitWheatConsumption;
-  statistics.resourcesLost += resourceCost * (casualties - unit.amountBandaged);
 };
 
 export const calculateCombatStatistics = (
   units: readonly Omit<CombatUnit, 'unitCarryCapacity'>[],
 ): CombatStatistics => {
-  const statistics = { supplyBefore: 0, supplyLost: 0, resourcesLost: 0 };
+  const statistics = createCombatStatistics();
 
   for (const unit of units) {
     addCombatUnitStatistics(statistics, unit, unit);

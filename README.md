@@ -44,6 +44,13 @@ Choose your tribe, game speed, and difficulty when you create a world. The game 
 
 [Remember: pillage first, ask questions later! ⚔️🔥](https://pillagefirst.com/game-worlds/create)
 
+# Host your own version
+
+Deploy Pillage First! to Netlify or follow the [self-hosting guide](https://pillagefirst.com/self-hosting)
+to set up a GitHub fork, transfer your saves and update your copy.
+
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/jurerotar/Pillage-First-Ask-Questions-Later)
+
 # Motivation
 
 I've always been a huge fan of Travian and similar browser-based strategy games. The slow, methodical village-building,

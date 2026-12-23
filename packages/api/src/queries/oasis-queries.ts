@@ -35,7 +35,7 @@ export const insertOasisEffectsForVillageQuery = `
       1 + 0.05 * COALESCE(MAX(bf.level), 0)
     FROM
       building_fields bf
-        CROSS JOIN building_ids bi ON bi.id = bf.building_id
+        JOIN building_ids bi ON bi.id = bf.building_id
     WHERE
       bf.village_id = (SELECT id FROM villages WHERE tile_id = $village_tile_id)
       AND bi.building = 'WATERWORKS'
@@ -134,7 +134,7 @@ export const deleteOasisEffectsQuery = `
   FROM
     effects
   WHERE
-    source_id = (SELECT id FROM effect_source_ids WHERE source = 'oasis')
+    source_id = 3 /* oasis */
     AND tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
     AND source_specifier = $source_specifier;
 `;

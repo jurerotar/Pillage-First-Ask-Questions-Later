@@ -1,8 +1,7 @@
 import { useEventsByType } from './use-events-by-type';
 
 export type CageProductionEventType =
-  | 'animalCageProduction'
-  | 'trapperCageProduction';
+  'animalCageProduction' | 'trapperCageProduction';
 
 export type CageProductionBatch = {
   batchId: string;

@@ -1,20 +1,37 @@
+import { z } from 'zod';
 import type {
   GameEvent,
   GameEventType,
 } from '@pillage-first/types/models/game-event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { getEventResolver } from '../../http/events/resolver-registry';
+import { insertEvents } from '../insert-events';
 
 export const getCreationRules = (
   database: DbFacade,
   event: GameEvent<GameEventType>,
-) => getEventResolver(event.type).create(database, event);
+) => {
+  return getEventResolver(event.type).create(database, event);
+};
 
-export const insertTestEvents = (
+export const insertEventFixture = (
+  database: DbFacade,
+  event: GameEvent<GameEventType>,
+): number => {
+  insertEvents(database, [event]);
+
+  return database.selectValue({
+    sql: 'SELECT last_insert_rowid()',
+    schema: z.number(),
+  })!;
+};
+
+export const insertEventsWithSideEffects = (
   database: DbFacade,
   events: GameEvent<GameEventType>[],
-  now = Date.now(),
-) => {
+): void => {
+  const now = Date.now();
+
   for (const event of events) {
     getCreationRules(database, event).insert(
       event.startsAt,
@@ -22,4 +39,11 @@ export const insertTestEvents = (
       now,
     );
   }
+};
+
+export const getDatabaseChangeCount = (database: DbFacade) => {
+  return database.selectValue({
+    sql: 'SELECT total_changes();',
+    schema: z.number(),
+  })!;
 };

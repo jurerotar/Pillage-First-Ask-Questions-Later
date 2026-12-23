@@ -265,6 +265,7 @@ describe('combat recovery and consumed units', () => {
       supplyBefore: 4,
       supplyLost: 0,
       resourcesLost: 0,
+      resourcesLostByType: [0, 0, 0, 0],
     });
   });
 
@@ -287,6 +288,7 @@ describe('combat recovery and consumed units', () => {
       supplyBefore: 100,
       supplyLost: 45,
       resourcesLost: 14800,
+      resourcesLostByType: [4440, 3700, 5550, 1110],
     });
   });
 });
@@ -343,6 +345,7 @@ describe(calculateCombatStatistics, () => {
       supplyBefore: 0,
       supplyLost: 0,
       resourcesLost: 0,
+      resourcesLostByType: [0, 0, 0, 0],
     });
   });
 
@@ -376,6 +379,7 @@ describe(calculateCombatStatistics, () => {
       supplyBefore: 40,
       supplyLost: 8,
       resourcesLost: 3620,
+      resourcesLostByType: [1340, 1080, 940, 260],
     });
   });
 
@@ -398,6 +402,7 @@ describe(calculateCombatStatistics, () => {
       supplyBefore: 10,
       supplyLost: 0,
       resourcesLost: 0,
+      resourcesLostByType: [0, 0, 0, 0],
     });
   });
 });

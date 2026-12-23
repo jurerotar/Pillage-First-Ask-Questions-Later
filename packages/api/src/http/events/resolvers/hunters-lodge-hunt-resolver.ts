@@ -11,7 +11,7 @@ import { villageSchema } from '@pillage-first/types/models/village';
 import { randomArrayElement } from '@pillage-first/utils/random';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { selectVillageAndFirstOasisTileIdsQuery } from '../../../queries/map-queries';
-import { requireVillageBuildingLevel } from '../../../utils/buildings';
+import { getVillageBuildingLevel } from '../../../utils/buildings';
 import {
   assessCaptureAnimalCountByIdQuestCompletion,
   assessCaptureAnimalKindCountQuestCompletion,
@@ -44,14 +44,9 @@ const resolveHuntersLodgeHunt: Resolver<GameEvent<'huntersLodgeHunt'>> = (
   const catchableAnimals = getHunterLodgeCatchableAnimals(huntingPartyLevel);
   const unitId = randomArrayElement(catchableAnimals);
 
-  addTroops(database, [
-    {
-      unitId,
-      amount: 1,
-      tileId: huntersLodge.villageTileId,
-      sourceTileId: huntersLodge.sourceTileId,
-    },
-  ]);
+  addTroops(database, huntersLodge.villageTileId, huntersLodge.sourceTileId, {
+    [unitId]: 1,
+  });
 
   insertHuntingPartyReport(database, {
     villageId,
@@ -98,15 +93,18 @@ export const huntersLodgeHuntResolver = defineEventResolver<'huntersLodgeHunt'>(
   (database, event) => ({
     validate: () => {
       const { villageId } = event;
-      const huntersLodgeLevel = requireVillageBuildingLevel(
+      const huntersLodgeLevel = getVillageBuildingLevel(
         database,
         villageId,
         'HUNTERS_LODGE',
-        "Hunter's Lodge does not exist",
       );
 
+      if (huntersLodgeLevel < 1) {
+        return ["Hunter's Lodge does not exist"];
+      }
+
       if (event.huntingPartyLevel > huntersLodgeLevel) {
-        throw new Error("Hunter's Lodge level is too low");
+        return ["Hunter's Lodge level is too low"];
       }
 
       const hasOngoingHunt = database.selectValue({
@@ -119,8 +117,10 @@ export const huntersLodgeHuntResolver = defineEventResolver<'huntersLodgeHunt'>(
       });
 
       if (hasOngoingHunt) {
-        throw new Error("Hunter's Lodge is busy");
+        return ["Hunter's Lodge is busy"];
       }
+
+      return [];
     },
     cost: () => {
       const isFreeHuntingPartiesEnabled = database.selectValue({

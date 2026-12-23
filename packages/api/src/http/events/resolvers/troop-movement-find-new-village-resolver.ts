@@ -1,13 +1,11 @@
-import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { newVillageQuestsFactory } from '@pillage-first/game-assets/quests';
 import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
+import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { buildingFieldsFactory } from '@pillage-first/game-assets/village';
 import type { Building } from '@pillage-first/types/models/building';
-import { coordinatesSchema } from '@pillage-first/types/models/coordinates';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
-import { playableTribeSchema } from '@pillage-first/types/models/tribe';
+import { troopEntries } from '@pillage-first/types/models/troop';
 import { villageSchema } from '@pillage-first/types/models/village';
 import {
   insertEffectQuery,
@@ -22,28 +20,32 @@ import {
   insertResourceSiteByTileIdQuery,
   insertVillageForPlayerQuery,
   selectBuildingIdsQuery,
+  selectFoundingTileIsUnoccupiedQuery,
+  selectMovementTargetExistsQuery,
   selectNewVillageFoundationTileByTileIdAndPlayerIdQuery,
+  selectPendingFoundingMovementQuery,
 } from '../../../queries/troop-movement-queries';
-import { updatePlayerCulturePointsAt } from '../../../utils/culture-points';
+import {
+  calculatePlayerCulturePointsAt,
+  getPlayerCulturePointsRequirementContext,
+  updatePlayerCulturePointsAt,
+} from '../../../utils/culture-points';
 import { insertVillageFoundedReport } from '../../../utils/report';
 import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import {
   getMovementDuration,
   getTravelDuration,
 } from '../../../utils/troop-movements';
-import { removeTroops, validateTroopMovement } from '../../../utils/troops';
-import { getVillageTileId } from '../../../utils/village';
+import { removeTroops } from '../../../utils/troops';
+import { isUnitInVillageTribe } from '../../../utils/unit-event-validation';
+import { getVillagePlayerId, getVillageTileId } from '../../../utils/village';
 import { buildingIdRowSchema } from '../../../utils/zod/building-schemas';
-import { numberSchema } from '../../../utils/zod/primitive-schemas';
+import {
+  coercedBooleanSchema,
+  numberSchema,
+} from '../../../utils/zod/primitive-schemas';
+import { newVillageFoundationTileRowSchema } from '../../../utils/zod/troop-movement-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
-
-const newVillageFoundationTileRowSchema = z.strictObject({
-  id: numberSchema,
-  x: coordinatesSchema.shape.x,
-  y: coordinatesSchema.shape.y,
-  resourceFieldComposition: resourceFieldCompositionSchema,
-  tribe: playableTribeSchema,
-});
 
 const resolveFindNewVillageMovement: Resolver<
   GameEvent<'troopMovementFindNewVillage'>
@@ -219,19 +221,76 @@ export const findNewVillageMovementResolver =
   defineEventResolver<'troopMovementFindNewVillage'>(
     (database, event) => ({
       validate: (now) => {
-        const errors = validateTroopMovement(database, event, now);
+        const { targetTileId, troops, villageId } = event;
 
-        if (errors.length > 0) {
-          throw new Error(errors[0]);
+        const tileExists = database.selectValue({
+          sql: selectMovementTargetExistsQuery,
+          bind: { $target_tile_id: targetTileId },
+          schema: coercedBooleanSchema,
+        });
+
+        const errors = tileExists ? [] : ['Target tile does not exist'];
+
+        const isUnoccupied = database.selectValue({
+          sql: selectFoundingTileIsUnoccupiedQuery,
+          bind: { $target_tile_id: targetTileId },
+          schema: coercedBooleanSchema,
+        });
+
+        if (!isUnoccupied) {
+          errors.push('Target tile must be unoccupied');
         }
+
+        const isSettlersAlreadyOnTheWay = database.selectValue({
+          sql: selectPendingFoundingMovementQuery,
+          bind: { $target_tile_id: targetTileId },
+          schema: coercedBooleanSchema,
+        });
+
+        if (isSettlersAlreadyOnTheWay) {
+          errors.push('Settlers are already on the way to this tile');
+        }
+
+        const entries = troopEntries(troops);
+        const settlers = entries.length === 1 ? entries[0] : undefined;
+        const unit = settlers && getUnitDefinition(settlers[0]);
+
+        if (
+          settlers?.[1] !== 3 ||
+          unit?.tier !== 'settler' ||
+          !isUnitInVillageTribe(database, villageId, unit)
+        ) {
+          errors.push('Exactly 3 settlers must be selected');
+        }
+
+        const playerId = getVillagePlayerId(database, villageId);
+
+        const culturePoints = calculatePlayerCulturePointsAt(
+          database,
+          now,
+          playerId,
+        )!;
+
+        const { nextVillageCulturePointsRequirement } =
+          getPlayerCulturePointsRequirementContext(database, playerId);
+
+        if (culturePoints < nextVillageCulturePointsRequirement) {
+          errors.push(
+            `Not enough culture points. ${nextVillageCulturePointsRequirement} culture points are required to found the next village.`,
+          );
+        }
+
+        return errors;
       },
       duration: () => {
-        return getMovementDuration(database, () =>
-          getTravelDuration(database, event),
-        );
+        return getMovementDuration(database, () => {
+          return getTravelDuration(database, event);
+        });
       },
       afterInsert: () => {
-        removeTroops(database, event.troops);
+        const { originTileId, troops } = event;
+
+        removeTroops(database, originTileId, originTileId, troops);
       },
     }),
     resolveFindNewVillageMovement,

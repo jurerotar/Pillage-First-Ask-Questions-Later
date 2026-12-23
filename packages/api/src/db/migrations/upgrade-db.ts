@@ -21,8 +21,10 @@ import createBattleReportStolenItemsTable from '../schemas/battle-report-stolen-
 import createBattleReportUnitsTable from '../schemas/battle-report-units-schema.sql?raw';
 import createBattleReportsTable from '../schemas/battle-reports-schema.sql?raw';
 import createCulturePointsTable from '../schemas/culture-points-schema.sql?raw';
+import createEventsTable from '../schemas/events-schema.sql?raw';
 import createFactionReputationTable from '../schemas/faction-reputation-schema.sql?raw';
 import createFiltersTable from '../schemas/filters-schema.sql?raw';
+import createHeroAuctionBuyListingsTable from '../schemas/hero-auction-buy-listings-schema.sql?raw';
 import createEnemyCasualtyTotalsTable from '../schemas/history-tables/enemy-casualty-totals-schema.sql?raw';
 import createGatheringResourceTotalsTable from '../schemas/history-tables/gathering-resource-totals-schema.sql?raw';
 import createHuntingCaptureHistoryTable from '../schemas/history-tables/hunting-capture-history-schema.sql?raw';
@@ -31,25 +33,20 @@ import createEffectIdsTable from '../schemas/lookup-tables/effect-ids-schema.sql
 import createEffectScopeIdsTable from '../schemas/lookup-tables/effect-scope-ids-schema.sql?raw';
 import createEffectTypeIdsTable from '../schemas/lookup-tables/effect-type-ids-schema.sql?raw';
 import createOasisCaptureFailureReasonIdsTable from '../schemas/lookup-tables/oasis-capture-failure-reason-ids-schema.sql?raw';
-import createReportOutcomeIdsTable from '../schemas/lookup-tables/report-outcome-ids-schema.sql?raw';
-import createReportTypeIdsTable from '../schemas/lookup-tables/report-type-ids-schema.sql?raw';
 import createVillageConquestFailureReasonIdsTable from '../schemas/lookup-tables/village-conquest-failure-reason-ids-schema.sql?raw';
 import createMovementReportUnitsTable from '../schemas/movement-report-units-schema.sql?raw';
 import createNotificationPreferencesTable from '../schemas/notification-preferences-schema.sql?raw';
+import createOasisClearCountsTable from '../schemas/oasis-clear-counts-schema.sql?raw';
 import createQuestsTable from '../schemas/quests-schema.sql?raw';
 import createReportGenerationSettingsTable from '../schemas/report-generation-settings-schema.sql?raw';
 import createReportTagsTable from '../schemas/report-tags-schema.sql?raw';
-import createScheduledConstructionCancellationReportsTable from '../schemas/scheduled-construction-cancellation-reports-schema.sql?raw';
 import createScoutingReportAttackerUnitsTable from '../schemas/scouting-report-attacker-units-schema.sql?raw';
 import createScoutingReportStructuresTable from '../schemas/scouting-report-structures-schema.sql?raw';
 import createScoutingReportUnitsTable from '../schemas/scouting-report-units-schema.sql?raw';
 import createTradeRoutesTable from '../schemas/trade-routes-schema.sql?raw';
-import createUnitImprovementReportsTable from '../schemas/unit-improvement-reports-schema.sql?raw';
-import createUnitResearchReportsTable from '../schemas/unit-research-reports-schema.sql?raw';
-import createVillageFoundingReportsTable from '../schemas/village-founding-reports-schema.sql?raw';
 import createWoundedTroopsTable from '../schemas/wounded-troops-schema.sql?raw';
-import { filtersSeeder } from '../seeders/filters-seeder';
 import { oasisCaptureFailureReasonIdsSeeder } from '../seeders/oasis-capture-failure-reason-ids-seeder';
+import { oasisTroopSeeder } from '../seeders/troop-seeder';
 import { villageConquestFailureReasonIdsSeeder } from '../seeders/village-conquest-failure-reason-ids-seeder';
 import { setupGlobalWriteTriggers } from '../triggers/global-write-triggers';
 import createReportRetentionTriggers from '../triggers/report-retention-triggers.sql?raw';
@@ -82,92 +79,6 @@ export const upgradeDb = (
       databaseVersion,
     );
   };
-
-  migrate('0.4.71', (db) => {
-    db.exec({ sql: 'PRAGMA foreign_keys = OFF;' });
-    db.exec({ sql: 'PRAGMA legacy_alter_table = ON;' });
-
-    try {
-      db.transaction((tx) => {
-        tx.exec({
-          sql: 'DROP INDEX IF EXISTS idx_report_type_ids_report_type;',
-        });
-        tx.exec({
-          sql: 'ALTER TABLE report_type_ids RENAME TO report_type_ids_old;',
-        });
-        tx.execMulti({ sql: createReportTypeIdsTable });
-        tx.exec({
-          sql: `
-            INSERT INTO report_type_ids (id, report_type)
-            SELECT id, report_type
-            FROM report_type_ids_old;
-          `,
-        });
-        tx.exec({
-          sql: `
-            INSERT OR IGNORE INTO report_type_ids (report_type)
-            VALUES
-              ('unitResearch'),
-              ('unitImprovement'),
-              ('villageFounded'),
-              ('scheduledConstructionCancellation');
-          `,
-        });
-        tx.exec({ sql: 'DROP TABLE report_type_ids_old;' });
-
-        tx.exec({
-          sql: 'ALTER TABLE report_outcome_ids RENAME TO report_outcome_ids_old;',
-        });
-        tx.exec({ sql: createReportOutcomeIdsTable });
-        tx.exec({
-          sql: `
-            INSERT INTO report_outcome_ids (id, report_outcome)
-            SELECT id, report_outcome
-            FROM report_outcome_ids_old;
-          `,
-        });
-        tx.exec({
-          sql: `
-            INSERT OR IGNORE INTO report_outcome_ids (report_outcome)
-            VALUES
-              ('unitResearched'),
-              ('unitImproved'),
-              ('villageFounded'),
-              ('scheduledConstructionCancelled');
-          `,
-        });
-        tx.exec({ sql: 'DROP TABLE report_outcome_ids_old;' });
-      });
-    } finally {
-      db.exec({ sql: 'PRAGMA legacy_alter_table = OFF;' });
-      db.exec({ sql: 'PRAGMA foreign_keys = ON;' });
-    }
-
-    db.execMulti({ sql: createUnitResearchReportsTable });
-    db.execMulti({ sql: createUnitImprovementReportsTable });
-    db.execMulti({ sql: createVillageFoundingReportsTable });
-    db.execMulti({ sql: createScheduledConstructionCancellationReportsTable });
-    db.execMulti({ sql: createFiltersTable });
-
-    filtersSeeder(db);
-
-    db.execMulti({
-      sql: `
-        DROP TRIGGER IF EXISTS trg_unit_improvement_history_update;
-        DROP TRIGGER IF EXISTS trg_unit_improvement_history_insert;
-        DROP TRIGGER IF EXISTS trg_unit_research_history_insert;
-        DROP TABLE IF EXISTS unit_improvement_history;
-        DROP TABLE IF EXISTS unit_research_history;
-        DROP TABLE IF EXISTS village_founding_history;
-      `,
-    });
-
-    db.exec({
-      sql: 'DROP TRIGGER IF EXISTS reports_delete_details_before_delete;',
-    });
-
-    setupGlobalWriteTriggers(db);
-  });
 
   migrate('0.4.72', (db) => {
     db.exec({
@@ -1013,6 +924,90 @@ export const upgradeDb = (
       });
 
       tx.execMulti({ sql: createNotificationPreferencesTable });
+    });
+  });
+
+  migrate('0.4.91', (db) => {
+    db.transaction((tx) => {
+      tx.execMulti({
+        sql: `
+          DELETE FROM bookmarks WHERE tab_name = 'default';
+
+          DELETE FROM quests
+          WHERE village_id IS NULL
+            AND (
+              quest_id GLOB 'queuedTroopCountById-*_CHIEF-[0-9]*'
+              OR quest_id GLOB 'queuedTroopCountById-*_SETTLER-[0-9]*'
+            );
+
+          -- Copy the original IDs so SQLite starts the sequence above existing offers.
+          ALTER TABLE hero_auction_buy_listings RENAME TO old_hero_auction_buy_listings;
+          ${createHeroAuctionBuyListingsTable}
+          INSERT INTO hero_auction_buy_listings (id, item_id, amount, price, expires_at)
+          SELECT id, item_id, amount, price, expires_at FROM old_hero_auction_buy_listings;
+          DROP TABLE old_hero_auction_buy_listings;
+
+          ALTER TABLE events RENAME TO old_events;
+          DROP INDEX IF EXISTS idx_events_resolves_at;
+          DROP INDEX IF EXISTS idx_events_type;
+          DROP INDEX IF EXISTS idx_events_village_id;
+
+          ${createEventsTable}
+
+          INSERT INTO events (id, type, starts_at, duration, village_id, meta)
+          SELECT id, type, starts_at, duration, village_id, meta FROM old_events;
+          DROP TABLE old_events;
+
+          UPDATE events
+          SET meta = json_set(meta, '$.troops', json((
+            SELECT json_group_object(unit, amount)
+            FROM (
+              SELECT value ->> '$.unitId' AS unit, SUM(value ->> '$.amount') AS amount
+              FROM json_each(events.meta, '$.troops')
+              GROUP BY unit
+            )
+          )))
+          WHERE type IN (
+            'troopMovementReinforcements', 'troopMovementRelocation',
+            'troopMovementReturn', 'troopMovementFindNewVillage',
+            'troopMovementAttack', 'troopMovementRaid',
+            'troopMovementOasisOccupation', 'troopMovementAdventure',
+            'gatherersHutGatheringTrip'
+          ) AND json_type(meta, '$.troops') = 'array';
+        `,
+      });
+
+      tx.execMulti({ sql: createOasisClearCountsTable });
+
+      tx.exec({
+        sql: `
+          DELETE FROM troops
+          WHERE tile_id = source_tile_id
+            AND tile_id IN (SELECT tile_id FROM oasis);
+        `,
+      });
+
+      const seed = tx.selectValue({
+        sql: 'SELECT seed FROM servers',
+        schema: z.string(),
+      })!;
+
+      oasisTroopSeeder(tx, seed);
+
+      setupGlobalWriteTriggers(tx);
+    });
+  });
+
+  migrate('0.4.92', (db) => {
+    // SQLite can lose the JSON subtype across the 0.4.91 scalar subquery.
+    // Repair pending movements and gathering trips that stored a quoted map.
+    db.exec({
+      sql: `
+        UPDATE events
+        SET meta = json_set(meta, '$.troops', json(meta ->> '$.troops'))
+        WHERE json_type(meta, '$.troops') = 'text'
+          AND json_type(meta ->> '$.troops') = 'object';
+      `,
     });
   });
 

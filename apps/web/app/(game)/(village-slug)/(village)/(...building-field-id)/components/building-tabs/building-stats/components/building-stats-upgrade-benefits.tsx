@@ -1,4 +1,4 @@
-import { use, useMemo } from 'react';
+import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type CalculatedCumulativeEffect,
@@ -7,10 +7,12 @@ import {
   calculateTotalPopulationForLevel,
   getBuildingDefinition,
 } from '@pillage-first/game-assets/utils/buildings';
-import type { Effect } from '@pillage-first/types/models/effect';
-import { formatNumber, formatPercentage } from '@pillage-first/utils/format';
+import { formatNumber } from '@pillage-first/utils/format';
 import { useEffectServerValue } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/hooks/use-effect-server-value';
+import { buildingEffectUnits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/constants/building-benefits';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
+import { combineDefenceEffects } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/combine-defence-effects';
+import { formatBuildingEffectValue } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/format-building-effect-value';
 import {
   OverflowContainer,
   Section,
@@ -29,20 +31,8 @@ import {
   TableRow,
 } from 'app/components/ui/table';
 
-const increasingPercentageBuildingEffects = new Set<Effect['id']>([
-  'buildingDurability',
-  'merchantCapacity',
-  'unitSpeedAfter20Fields',
-  'woodProduction',
-  'clayProduction',
-  'ironProduction',
-  'wheatProduction',
-  'defenceBonus',
-  'defence',
-]);
-
 type BenefitCellProps = {
-  effect: ReturnType<typeof calculateBuildingEffectValues>[number];
+  effect: CalculatedCumulativeEffect;
 };
 
 const BenefitCell = ({ effect }: BenefitCellProps) => {
@@ -50,19 +40,12 @@ const BenefitCell = ({ effect }: BenefitCellProps) => {
     effect.effectId,
   );
 
-  const formattingFn = effect.type === 'base' ? formatNumber : formatPercentage;
-  const isIncreasing = increasingPercentageBuildingEffects.has(effect.effectId);
-  const effectModifier =
-    effect.type === 'base' && hasEffect ? serverEffectValue : 1;
-
-  return (
-    <TableCell>
-      {formattingFn(
-        Math.abs(effect.currentLevelValue * effectModifier),
-        isIncreasing,
-      )}
-    </TableCell>
+  const value = formatBuildingEffectValue(
+    effect,
+    effect.currentLevelValue,
+    hasEffect ? serverEffectValue : 1,
   );
+  return <TableCell>{value.replace(/%$/, '')}</TableCell>;
 };
 
 export const BuildingStatsUpgradeBenefits = () => {
@@ -72,54 +55,9 @@ export const BuildingStatsUpgradeBenefits = () => {
   const { buildingId, level } = buildingField!;
   const building = getBuildingDefinition(buildingId);
 
-  const cumulativeEffectsAtLevel1 = calculateBuildingEffectValues(
-    building,
-    1,
-    tribe,
+  const effectsToShow = combineDefenceEffects(
+    calculateBuildingEffectValues(building, 1, tribe),
   );
-
-  // In case we have both infantry and cavalry defence, we show combined defence icon instead
-  const shouldCombineEffects =
-    cumulativeEffectsAtLevel1.length > 0 &&
-    cumulativeEffectsAtLevel1.every(
-      ({ effectId }) =>
-        effectId === 'infantryDefence' || effectId === 'cavalryDefence',
-    );
-
-  const effectsToShow = useMemo(() => {
-    if (shouldCombineEffects) {
-      const staticDefenceEffect = cumulativeEffectsAtLevel1.find(
-        ({ effectId, type }) =>
-          type === 'base' &&
-          (effectId === 'infantryDefence' || effectId === 'cavalryDefence'),
-      );
-      const staticDefenceBonusEffect = cumulativeEffectsAtLevel1.find(
-        ({ effectId, type }) =>
-          type === 'bonus' &&
-          (effectId === 'infantryDefence' || effectId === 'cavalryDefence'),
-      );
-
-      const effects: CalculatedCumulativeEffect[] = [];
-
-      if (staticDefenceEffect) {
-        effects.push({
-          ...staticDefenceEffect,
-          effectId: 'defence',
-        } satisfies CalculatedCumulativeEffect);
-      }
-
-      if (staticDefenceBonusEffect) {
-        effects.push({
-          ...staticDefenceBonusEffect,
-          effectId: 'defenceBonus',
-        } satisfies CalculatedCumulativeEffect);
-      }
-
-      return effects;
-    }
-
-    return cumulativeEffectsAtLevel1;
-  }, [shouldCombineEffects, cumulativeEffectsAtLevel1]);
 
   return (
     <Section>
@@ -140,23 +78,33 @@ export const BuildingStatsUpgradeBenefits = () => {
               <TableRow>
                 <TableHeaderCell>{t('Level')}</TableHeaderCell>
                 <TableHeaderCell>
-                  <Icon
-                    className="inline-flex size-6"
-                    type="population"
-                  />
+                  <span className="inline-flex items-center gap-1 align-middle">
+                    <Icon
+                      className="inline-flex size-6"
+                      type="population"
+                    />
+                  </span>
                 </TableHeaderCell>
                 <TableHeaderCell>
-                  <Icon
-                    className="inline-flex size-6"
-                    type="culturePoints"
-                  />
+                  <span className="inline-flex items-center gap-1 align-middle">
+                    <Icon
+                      className="inline-flex size-6"
+                      type="culturePoints"
+                    />
+                    /day
+                  </span>
                 </TableHeaderCell>
                 {effectsToShow.map((effect) => (
                   <TableHeaderCell key={effect.effectId}>
-                    <Icon
-                      className="inline-flex size-6"
-                      type={effect.effectId}
-                    />
+                    <span className="inline-flex items-center gap-1 align-middle">
+                      <Icon
+                        className="inline-flex size-6"
+                        type={effect.effectId}
+                      />
+                      {effect.type === 'base'
+                        ? buildingEffectUnits.get(effect.effectId)
+                        : '%'}
+                    </span>
                   </TableHeaderCell>
                 ))}
               </TableRow>
@@ -174,52 +122,9 @@ export const BuildingStatsUpgradeBenefits = () => {
                   buildingLevel,
                 );
 
-                const cumulativeEffects = calculateBuildingEffectValues(
-                  building,
-                  buildingLevel,
-                  tribe,
+                const currentEffectsToShow = combineDefenceEffects(
+                  calculateBuildingEffectValues(building, buildingLevel, tribe),
                 );
-
-                const currentEffectsToShow = shouldCombineEffects
-                  ? [
-                      ...(cumulativeEffects.some(
-                        ({ effectId, type }) =>
-                          type === 'base' &&
-                          (effectId === 'infantryDefence' ||
-                            effectId === 'cavalryDefence'),
-                      )
-                        ? [
-                            {
-                              ...cumulativeEffects.find(
-                                ({ effectId, type }) =>
-                                  type === 'base' &&
-                                  (effectId === 'infantryDefence' ||
-                                    effectId === 'cavalryDefence'),
-                              )!,
-                              effectId: 'defence',
-                            } as CalculatedCumulativeEffect,
-                          ]
-                        : []),
-                      ...(cumulativeEffects.some(
-                        ({ effectId, type }) =>
-                          type === 'bonus' &&
-                          (effectId === 'infantryDefence' ||
-                            effectId === 'cavalryDefence'),
-                      )
-                        ? [
-                            {
-                              ...cumulativeEffects.find(
-                                ({ effectId, type }) =>
-                                  type === 'bonus' &&
-                                  (effectId === 'infantryDefence' ||
-                                    effectId === 'cavalryDefence'),
-                              )!,
-                              effectId: 'defenceBonus',
-                            } as CalculatedCumulativeEffect,
-                          ]
-                        : []),
-                    ]
-                  : cumulativeEffects;
 
                 return (
                   <TableRow

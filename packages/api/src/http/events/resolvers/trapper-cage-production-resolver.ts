@@ -7,7 +7,7 @@ import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { mapResourceBundle } from '@pillage-first/types/models/resource';
 import { speedSchema } from '@pillage-first/types/models/server';
-import { requireVillageBuildingLevel } from '../../../utils/buildings';
+import { getVillageBuildingLevel } from '../../../utils/buildings';
 import {
   coercedBooleanSchema,
   numberSchema,
@@ -39,12 +39,15 @@ export const trapperCageProductionResolver =
       validate: () => {
         const { villageId, amount } = event;
 
-        const trapperLevel = requireVillageBuildingLevel(
+        const trapperLevel = getVillageBuildingLevel(
           database,
           villageId,
           'TRAPPER',
-          'Trapper does not exist',
         );
+
+        if (trapperLevel < 1) {
+          return ['Trapper does not exist'];
+        }
 
         const currentCageAmount = database.selectValue({
           sql: `
@@ -79,8 +82,10 @@ export const trapperCageProductionResolver =
         const capacity = calculateTrapperCapacity(trapperLevel);
 
         if (currentCageAmount + queuedCageAmount + amount > capacity) {
-          throw new Error('Trapper cage capacity exceeded');
+          return ['Trapper cage capacity exceeded'];
         }
+
+        return [];
       },
       cost: () => {
         const isFreeUnitTrainingEnabled = database.selectValue({

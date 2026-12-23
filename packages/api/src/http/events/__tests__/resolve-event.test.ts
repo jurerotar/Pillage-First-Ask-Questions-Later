@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { createTrapperCageProductionEventMock } from '@pillage-first/mocks/event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../utils/create-event';
-import { insertEvents } from '../../../utils/insert-events';
 import * as notifications from '../../../worker/notification-port';
 import { resolveEvent } from '../resolve-event';
 import { trapperCageProductionResolver } from '../resolvers/trapper-cage-production-resolver';
@@ -24,11 +24,7 @@ const setup = (database: DbFacade) => {
     amount: 4,
   });
 
-  insertEvents(database, [event]);
-  event.id = database.selectValue({
-    sql: 'SELECT id FROM events;',
-    schema: z.number(),
-  })!;
+  event.id = insertEventFixture(database, event);
 
   const resolver = vi.mocked(trapperCageProductionResolver.resolve);
 

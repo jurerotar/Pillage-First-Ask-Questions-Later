@@ -2,6 +2,11 @@ import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import {
+  createGatherersHutGatheringTripEventMock,
+  createTroopMovementRaidEventMock,
+  createTroopMovementReturnEventMock,
+} from '@pillage-first/mocks/event';
 import { resourceSchema } from '@pillage-first/types/models/resource';
 import {
   oasisBonusTypeSchema,
@@ -14,6 +19,7 @@ import {
   insertEffectQuery,
   selectWheatProductionEffectIdQuery,
 } from '../../../queries/effect-queries';
+import { insertEvents } from '../../../utils/insert-events';
 import {
   getMe,
   getPlayerBySlug,
@@ -103,7 +109,7 @@ describe('player-controllers', () => {
         path: { tileId: targetTileId },
         body: {
           sourceTileId: source.tile_id,
-          troops: [{ unitId: 'LEGIONNAIRE', amount: 2 }],
+          troops: { LEGIONNAIRE: 2 },
         },
       }),
     );
@@ -187,7 +193,7 @@ describe('player-controllers', () => {
         path: { tileId: source.tile_id },
         body: {
           stationedTileId: targetTileId,
-          troops: [{ unitId: 'LEGIONNAIRE', amount: 2 }],
+          troops: { LEGIONNAIRE: 2 },
         },
       }),
     );
@@ -270,7 +276,7 @@ describe('player-controllers', () => {
           path: { tileId: ownTileId },
           body: {
             sourceTileId: otherTileId,
-            troops: [{ unitId: 'LEGIONNAIRE', amount: 2 }],
+            troops: { LEGIONNAIRE: 2 },
           },
         }),
       );
@@ -346,7 +352,7 @@ describe('player-controllers', () => {
           path: { tileId: ownTileId },
           body: {
             stationedTileId: otherTileId,
-            troops: [{ unitId: 'LEGIONNAIRE', amount: 2 }],
+            troops: { LEGIONNAIRE: 2 },
           },
         }),
       );
@@ -672,7 +678,7 @@ describe('player-controllers', () => {
     database.exec({
       sql: `
         DELETE FROM events
-        WHERE JSON_TYPE(meta, '$.troops') = 'array';
+        WHERE JSON_TYPE(meta, '$.troops') = 'object';
       `,
     });
 
@@ -712,66 +718,33 @@ describe('player-controllers', () => {
       },
     });
 
-    database.exec({
-      sql: `
-        INSERT INTO events (type, starts_at, duration, village_id, meta)
-        VALUES
-          (
-            'troopMovementRaid',
-            0,
-            100,
-            $village_id,
-            $legionnaire_movement_meta
-          ),
-          (
-            'troopMovementRaid',
-            0,
-            100,
-            $village_id,
-            $foreign_movement_meta
-          ),
-          (
-            'gatherersHutGatheringTrip',
-            0,
-            100,
-            $village_id,
-            $praetorian_movement_meta
-          );
-      `,
-      bind: {
-        $village_id: village.id,
-        $legionnaire_movement_meta: JSON.stringify({
-          troops: [
-            {
-              unitId: 'LEGIONNAIRE',
-              amount: 6,
-              tileId: village.tile_id,
-              sourceTileId: village.tile_id,
-            },
-          ],
-        }),
-        $foreign_movement_meta: JSON.stringify({
-          troops: [
-            {
-              unitId: 'LEGIONNAIRE',
-              amount: 7,
-              tileId: foreignSourceTileId,
-              sourceTileId: foreignSourceTileId,
-            },
-          ],
-        }),
-        $praetorian_movement_meta: JSON.stringify({
-          troops: [
-            {
-              unitId: 'PRAETORIAN',
-              amount: 2,
-              tileId: village.tile_id,
-              sourceTileId: village.tile_id,
-            },
-          ],
-        }),
-      },
-    });
+    const timing = { villageId: village.id, startsAt: 0, duration: 100 };
+
+    insertEvents(database, [
+      createTroopMovementRaidEventMock({
+        ...timing,
+        originTileId: village.tile_id,
+        targetTileId: otherTileId,
+        troops: { LEGIONNAIRE: 6 },
+      }),
+      createTroopMovementRaidEventMock({
+        ...timing,
+        originTileId: foreignSourceTileId,
+        targetTileId: otherTileId,
+        troops: { LEGIONNAIRE: 7 },
+      }),
+      createTroopMovementReturnEventMock({
+        ...timing,
+        originTileId: foreignSourceTileId,
+        targetTileId: village.tile_id,
+        originalMovementType: 'troopMovementReturnReinforcements',
+        troops: { LEGIONNAIRE: 5 },
+      }),
+      createGatherersHutGatheringTripEventMock({
+        ...timing,
+        troops: { PRAETORIAN: 2 },
+      }),
+    ]);
 
     const legionnaireResult = getVillageUnitCount(
       database,
@@ -782,7 +755,7 @@ describe('player-controllers', () => {
 
     expect(legionnaireResult).toStrictEqual({
       atHome: 3,
-      inTransit: 6,
+      inTransit: 11,
       stationedAway: 4,
     });
 
@@ -1064,7 +1037,7 @@ describe('player-controllers', () => {
         path: { tileId: targetVillage.tile_id },
         body: {
           sourceTileId,
-          troops: [{ unitId: 'LEGIONNAIRE', amount: 4 }],
+          troops: { LEGIONNAIRE: 4 },
         },
       }),
     );
@@ -1177,7 +1150,7 @@ describe('player-controllers', () => {
         path: { tileId: targetVillage.tile_id },
         body: {
           sourceTileId,
-          troops: [{ unitId: 'LEGIONNAIRE', amount: 3 }],
+          troops: { LEGIONNAIRE: 3 },
         },
       }),
     );
@@ -1286,7 +1259,7 @@ describe('player-controllers', () => {
           path: { tileId: targetVillage.tile_id },
           body: {
             sourceTileId,
-            troops: [{ unitId: 'LEGIONNAIRE', amount: 2 }],
+            troops: { LEGIONNAIRE: 2 },
           },
         }),
       ),
@@ -1424,7 +1397,7 @@ describe('player-controllers', () => {
         path: { tileId: targetVillage.tile_id },
         body: {
           sourceTileId,
-          troops: [{ unitId: 'LEGIONNAIRE', amount: 4 }],
+          troops: { LEGIONNAIRE: 4 },
         },
       }),
     );
@@ -1450,8 +1423,8 @@ describe('player-controllers', () => {
       sql: `
         SELECT
           type,
-          JSON_EXTRACT(meta, '$.troops[0].unitId') AS unit_id,
-          JSON_EXTRACT(meta, '$.troops[0].amount') AS amount,
+          (SELECT key FROM json_each(meta, '$.troops') ORDER BY key LIMIT 1) AS unit_id,
+          (SELECT value FROM json_each(meta, '$.troops') ORDER BY key LIMIT 1) AS amount,
           JSON_EXTRACT(meta, '$.originTileId') AS origin_tile_id,
           JSON_EXTRACT(meta, '$.targetTileId') AS target_tile_id,
           JSON_EXTRACT(meta, '$.originalMovementType') AS original_movement_type
@@ -1569,7 +1542,7 @@ describe('player-controllers', () => {
         path: { tileId: targetVillage.tile_id },
         body: {
           sourceTileId,
-          troops: [{ unitId: 'LEGIONNAIRE', amount: 3 }],
+          troops: { LEGIONNAIRE: 3 },
         },
       }),
     );
@@ -1595,8 +1568,8 @@ describe('player-controllers', () => {
       sql: `
         SELECT
           type,
-          JSON_EXTRACT(meta, '$.troops[0].unitId') AS unit_id,
-          JSON_EXTRACT(meta, '$.troops[0].amount') AS amount
+          (SELECT key FROM json_each(meta, '$.troops') ORDER BY key LIMIT 1) AS unit_id,
+          (SELECT value FROM json_each(meta, '$.troops') ORDER BY key LIMIT 1) AS amount
         FROM events
         WHERE type = 'troopMovementReturn'
         ORDER BY id DESC
@@ -1684,7 +1657,7 @@ describe('player-controllers', () => {
           path: { tileId: targetVillage.tile_id },
           body: {
             sourceTileId,
-            troops: [{ unitId: 'LEGIONNAIRE', amount: 4 }],
+            troops: { LEGIONNAIRE: 4 },
           },
         }),
       ),
@@ -1754,7 +1727,7 @@ describe('player-controllers', () => {
         path: { tileId: targetVillage.tile_id },
         body: {
           sourceTileId,
-          troops: [{ unitId: 'RAT', amount: 3 }],
+          troops: { RAT: 3 },
         },
       }),
     );
@@ -1879,10 +1852,7 @@ describe('player-controllers', () => {
         path: { tileId: targetVillage.tile_id },
         body: {
           sourceTileId,
-          troops: [
-            { unitId: 'RAT', amount: 2 },
-            { unitId: 'LEGIONNAIRE', amount: 3 },
-          ],
+          troops: { RAT: 2, LEGIONNAIRE: 3 },
         },
       }),
     );
@@ -1911,9 +1881,9 @@ describe('player-controllers', () => {
     const returnEvent = database.selectObject({
       sql: `
         SELECT
-          JSON_ARRAY_LENGTH(meta, '$.troops') AS troop_count,
-          JSON_EXTRACT(meta, '$.troops[0].unitId') AS unit_id,
-          JSON_EXTRACT(meta, '$.troops[0].amount') AS amount
+          (SELECT COUNT(*) FROM json_each(meta, '$.troops')) AS troop_count,
+          (SELECT key FROM json_each(meta, '$.troops') ORDER BY key LIMIT 1) AS unit_id,
+          (SELECT value FROM json_each(meta, '$.troops') ORDER BY key LIMIT 1) AS amount
         FROM events
         WHERE type = 'troopMovementReturn'
         ORDER BY id DESC
@@ -2035,7 +2005,7 @@ describe('player-controllers', () => {
           path: { tileId: sourceVillage.tile_id },
           body: {
             stationedTileId,
-            troops: [{ unitId: 'LEGIONNAIRE', amount: 4 }],
+            troops: { LEGIONNAIRE: 4 },
           },
         },
       ),
@@ -2062,8 +2032,8 @@ describe('player-controllers', () => {
       sql: `
         SELECT
           type,
-          JSON_EXTRACT(meta, '$.troops[0].unitId') AS unit_id,
-          JSON_EXTRACT(meta, '$.troops[0].amount') AS amount,
+          (SELECT key FROM json_each(meta, '$.troops') ORDER BY key LIMIT 1) AS unit_id,
+          (SELECT value FROM json_each(meta, '$.troops') ORDER BY key LIMIT 1) AS amount,
           JSON_EXTRACT(meta, '$.originTileId') AS origin_tile_id,
           JSON_EXTRACT(meta, '$.targetTileId') AS target_tile_id,
           JSON_EXTRACT(meta, '$.originalMovementType') AS original_movement_type
@@ -2167,7 +2137,7 @@ describe('player-controllers', () => {
           path: { tileId: sourceVillage.tile_id },
           body: {
             stationedTileId,
-            troops: [{ unitId: 'LEGIONNAIRE', amount: 4 }],
+            troops: { LEGIONNAIRE: 4 },
           },
         },
       ),
@@ -2287,7 +2257,7 @@ describe('player-controllers', () => {
         path: { tileId: sourceVillage.tile_id },
         body: {
           stationedTileId,
-          troops: [{ unitId: 'LEGIONNAIRE', amount: 2 }],
+          troops: { LEGIONNAIRE: 2 },
         },
       }),
     );
@@ -2396,7 +2366,7 @@ describe('player-controllers', () => {
           path: { tileId: sourceVillage.tile_id },
           body: {
             stationedTileId,
-            troops: [{ unitId: 'LEGIONNAIRE', amount: 2 }],
+            troops: { LEGIONNAIRE: 2 },
           },
         }),
       ),
@@ -2554,7 +2524,7 @@ describe('player-controllers', () => {
         path: { tileId: targetVillage.tile_id },
         body: {
           sourceTileId,
-          troops: [{ unitId: 'HERO', amount: 1 }],
+          troops: { HERO: 1 },
         },
       }),
     );
@@ -2679,7 +2649,7 @@ describe('player-controllers', () => {
         path: { tileId: sourceVillage.tile_id },
         body: {
           stationedTileId,
-          troops: [{ unitId: 'HERO', amount: 1 }],
+          troops: { HERO: 1 },
         },
       }),
     );

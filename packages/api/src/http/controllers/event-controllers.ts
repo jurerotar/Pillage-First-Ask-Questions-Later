@@ -9,6 +9,7 @@ import {
   type GameEvent,
   gameEventTypeSchema,
 } from '@pillage-first/types/models/game-event';
+import { isUnitImprovementEvent } from '@pillage-first/utils/guards/event';
 import {
   deleteNextDemolitionEventQuery,
   deleteUnitImprovementEventsFromLevelQuery,
@@ -215,6 +216,8 @@ export const cancelUnitImprovementEvent = createController(
     },
   },
 )(({ database, path: { eventId } }) => {
+  let didCancel = false;
+
   database.transaction((db) => {
     const cancelledEventRow = db.selectObject({
       sql: selectEventByIdQuery,
@@ -224,14 +227,21 @@ export const cancelUnitImprovementEvent = createController(
       schema: baseEventRowSchema,
     });
 
-    const cancelledEvent = mapEventRowToTypedEvent(
-      cancelledEventRow!,
-    ) as GameEvent<'unitImprovement'>;
+    if (!cancelledEventRow) {
+      return;
+    }
+
+    const cancelledEvent = mapEventRowToTypedEvent(cancelledEventRow);
+
+    if (!isUnitImprovementEvent(cancelledEvent)) {
+      throw new Error('Unit improvement event not found');
+    }
 
     // Delete this event and all future events on the same units
     const cancelledEvents = db.selectObjects({
       sql: deleteUnitImprovementEventsFromLevelQuery,
       bind: {
+        $village_id: cancelledEvent.villageId,
         $unit_id: cancelledEvent.unitId,
         $level: cancelledEvent.level,
       },
@@ -251,9 +261,13 @@ export const cancelUnitImprovementEvent = createController(
         resourcesToRefund,
       );
     }
+
+    didCancel = cancelledEvents.length > 0;
   });
 
-  triggerKick();
+  if (didCancel) {
+    triggerKick();
+  }
 });
 
 export const cancelDemolitionEvent = createController(

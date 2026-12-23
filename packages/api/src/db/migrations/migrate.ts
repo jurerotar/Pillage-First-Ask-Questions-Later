@@ -75,6 +75,7 @@ import createMetaTable from '../schemas/meta-schema.sql?raw';
 import createMovementReportUnitsTable from '../schemas/movement-report-units-schema.sql?raw';
 import createMovementReportsTable from '../schemas/movement-reports-schema.sql?raw';
 import createNotificationPreferencesTable from '../schemas/notification-preferences-schema.sql?raw';
+import createOasisClearCountsTable from '../schemas/oasis-clear-counts-schema.sql?raw';
 import createOasisBonusesTable from '../schemas/oasis-schema.sql?raw';
 import createPlayersTable from '../schemas/players-schema.sql?raw';
 import createPreferencesTable from '../schemas/preferences-schema.sql?raw';
@@ -103,7 +104,6 @@ import createVillageFoundingReportsTable from '../schemas/village-founding-repor
 import createVillagesTable from '../schemas/villages-schema.sql?raw';
 import createWorldItemsTable from '../schemas/world-items-schema.sql?raw';
 import createWoundedTroopsTable from '../schemas/wounded-troops-schema.sql?raw';
-import { bookmarksSeeder } from '../seeders/bookmarks-seeder';
 import { buildingDataSeeder } from '../seeders/building-data-seeder';
 import { buildingFieldsSeeder } from '../seeders/building-fields-seeder';
 import { buildingIdsSeeder } from '../seeders/building-ids-seeder';
@@ -325,7 +325,6 @@ export const migrateAndSeed = (
 
     // Bookmarks
     db.execMulti({ sql: createBookmarksTable });
-    bookmarksSeeder(db);
 
     // Hero adventures
     db.execMulti({ sql: createHeroAdventuresTable });
@@ -359,6 +358,7 @@ export const migrateAndSeed = (
 
     // Troops
     db.execMulti({ sql: createTroopsTable });
+    db.execMulti({ sql: createOasisClearCountsTable });
     troopSeeder(db, server);
     db.execMulti({ sql: createTroopsIndexes });
 
