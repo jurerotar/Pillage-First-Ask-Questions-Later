@@ -653,6 +653,21 @@
       "NAME_other": "Stone Walls",
       "DESCRIPTION": "By building a Stone Wall, you can protect your village against the barbarian hordes of your enemies. The higher its level, the higher is the bonus given to your forces' defense. The Stone Wall can only be built by Egyptians; its defense bonus is like the Gaulish Palisade, and its durability is almost as great as the Teutonic Earth Wall."
     },
+    "SPARTAN_WALL": {
+      "NAME": "Defensive Wall",
+      "NAME_other": "Defensive Walls",
+      "DESCRIPTION": "The Spartan Defensive Wall increases the village's defense with each level. It grants the same percentage bonus as the Teutonic Earth Wall and has the durability of a Gaulish Palisade."
+    },
+    "NATURE_WALL": {
+      "NAME": "Thicket",
+      "NAME_other": "Thickets",
+      "DESCRIPTION": "A dense tangle of thorns and roots shelters wild animals. The Thicket grants the smallest defense bonus of any wall, but it is as durable as the Teutonic Earth Wall."
+    },
+    "NATAR_WALL": {
+      "NAME": "Natarian Wall",
+      "NAME_other": "Natarian Walls",
+      "DESCRIPTION": "Each level of the Natarian Wall adds 5% to the defenders' strength. The wall is as vulnerable to rams as the Roman City Wall."
+    },
     "TRAPPER": {
       "NAME": "Trapper",
       "NAME_other": "Trappers",
