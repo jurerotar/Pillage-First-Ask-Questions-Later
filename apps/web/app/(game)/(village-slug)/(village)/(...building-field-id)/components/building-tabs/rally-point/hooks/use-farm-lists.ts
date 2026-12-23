@@ -1,13 +1,17 @@
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { use } from 'react';
-import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import type { Village } from '@pillage-first/types/models/village';
 import { farmListsCacheKey } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 
+type CreateFarmListArgs = {
+  name: string;
+  villageId: Village['id'];
+};
+
 export const useFarmLists = () => {
   const { apiClient } = use(ApiContext);
-  const { currentVillage } = useCurrentVillage();
 
   const { data: farmLists } = useSuspenseQuery({
     queryKey: [farmListsCacheKey],
@@ -19,10 +23,10 @@ export const useFarmLists = () => {
   });
 
   const { mutate: createFarmList } = useMutation({
-    mutationFn: async (name: string) => {
+    mutationFn: async ({ name, villageId }: CreateFarmListArgs) => {
       await apiClient.post('/villages/:villageId/farm-lists', {
         path: {
-          villageId: currentVillage.id,
+          villageId,
         },
         body: { name },
       });
