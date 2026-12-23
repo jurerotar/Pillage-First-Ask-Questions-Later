@@ -19,12 +19,6 @@
   }
 }
 
-[data-map-exit] {
-  position: fixed;
-  overflow: clip;
-  visibility: hidden;
-}
-
 $zoom-duration: 400ms;
 
 ::view-transition-group(game-view) {

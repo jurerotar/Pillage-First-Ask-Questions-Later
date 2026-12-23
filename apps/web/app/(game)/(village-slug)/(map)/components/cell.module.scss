@@ -1,6 +1,12 @@
 @use "sass:map";
 @use "sass:list";
 
+.exit {
+  position: fixed;
+  overflow: clip;
+  visibility: hidden;
+}
+
 .tile {
   background-repeat: no-repeat;
   border-radius: 1px;

@@ -1,3 +1,6 @@
+// Keep the tile styles loaded after the map route unmounts so the clone stays visible.
+import mapStyles from 'app/(game)/(village-slug)/(map)/components/cell.module.scss';
+
 export const gameViews = new Set([
   'map-page',
   'resources-page',
@@ -16,6 +19,7 @@ export const preserveMapGrid = (view: HTMLDivElement) => {
 
     const { top, left, width, height } = grid.getBoundingClientRect();
     const layer = document.createElement('div');
+    layer.className = mapStyles.exit;
     layer.inert = true;
     layer.dataset.mapExit = '';
     Object.assign(layer.style, {
