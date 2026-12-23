@@ -14,7 +14,6 @@ import {
   scheduleNextEvent,
 } from '../http/events/scheduler/scheduler';
 import { createSchedulerDataSource } from '../http/events/scheduler/scheduler-data-source';
-import { matchRoute } from '../http/route-matcher';
 import { closeWorkerDatabase, openWorkerDatabase } from './database';
 import {
   postWorkerMessage,
@@ -22,6 +21,7 @@ import {
   setShouldPostNotifications,
 } from './notification-port';
 
+let matchRoute: typeof import('../http/route-matcher').matchRoute;
 let dbFacade: DbFacade | null = null;
 let schedulerDataSource: SchedulerDataSource | null = null;
 
@@ -62,7 +62,13 @@ globalThis.addEventListener('message', async (event: MessageEvent) => {
 
         const { serverSlug } = data;
 
-        dbFacade = await openWorkerDatabase(serverSlug);
+        const [database, matcher] = await Promise.all([
+          openWorkerDatabase(serverSlug),
+          import('../http/route-matcher'),
+        ]);
+
+        dbFacade = database;
+        matchRoute = matcher.matchRoute;
 
         schedulerDataSource = createSchedulerDataSource(dbFacade);
 
