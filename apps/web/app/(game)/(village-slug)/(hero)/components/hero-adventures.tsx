@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { prngMulberry32 } from 'ts-seedrandom';
-import { getAdventurePointTimings } from '@pillage-first/game-assets/utils/adventures';
-import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
+import {
+  getAdventureDuration,
+  getAdventurePointTimings,
+} from '@pillage-first/game-assets/utils/adventures';
 import { useAdventuresActionsErrorBag } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-adventures-actions-error-bag';
 import {
   Section,
@@ -56,12 +57,7 @@ export const HeroAdventures = () => {
   const firstWeek = formatDuration(weekDuration, intl, ageFormatOptions);
   const firstMonth = formatDuration(monthDuration, intl, ageFormatOptions);
 
-  const adventurePrng = prngMulberry32(`${seed}${completed}`);
-
-  const adventureDuration = Math.round(
-    (seededRandomIntFromInterval(adventurePrng, 8 * 60, 12 * 60) * 1000) /
-      speed,
-  );
+  const adventureDuration = getAdventureDuration(seed, completed, speed);
 
   return (
     <Section>

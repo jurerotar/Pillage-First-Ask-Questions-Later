@@ -6,6 +6,7 @@ import {
   prepareTestDatabase,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { getAdventureDuration } from '@pillage-first/game-assets/utils/adventures';
 import { createTroopMovementAdventureEventMock } from '@pillage-first/mocks/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import {
@@ -16,6 +17,7 @@ import {
   getCreationRules,
   insertEventsWithSideEffects,
 } from '../../../../utils/__tests__/event-resolver-helpers';
+import { calculateAdventureDuration } from '../../../../utils/adventures';
 import { createEvents } from '../../../../utils/create-event';
 import { getVillageTileId } from '../../../../utils/village';
 import {
@@ -211,6 +213,25 @@ const mockRandom = (rolls: number[]) => {
 };
 
 describe('adventure movement', () => {
+  test('outbound and return trips match the preview at triple speed', async () => {
+    using database = await prepareTestDatabase();
+
+    database.execMulti({
+      sql: `
+        UPDATE servers SET seed = 'adventure', speed = 3;
+        UPDATE hero_adventures SET completed = 4;
+      `,
+    });
+
+    const duration = getAdventureDuration('adventure', 4, 3);
+
+    expect(calculateAdventureDuration(database, false)).toBe(duration);
+
+    database.exec({ sql: 'UPDATE hero_adventures SET completed = 5' });
+
+    expect(calculateAdventureDuration(database, true)).toBe(duration);
+  });
+
   test('should handle hero surviving adventure', async () => {
     using database = await prepareTestDatabase();
 

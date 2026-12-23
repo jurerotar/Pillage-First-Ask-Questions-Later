@@ -1,4 +1,24 @@
+import { prngMulberry32 } from 'ts-seedrandom';
 import type { Server } from '@pillage-first/types/models/server';
+import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
+
+const SHORTEST_ADVENTURE_IN_SECONDS = 8 * 60;
+const LONGEST_ADVENTURE_IN_SECONDS = 12 * 60;
+
+export const getAdventureDuration = (
+  seed: Server['seed'],
+  completedAdventures: number,
+  serverSpeed: Server['configuration']['speed'],
+): number => {
+  const adventurePrng = prngMulberry32(`${seed}${completedAdventures}`);
+  const adventureDuration = seededRandomIntFromInterval(
+    adventurePrng,
+    SHORTEST_ADVENTURE_IN_SECONDS,
+    LONGEST_ADVENTURE_IN_SECONDS,
+  );
+
+  return Math.round((adventureDuration * 1000) / serverSpeed);
+};
 
 const HOUR_IN_MS = 60 * 60 * 1000;
 const WEEK_IN_MS = 7 * 24 * HOUR_IN_MS;
