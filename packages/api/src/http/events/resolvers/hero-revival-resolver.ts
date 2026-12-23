@@ -85,6 +85,15 @@ export const heroRevivalResolver = defineEventResolver<'heroRevival'>(
         return ['Hero is already alive'];
       }
 
+      const isReviving = database.selectValue({
+        sql: "SELECT EXISTS(SELECT 1 FROM events WHERE type = 'heroRevival')",
+        schema: coercedBooleanSchema,
+      });
+
+      if (isReviving) {
+        return ['Hero is already being revived'];
+      }
+
       return [];
     },
     cost: () => {

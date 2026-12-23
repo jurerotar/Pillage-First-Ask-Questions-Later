@@ -18,6 +18,23 @@ import { createEvents } from '../../../../utils/create-event';
 import { heroRevivalResolver } from '../hero-revival-resolver';
 
 describe('creation validation', () => {
+  test('rejects a second revival while the first is in progress', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId } = getTestVillage(database);
+
+    database.exec({ sql: 'UPDATE heroes SET health = 0' });
+    setTestDeveloperSetting(database, 'is_free_hero_revive_enabled', 1);
+
+    const revive = () => {
+      return createEvents(database, { type: 'heroRevival', villageId });
+    };
+
+    revive();
+
+    expect(revive).toThrow('Hero is already being revived');
+  });
+
   test.each([
     [100, ['Hero is already alive']],
     [0, []],
