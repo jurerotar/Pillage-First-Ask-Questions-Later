@@ -27,6 +27,7 @@ import type {
   CombatSimulatorHeroFormValues,
   CombatSimulatorHeroItemSlot,
 } from '../utils/combat-simulator-form';
+import { getHeroAmount, setHeroAmount } from '../utils/combat-simulator-form';
 import { LevelInputPopover } from './level-input-popover';
 
 const heroEquipmentItems = items.filter((item): item is HeroEquipmentItem => {
@@ -247,23 +248,18 @@ const CombatSimulatorHeroItemControls = ({
 export const CombatSimulatorHeroStatsControlsRow = ({
   participantRole,
   troops,
+  onTroopsChange,
   heroStats,
   onHeroStatsChange,
 }: {
   participantRole: 'attacker' | 'defender';
   troops: CombatTroop[];
+  onTroopsChange: (troops: CombatTroop[]) => void;
   heroStats: CombatSimulatorHeroFormValues;
   onHeroStatsChange: (heroStats: CombatSimulatorHeroFormValues) => void;
 }) => {
   const { t } = useTranslation();
-  const heroTroop = troops.find(({ unitId }) => unitId === 'HERO');
-  const isHeroIncluded = (heroTroop?.amount ?? 0) > 0;
-
-  if (!isHeroIncluded) {
-    return null;
-  }
-
-  const heroStatsLabel = t('Hero stats');
+  const isHeroIncluded = getHeroAmount(troops) > 0;
 
   const heroStatFields = [
     {
@@ -319,85 +315,86 @@ export const CombatSimulatorHeroStatsControlsRow = ({
   }[];
 
   return (
-    <table className="w-full border-collapse border border-t-0 overflow-hidden dark:border-border text-left">
-      <tbody>
-        <tr>
-          <td className="border-r dark:border-border p-1 w-6">
-            <div
-              className="flex justify-center"
-              data-tooltip-content={heroStatsLabel}
+    <div className="flex flex-col gap-2 border border-t-0 p-2 dark:border-border">
+      <label
+        htmlFor={`combat-simulator-${participantRole}-hero`}
+        className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium leading-none"
+      >
+        <Icon
+          type="hero"
+          className="size-5"
+          shouldShowTooltip={false}
+        />
+        <Checkbox
+          id={`combat-simulator-${participantRole}-hero`}
+          checked={isHeroIncluded}
+          onCheckedChange={(checked) => {
+            onTroopsChange(setHeroAmount(troops, Number(checked)));
+          }}
+        />
+        {t('Include hero')}
+      </label>
+      {isHeroIncluded && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {heroStatFields.map(({ key, label, min, max, icon }) => (
+              <label
+                key={key}
+                className="flex items-center gap-1 text-muted-foreground"
+                data-tooltip-content={label}
+                data-tooltip-id="general-tooltip"
+                htmlFor={`combat-simulator-${participantRole}-hero-${key}`}
+              >
+                <span className="inline-flex items-center justify-center">
+                  <span className="sr-only">{label}</span>
+                  {icon}
+                </span>
+                <LevelInputPopover
+                  className="w-9! px-0! text-center"
+                  id={`combat-simulator-${participantRole}-hero-${key}`}
+                  inputSize="numericDoubleDigit"
+                  label={label}
+                  max={max}
+                  min={min}
+                  value={heroStats[key]}
+                  onValueChange={(value) => {
+                    onHeroStatsChange({
+                      ...heroStats,
+                      [key]: value,
+                    });
+                  }}
+                />
+              </label>
+            ))}
+            <label
+              className="flex items-center gap-2 text-muted-foreground"
+              data-tooltip-content={t('Mounted')}
               data-tooltip-id="general-tooltip"
+              htmlFor={`combat-simulator-${participantRole}-hero-mounted`}
             >
-              <span className="sr-only">{heroStatsLabel}</span>
-              <Icon
+              <span className="sr-only">{t('Mounted')}</span>
+              <GiHorseHead
+                aria-hidden="true"
                 className="size-4 md:size-5"
-                type="hero"
               />
-            </div>
-          </td>
-          <td className="p-1">
-            <div className="flex flex-wrap items-center justify-between gap-8">
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                {heroStatFields.map(({ key, label, min, max, icon }) => (
-                  <label
-                    key={key}
-                    className="flex items-center gap-1 text-muted-foreground"
-                    data-tooltip-content={label}
-                    data-tooltip-id="general-tooltip"
-                    htmlFor={`combat-simulator-${participantRole}-hero-${key}`}
-                  >
-                    <span className="inline-flex items-center justify-center">
-                      <span className="sr-only">{label}</span>
-                      {icon}
-                    </span>
-                    <LevelInputPopover
-                      className="px-1 w-8 text-center"
-                      id={`combat-simulator-${participantRole}-hero-${key}`}
-                      inputSize="numericDoubleDigit"
-                      label={label}
-                      max={max}
-                      min={min}
-                      value={heroStats[key]}
-                      onValueChange={(value) => {
-                        onHeroStatsChange({
-                          ...heroStats,
-                          [key]: value,
-                        });
-                      }}
-                    />
-                  </label>
-                ))}
-                <label
-                  className="flex items-center gap-2 text-muted-foreground"
-                  data-tooltip-content={t('Mounted')}
-                  data-tooltip-id="general-tooltip"
-                  htmlFor={`combat-simulator-${participantRole}-hero-mounted`}
-                >
-                  <span className="sr-only">{t('Mounted')}</span>
-                  <GiHorseHead
-                    aria-hidden="true"
-                    className="size-4 md:size-5"
-                  />
-                  <Checkbox
-                    checked={heroStats.mounted}
-                    id={`combat-simulator-${participantRole}-hero-mounted`}
-                    onCheckedChange={(checked) => {
-                      onHeroStatsChange({
-                        ...heroStats,
-                        mounted: checked,
-                      });
-                    }}
-                  />
-                </label>
-              </div>
-              <CombatSimulatorHeroItemControls
-                heroStats={heroStats}
-                onHeroStatsChange={onHeroStatsChange}
+              <Checkbox
+                checked={heroStats.mounted}
+                id={`combat-simulator-${participantRole}-hero-mounted`}
+                onCheckedChange={(checked) => {
+                  onHeroStatsChange({
+                    ...heroStats,
+                    mounted: checked,
+                  });
+                }}
               />
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+            </label>
+          </div>
+          <CombatSimulatorHeroItemControls
+            heroStats={heroStats}
+            onHeroStatsChange={onHeroStatsChange}
+          />
+        </div>
+      )}
+    </div>
   );
 };

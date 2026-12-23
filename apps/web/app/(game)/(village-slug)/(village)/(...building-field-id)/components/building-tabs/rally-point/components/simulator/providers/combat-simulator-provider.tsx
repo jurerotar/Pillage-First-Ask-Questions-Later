@@ -27,6 +27,7 @@ import type {
   CombatSimulatorHeroFormValues,
   CombatSimulatorHeroItemSlot,
 } from '../utils/combat-simulator-form';
+import { getHeroAmount, setHeroAmount } from '../utils/combat-simulator-form';
 import {
   CombatSimulatorContext,
   type CombatSimulatorContextValue,
@@ -109,19 +110,6 @@ const setTroopSmithyImprovementLevel = (
 
     return troop;
   });
-};
-
-const getHeroAmount = (troops: CombatTroop[]) => {
-  return troops.find((troop) => troop.unitId === 'HERO')?.amount ?? 0;
-};
-
-const setHeroAmount = (
-  troops: CombatTroop[],
-  amount: number,
-): CombatTroop[] => {
-  return troops.map((troop) =>
-    troop.unitId === 'HERO' ? { ...troop, amount } : troop,
-  );
 };
 
 const removeHeroTroop = (troops: CombatTroop[]) => {
