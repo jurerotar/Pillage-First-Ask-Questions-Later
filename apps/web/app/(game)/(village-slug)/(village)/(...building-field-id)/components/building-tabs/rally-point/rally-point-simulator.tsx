@@ -37,6 +37,28 @@ const RallyPointSimulatorContent = () => {
                 'Use the simulator to estimate battle outcomes before sending troops. Results depend on the units, defenses, bonuses, and wall levels you enter.',
               )}
             </Text>
+            <Text
+              as="p"
+              className="mt-2"
+            >
+              <strong>{t('Attack')}</strong>
+            </Text>
+            <Text as="p">
+              {t(
+                'The weaker side loses all its fighting troops. Rams can damage walls and catapults can damage buildings.',
+              )}
+            </Text>
+            <Text
+              as="p"
+              className="mt-2"
+            >
+              <strong>{t('Raid')}</strong>
+            </Text>
+            <Text as="p">
+              {t(
+                'Both sides can have survivors. Your troops can loot resources, but rams and catapults cause no damage to walls or buildings.',
+              )}
+            </Text>
           </InformationPopover>
         </SectionHeader>
       </SectionContent>
