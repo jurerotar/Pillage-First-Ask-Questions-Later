@@ -48,7 +48,16 @@ const renderTabs = (
   const offsetWidth = vi
     .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
     .mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute('data-slot') === 'tab-list-container') {
+        return containerWidth;
+      }
+
+      // Once collapsed, the list only spans the visible tabs and More.
       if (this.getAttribute('data-slot') === 'tab-list') {
+        if (this.querySelector('[data-slot="tab-more"]')) {
+          return Math.min(containerWidth, 164);
+        }
+
         return containerWidth;
       }
 
@@ -141,6 +150,28 @@ describe(Tabs, () => {
     await waitFor(() => {
       expect(result.queryByRole('button', { name: 'Inventory' })).toBeNull();
     });
+  });
+
+  test('reveals another tab when the container grows but the list stays narrow', () => {
+    using result = renderTabs(220);
+
+    expect(result.queryByRole('tab', { name: 'Inventory' })).toBeNull();
+
+    result.resize(300);
+
+    expect(result.queryByRole('tab', { name: 'Inventory' })).not.toBeNull();
+    expect(result.queryByRole('tab', { name: 'Adventures' })).toBeNull();
+  });
+
+  test('includes list padding when deciding whether all tabs fit', () => {
+    // The tabs total 370px, with three 4px gaps and 8px of padding.
+    using result = renderTabs(389);
+
+    expect(result.queryByRole('button', { name: 'More' })).not.toBeNull();
+
+    result.resize(390);
+
+    expect(result.queryByRole('button', { name: 'More' })).toBeNull();
   });
 
   test('restores visible tabs when the list becomes wide enough', async () => {
