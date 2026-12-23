@@ -1011,6 +1011,27 @@ export const upgradeDb = (
     });
   });
 
+  migrate('0.4.93', (db) => {
+    // Levels 1–13 used the training bonus of the previous level.
+    db.exec({
+      sql: `
+        UPDATE effects
+        SET value = (100 - bf.level) / 100.0
+        FROM building_fields bf
+          JOIN villages v ON v.id = bf.village_id
+          JOIN building_ids bi ON bi.id = bf.building_id
+        WHERE bi.building = 'HORSE_DRINKING_TROUGH'
+          AND bf.level BETWEEN 1 AND 13
+          AND effects.tile_id = v.tile_id
+          AND effects.source_specifier = bf.field_id
+          AND effects.source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
+          AND effects.effect_id IN (
+            SELECT id FROM effect_ids WHERE effect IN ('stableTrainingDuration', 'greatStableTrainingDuration')
+          );
+      `,
+    });
+  });
+
   // If all migrations passed, bump it to current version
   if (databaseVersion !== targetDatabaseVersion) {
     database.exec({

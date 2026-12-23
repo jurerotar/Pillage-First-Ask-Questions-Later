@@ -160,10 +160,11 @@ const createTradeOfficeMerchantCapacityEffect = (
 };
 
 const createHorseDrinkingTroughEffects = (): BuildingEffect[] => {
-  const valuesPerLevel = [
-    1, 1, 0.99, 0.98, 0.97, 0.96, 0.95, 0.94, 0.93, 0.92, 0.91, 0.9, 0.89, 0.88,
-    0.86, 0.85, 0.84, 0.83, 0.82, 0.81, 0.8,
-  ];
+  const valuesPerLevel = Array.from(
+    { length: 21 },
+    (_, level) => (100 - level) / 100,
+  );
+
   return [
     {
       effectId: 'stableTrainingDuration',
