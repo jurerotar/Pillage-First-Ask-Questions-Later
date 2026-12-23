@@ -13,6 +13,7 @@ export const Slider = (props: SliderProps) => {
     value,
     min = 0,
     max = 100,
+    thumbAlignment = 'center',
     marks = [],
     onValueChange,
     ...rootProps
@@ -43,16 +44,26 @@ export const Slider = (props: SliderProps) => {
           'relative flex w-full touch-none items-center non-selectable data-[disabled]:opacity-50 data-[orientation=vertical]:h-full data-[orientation=vertical]:min-h-44 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col',
           className,
         )}
-        thumbAlignment="edge"
+        thumbAlignment={thumbAlignment}
         thumbCollisionBehavior="none"
         {...rootProps}
         onValueChange={onValueChange}
       >
-        <SliderPrimitive.Control className="relative flex w-full items-center touch-none data-[orientation=vertical]:h-full data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col">
+        <SliderPrimitive.Control
+          className={clsx(
+            'relative flex w-full items-center touch-none data-[orientation=vertical]:h-full data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col',
+            // Reserve half a thumb at each end without Base UI's edge ResizeObserver.
+            thumbAlignment === 'center' &&
+              'data-[orientation=horizontal]:mx-2 data-[orientation=vertical]:my-2',
+          )}
+        >
           <SliderPrimitive.Track
             data-slot="slider-track"
             className={clsx(
               'bg-muted relative grow overflow-hidden rounded-full data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5',
+              // Extend the track through the margins without changing thumb travel.
+              thumbAlignment === 'center' &&
+                'data-[orientation=horizontal]:-mx-2 data-[orientation=vertical]:-my-2',
             )}
           >
             <SliderPrimitive.Indicator
