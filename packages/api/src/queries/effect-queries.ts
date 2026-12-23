@@ -181,9 +181,12 @@ export const insertHeroEffectsQuery = `
     v.tile_id,
     ei.id,
     CASE
-      WHEN LOWER(ti.tribe) = 'egyptians' THEN 12 * hsa.resource_production
-      ELSE 9 * hsa.resource_production
-    END,
+      WHEN h.resource_to_produce = 'shared' THEN
+        CASE WHEN LOWER(ti.tribe) = 'egyptians' THEN 12 ELSE 9 END
+      WHEN ei.effect = h.resource_to_produce || 'Production' THEN
+        CASE WHEN LOWER(ti.tribe) = 'egyptians' THEN 40 ELSE 30 END
+      ELSE 0
+    END * hsa.resource_production,
     1,
     2,
     2,

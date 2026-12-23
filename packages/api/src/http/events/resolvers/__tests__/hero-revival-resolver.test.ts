@@ -166,10 +166,18 @@ describe('event duration', () => {
 });
 
 describe('resolve', () => {
-  test('heroRevivalResolver should set hero health to 100', async () => {
+  const reviveHero = async (mode: 'shared' | 'iron') => {
     using database = await prepareTestDatabase();
 
-    database.exec({ sql: 'UPDATE heroes SET health = 0;' });
+    database.exec({
+      sql: 'UPDATE heroes SET health = 0, resource_to_produce = $resource WHERE player_id = $player_id',
+      bind: { $resource: mode, $player_id: PLAYER_ID },
+    });
+
+    database.exec({
+      sql: 'UPDATE hero_selectable_attributes SET resource_production = 3 WHERE hero_id = (SELECT id FROM heroes WHERE player_id = $player_id)',
+      bind: { $player_id: PLAYER_ID },
+    });
 
     database.exec({
       sql: "DELETE FROM effects WHERE source_id = (SELECT id FROM effect_source_ids WHERE source = 'hero') AND tile_id = (SELECT v.tile_id FROM heroes h JOIN villages v ON v.id = h.village_id LIMIT 1);",
@@ -191,22 +199,36 @@ describe('resolve', () => {
       schema: z.strictObject({ health: z.number(), villageId: z.number() }),
     })!;
 
-    expect(health).toBe(100);
-
     const effects = database.selectValues({
-      sql: "SELECT ei.effect FROM effects e JOIN effect_ids ei ON e.effect_id = ei.id WHERE e.tile_id = (SELECT tile_id FROM villages WHERE id = $village_id) AND e.source_id = (SELECT id FROM effect_source_ids WHERE source = 'hero');",
+      sql: `
+        SELECT ei.effect FROM effects e JOIN effect_ids ei ON e.effect_id = ei.id
+        WHERE e.tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
+          AND e.source_id = (SELECT id FROM effect_source_ids WHERE source = 'hero')
+          AND e.value > 0
+        ORDER BY ei.effect
+      `,
       bind: { $village_id: villageId },
       schema: z.string(),
     });
 
-    expect(effects).toHaveLength(4);
+    return { health, effects };
+  };
 
-    expect(effects).toContain('woodProduction');
+  test('restores health and shared production on revival', async () => {
+    const { health, effects } = await reviveHero('shared');
 
-    expect(effects).toContain('clayProduction');
+    expect(health).toBe(100);
+    expect(effects).toEqual([
+      'clayProduction',
+      'ironProduction',
+      'wheatProduction',
+      'woodProduction',
+    ]);
+  });
 
-    expect(effects).toContain('ironProduction');
+  test('restores only iron production when the hero was assigned to iron', async () => {
+    const { effects } = await reviveHero('iron');
 
-    expect(effects).toContain('wheatProduction');
+    expect(effects).toEqual(['ironProduction']);
   });
 });
