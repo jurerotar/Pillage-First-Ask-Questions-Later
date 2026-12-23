@@ -209,41 +209,42 @@ type TroopConfirmationMovementDetailsProps = {
 
 const TroopConfirmationMovementDetails = ({
   formData,
-  originTileId,
+  originTileId: returnOriginTileId,
 }: TroopConfirmationMovementDetailsProps) => {
   const { t } = useTranslation();
   const { currentVillage } = useCurrentVillage();
-  const { effects } = useEffects();
   const { hero } = useHero();
   const { mapSize } = useServer();
 
-  const resolvedOriginTileId = originTileId ?? currentVillage.tileId;
+  const originTileId =
+    returnOriginTileId === undefined
+      ? currentVillage.tileId
+      : formData.target.tileId;
+  const targetTileId = returnOriginTileId ?? formData.target.tileId;
+
+  const { effects } = useEffects(originTileId);
 
   const travelDuration = useMemo(() => {
     return calculateTravelDuration({
-      originTileId: resolvedOriginTileId,
-      targetTileId: formData.target.tileId,
+      originTileId,
+      targetTileId,
       mapSize,
       troops: getSelectedTroopAmounts(formData.units),
       effects,
       heroSpeed: hero.stats.speed,
     });
   }, [
-    formData.target.tileId,
+    targetTileId,
     hero.stats.speed,
     mapSize,
-    resolvedOriginTileId,
+    originTileId,
     formData.units,
     effects,
   ]);
 
   const distance = useMemo(() => {
-    return calculateDistanceBetweenTiles(
-      resolvedOriginTileId,
-      formData.target.tileId,
-      mapSize,
-    );
-  }, [formData.target.tileId, mapSize, resolvedOriginTileId]);
+    return calculateDistanceBetweenTiles(originTileId, targetTileId, mapSize);
+  }, [targetTileId, mapSize, originTileId]);
 
   const targetCoordinates = useMemo(() => {
     if (formData.target.x !== undefined && formData.target.y !== undefined) {

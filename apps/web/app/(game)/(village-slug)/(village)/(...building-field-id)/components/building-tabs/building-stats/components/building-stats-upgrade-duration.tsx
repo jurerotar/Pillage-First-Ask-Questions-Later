@@ -10,6 +10,7 @@ import {
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
+import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useEffects } from 'app/(game)/(village-slug)/hooks/use-effects';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
@@ -35,7 +36,8 @@ import { formatTime } from 'app/utils/time';
 export const BuildingStatsUpgradeDuration = () => {
   const { t } = useTranslation();
   const { buildingField } = use(BuildingFieldContext);
-  const { effects } = useEffects();
+  const { currentVillage } = useCurrentVillage();
+  const { effects } = useEffects(currentVillage.tileId);
   const tribe = useTribe();
 
   const [mainBuildingLevel, setMainBuildingLevel] = useState<number>(1);

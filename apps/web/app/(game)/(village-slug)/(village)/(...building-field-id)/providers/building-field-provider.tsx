@@ -27,7 +27,7 @@ export const BuildingFieldProvider = ({
   buildingFieldId,
 }: PropsWithChildren<BuildingContextProps>) => {
   const { currentVillage } = useCurrentVillage();
-  const { effects } = useEffects();
+  const { effects } = useEffects(currentVillage.tileId);
   const { buildingUpgradeEvents } = use(CurrentVillageBuildingQueueContext);
 
   const { buildingFields } = currentVillage;

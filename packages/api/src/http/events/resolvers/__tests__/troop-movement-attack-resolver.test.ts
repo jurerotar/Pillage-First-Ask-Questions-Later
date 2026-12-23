@@ -7,7 +7,10 @@ import {
   setTestVillageResources,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
-import { createTroopMovementAttackEventMock } from '@pillage-first/mocks/event';
+import {
+  createTroopMovementAttackEventMock,
+  createTroopMovementReturnEventMock,
+} from '@pillage-first/mocks/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
@@ -270,6 +273,18 @@ describe('event duration', () => {
     });
 
     expect(getCreationRules(database, event).duration(Date.now())).toBe(
+      durationWithoutBonus / 2,
+    );
+
+    const returning = createTroopMovementReturnEventMock({
+      villageId: village.id,
+      originTileId: targetTileId,
+      targetTileId: village.tileId,
+      troops: event.troops,
+      originalMovementType: 'troopMovementAttack',
+    });
+
+    expect(getCreationRules(database, returning).duration(Date.now())).toBe(
       durationWithoutBonus / 2,
     );
   });

@@ -28,8 +28,8 @@ export function useComputedEffect(
 export function useComputedEffect(
   effectId: EffectId,
 ): ComputedEffectReturn | WheatProductionEffectReturn {
-  const { effects } = useEffects();
   const { currentVillage } = useCurrentVillage();
+  const { effects } = useEffects(currentVillage.tileId);
 
   const fetcher = () => {
     return calculateComputedEffect(effectId, effects, currentVillage.tileId);

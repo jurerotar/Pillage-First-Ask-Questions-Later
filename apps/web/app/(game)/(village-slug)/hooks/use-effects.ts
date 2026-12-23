@@ -1,19 +1,17 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { use } from 'react';
-import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { effectsCacheKey } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
 
-export const useEffects = () => {
+export const useEffects = (tileId: number) => {
   const { apiClient } = use(ApiContext);
-  const { currentVillage } = useCurrentVillage();
 
   const { data: effects } = useSuspenseQuery({
-    queryKey: [effectsCacheKey, currentVillage.tileId],
+    queryKey: [effectsCacheKey, tileId],
     queryFn: async () => {
       const { data } = await apiClient.get('/tiles/:tileId/effects', {
         path: {
-          tileId: currentVillage.tileId,
+          tileId,
         },
       });
 
