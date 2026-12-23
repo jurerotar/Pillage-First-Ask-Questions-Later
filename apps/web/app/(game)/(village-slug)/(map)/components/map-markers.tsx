@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuList, LuTrash2 } from 'react-icons/lu';
 import { Link } from 'react-router';
+import { tileIdToCoordinates } from '@pillage-first/utils/map';
 import { useMapMarkers } from 'app/(game)/(village-slug)/(map)/hooks/use-map-markers';
-import { useMap } from 'app/(game)/(village-slug)/hooks/use-map';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
+import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { Icon } from 'app/components/icon';
 import { Button } from 'app/components/ui/button';
 import {
@@ -21,7 +22,7 @@ export const MapMarkers = () => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const { mapMarkers, deleteMapMarker, isDeletingMapMarker } = useMapMarkers();
-  const { map } = useMap();
+  const { mapSize } = useServer();
   const pagination = usePagination(mapMarkers, 5);
 
   return (
@@ -59,9 +60,7 @@ export const MapMarkers = () => {
         ) : (
           <ul className="flex flex-col divide-y divide-border">
             {pagination.currentPageItems.map((marker) => {
-              const tile = map.at(marker.tileId - 1)!;
-
-              const { x, y } = tile.coordinates;
+              const { x, y } = tileIdToCoordinates(marker.tileId, mapSize);
 
               return (
                 <li
