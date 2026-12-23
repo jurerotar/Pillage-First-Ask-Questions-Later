@@ -418,6 +418,33 @@ const OasisTileModalAnimalsSkeleton = () => {
   );
 };
 
+type ReinforceActionProps = {
+  onClick: () => void;
+  label: string;
+};
+
+const ReinforceAction = ({ onClick, label }: ReinforceActionProps) => {
+  const { t } = useTranslation();
+  const hasRallyPoint = useMeetsBuildingRequirements([['RALLY_POINT', 1]]);
+
+  if (!hasRallyPoint) {
+    return (
+      <Text className="text-muted-foreground">
+        {t('Build a Rally Point to send reinforcements.')}
+      </Text>
+    );
+  }
+
+  return (
+    <Button
+      variant="textLink"
+      onClick={onClick}
+    >
+      {label}
+    </Button>
+  );
+};
+
 const OasisTileModal = ({
   tile,
   onAttackOrRaid: _onAttackOrRaid,
@@ -487,12 +514,10 @@ const OasisTileModal = ({
         <div className="flex flex-col gap-2">
           <Text as="h3">{t('Actions')}</Text>
           {tile.id !== currentVillage.tileId && (
-            <Button
-              variant="textLink"
+            <ReinforceAction
+              label={t('Reinforce oasis')}
               onClick={() => onReinforceVillage(tile)}
-            >
-              {t('Reinforce oasis')}
-            </Button>
+            />
           )}
         </div>
       )}
@@ -714,12 +739,10 @@ const OccupiedOccupiableTileModal = ({
           </Text>
         )}
         {isOwnedByPlayer && tile.id !== currentVillage.tileId && (
-          <Button
-            variant="textLink"
+          <ReinforceAction
+            label={t('Reinforce village')}
             onClick={() => onReinforceVillage(tile)}
-          >
-            {t('Reinforce village')}
-          </Button>
+          />
         )}
         {isOwnedByPlayer && tile.id !== currentVillage.tileId && (
           <SendResourcesAction

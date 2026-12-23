@@ -6,6 +6,7 @@ import {
   deleteOasisEffectsQuery,
 } from '../../queries/oasis-queries';
 import { selectVillageIdByTileIdQuery } from '../../queries/village-queries';
+import { requireVillageBuildingLevel } from '../../utils/buildings';
 import { createEvents } from '../../utils/create-event';
 import {
   occupyOasisForVillage,
@@ -36,6 +37,13 @@ export const occupyOasis = createController(
       },
       schema: villageSchema.shape.id,
     })!;
+
+    requireVillageBuildingLevel(
+      db,
+      villageId,
+      'RALLY_POINT',
+      'A Rally Point is needed to occupy an oasis',
+    );
 
     occupyOasisForVillage(db, villageId, oasisTileId, Date.now());
   });

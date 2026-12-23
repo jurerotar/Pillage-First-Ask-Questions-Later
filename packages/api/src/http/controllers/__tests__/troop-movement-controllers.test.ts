@@ -4,6 +4,7 @@ import {
   createTestVillage,
   getTestVillage,
   prepareTestDatabase,
+  setTestBuildingLevel,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
@@ -88,6 +89,39 @@ describe('troop-movement-controllers', () => {
 
     expect(result.errors).toContain('Target tile does not exist');
     expect(result.errors).toContain('Target must be a village or an oasis');
+  });
+
+  test('a raid requires a completed Rally Point in the sending village', async () => {
+    using database = await prepareTestDatabase();
+
+    const village = getTestVillage(database);
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM oasis LIMIT 1',
+      schema: z.number(),
+    })!;
+
+    const previewRaid = () =>
+      validateTroopMovement(
+        database,
+        createControllerArgs<'/troop-movements/validate', 'post'>({
+          body: {
+            type: 'troopMovementRaid',
+            originTileId: village.tileId,
+            targetTileId,
+            troops: { HERO: 1 },
+          },
+        }),
+      );
+
+    setTestBuildingLevel(database, village.id, 'RALLY_POINT', 0, 39);
+
+    expect(previewRaid().errors).toStrictEqual([
+      'A Rally Point is needed to send troops',
+    ]);
+
+    setTestBuildingLevel(database, village.id, 'RALLY_POINT', 1, 39);
+
+    expect(previewRaid().errors).toStrictEqual([]);
   });
 
   test('raid preview rejects a mixed army if one unit is unavailable', async () => {
@@ -886,7 +920,7 @@ describe('troop-movement-controllers', () => {
     }
   });
 
-  test('cancelTroopMovement should delete the movement and create a return movement', async () => {
+  test('cancelling a movement still sends troops home after the Rally Point is destroyed', async () => {
     using database = await prepareTestDatabase();
 
     database.exec({ sql: 'DELETE FROM events' });
@@ -906,6 +940,8 @@ describe('troop-movement-controllers', () => {
         troops: { LEGIONNAIRE: 3 },
       }),
     );
+
+    setTestBuildingLevel(database, currentVillage.id, 'RALLY_POINT', 0, 39);
 
     cancelTroopMovement(
       database,

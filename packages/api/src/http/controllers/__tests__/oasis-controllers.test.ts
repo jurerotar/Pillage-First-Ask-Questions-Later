@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import {
+  getTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
 } from '@pillage-first/api/testing';
@@ -119,6 +120,27 @@ describe('oasis-controllers', () => {
       }),
     });
   };
+
+  test('occupying an oasis from the Hero’s Mansion requires a Rally Point', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId, tileId } = getTestVillage(database);
+    setTestBuildingLevel(database, villageId, 'RALLY_POINT', 0, 39);
+
+    const oasisTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM oasis WHERE village_id IS NULL LIMIT 1',
+      schema: tileIdSchema,
+    })!;
+
+    expect(() =>
+      occupyOasis(
+        database,
+        createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
+          path: { tileId, oasisTileId },
+        }),
+      ),
+    ).toThrow('A Rally Point is needed to occupy an oasis');
+  });
 
   test('occupyOasis should occupy an oasis', async () => {
     using database = await prepareTestDatabase();

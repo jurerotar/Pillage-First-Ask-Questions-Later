@@ -9,7 +9,10 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
-import { useVillageBuilding } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
+import {
+  useMeetsBuildingRequirements,
+  useVillageBuilding,
+} from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { useMe } from 'app/(game)/(village-slug)/hooks/use-me';
 import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
@@ -153,6 +156,7 @@ const OccupiableOasisSlotActions = ({
 
   const { t } = useTranslation();
   const { player: me } = useMe();
+  const hasRallyPoint = useMeetsBuildingRequirements([['RALLY_POINT', 1]]);
   const { occupyOasis } = useOccupiableOasisInRange();
   const { villageTroops } = useVillageTroops();
   const { currentVillage } = useCurrentVillage();
@@ -170,6 +174,10 @@ const OccupiableOasisSlotActions = ({
 
   if (isOccupiedByPlayer) {
     return <Text>{t('You already occupy this oasis')}</Text>;
+  }
+
+  if (!hasRallyPoint) {
+    return <Text>{t('Build a Rally Point to occupy an oasis.')}</Text>;
   }
 
   if (!isHeroAvailable) {
