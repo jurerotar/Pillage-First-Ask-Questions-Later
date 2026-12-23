@@ -223,6 +223,28 @@ describe('scheduled building upgrades', () => {
     );
   });
 
+  test('promotes the first upgrade when all five queue slots are taken', async () => {
+    using database = await prepareTestDatabase();
+    const villageId = 1;
+
+    for (const level of [2, 3, 4, 5, 6]) {
+      insertScheduledBuildingUpgrade(database, {
+        villageId,
+        buildingId: 'MAIN_BUILDING',
+        buildingFieldId: 38,
+        level,
+      });
+    }
+
+    promoteNextScheduledBuildingUpgrade(createEvents, database, villageId);
+
+    expect(
+      selectScheduledBuildingUpgrades(database, villageId).map(
+        ({ level }) => level,
+      ),
+    ).toStrictEqual([3, 4, 5, 6]);
+  });
+
   test('starts only the first queued upgrade for a non-Roman village', async () => {
     using database = await prepareTestDatabase();
     const villageId = 1;

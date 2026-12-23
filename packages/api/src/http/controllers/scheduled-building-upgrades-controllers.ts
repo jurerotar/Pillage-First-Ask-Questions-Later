@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { selectRelevantActiveBuildingConstructionExistsQuery } from '../../queries/event-queries';
 import {
-  selectActiveAndScheduledBuildingConstructionCountQuery,
   selectBuildingFieldForScheduledUpgradeQuery,
   selectBuildingFieldPendingConstructionExistsQuery,
   selectScheduledBuildingUpgradeCancellationTargetQuery,
@@ -10,6 +9,7 @@ import {
 } from '../../queries/scheduled-building-upgrades-queries';
 import {
   createBuildingPlaceholder,
+  hasReachedBuildingQueueLimit,
   removeBuildingPlaceholder,
 } from '../../utils/buildings';
 import {
@@ -18,10 +18,7 @@ import {
   selectScheduledBuildingUpgrades,
 } from '../../utils/scheduled-building-upgrades';
 import { nullableBuildingLevelSchema } from '../../utils/zod/building-schemas';
-import {
-  coercedBooleanSchema,
-  numberSchema,
-} from '../../utils/zod/primitive-schemas';
+import { coercedBooleanSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import {
   reorderScheduledBuildingUpgradesSchema,
@@ -73,13 +70,7 @@ export const scheduleBuildingUpgrade = createController(
       );
     }
 
-    const activeAndScheduledCount = db.selectValue({
-      sql: selectActiveAndScheduledBuildingConstructionCountQuery,
-      bind: { $village_id: villageId },
-      schema: numberSchema,
-    })!;
-
-    if (activeAndScheduledCount >= 5) {
+    if (hasReachedBuildingQueueLimit(db, villageId)) {
       throw new Error('Building construction queue is full');
     }
 

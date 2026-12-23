@@ -1,9 +1,8 @@
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MAX_BUILDING_QUEUE_LENGTH } from '@pillage-first/game-assets/utils/buildings';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
 import { CurrentVillageBuildingQueueContext } from 'app/(game)/(village-slug)/providers/current-village-building-queue-context';
-
-const MAX_BUILDINGS_IN_QUEUE = 5;
 
 export const useHasAvailableBuildingQueueSlot = (
   buildingFieldId: BuildingField['id'],
@@ -14,7 +13,7 @@ export const useHasAvailableBuildingQueueSlot = (
   );
 
   const canAddAdditionalBuildingToQueue =
-    buildingUpgradeEvents.length < MAX_BUILDINGS_IN_QUEUE;
+    buildingUpgradeEvents.length < MAX_BUILDING_QUEUE_LENGTH;
 
   const errorBag: string[] = [];
 

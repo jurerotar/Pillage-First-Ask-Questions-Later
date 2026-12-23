@@ -12,6 +12,9 @@ import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { Village } from '@pillage-first/types/models/village';
 import { buildingMap } from '../buildings';
 
+// Includes the upgrade which is currently being built
+export const MAX_BUILDING_QUEUE_LENGTH = 5;
+
 export const getBuildingDefinition = (buildingId: Building['id']): Building => {
   return buildingMap.get(buildingId)!;
 };
