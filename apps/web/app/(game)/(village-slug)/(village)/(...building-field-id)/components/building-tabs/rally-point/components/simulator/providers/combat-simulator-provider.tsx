@@ -266,7 +266,10 @@ export const CombatSimulatorProvider = ({ children }: PropsWithChildren) => {
       attacker: {
         ...prevState.attacker,
         tribe,
-        troops: createEmptyTroops(tribe),
+        troops: setHeroAmount(
+          createEmptyTroops(tribe),
+          getHeroAmount(prevState.attacker.troops),
+        ),
         village: {
           ...prevState.attacker.village,
           breweryLevel:
@@ -287,7 +290,10 @@ export const CombatSimulatorProvider = ({ children }: PropsWithChildren) => {
         defender: {
           ...prevState.defender,
           tribe,
-          troops: createEmptyTroops(tribe),
+          troops: setHeroAmount(
+            createEmptyTroops(tribe),
+            getHeroAmount(prevState.defender.troops),
+          ),
           village: {
             wallLevel:
               tribe === 'nature' ? 0 : prevState.defender.village.wallLevel,
