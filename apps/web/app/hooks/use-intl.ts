@@ -4,6 +4,7 @@ import { CookieContext } from 'app/providers/cookie-context';
 
 export type IntlFormatters = {
   formatNumber: (value: number) => string;
+  percentage: Intl.NumberFormat;
   dateTime: Intl.DateTimeFormat;
   duration: Intl.DurationFormat;
   list: Intl.ListFormat;
@@ -24,6 +25,10 @@ export const useIntl = (): IntlFormatters => {
 
   const formatters: IntlFormatters = {
     formatNumber: (value) => formatNumber(value, locale),
+    percentage: new Intl.NumberFormat(locale, {
+      style: 'percent',
+      maximumFractionDigits: 1,
+    }),
     duration: new Intl.DurationFormat(locale, {
       style: 'narrow',
       secondsDisplay: 'always',

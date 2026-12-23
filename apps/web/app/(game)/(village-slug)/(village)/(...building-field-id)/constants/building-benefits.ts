@@ -9,7 +9,6 @@ export const increasingPercentageBuildingEffects = new Set<Effect['id']>([
   'clayProduction',
   'ironProduction',
   'wheatProduction',
-  'defenceBonus',
 ]);
 
 export const buildingEffectUnits = new Map<Effect['id'], string>([

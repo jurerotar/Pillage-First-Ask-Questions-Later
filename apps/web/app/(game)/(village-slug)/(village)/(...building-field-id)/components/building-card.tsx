@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import {
   type CalculatedCumulativeEffect,
-  calculateBuildingEffectValues,
   getBuildingDataForLevel,
   getBuildingDefinition,
 } from '@pillage-first/game-assets/utils/buildings';
@@ -23,7 +22,7 @@ import {
 import { VillageBuildingLink } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/village-building-link';
 import { buildingEffectUnits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/constants/building-benefits';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
-import { combineDefenceEffects } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/combine-defence-effects';
+import { calculateBuildingBenefits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/calculate-building-benefits';
 import { formatBuildingEffectValue } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/format-building-effect-value';
 import { useBuildingActions } from 'app/(game)/(village-slug)/(village)/hooks/use-building-actions';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
@@ -217,7 +216,7 @@ type BuildingBenefitProps = {
 };
 
 const BuildingBenefit = ({ effect, isMaxLevel }: BuildingBenefitProps) => {
-  const { formatNumber } = useIntl();
+  const intl = useIntl();
   const { serverEffectValueByEffectId } = use(BuildingFieldContext);
   const serverEffectValue = serverEffectValueByEffectId.get(effect.effectId);
 
@@ -239,7 +238,7 @@ const BuildingBenefit = ({ effect, isMaxLevel }: BuildingBenefitProps) => {
         {!isMaxLevel && effect.currentLevelValue !== effect.nextLevelValue && (
           <span>
             {formatBuildingEffectValue(
-              formatNumber,
+              intl,
               effect,
               effect.currentLevelValue,
               serverEffectValue,
@@ -249,7 +248,7 @@ const BuildingBenefit = ({ effect, isMaxLevel }: BuildingBenefitProps) => {
         )}
         <span>
           {formatBuildingEffectValue(
-            formatNumber,
+            intl,
             effect,
             isMaxLevel ? effect.currentLevelValue : effect.nextLevelValue,
             serverEffectValue,
@@ -276,9 +275,7 @@ export const BuildingBenefits = () => {
     nextLevelCulturePoints,
   } = getBuildingDataForLevel(buildingId, virtualLevel);
 
-  const effectsToShow = combineDefenceEffects(
-    calculateBuildingEffectValues(building, actualLevel, tribe),
-  );
+  const effectsToShow = calculateBuildingBenefits(building, actualLevel, tribe);
 
   return (
     <section className="flex flex-col gap-2 justify-center">

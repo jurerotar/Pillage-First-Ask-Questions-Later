@@ -1,15 +1,20 @@
 import type { CalculatedCumulativeEffect } from '@pillage-first/game-assets/utils/buildings';
 import { formatPercentage } from '@pillage-first/utils/format';
 import { increasingPercentageBuildingEffects } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/constants/building-benefits';
+import type { IntlFormatters } from 'app/hooks/use-intl';
 
 export const formatBuildingEffectValue = (
-  formatNumber: (value: number) => string,
+  intl: Pick<IntlFormatters, 'formatNumber' | 'percentage'>,
   effect: CalculatedCumulativeEffect,
   value: number,
   serverEffectValue = 1,
 ) => {
   if (effect.type === 'base') {
-    return formatNumber(Math.abs(value * serverEffectValue));
+    return intl.formatNumber(Math.abs(value * serverEffectValue));
+  }
+
+  if (effect.effectId === 'defenceBonus') {
+    return intl.percentage.format(value - 1);
   }
 
   return formatPercentage(
