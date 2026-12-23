@@ -81,7 +81,7 @@ const TileTooltipPlayerInfo = ({ tile }: TileTooltipProps) => {
   const { getReputation } = useReputations();
 
   const { tribe, name, faction } = tile.owner!;
-  const { population } = tile.ownerVillage!;
+  const { name: villageName, population } = tile.ownerVillage!;
 
   return (
     <>
@@ -104,9 +104,15 @@ const TileTooltipPlayerInfo = ({ tile }: TileTooltipProps) => {
       <span>
         {t('Tribe')} - {t(`TRIBES.${tribe.toUpperCase()}`)}
       </span>
-      <span>
-        {t('Population')} - {population}
-      </span>
+      {isOasisTile(tile) ? (
+        <span>
+          {t('Village')} - {villageName}
+        </span>
+      ) : (
+        <span>
+          {t('Population')} - {population}
+        </span>
+      )}
     </>
   );
 };
