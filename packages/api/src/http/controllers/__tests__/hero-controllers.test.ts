@@ -933,7 +933,7 @@ describe('hero-controllers', () => {
       expect(experienceModifier).toBe(15);
 
       database.exec({
-        sql: 'INSERT INTO hero_inventory (hero_id, item_id, amount) VALUES ($hero_id, $itemId, 1)',
+        sql: 'INSERT INTO hero_inventory (hero_id, item_id, amount) VALUES ($hero_id, $itemId, 4)',
         bind: { $hero_id: heroId, $itemId: String(scrollItemId) },
       });
 
@@ -941,7 +941,7 @@ describe('hero-controllers', () => {
         database,
         createControllerArgs<'/me/hero/item', 'post'>({
           context: { playerId },
-          body: { itemId: scrollItemId, amount: 1 },
+          body: { itemId: scrollItemId, amount: 3 },
         }),
       );
 
@@ -951,7 +951,14 @@ describe('hero-controllers', () => {
         schema: z.number(),
       });
 
-      expect(experience).toBe(12);
+      expect(experience).toBe(35);
+      expect(
+        database.selectValue({
+          sql: 'SELECT amount FROM hero_inventory WHERE hero_id = $id AND item_id = $item',
+          bind: { $id: heroId, $item: scrollItemId },
+          schema: z.number(),
+        }),
+      ).toBe(1);
     });
 
     test('should update health regeneration when equipping and unequipping leg guards', async () => {

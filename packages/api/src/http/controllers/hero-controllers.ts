@@ -770,7 +770,6 @@ export const useHeroItem = createController('/me/hero/item', 'post', {
       });
     } else if (itemId === 1030) {
       // EXPERIENCE_SCROLL
-      itemsToUse = 1;
       const experienceToAdd = 10 * amount; // 10 experience per scroll
 
       database.exec({
