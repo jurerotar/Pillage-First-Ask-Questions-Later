@@ -61,21 +61,18 @@ $zoom-duration: 400ms;
 }
 
 :root:active-view-transition-type(map-page) {
-  @include zoom(zoom-outgoing, expand-building-fields);
-
-  --zoom-out-scale: 2;
-  --zoom-in-scale: 0.24;
+  @include zoom(approach-village, expand-building-fields);
 
   &:has([data-game-view='village-page']) {
-    --zoom-out-scale: 3.4;
-    --zoom-in-scale: 0.14;
+    --zoom-out-scale: 6;
+    --zoom-in-scale: 0.08;
   }
 
   [data-map-exit] {
     visibility: visible;
 
     > * {
-      animation: zoom-outgoing 290ms ease-in-out both;
+      animation: approach-village $zoom-duration ease-in-out both;
     }
   }
 
@@ -96,7 +93,7 @@ $zoom-duration: 400ms;
     opacity: 0;
   }
   75%, 100% {
-    transform: scale(4);
+    transform: scale(var(--zoom-out-scale, 4));
   }
 }
 
