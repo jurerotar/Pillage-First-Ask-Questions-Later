@@ -21,8 +21,10 @@ import { villageSchema } from '@pillage-first/types/models/village';
 import { getPlayerHeroAdventureStateAt } from '../../utils/adventures';
 import { createEvents } from '../../utils/create-event';
 import {
+  addHeroInventoryItem,
   getHeroHealthStateAt,
   getNextHeroHealthRegenerationAt,
+  removeHeroInventoryItem,
   updateHeroEquipmentBonuses,
   updateHeroResourceProductionEffects,
 } from '../../utils/hero';
@@ -439,7 +441,7 @@ export const equipHeroItem = createController(
     requestBody: z.strictObject({
       itemId: numberSchema,
       slot: heroLoadoutSlotSchema,
-      amount: numberSchema,
+      amount: z.int().positive(),
     }),
   },
 )(({ database, context: { playerId }, body: { itemId, slot, amount } }) => {
@@ -450,7 +452,8 @@ export const equipHeroItem = createController(
       schema: heroSchema.shape.id,
     })!;
 
-    // 1. Get currently equipped item in this slot (if any)
+    removeHeroInventoryItem(database, heroId, itemId, amount);
+
     const currentlyEquipped = database.selectObject({
       sql: 'SELECT item_id, amount FROM hero_equipped_items WHERE hero_id = $hero_id AND slot = $slot',
       bind: { $hero_id: heroId, $slot: slot },
@@ -458,22 +461,12 @@ export const equipHeroItem = createController(
     });
 
     if (currentlyEquipped && currentlyEquipped.item_id !== itemId) {
-      // If a DIFFERENT item is there, move it back to inventory
-      database.exec({
-        sql: `
-          INSERT INTO
-            hero_inventory (hero_id, item_id, amount)
-          VALUES
-            ($hero_id, $equippedItemId, $equippedAmount)
-          ON CONFLICT(hero_id, item_id) DO UPDATE SET
-            amount = amount + EXCLUDED.amount
-        `,
-        bind: {
-          $hero_id: heroId,
-          $equippedItemId: String(currentlyEquipped.item_id),
-          $equippedAmount: currentlyEquipped.amount,
-        },
-      });
+      addHeroInventoryItem(
+        database,
+        heroId,
+        currentlyEquipped.item_id,
+        currentlyEquipped.amount,
+      );
 
       // Remove effects of replaced item
       database.exec({
@@ -488,34 +481,6 @@ export const equipHeroItem = createController(
       });
     }
 
-    // 2. Remove new item from inventory
-    database.exec({
-      sql: `
-        DELETE
-        FROM
-          hero_inventory
-        WHERE
-          hero_id = $hero_id
-          AND item_id = $itemId
-          AND amount = $amount
-      `,
-      bind: { $hero_id: heroId, $itemId: itemId, $amount: amount },
-    });
-
-    database.exec({
-      sql: `
-        UPDATE hero_inventory
-        SET
-          amount = amount - $amount
-        WHERE
-          hero_id = $hero_id
-          AND item_id = $itemId
-          AND amount > $amount
-      `,
-      bind: { $hero_id: heroId, $itemId: itemId, $amount: amount },
-    });
-
-    // 3. Equip the new item
     database.exec({
       sql: `
         INSERT INTO
@@ -528,7 +493,7 @@ export const equipHeroItem = createController(
       bind: { $hero_id: heroId, $slot: slot, $itemId: itemId, $amount: amount },
     });
 
-    // 4. Handle effects of newly equipped item
+    // Handle effects of newly equipped item
     const itemDef = getItemDefinition(itemId);
 
     if (itemDef.effects) {

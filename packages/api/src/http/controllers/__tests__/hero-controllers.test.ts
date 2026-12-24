@@ -6,6 +6,7 @@ import {
 } from '@pillage-first/api/testing';
 import { artifacts, silverItem } from '@pillage-first/game-assets/items';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { ANIMAL_CAGE_ITEM_ID } from '@pillage-first/game-assets/utils/hunters-lodge';
 import {
   createTroopMovementAdventureEventMock,
   createTroopMovementReinforcementsEventMock,
@@ -15,6 +16,11 @@ import { effectIdSchema } from '@pillage-first/types/models/effect';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { insertEffectQuery } from '../../../queries/effect-queries';
+import {
+  addHeroInventoryItem,
+  getHeroIdByPlayerId,
+  getHeroInventoryAmount,
+} from '../../../utils/hero';
 import { insertEvents } from '../../../utils/insert-events';
 import { resolveEvent } from '../../events/resolve-event';
 import {
@@ -765,6 +771,34 @@ describe('hero-controllers', () => {
   });
 
   describe(equipHeroItem, () => {
+    test('rejects equipping more items than the hero owns without changing the loadout', async () => {
+      using database = await prepareTestDatabase();
+      const heroId = getHeroIdByPlayerId(database, playerId);
+      addHeroInventoryItem(database, heroId, ANIMAL_CAGE_ITEM_ID, 2);
+      const equip = (amount: number) =>
+        equipHeroItem(
+          database,
+          createControllerArgs<'/me/hero/equipped-items', 'patch'>({
+            body: { itemId: ANIMAL_CAGE_ITEM_ID, slot: 'consumable', amount },
+          }),
+        );
+      equip(1);
+      expect(() => equip(2)).toThrow('Not enough items in inventory');
+      expect(
+        getHeroInventoryAmount(database, heroId, ANIMAL_CAGE_ITEM_ID),
+      ).toBe(1);
+      expect(
+        getHeroLoadout(
+          database,
+          createControllerArgs<'/me/hero/equipped-items'>({}),
+        ),
+      ).toContainEqual({
+        itemId: ANIMAL_CAGE_ITEM_ID,
+        slot: 'consumable',
+        amount: 1,
+      });
+    });
+
     test('should equip an item and remove it from inventory', async () => {
       using database = await prepareTestDatabase();
 
