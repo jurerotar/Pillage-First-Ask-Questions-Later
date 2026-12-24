@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { battleCapturedAnimalSchema } from '../models/battle';
 import { coordinatesSchema } from '../models/coordinates';
 import { troopMovementTypeSchema } from '../models/game-event';
 import { resourceBundleSchema } from '../models/resource';
@@ -80,6 +81,7 @@ export const troopMovementItemDtoSchema = z.discriminatedUnion('type', [
     ...targetedMovementShape,
     type: z.literal('troopMovementReturn'),
     loot: resourceBundleSchema.optional(),
+    capturedAnimals: z.array(battleCapturedAnimalSchema).optional(),
   }),
 ]);
 

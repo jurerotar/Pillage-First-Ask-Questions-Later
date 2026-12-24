@@ -34,10 +34,7 @@ import {
   UnitTableWheatConsumption,
 } from 'app/(game)/components/unit-table';
 import { Icon } from 'app/components/icon';
-import {
-  type IconType,
-  unitIdToUnitIconMapper,
-} from 'app/components/icons/icons';
+import type { IconType } from 'app/components/icons/icons';
 import { Text } from 'app/components/text';
 import { Tooltip } from 'app/components/tooltip';
 import {
@@ -49,6 +46,7 @@ import {
   TableRow,
 } from 'app/components/ui/table';
 import { useIntl } from 'app/hooks/use-intl';
+import { CapturedAnimals } from './captured-animals';
 import { SiegeResultInformation } from './siege-result-information';
 
 type AdventureReport = Extract<ReportType, { type: 'adventure' }>;
@@ -472,18 +470,7 @@ const BattleInformationRow = ({
       'captured-animals',
       <div className="flex flex-wrap items-center gap-2">
         <span>{t('Animals captured')}:</span>
-        {outcome.capturedAnimals.map(({ unitId, amount }) => (
-          <span
-            key={unitId}
-            className="inline-flex items-center gap-1"
-          >
-            <Icon
-              type={unitIdToUnitIconMapper(unitId)}
-              className="size-5"
-            />
-            {formatNumber(amount)}
-          </span>
-        ))}
+        <CapturedAnimals animals={outcome.capturedAnimals} />
       </div>,
     );
   }

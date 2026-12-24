@@ -2,11 +2,13 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { TroopMovementItemDto } from '@pillage-first/types/dtos/troop-movement';
 import { tileIdToCoordinates } from '@pillage-first/utils/map';
+import { CapturedAnimals } from 'app/(game)/(village-slug)/components/captured-animals';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import {
   UnitTable,
   UnitTableArrivalRow,
+  UnitTableContentRow,
   UnitTableLootRow,
   UnitTableRow,
   UnitTableTitle,
@@ -81,8 +83,8 @@ type TroopMovementTableProps = {
 
 export const TroopMovementTable = ({ movement }: TroopMovementTableProps) => {
   const { t } = useTranslation();
-  const loot =
-    movement.type === 'troopMovementReturn' ? movement.loot : undefined;
+  const { loot, capturedAnimals = [] } =
+    movement.type === 'troopMovementReturn' ? movement : {};
   const { currentVillage } = useCurrentVillage();
   const { mapSize } = useServer();
 
@@ -140,6 +142,11 @@ export const TroopMovementTable = ({ movement }: TroopMovementTableProps) => {
         troops={movement.troops}
       />
       <UnitTableLootRow loot={loot} />
+      {capturedAnimals.length > 0 && (
+        <UnitTableContentRow label={t('Animals')}>
+          <CapturedAnimals animals={capturedAnimals} />
+        </UnitTableContentRow>
+      )}
       <UnitTableArrivalRow endsAt={movement.resolvesAt} />
     </UnitTable>
   );
