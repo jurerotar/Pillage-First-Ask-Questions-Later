@@ -32,6 +32,7 @@ import { useTileTroops } from 'app/(game)/(village-slug)/(map)/hooks/use-tile-tr
 import { getReportSubject } from 'app/(game)/(village-slug)/(reports)/utils/report-subject';
 import { useMarketplaceMerchants } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/marketplace/hooks/use-marketplace-merchants';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
+import { ReputationBadge } from 'app/(game)/(village-slug)/components/reputation-badge';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import {
@@ -341,9 +342,9 @@ const TileModalPlayerInfo = ({ tile }: TileModalProps) => {
           </span>
           <span>
             {t('Reputation')} -{' '}
-            {t(
-              `REPUTATIONS.${getReputation(faction).reputationLevel.toUpperCase()}`,
-            )}
+            <ReputationBadge
+              reputationLevel={getReputation(faction).reputationLevel}
+            />
           </span>
         </>
       )}

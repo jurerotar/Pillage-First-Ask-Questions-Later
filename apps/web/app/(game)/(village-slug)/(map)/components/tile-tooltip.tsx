@@ -20,6 +20,7 @@ import {
 } from '@pillage-first/utils/math';
 import { useOasisBonuses } from 'app/(game)/(village-slug)/(map)/hooks/use-oasis-bonuses';
 import { useTileTroops } from 'app/(game)/(village-slug)/(map)/hooks/use-tile-troops';
+import { ReputationBadge } from 'app/(game)/(village-slug)/components/reputation-badge';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useReputations } from 'app/(game)/(village-slug)/hooks/use-reputations';
@@ -95,9 +96,9 @@ const TileTooltipPlayerInfo = ({ tile }: TileTooltipProps) => {
           </span>
           <span>
             {t('Reputation')} -{' '}
-            {t(
-              `REPUTATIONS.${getReputation(faction).reputationLevel.toUpperCase()}`,
-            )}
+            <ReputationBadge
+              reputationLevel={getReputation(faction).reputationLevel}
+            />
           </span>
         </>
       )}
