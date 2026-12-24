@@ -27,12 +27,14 @@ import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
-const resolveAttackMovement: Resolver<GameEvent<'troopMovementAttack'>> = (
+type OffensiveMovementType = 'troopMovementAttack' | 'troopMovementRaid';
+
+const resolveOffensiveMovement: Resolver<GameEvent<OffensiveMovementType>> = (
   database,
   args,
   createEvents,
 ) => {
-  const { villageId, resolvesAt, originTileId, targetTileId, troops } = args;
+  const { villageId, resolvesAt, troops, originTileId, targetTileId } = args;
 
   let crannyCapacity = 0;
 
@@ -86,11 +88,11 @@ const resolveAttackMovement: Resolver<GameEvent<'troopMovementAttack'>> = (
   createEvents<'troopMovementReturn'>(database, {
     villageId,
     troops,
+    startsAt: resolvesAt,
     targetTileId: originTileId,
     originTileId: targetTileId,
-    startsAt: resolvesAt,
     type: 'troopMovementReturn',
-    originalMovementType: 'troopMovementAttack',
+    originalMovementType: args.type,
     loot,
   });
 
@@ -106,8 +108,8 @@ const resolveAttackMovement: Resolver<GameEvent<'troopMovementAttack'>> = (
   };
 };
 
-export const attackMovementResolver =
-  defineEventResolver<'troopMovementAttack'>(
+export const offensiveMovementResolver =
+  defineEventResolver<OffensiveMovementType>(
     (database, event) => ({
       validate: () => {
         const { targetTileId } = event;
@@ -147,5 +149,5 @@ export const attackMovementResolver =
         removeTroops(database, originTileId, originTileId, troops);
       },
     }),
-    resolveAttackMovement,
+    resolveOffensiveMovement,
   );
