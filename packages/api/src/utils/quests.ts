@@ -1,11 +1,10 @@
 import type { Building } from '@pillage-first/types/models/building';
-import type { NatureUnitId, Unit } from '@pillage-first/types/models/unit';
+import type { Unit } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   completeAdventureQuestsQuery,
   completeBattleQuestsQuery,
-  completeCaptureAnimalByIdQuestsQuery,
-  completeCaptureAnimalKindQuestsQuery,
+  completeCaptureAnimalQuestsQuery,
   completeGatheredResourceQuestsQuery,
   completeQueuedTroopQuestsQuery,
   questCatchableAnimalIds,
@@ -56,31 +55,16 @@ export const assessQueuedTroopCountQuestCompletion = (
   });
 };
 
-export const assessCaptureAnimalCountByIdQuestCompletion = (
+export const assessCaptureAnimalQuestCompletion = (
   database: DbFacade,
-  unitId: NatureUnitId,
+  amounts: string,
   timestamp: number,
   playerId: number,
 ): void => {
   database.exec({
-    sql: completeCaptureAnimalByIdQuestsQuery,
+    sql: completeCaptureAnimalQuestsQuery,
     bind: {
-      $completed_at: timestamp,
-      $unit_id: unitId,
-      $quest_pattern: `captureAnimalCountById-${unitId}-[0-9]*`,
-      $player_id: playerId,
-    },
-  });
-};
-
-export const assessCaptureAnimalKindCountQuestCompletion = (
-  database: DbFacade,
-  timestamp: number,
-  playerId: number,
-): void => {
-  database.exec({
-    sql: completeCaptureAnimalKindQuestsQuery,
-    bind: {
+      $amounts: amounts,
       $completed_at: timestamp,
       $player_id: playerId,
       $unit_ids: questCatchableAnimalIds,

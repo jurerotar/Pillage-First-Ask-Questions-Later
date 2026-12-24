@@ -12,10 +12,7 @@ import { randomArrayElement } from '@pillage-first/utils/random';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { selectVillageAndFirstOasisTileIdsQuery } from '../../../queries/map-queries';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
-import {
-  assessCaptureAnimalCountByIdQuestCompletion,
-  assessCaptureAnimalKindCountQuestCompletion,
-} from '../../../utils/quests';
+import { recordCapturedAnimals } from '../../../utils/hunting-history';
 import { insertHuntingPartyReport } from '../../../utils/report';
 import { addTroops } from '../../../utils/troops';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
@@ -56,31 +53,11 @@ const resolveHuntersLodgeHunt: Resolver<GameEvent<'huntersLodgeHunt'>> = (
     amount: 1,
   });
 
-  database.exec({
-    sql: `
-      INSERT INTO hunting_capture_history (player_id, unit_id, amount)
-      SELECT $player_id, ui.id, 1
-      FROM unit_ids ui
-      WHERE ui.unit = $unit_id
-      ON CONFLICT (player_id, unit_id) DO UPDATE SET
-        amount = hunting_capture_history.amount + EXCLUDED.amount;
-    `,
-    bind: {
-      $player_id: huntersLodge.playerId,
-      $unit_id: unitId,
-    },
-  });
-
-  assessCaptureAnimalCountByIdQuestCompletion(
+  recordCapturedAnimals(
     database,
-    unitId,
-    resolvesAt,
+    { [unitId]: 1 },
     huntersLodge.playerId,
-  );
-  assessCaptureAnimalKindCountQuestCompletion(
-    database,
     resolvesAt,
-    huntersLodge.playerId,
   );
 
   return {

@@ -24,10 +24,6 @@ import { selectResourceSiteResourcesRelevantEffectsByTileIdQuery } from '../../.
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { insertEvents } from '../../../../utils/insert-events';
-import {
-  assessCaptureAnimalCountByIdQuestCompletion,
-  assessCaptureAnimalKindCountQuestCompletion,
-} from '../../../../utils/quests';
 import { insertReport } from '../../../../utils/report';
 import { calculateResourceSiteResourcesAt } from '../../../../utils/resource-site';
 import { resolveEvent } from '../../resolve-event';
@@ -649,8 +645,6 @@ describe('quest completion', () => {
       database.exec({ sql: 'DELETE FROM reports;' });
     }
 
-    assessCaptureAnimalKindCountQuestCompletion(database, timestamp, PLAYER_ID);
-
     const completedQuest = database.selectValue({
       sql: `
         SELECT completed_at
@@ -711,12 +705,7 @@ describe('quest completion', () => {
 
     expect(completion()).toBe(3);
 
-    assessCaptureAnimalCountByIdQuestCompletion(
-      database,
-      'TIGER',
-      4,
-      PLAYER_ID,
-    );
+    resolveHunt(database, 4);
 
     expect(completion()).toBe(3);
   });
@@ -787,12 +776,7 @@ describe('quest completion', () => {
 
     expect(completion()).toBe(3);
 
-    assessCaptureAnimalCountByIdQuestCompletion(
-      database,
-      'TIGER',
-      4,
-      PLAYER_ID,
-    );
+    resolveHunt(database, 4);
 
     expect(completion()).toBe(3);
   });
