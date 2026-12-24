@@ -395,3 +395,27 @@ export const decrementHeroAdventurePointsQuery = `
   WHERE
     hero_id = $hero_id;
 `;
+
+export const selectEquippedAnimalCagesQuery = `
+  SELECT h.id, e.amount
+  FROM heroes h
+  JOIN villages v ON v.player_id = h.player_id
+  JOIN hero_equipped_items e ON e.hero_id = h.id
+  WHERE v.id = $village
+    AND e.slot = 'consumable'
+    AND e.item_id = $item
+`;
+
+export const selectCapturableOasisAnimalsQuery = `
+  SELECT u.unit, t.amount
+  FROM troops t
+  JOIN unit_ids u ON u.id = t.unit_id
+  WHERE t.tile_id = $tile
+    AND t.source_tile_id = $tile
+    AND t.amount > 0
+    AND EXISTS (
+      SELECT 1 FROM oasis
+      WHERE tile_id = $tile AND village_id IS NULL
+    )
+  ORDER BY u.id
+`;

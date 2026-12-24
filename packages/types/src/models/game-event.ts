@@ -70,9 +70,7 @@ type BaseTroopMovementEvent = {
   troops: TroopAmounts;
   originTileId: Tile['id'];
   targetTileId: Tile['id'];
-  scoutingTarget?: ScoutingTarget;
   catapultTargets?: CatapultTarget[];
-  heroOasisAnimalAction?: HeroOasisAnimalAction;
 };
 
 type BaseMerchantRouteEvent = {
@@ -100,6 +98,8 @@ export type TroopMovementEventType = Extract<
   | 'troopMovementFindNewVillage'
   | 'troopMovementAttack'
   | 'troopMovementRaid'
+  | 'troopMovementAnimalCapture'
+  | 'troopMovementScouting'
   | 'troopMovementOasisOccupation'
   | 'troopMovementAdventure'
 >;
@@ -142,6 +142,8 @@ export const gameEventTypeSchema = z.enum([
   'troopMovementFindNewVillage',
   'troopMovementAttack',
   'troopMovementRaid',
+  'troopMovementAnimalCapture',
+  'troopMovementScouting',
   'troopMovementOasisOccupation',
   'troopMovementAdventure',
   'unitResearch',
@@ -163,6 +165,8 @@ export const troopMovementTypeSchema = gameEventTypeSchema.extract([
   'troopMovementFindNewVillage',
   'troopMovementAttack',
   'troopMovementRaid',
+  'troopMovementAnimalCapture',
+  'troopMovementScouting',
   'troopMovementOasisOccupation',
   'troopMovementAdventure',
 ]);
@@ -186,6 +190,11 @@ export type GameEventTypeToEventArgsMap<T extends GameEventType> = {
   troopMovementFindNewVillage: BaseTroopMovementEvent & VillageGameEvent;
   troopMovementAttack: BaseTroopMovementEvent & VillageGameEvent;
   troopMovementRaid: BaseTroopMovementEvent & VillageGameEvent;
+  troopMovementAnimalCapture: BaseTroopMovementEvent & VillageGameEvent;
+  troopMovementScouting: {
+    scoutingTarget: ScoutingTarget;
+  } & BaseTroopMovementEvent &
+    VillageGameEvent;
   troopMovementOasisOccupation: BaseTroopMovementEvent & VillageGameEvent;
   troopMovementAdventure: BaseTroopMovementEvent & VillageGameEvent;
   oasisRepopulation: { villageId: null; oasisTileId: Tile['id'] };
@@ -201,6 +210,8 @@ export type TroopMovementEvent =
   | GameEvent<'troopMovementFindNewVillage'>
   | GameEvent<'troopMovementAttack'>
   | GameEvent<'troopMovementRaid'>
+  | GameEvent<'troopMovementAnimalCapture'>
+  | GameEvent<'troopMovementScouting'>
   | GameEvent<'troopMovementOasisOccupation'>
   | GameEvent<'troopMovementAdventure'>;
 

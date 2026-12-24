@@ -9,6 +9,7 @@ import {
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
 import {
+  createGameEventMock,
   createResourceTransferEventMock,
   createTroopMovementAdventureEventMock,
   createTroopMovementAttackEventMock,
@@ -552,14 +553,14 @@ describe('troop-movement-controllers', () => {
     const otherVillage = createTestVillage(database, 'Scout Target');
 
     insertEvents(database, [
-      createTroopMovementAttackEventMock({
+      createGameEventMock('troopMovementScouting', {
         villageId: otherVillage.id,
         originTileId: otherVillage.tileId,
         targetTileId: currentVillage.tileId,
         startsAt: 1000,
         duration: 500,
         scoutingTarget: 'resources',
-        troops: { LEGIONNAIRE: 3 },
+        troops: { ROMAN_SCOUT: 3 },
       }),
       createTroopMovementAttackEventMock({
         villageId: otherVillage.id,
@@ -569,14 +570,14 @@ describe('troop-movement-controllers', () => {
         duration: 500,
         troops: { LEGIONNAIRE: 3 },
       }),
-      createTroopMovementRaidEventMock({
+      createGameEventMock('troopMovementScouting', {
         villageId: currentVillage.id,
         originTileId: currentVillage.tileId,
         targetTileId: otherVillage.tileId,
         startsAt: 2000,
         duration: 500,
         scoutingTarget: 'defensiveStructures',
-        troops: { LEGIONNAIRE: 3 },
+        troops: { ROMAN_SCOUT: 3 },
       }),
     ]);
 
@@ -599,7 +600,7 @@ describe('troop-movement-controllers', () => {
         originatingVillageId: otherVillage.id,
       },
       {
-        type: 'troopMovementRaid',
+        type: 'troopMovementScouting',
         originatingVillageId: currentVillage.id,
       },
     ]);

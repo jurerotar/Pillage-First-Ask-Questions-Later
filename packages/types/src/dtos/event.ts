@@ -5,7 +5,6 @@ import { effectIdSchema } from '../models/effect';
 import {
   catapultTargetsSchema,
   gameEventTypeSchema,
-  heroOasisAnimalActionSchema,
   scoutingTargetSchema,
 } from '../models/game-event';
 import { resourceBundleSchema, resourcesSchema } from '../models/resource';
@@ -48,9 +47,7 @@ const troopMovementEventSchema = {
   troops: troopAmountsSchema,
   originTileId: tileIdSchema,
   targetTileId: tileIdSchema,
-  scoutingTarget: scoutingTargetSchema.optional(),
   catapultTargets: catapultTargetsSchema.optional(),
-  heroOasisAnimalAction: heroOasisAnimalActionSchema.optional(),
 };
 
 const merchantMovementEventSchema = {
@@ -86,6 +83,8 @@ const returnMovementTypeSchema = gameEventTypeSchema
     'troopMovementFindNewVillage',
     'troopMovementAttack',
     'troopMovementRaid',
+    'troopMovementAnimalCapture',
+    'troopMovementScouting',
     'troopMovementOasisOccupation',
     'troopMovementAdventure',
   ])
@@ -153,11 +152,18 @@ export const createEventDtoSchema = z.discriminatedUnion('type', [
       'troopMovementFindNewVillage',
       'troopMovementAttack',
       'troopMovementRaid',
+      'troopMovementAnimalCapture',
       'troopMovementOasisOccupation',
       'troopMovementAdventure',
     ]),
     ...troopMovementEventSchema,
     troops: nonEmptyTroopAmountsSchema,
+  }),
+  z.strictObject({
+    type: z.literal('troopMovementScouting'),
+    ...troopMovementEventSchema,
+    troops: nonEmptyTroopAmountsSchema,
+    scoutingTarget: scoutingTargetSchema,
   }),
   z.strictObject({
     type: z.literal('troopMovementReturn'),

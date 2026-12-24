@@ -53,6 +53,8 @@ const troopMovementEventTypes = new Set<GameEventType>([
   'troopMovementFindNewVillage',
   'troopMovementAttack',
   'troopMovementRaid',
+  'troopMovementAnimalCapture',
+  'troopMovementScouting',
   'troopMovementOasisOccupation',
   'troopMovementAdventure',
 ]);
@@ -121,10 +123,14 @@ export const isOffensiveTroopMovementType = (
 ): type is
   | 'troopMovementAttack'
   | 'troopMovementRaid'
+  | 'troopMovementAnimalCapture'
+  | 'troopMovementScouting'
   | 'troopMovementOasisOccupation' => {
   return (
     type === 'troopMovementAttack' ||
     type === 'troopMovementRaid' ||
+    type === 'troopMovementAnimalCapture' ||
+    type === 'troopMovementScouting' ||
     type === 'troopMovementOasisOccupation'
   );
 };

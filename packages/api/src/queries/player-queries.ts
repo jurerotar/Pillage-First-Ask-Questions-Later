@@ -177,7 +177,7 @@ export const selectVillageUnitCountQuery = `
             'troopMovementReinforcements', 'troopMovementRelocation',
             'troopMovementReturn', 'troopMovementFindNewVillage',
             'troopMovementAttack', 'troopMovementRaid',
-            'troopMovementOasisOccupation', 'troopMovementAdventure',
+            'troopMovementAnimalCapture', 'troopMovementScouting', 'troopMovementOasisOccupation', 'troopMovementAdventure',
             'gatherersHutGatheringTrip'
           )
       ),

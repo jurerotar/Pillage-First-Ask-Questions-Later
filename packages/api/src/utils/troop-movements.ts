@@ -1,14 +1,23 @@
 import { z } from 'zod';
+import { ANIMAL_CAGE_ITEM_ID } from '@pillage-first/game-assets/utils/hunters-lodge';
 import type { TroopMovementEventType } from '@pillage-first/types/models/game-event';
 import { heroSchema } from '@pillage-first/types/models/hero';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateTravelDuration } from '@pillage-first/utils/game/troop-movement-duration';
 import type { EventCreationArgs } from '../http/events/resolver';
 import { selectTroopTravelDurationInputsQuery } from '../queries/effect-queries';
+import {
+  selectCapturableOasisAnimalsQuery,
+  selectEquippedAnimalCagesQuery,
+} from '../queries/troop-movement-queries';
 import { getVillageBuildingLevel } from './buildings';
 import { hasAvailableTroops } from './reinforcements';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
 import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
+import {
+  capturableOasisAnimalsRowSchema,
+  equippedAnimalCagesRowSchema,
+} from './zod/troop-movement-schemas';
 
 export const validateTroopDeparture = (
   database: DbFacade,
@@ -72,5 +81,21 @@ export const getTravelDuration = (
     troops,
     effects,
     heroSpeed,
+  });
+};
+
+export const getCages = (database: DbFacade, villageId: number) => {
+  return database.selectObject({
+    sql: selectEquippedAnimalCagesQuery,
+    bind: { $village: villageId, $item: ANIMAL_CAGE_ITEM_ID },
+    schema: equippedAnimalCagesRowSchema,
+  });
+};
+
+export const getAnimals = (database: DbFacade, tileId: number) => {
+  return database.selectObjects({
+    sql: selectCapturableOasisAnimalsQuery,
+    bind: { $tile: tileId },
+    schema: capturableOasisAnimalsRowSchema,
   });
 };

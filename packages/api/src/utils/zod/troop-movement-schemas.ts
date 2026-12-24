@@ -6,6 +6,7 @@ import { adventureReportSchema } from '@pillage-first/types/models/report';
 import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
 import { tileIdSchema, tileTypeSchema } from '@pillage-first/types/models/tile';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
+import { natureUnitIdSchema } from '@pillage-first/types/models/unit';
 import {
   nullableVillageIdSchema,
   villageSchema,
@@ -49,4 +50,14 @@ export const heroAdventureContextRowSchema = z.strictObject({
   playerId: playerSchema.shape.id,
   damageReduction: heroSchema.shape.stats.shape.damageReduction,
   adventureId: adventureReportSchema.shape.adventureId,
+});
+
+export const equippedAnimalCagesRowSchema = z.object({
+  id: z.number(),
+  amount: z.number(),
+});
+
+export const capturableOasisAnimalsRowSchema = z.object({
+  unit: natureUnitIdSchema,
+  amount: z.number(),
 });

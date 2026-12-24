@@ -74,6 +74,8 @@ export const troopMovementItemDtoSchema = z.discriminatedUnion('type', [
       'troopMovementFindNewVillage',
       'troopMovementAttack',
       'troopMovementRaid',
+      'troopMovementAnimalCapture',
+      'troopMovementScouting',
       'troopMovementOasisOccupation',
     ]),
   }),

@@ -115,6 +115,8 @@ export const updateDeveloperSettings = createController(
           'troopMovementFindNewVillage',
           'troopMovementAttack',
           'troopMovementRaid',
+          'troopMovementAnimalCapture',
+          'troopMovementScouting',
           'troopMovementOasisOccupation',
           'troopMovementAdventure',
           'huntersLodgeHunt',

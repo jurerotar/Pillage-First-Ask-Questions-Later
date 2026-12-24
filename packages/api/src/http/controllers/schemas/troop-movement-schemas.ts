@@ -6,7 +6,10 @@ import {
   troopMovementStatsItemDtoSchema,
 } from '@pillage-first/types/dtos/troop-movement';
 import { jsonCoordinatesSchema } from '@pillage-first/types/models/coordinates';
-import { troopMovementTypeSchema } from '@pillage-first/types/models/game-event';
+import {
+  scoutingTargetSchema,
+  troopMovementTypeSchema,
+} from '@pillage-first/types/models/game-event';
 import { playerSchema } from '@pillage-first/types/models/player';
 import { resourceBundleSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
@@ -24,12 +27,21 @@ export const getTileTroopMovementsRowSchema = z.strictObject({
 });
 
 export const troopMovementValidationBodySchema = z
-  .strictObject({
-    type: troopMovementTypeSchema,
-    originTileId: tileIdSchema,
-    targetTileId: tileIdSchema,
-    troops: troopAmountsSchema,
-  })
+  .discriminatedUnion('type', [
+    z.strictObject({
+      type: z.literal('troopMovementScouting'),
+      scoutingTarget: scoutingTargetSchema,
+      originTileId: tileIdSchema,
+      targetTileId: tileIdSchema,
+      troops: troopAmountsSchema,
+    }),
+    z.strictObject({
+      type: troopMovementTypeSchema.exclude(['troopMovementScouting']),
+      originTileId: tileIdSchema,
+      targetTileId: tileIdSchema,
+      troops: troopAmountsSchema,
+    }),
+  ])
   .refine(
     ({ type, troops }) =>
       type === 'troopMovementReturn' || Object.keys(troops).length > 0,

@@ -114,6 +114,8 @@ export const selectTroopMovementEventsQuery = `
         'troopMovementFindNewVillage',
         'troopMovementAttack',
         'troopMovementRaid',
+        'troopMovementAnimalCapture',
+        'troopMovementScouting',
         'troopMovementOasisOccupation',
         'troopMovementAdventure'
       )
@@ -140,7 +142,7 @@ const villageTroopMovementCategory = `
     WHEN e.type IN ('troopMovementReinforcements', 'troopMovementRelocation') THEN
       CASE WHEN JSON_EXTRACT(e.meta, '$.originTileId') = $tile_id
         THEN 'deploymentOutgoing' ELSE 'deploymentIncoming' END
-    WHEN e.type = 'troopMovementOasisOccupation' THEN 'offensiveMovementOutgoing'
+    WHEN e.type IN ('troopMovementOasisOccupation', 'troopMovementAnimalCapture', 'troopMovementScouting') THEN 'offensiveMovementOutgoing'
     WHEN e.type IN ('troopMovementAttack', 'troopMovementRaid') THEN
       CASE WHEN JSON_EXTRACT(e.meta, '$.originTileId') = $tile_id
         THEN 'offensiveMovementOutgoing' ELSE 'offensiveMovementIncoming' END
@@ -156,6 +158,8 @@ const villageTroopMovementWhere = `
       'troopMovementFindNewVillage',
       'troopMovementAttack',
       'troopMovementRaid',
+      'troopMovementAnimalCapture',
+      'troopMovementScouting',
       'troopMovementOasisOccupation',
       'troopMovementAdventure'
     )
@@ -173,7 +177,7 @@ const villageTroopMovementWhere = `
       )
     )
     AND (
-      JSON_EXTRACT(e.meta, '$.scoutingTarget') IS NULL
+      e.type <> 'troopMovementScouting'
       OR JSON_EXTRACT(e.meta, '$.targetTileId') <> $tile_id
     )
 `;
@@ -224,9 +228,13 @@ export const selectTileTroopMovementsQuery = `
   WHERE e.type IN (
     'troopMovementReinforcements', 'troopMovementRelocation',
     'troopMovementReturn', 'troopMovementFindNewVillage',
-    'troopMovementAttack', 'troopMovementRaid', 'troopMovementOasisOccupation'
+    'troopMovementAttack', 'troopMovementRaid', 'troopMovementAnimalCapture', 'troopMovementScouting', 'troopMovementOasisOccupation'
   )
     AND (origin.id = $tile_id OR target.id = $tile_id)
+    AND (
+      source_v.player_id = $player_id
+      OR e.type <> 'troopMovementScouting'
+    )
     AND e.starts_at <= $now AND e.resolves_at > $now
     AND (
       source_v.player_id = $player_id
