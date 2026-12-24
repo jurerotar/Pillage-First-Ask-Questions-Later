@@ -13,6 +13,21 @@ export const calculateBuildingBenefits = (
   level: number,
   tribe: Tribe,
 ): CalculatedCumulativeEffect[] => {
+  const nextLevel = Math.min(level + 1, building.maxLevel);
+
+  if (building.id === 'RESIDENCE') {
+    return [
+      ...calculateBuildingEffectValues(building, level, tribe),
+      {
+        effectId: 'defence',
+        type: 'base',
+        currentLevelValue: getBuildingDefence(tribe, 0, level).flatDefence,
+        nextLevelValue: getBuildingDefence(tribe, 0, nextLevel).flatDefence,
+        areEffectValuesRising: true,
+      },
+    ];
+  }
+
   if (building.id !== getWallBuildingId(tribe)) {
     return combineDefenceEffects(
       calculateBuildingEffectValues(building, level, tribe),
@@ -20,11 +35,7 @@ export const calculateBuildingBenefits = (
   }
 
   const current = getBuildingDefence(tribe, level, 0);
-  const next = getBuildingDefence(
-    tribe,
-    Math.min(level + 1, building.maxLevel),
-    0,
-  );
+  const next = getBuildingDefence(tribe, nextLevel, 0);
 
   return [
     {

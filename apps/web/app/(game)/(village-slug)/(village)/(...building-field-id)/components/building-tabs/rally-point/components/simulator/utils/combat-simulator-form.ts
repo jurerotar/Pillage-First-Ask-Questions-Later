@@ -10,6 +10,7 @@ import type {
   CombatHeroStats,
   CombatInput,
   CombatParticipant,
+  CombatTroop,
 } from '@pillage-first/types/models/combat';
 import type { Hero } from '@pillage-first/types/models/hero';
 import type {
@@ -204,3 +205,16 @@ export const toCombatSimulatorRequest = (
     })),
   },
 });
+
+export const getHeroAmount = (troops: CombatTroop[]) => {
+  return troops.find((troop) => troop.unitId === 'HERO')?.amount ?? 0;
+};
+
+export const setHeroAmount = (
+  troops: CombatTroop[],
+  amount: number,
+): CombatTroop[] => {
+  return troops.map((troop) =>
+    troop.unitId === 'HERO' ? { ...troop, amount } : troop,
+  );
+};

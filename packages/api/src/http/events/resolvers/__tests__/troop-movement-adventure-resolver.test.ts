@@ -4,6 +4,7 @@ import {
   createTestVillage,
   getTestVillage,
   prepareTestDatabase,
+  setTestBuildingLevel,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getAdventureDuration } from '@pillage-first/game-assets/utils/adventures';
@@ -28,6 +29,23 @@ import { adventureMovementResolver } from '../troop-movement-adventure-resolver'
 import { getTileIdByCoordinates } from './troop-movement-helpers';
 
 describe('creation validation', () => {
+  test('the hero cannot start an adventure without a Rally Point', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId, tileId } = getTestVillage(database);
+    setTestBuildingLevel(database, villageId, 'RALLY_POINT', 0, 39);
+
+    expect(() =>
+      createEvents<'troopMovementAdventure'>(database, {
+        type: 'troopMovementAdventure',
+        villageId,
+        originTileId: tileId,
+        targetTileId: tileId,
+        troops: { HERO: 1 },
+      }),
+    ).toThrow('A Rally Point is needed to send troops');
+  });
+
   test('troopMovementAdventure - rejects the movement if no adventure points are available', async () => {
     using database = await prepareTestDatabase();
 

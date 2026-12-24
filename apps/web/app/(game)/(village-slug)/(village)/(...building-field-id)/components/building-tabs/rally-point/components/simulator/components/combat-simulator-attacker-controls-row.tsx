@@ -154,13 +154,12 @@ export const CombatSimulatorAttackerControlsRow = ({
         </thead>
       </CombatSimulatorParticipantControlsTable>
       <UnitTable
-        includeHero={canSetHero}
+        includeHero={false}
         tribe={state.attacker.tribe}
       >
         <CombatSimulatorTroopControlsRows
           id="attacker"
           tribe={state.attacker.tribe}
-          includeHero={canSetHero}
           troops={state.attacker.troops}
           onTroopsChange={setAttackerTroops}
           onSmithyImprovementLevelChange={setAttackerSmithyImprovementLevel}
@@ -171,6 +170,7 @@ export const CombatSimulatorAttackerControlsRow = ({
           participantRole="attacker"
           troops={state.attacker.troops}
           heroStats={state.attacker.heroStats}
+          onTroopsChange={setAttackerTroops}
           onHeroStatsChange={setAttackerHeroStats}
         />
       )}
