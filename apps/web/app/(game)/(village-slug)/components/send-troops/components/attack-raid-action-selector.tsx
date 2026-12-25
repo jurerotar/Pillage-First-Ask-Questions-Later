@@ -7,13 +7,13 @@ import {
 } from 'app/components/ui/form';
 import { RadioGroup, RadioGroupItem } from 'app/components/ui/radio-group';
 
-type ArrackOrRaidActionSelectorProps = {
+type AttackRaidActionSelectorProps = {
   isDisabled?: boolean;
 };
 
-export const AttackOrRaidActionSelector = ({
+export const AttackRaidActionSelector = ({
   isDisabled = false,
-}: ArrackOrRaidActionSelectorProps) => {
+}: AttackRaidActionSelectorProps) => {
   const { t } = useTranslation();
 
   return (

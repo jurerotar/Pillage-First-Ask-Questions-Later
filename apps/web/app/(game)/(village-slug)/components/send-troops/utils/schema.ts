@@ -96,7 +96,7 @@ export const catapultTargetSchema = z.union([
   z.literal('random'),
 ]);
 
-export const attackOrRaidFormSchema = z
+export const attackRaidFormSchema = z
   .strictObject({
     ...baseTroopFormSchema.shape,
     action: z.enum(['attack', 'raid']),

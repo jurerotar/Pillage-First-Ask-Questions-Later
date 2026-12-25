@@ -37,7 +37,7 @@ export const RallyPointSendTroops = () => {
           <InformationPopover ariaLabel={t('Send troops')}>
             <Text>
               {t(
-                'Send troops to reinforce, relocate, or found a new village. Choose the action tab that matches the mission before selecting the destination and units.',
+                'Send troops to attack, raid, reinforce, relocate, or found a new village. Choose the action tab that matches the mission before selecting the destination and units.',
               )}
             </Text>
           </InformationPopover>
@@ -50,7 +50,7 @@ export const RallyPointSendTroops = () => {
         }}
       >
         <TabList>
-          {/*<Tab value="attack-or-raid">{t('Attack or raid')}</Tab>*/}
+          <Tab value="attack-or-raid">{t('Attack or raid')}</Tab>
           <Tab value="reinforce-or-relocate">{t('Reinforce or relocate')}</Tab>
           {/*<Tab value="occupy-oasis">{t('Occupy oasis')}</Tab>*/}
           <Tab value="found-new-village">{t('Found new village')}</Tab>

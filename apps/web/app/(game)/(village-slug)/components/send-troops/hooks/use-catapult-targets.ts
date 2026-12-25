@@ -11,18 +11,11 @@ import type { UnitSelection } from '../utils/schema';
 type CatapultTargetData = {
   action: 'attack' | 'raid';
   catapultTargets?: CatapultTarget[];
-  units: UnitSelection[];
 };
 
 export type CatapultTargetsConfirmationOption = {
   type: 'catapultTargets';
   targetCount: 1 | 2;
-};
-
-const hasCatapultsSelected = (units: UnitSelection[]) => {
-  return units.some(
-    (unit) => unit.selected > 0 && unit.tier === 'siege-catapult',
-  );
 };
 
 const getSelectedCatapultCount = (units: UnitSelection[]) => {
@@ -49,16 +42,9 @@ export const hasRequiredCatapultTargetData = (
 };
 
 export const getDefaultCatapultTargets = (
-  data: Pick<CatapultTargetData, 'catapultTargets'>,
   option: CatapultTargetsConfirmationOption,
-) => {
-  const catapultTargets = data.catapultTargets ?? [];
-
-  return Array.from(
-    { length: option.targetCount },
-    (_, index) => catapultTargets[index] ?? 'random',
-  );
-};
+): CatapultTarget[] =>
+  Array.from({ length: option.targetCount }, () => 'random');
 
 export const useCatapultTargets = (targetTribe: Tribe | undefined) => {
   const rallyPointLevel = useVillageBuilding('RALLY_POINT')?.level ?? 0;
@@ -68,17 +54,23 @@ export const useCatapultTargets = (targetTribe: Tribe | undefined) => {
   }, [rallyPointLevel, targetTribe]);
 
   const getCatapultConfirmationOption = useCallback(
-    (data: CatapultTargetData): CatapultTargetsConfirmationOption | null => {
-      if (data.action !== 'attack' || !hasCatapultsSelected(data.units)) {
+    (
+      action: CatapultTargetData['action'],
+      selectedUnits: UnitSelection[],
+    ): CatapultTargetsConfirmationOption | null => {
+      if (action !== 'attack') {
+        return null;
+      }
+
+      const count = getSelectedCatapultCount(selectedUnits);
+
+      if (count === 0) {
         return null;
       }
 
       return {
         type: 'catapultTargets',
-        targetCount: getCatapultTargetCount(
-          rallyPointLevel,
-          getSelectedCatapultCount(data.units),
-        ),
+        targetCount: getCatapultTargetCount(rallyPointLevel, count),
       };
     },
     [rallyPointLevel],

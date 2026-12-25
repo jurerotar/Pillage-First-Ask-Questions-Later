@@ -431,35 +431,25 @@ const MapPageContents = () => {
             tile={data!}
             onAttackOrRaid={(tile) => {
               const isOasis = tile.type === 'oasis';
-              const isTargetUnoccupiedOasis =
-                tile.type === 'oasis' && tile.owner === null;
 
               openMapSendTroopsModal({
                 mode: 'attack-or-raid',
                 offensiveAction: isOasis ? 'raid' : 'attack',
                 isOffensiveActionSelectionEnabled: !isOasis,
-                target: {
-                  tileId: tile.id,
-                  tribe: tile.owner?.tribe,
-                  isUnoccupiedOasis: isTargetUnoccupiedOasis,
-                },
+                targetTileId: tile.id,
               });
             }}
             onFoundNewVillage={(tile) => {
               openMapSendTroopsModal({
                 mode: 'found-new-village',
-                target: {
-                  tileId: tile.id,
-                },
+                targetTileId: tile.id,
               });
             }}
             onReinforceVillage={(tile) => {
               openMapSendTroopsModal({
                 mode: 'reinforcement',
                 isRelocationEnabled: tile.type !== 'oasis',
-                target: {
-                  tileId: tile.id,
-                },
+                targetTileId: tile.id,
               });
             }}
             onSendResources={(tile) => {
