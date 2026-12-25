@@ -1,17 +1,24 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FaPen } from 'react-icons/fa6';
 import { LuTrash } from 'react-icons/lu';
 import { Link } from 'react-router';
+import { getUnitsByTribe } from '@pillage-first/game-assets/utils/units';
 import type { Coordinates } from '@pillage-first/types/models/coordinates';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
+import { formatNumber } from '@pillage-first/utils/format';
 import {
   calculateDistanceBetweenPoints,
   roundToNDecimalPoints,
 } from '@pillage-first/utils/math';
+import { EditFarmListTargetModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/farm-list/edit-farm-list-target-modal';
 import { useFarmListTargets } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/hooks/use-farm-list-targets';
 import { useFarmLists } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/hooks/use-farm-lists';
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
+import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { Icon } from 'app/components/icon';
+import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
 import {
   getOasisBonusIconType,
   getOasisBonusLabel,
@@ -27,6 +34,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useDialog } from 'app/hooks/use-dialog';
 
 type FarmListTargetsProps = {
   farmListId: number;
@@ -40,6 +48,7 @@ export const FarmListTargets = ({
   const { t } = useTranslation();
   const { targets } = useFarmListTargets(farmListId);
   const { removeTileFromFarmList } = useFarmLists();
+  const tribe = useTribe();
 
   const targetsByDistance = useMemo(() => {
     return targets
@@ -53,6 +62,11 @@ export const FarmListTargets = ({
       .toSorted((a, b) => a.distance - b.distance);
   }, [targets, villageCoordinates]);
 
+  const {
+    data: targetToEdit,
+    openModal: openEditModal,
+    closeModal: closeEditModal,
+  } = useDialog<{ tileId: number; title: string; troops: TroopAmounts }>();
   const pagination = usePagination(targetsByDistance, 10);
 
   if (targets.length === 0) {
@@ -75,7 +89,7 @@ export const FarmListTargets = ({
           <TableHeader>
             <TableRow>
               <TableHeaderCell>{t('Target')}</TableHeaderCell>
-              <TableHeaderCell>{t('Distance')}</TableHeaderCell>
+              <TableHeaderCell>{t('Troops')}</TableHeaderCell>
               <TableHeaderCell>{t('Actions')}</TableHeaderCell>
             </TableRow>
           </TableHeader>
@@ -89,6 +103,7 @@ export const FarmListTargets = ({
                 resource,
                 bonusType,
                 distance,
+                troops,
               }) => {
                 const name =
                   type === 'oasis'
@@ -115,24 +130,67 @@ export const FarmListTargets = ({
                           ({x} | {y})
                         </Link>
                       </Text>
-                    </TableCell>
-                    <TableCell>{roundToNDecimalPoints(distance)}</TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                        aria-label={t('Remove {{name}} ({{x}}|{{y}})', {
-                          name,
-                          x,
-                          y,
+                      <Text className="text-xs text-muted-foreground">
+                        {t('{{count}} fields', {
+                          count: roundToNDecimalPoints(distance),
                         })}
-                        onClick={() =>
-                          removeTileFromFarmList({ farmListId, tileId })
-                        }
-                      >
-                        <LuTrash className="size-4" />
-                      </Button>
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <span className="flex max-w-18 flex-wrap justify-center gap-x-2 gap-y-1 mx-auto sm:max-w-48">
+                        {getUnitsByTribe(tribe)
+                          .filter(({ id }) => troops[id])
+                          .map(({ id }) => (
+                            <span
+                              key={id}
+                              className="inline-flex items-center gap-1"
+                            >
+                              <Icon
+                                className="size-4"
+                                type={unitIdToUnitIconMapper(id)}
+                              />
+                              {formatNumber(troops[id]!)}
+                            </span>
+                          ))}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="inline-flex">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8"
+                          aria-label={t('Edit {{name}} ({{x}}|{{y}})', {
+                            name,
+                            x,
+                            y,
+                          })}
+                          onClick={() =>
+                            openEditModal({
+                              tileId,
+                              title: `${name} (${x}|${y})`,
+                              troops,
+                            })
+                          }
+                        >
+                          <FaPen className="size-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                          aria-label={t('Remove {{name}} ({{x}}|{{y}})', {
+                            name,
+                            x,
+                            y,
+                          })}
+                          onClick={() =>
+                            removeTileFromFarmList({ farmListId, tileId })
+                          }
+                        >
+                          <LuTrash className="size-4" />
+                        </Button>
+                      </span>
                     </TableCell>
                   </TableRow>
                 );
@@ -145,6 +203,13 @@ export const FarmListTargets = ({
         <div className="flex justify-end">
           <Pagination {...pagination} />
         </div>
+      )}
+      {targetToEdit && (
+        <EditFarmListTargetModal
+          farmListId={farmListId}
+          {...targetToEdit}
+          onClose={closeEditModal}
+        />
       )}
     </div>
   );

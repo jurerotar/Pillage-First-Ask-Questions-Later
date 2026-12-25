@@ -2,6 +2,7 @@ import { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { Tile } from '@pillage-first/types/models/tile';
+import { FarmListTroopsForm } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/farm-list/farm-list-troops-form';
 import { useFarmListTargets } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/hooks/use-farm-list-targets';
 import { useFarmLists } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/hooks/use-farm-lists';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
@@ -54,39 +55,48 @@ const NoFarmLists = () => {
   );
 };
 
-type AddToFarmListActionProps = {
+type FarmListTargetFormProps = {
   farmList: FarmList;
   tileId: Tile['id'];
 };
 
-const AddToFarmListAction = ({
-  farmList,
-  tileId,
-}: AddToFarmListActionProps) => {
+const FarmListTargetForm = ({ farmList, tileId }: FarmListTargetFormProps) => {
   const { t } = useTranslation();
   const { targets } = useFarmListTargets(farmList.id);
   const {
     addTileToFarmList,
     isAddingTileToFarmList,
+    updateFarmListTile,
+    isUpdatingFarmListTile,
     removeTileFromFarmList,
     isRemovingTileFromFarmList,
   } = useFarmLists();
 
-  const isInFarmList = targets.some((target) => target.tileId === tileId);
+  const target = targets.find((target) => target.tileId === tileId);
 
-  if (isInFarmList) {
+  if (target) {
     return (
-      <Button
-        className="self-start"
-        size="fit"
-        variant="destructive"
-        disabled={isRemovingTileFromFarmList}
-        onClick={() =>
-          removeTileFromFarmList({ farmListId: farmList.id, tileId })
+      <FarmListTroopsForm
+        key="edit"
+        initialTroops={target.troops}
+        submitLabel={t('Save')}
+        isSubmitDisabled={isUpdatingFarmListTile || isRemovingTileFromFarmList}
+        onSubmit={(troops) =>
+          updateFarmListTile({ farmListId: farmList.id, tileId, troops })
         }
-      >
-        {t('Remove from farm list')}
-      </Button>
+        secondaryAction={
+          <Button
+            size="fit"
+            variant="destructive"
+            disabled={isRemovingTileFromFarmList}
+            onClick={() =>
+              removeTileFromFarmList({ farmListId: farmList.id, tileId })
+            }
+          >
+            {t('Remove from farm list')}
+          </Button>
+        }
+      />
     );
   }
 
@@ -99,14 +109,16 @@ const AddToFarmListAction = ({
   }
 
   return (
-    <Button
-      className="self-end"
-      size="fit"
-      disabled={isAddingTileToFarmList}
-      onClick={() => addTileToFarmList({ farmListId: farmList.id, tileId })}
-    >
-      {t('Add to farm list')}
-    </Button>
+    <FarmListTroopsForm
+      key="add"
+      // Targets of the same list usually get the same troops.
+      initialTroops={targets[0]?.troops ?? {}}
+      submitLabel={t('Add to farm list')}
+      isSubmitDisabled={isAddingTileToFarmList}
+      onSubmit={(troops) =>
+        addTileToFarmList({ farmListId: farmList.id, tileId, troops })
+      }
+    />
   );
 };
 
@@ -166,7 +178,8 @@ export const TileModalFarmList = ({ tile }: TileModalFarmListProps) => {
         </Select>
       </div>
       <Suspense fallback={<Skeleton className="h-9 w-full" />}>
-        <AddToFarmListAction
+        <FarmListTargetForm
+          key={selectedFarmList.id}
           farmList={selectedFarmList}
           tileId={tile.id}
         />

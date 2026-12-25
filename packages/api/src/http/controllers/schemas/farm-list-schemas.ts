@@ -4,6 +4,7 @@ import {
   farmListTargetDtoSchema,
 } from '@pillage-first/types/dtos/farm-list';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { nonEmptyTroopAmountsSchema } from '@pillage-first/types/models/troop';
 import { numberSchema } from '../../../utils/zod/primitive-schemas';
 
 export const farmListSchema = farmListDtoSchema;
@@ -21,6 +22,10 @@ export const farmListTargetRowSchema = z.strictObject({
   village_name: farmListTargetDtoSchema.shape.villageName,
   resource: farmListTargetDtoSchema.shape.resource,
   bonus_type: farmListTargetDtoSchema.shape.bonusType,
+  troops: z
+    .string()
+    .transform((value): unknown => JSON.parse(value))
+    .pipe(farmListTargetDtoSchema.shape.troops),
 });
 
 export const createFarmListSchema = z.strictObject({
@@ -29,4 +34,5 @@ export const createFarmListSchema = z.strictObject({
 
 export const addTileToFarmListSchema = z.strictObject({
   tileId: tileIdSchema,
+  troops: nonEmptyTroopAmountsSchema,
 });

@@ -12,5 +12,6 @@ export const mapFarmListTarget = (
     villageName: row.village_name,
     resource: row.resource,
     bonusType: row.bonus_type,
+    troops: row.troops,
   };
 };

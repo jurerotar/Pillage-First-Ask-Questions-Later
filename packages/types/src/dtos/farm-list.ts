@@ -6,6 +6,7 @@ import {
   tileIdSchema,
   tileTypeSchema,
 } from '@pillage-first/types/models/tile';
+import { nonEmptyTroopAmountsSchema } from '@pillage-first/types/models/troop';
 import { villageSchema } from '@pillage-first/types/models/village';
 
 export const farmListDtoSchema = z.strictObject({
@@ -22,6 +23,7 @@ export const farmListTargetDtoSchema = z.strictObject({
   villageName: villageSchema.shape.name.nullable(),
   resource: resourceSchema.nullable(),
   bonusType: oasisBonusTypeSchema,
+  troops: nonEmptyTroopAmountsSchema,
 });
 
 export const farmListDetailsDtoSchema = z.strictObject({

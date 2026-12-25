@@ -5,6 +5,7 @@ import {
   updateFarmListDtoSchema,
 } from '@pillage-first/types/dtos/farm-list';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { nonEmptyTroopAmountsSchema } from '@pillage-first/types/models/troop';
 import {
   deleteFarmListQuery,
   deleteFarmListTileQuery,
@@ -16,13 +17,17 @@ import {
   selectFarmListQuery,
   selectFarmListTargetsQuery,
   selectFarmListTileCountQuery,
+  selectIsTileInFarmListQuery,
   selectLastInsertedRowIdQuery,
   selectPlayerFarmListsQuery,
   selectVillageFarmListsQuery,
   updateFarmListNameQuery,
   updateFarmListVillageQuery,
 } from '../../queries/farm-list-queries';
-import { numberSchema } from '../../utils/zod/primitive-schemas';
+import {
+  coercedBooleanSchema,
+  numberSchema,
+} from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import { mapFarmListTarget } from './mappers/farm-list-mapper';
 import {
@@ -138,10 +143,21 @@ export const addTileToFarmList = createController(
     },
     requestBody: z.strictObject({
       tileId: tileIdSchema,
+      troops: nonEmptyTroopAmountsSchema,
     }),
   },
-)(({ database, path: { farmListId }, body: { tileId } }) => {
+)(({ database, path: { farmListId }, body: { tileId, troops } }) => {
   database.transaction(() => {
+    const isAlreadyInFarmList = database.selectValue({
+      sql: selectIsTileInFarmListQuery,
+      bind: { $farm_list_id: farmListId, $tile_id: tileId },
+      schema: coercedBooleanSchema,
+    })!;
+
+    if (isAlreadyInFarmList) {
+      throw new Error('Target is already in this farm list');
+    }
+
     const count = database.selectValue({
       sql: selectFarmListTileCountQuery,
       bind: { $farm_list_id: farmListId },
@@ -154,7 +170,54 @@ export const addTileToFarmList = createController(
 
     database.exec({
       sql: insertFarmListTileQuery,
+      bind: {
+        $farm_list_id: farmListId,
+        $tile_id: tileId,
+        $troops: JSON.stringify(troops),
+      },
+    });
+  });
+});
+
+export const updateFarmListTile = createController(
+  '/farm-lists/:farmListId/tiles/:tileId',
+  'patch',
+  {
+    summary: 'Update troops of a farm list tile',
+    requestParams: {
+      path: z.strictObject({
+        farmListId: z.coerce.number(),
+        tileId: z.coerce.number().pipe(tileIdSchema),
+      }),
+    },
+    requestBody: z.strictObject({
+      troops: nonEmptyTroopAmountsSchema,
+    }),
+  },
+)(({ database, path: { farmListId, tileId }, body: { troops } }) => {
+  database.transaction(() => {
+    const isInFarmList = database.selectValue({
+      sql: selectIsTileInFarmListQuery,
       bind: { $farm_list_id: farmListId, $tile_id: tileId },
+      schema: coercedBooleanSchema,
+    })!;
+
+    if (!isInFarmList) {
+      throw new Error('Target is not in this farm list');
+    }
+
+    database.exec({
+      sql: deleteFarmListTileQuery,
+      bind: { $farm_list_id: farmListId, $tile_id: tileId },
+    });
+
+    database.exec({
+      sql: insertFarmListTileQuery,
+      bind: {
+        $farm_list_id: farmListId,
+        $tile_id: tileId,
+        $troops: JSON.stringify(troops),
+      },
     });
   });
 });

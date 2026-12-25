@@ -10,6 +10,7 @@ import {
   getFarmLists,
   removeTileFromFarmList,
   updateFarmList,
+  updateFarmListTile,
 } from '../farm-list-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
@@ -19,6 +20,7 @@ const getTargetTileIds = (farmList: ReturnType<typeof getFarmList>) => {
 
 describe('farm-list-controllers', () => {
   const villageId = 1;
+  const troops = { PHALANX: 5, SWORDSMAN: 3 };
 
   test('should manage farm lists', async () => {
     using database = await prepareTestDatabase();
@@ -56,7 +58,7 @@ describe('farm-list-controllers', () => {
       database,
       createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
         path: { farmListId },
-        body: { tileId: firstTileId },
+        body: { tileId: firstTileId, troops },
       }),
     );
 
@@ -64,7 +66,7 @@ describe('farm-list-controllers', () => {
       database,
       createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
         path: { farmListId },
-        body: { tileId: secondTileId },
+        body: { tileId: secondTileId, troops },
       }),
     );
 
@@ -82,14 +84,16 @@ describe('farm-list-controllers', () => {
       secondTileId,
     ]);
 
-    // 5. Unique tile IDs (INSERT OR IGNORE)
-    addTileToFarmList(
-      database,
-      createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
-        path: { farmListId },
-        body: { tileId: firstTileId },
-      }),
-    );
+    // 5. Targets can only be added once
+    expect(() => {
+      addTileToFarmList(
+        database,
+        createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
+          path: { farmListId },
+          body: { tileId: firstTileId, troops },
+        }),
+      );
+    }).toThrow('Target is already in this farm list');
 
     farmList = getFarmList(
       database,
@@ -124,7 +128,7 @@ describe('farm-list-controllers', () => {
         database,
         createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
           path: { farmListId },
-          body: { tileId: additionalTileIds[i] },
+          body: { tileId: additionalTileIds[i], troops },
         }),
       );
     }
@@ -134,7 +138,7 @@ describe('farm-list-controllers', () => {
         database,
         createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
           path: { farmListId },
-          body: { tileId: 9999 },
+          body: { tileId: 9999, troops },
         }),
       );
     }).toThrow('Farm list cannot have more than 100 tiles');
@@ -202,7 +206,7 @@ describe('farm-list-controllers', () => {
       database,
       createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
         path: { farmListId: sourceFarmListId },
-        body: { tileId: firstTileId },
+        body: { tileId: firstTileId, troops },
       }),
     );
 
@@ -210,7 +214,7 @@ describe('farm-list-controllers', () => {
       database,
       createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
         path: { farmListId: sourceFarmListId },
-        body: { tileId: secondTileId },
+        body: { tileId: secondTileId, troops },
       }),
     );
 
@@ -323,7 +327,7 @@ describe('farm-list-controllers', () => {
         database,
         createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
           path: { farmListId },
-          body: { tileId: id },
+          body: { tileId: id, troops },
         }),
       );
     }
@@ -338,6 +342,7 @@ describe('farm-list-controllers', () => {
       villageName: villageTile.name,
       resource: null,
       bonusType: null,
+      troops,
     });
     expect(targets).toContainEqual({
       tileId: occupiedOasisTile.id,
@@ -346,6 +351,7 @@ describe('farm-list-controllers', () => {
       villageName: null,
       resource: expect.any(String),
       bonusType: expect.any(Number),
+      troops,
     });
     expect(targets).toContainEqual({
       tileId: emptyTile.id,
@@ -354,6 +360,7 @@ describe('farm-list-controllers', () => {
       villageName: null,
       resource: null,
       bonusType: null,
+      troops,
     });
   });
 
@@ -415,7 +422,7 @@ describe('farm-list-controllers', () => {
         database,
         createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
           path: { farmListId },
-          body: { tileId },
+          body: { tileId, troops },
         }),
       );
 
@@ -427,7 +434,78 @@ describe('farm-list-controllers', () => {
       );
 
       expect(targets).toHaveLength(1);
-      expect(targets[0]).toMatchObject({ tileId, resource, bonusType });
+      expect(targets[0]).toMatchObject({
+        tileId,
+        resource,
+        bonusType,
+        troops,
+      });
     },
   );
+
+  test('should replace troops of a target without affecting other targets', async () => {
+    using database = await prepareTestDatabase();
+
+    const [firstTileId, secondTileId, thirdTileId] = database.selectValues({
+      sql: 'SELECT id FROM tiles ORDER BY id LIMIT 3;',
+      schema: z.number(),
+    });
+
+    createFarmList(
+      database,
+      createControllerArgs<'/villages/:villageId/farm-lists', 'post'>({
+        path: { villageId },
+        body: { name: 'My Farm List' },
+      }),
+    );
+
+    const [{ id: farmListId }] = getFarmLists(
+      database,
+      createControllerArgs<'/villages/:villageId/farm-lists'>({
+        path: { villageId },
+      }),
+    );
+
+    for (const tileId of [firstTileId, secondTileId]) {
+      addTileToFarmList(
+        database,
+        createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
+          path: { farmListId },
+          body: { tileId, troops },
+        }),
+      );
+    }
+
+    updateFarmListTile(
+      database,
+      createControllerArgs<'/farm-lists/:farmListId/tiles/:tileId', 'patch'>({
+        path: { farmListId, tileId: firstTileId },
+        body: { troops: { THEUTATES_THUNDER: 10 } },
+      }),
+    );
+
+    const farmList = getFarmList(
+      database,
+      createControllerArgs<'/farm-lists/:farmListId'>({
+        path: { farmListId },
+      }),
+    );
+
+    // Targets are counted once, no matter how many unit types they have.
+    expect(farmList.targetCount).toBe(2);
+    expect(farmList.targets).toMatchObject([
+      { tileId: firstTileId, troops: { THEUTATES_THUNDER: 10 } },
+      { tileId: secondTileId, troops },
+    ]);
+
+    expect(() => {
+      updateFarmListTile(
+        database,
+        createControllerArgs<'/farm-lists/:farmListId/tiles/:tileId', 'patch'>({
+          path: { farmListId, tileId: thirdTileId },
+          body: { troops },
+        }),
+      );
+    }).toThrow('Target is not in this farm list');
+  });
 });

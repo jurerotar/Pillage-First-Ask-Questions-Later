@@ -1,6 +1,7 @@
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import {
   farmListsCacheKey,
@@ -93,15 +94,17 @@ export const useFarmLists = () => {
       mutationFn: async ({
         farmListId,
         tileId,
+        troops,
       }: {
         farmListId: number;
         tileId: number;
+        troops: TroopAmounts;
       }) => {
         await apiClient.post('/farm-lists/:farmListId/tiles', {
           path: {
             farmListId,
           },
-          body: { tileId },
+          body: { tileId, troops },
         });
       },
       onSuccess: async (_data, _vars, _onMutateResult, context) => {
@@ -110,6 +113,33 @@ export const useFarmLists = () => {
           [farmListTargetsCacheKey],
         ]);
         gameToast('farm-list-target-added', t('Target added to farm list'), {
+          variant: 'success',
+        });
+      },
+    });
+
+  const { mutate: updateFarmListTile, isPending: isUpdatingFarmListTile } =
+    useMutation({
+      mutationFn: async ({
+        farmListId,
+        tileId,
+        troops,
+      }: {
+        farmListId: number;
+        tileId: number;
+        troops: TroopAmounts;
+      }) => {
+        await apiClient.patch('/farm-lists/:farmListId/tiles/:tileId', {
+          path: {
+            farmListId,
+            tileId,
+          },
+          body: { troops },
+        });
+      },
+      onSuccess: async (_data, _vars, _onMutateResult, context) => {
+        await invalidateQueries(context, [[farmListTargetsCacheKey]]);
+        gameToast('farm-list-target-updated', t('Troops saved'), {
           variant: 'success',
         });
       },
@@ -156,6 +186,8 @@ export const useFarmLists = () => {
     renameFarmList,
     addTileToFarmList,
     isAddingTileToFarmList,
+    updateFarmListTile,
+    isUpdatingFarmListTile,
     removeTileFromFarmList,
     isRemovingTileFromFarmList,
   };
