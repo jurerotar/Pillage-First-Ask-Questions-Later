@@ -1,10 +1,17 @@
+import { clsx } from 'clsx';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import type { ITooltip as ReactTooltipProps } from 'react-tooltip';
 import type { BuildingField as BuildingFieldType } from '@pillage-first/types/models/building-field';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/(village)/+types/page';
 import { BuildingField } from 'app/(game)/(village-slug)/(village)/components/building-field';
+import resourceMapStyles from 'app/(game)/(village-slug)/(village)/components/resource-map.module.scss';
+import {
+  getMapLayerStyle,
+  ResourceMapGraphic,
+  resourceMapAspectRatio,
+  villageMapGraphic,
+} from 'app/(game)/(village-slug)/(village)/components/resource-map-graphic';
 import { VillageMapContext } from 'app/(game)/(village-slug)/(village)/providers/village-map-context';
 import { BuildingFieldTooltip } from 'app/(game)/(village-slug)/components/building-field-tooltip';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
@@ -90,16 +97,10 @@ const VillagePage = (props: Route.ComponentProps) => {
   const villageMapContextValue = useMemo(
     () => ({
       bookmarks,
-      currentVillage,
       isWiderThanLg,
       shouldShowBuildingNames: preferences.shouldShowBuildingNames,
     }),
-    [
-      bookmarks,
-      currentVillage,
-      isWiderThanLg,
-      preferences.shouldShowBuildingNames,
-    ],
+    [bookmarks, isWiderThanLg, preferences.shouldShowBuildingNames],
   );
 
   return (
@@ -116,7 +117,19 @@ const VillagePage = (props: Route.ComponentProps) => {
       />
       <main className="flex flex-col items-center justify-center mx-auto px-safe lg:px-0 lg:mt-20 lg:mb-0 max-h-[calc(100dvh-12rem)] standalone:max-h-[calc(100dvh-15rem)] h-screen lg:h-auto lg:max-h-none overflow-x-hidden">
         <VillageMapContext value={villageMapContextValue}>
-          <div className="relative aspect-16/10 scrollbar-hidden min-w-[460px] max-w-5xl w-full">
+          <div
+            className={clsx(
+              'relative scrollbar-hidden max-w-5xl',
+              isResourcesPageOpen
+                ? resourceMapStyles.map
+                : 'aspect-16/10 w-full',
+            )}
+            style={
+              isResourcesPageOpen
+                ? { aspectRatio: resourceMapAspectRatio }
+                : undefined
+            }
+          >
             {buildingFieldIds.map((buildingFieldId) => (
               <BuildingField
                 buildingField={buildingFieldById.get(buildingFieldId) ?? null}
@@ -124,14 +137,17 @@ const VillagePage = (props: Route.ComponentProps) => {
                 key={buildingFieldId}
               />
             ))}
-            {isResourcesPageOpen && (
-              <Link
-                to="../village"
-                className="absolute text-xs lg:size-24 lg:text-sm left-1/2 top-1/2 size-14 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-red-500"
-                aria-label={t('Village')}
+            {isResourcesPageOpen && villageMapGraphic && (
+              <div
+                className="absolute pointer-events-none"
+                style={getMapLayerStyle(villageMapGraphic.layer)}
               >
-                Village
-              </Link>
+                <ResourceMapGraphic
+                  graphic={villageMapGraphic}
+                  to="../village"
+                  aria-label={t('Village')}
+                />
+              </div>
             )}
           </div>
         </VillageMapContext>
