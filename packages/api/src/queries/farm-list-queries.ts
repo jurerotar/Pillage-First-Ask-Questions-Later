@@ -49,12 +49,22 @@ export const selectFarmListQuery = `
     id = $farm_list_id;
 `;
 
-export const selectFarmListTileIdsQuery = `
-  SELECT tile_id
+export const selectFarmListTargetsQuery = `
+  SELECT
+    t.id AS tile_id,
+    tti.type,
+    t.x AS coordinates_x,
+    t.y AS coordinates_y,
+    v.name AS village_name
   FROM
-    farm_list_tiles
+    farm_list_tiles flt
+      JOIN tiles t ON t.id = flt.tile_id
+      JOIN tile_type_ids tti ON tti.id = t.type_id
+      LEFT JOIN villages v ON v.tile_id = t.id
   WHERE
-    farm_list_id = $farm_list_id;
+    flt.farm_list_id = $farm_list_id
+  ORDER BY
+    flt.tile_id;
 `;
 
 export const deleteFarmListQuery = `

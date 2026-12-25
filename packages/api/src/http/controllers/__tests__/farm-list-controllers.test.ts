@@ -13,6 +13,10 @@ import {
 } from '../farm-list-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
+const getTargetTileIds = (farmList: ReturnType<typeof getFarmList>) => {
+  return farmList.targets.map(({ tileId }) => tileId);
+};
+
 describe('farm-list-controllers', () => {
   const villageId = 1;
 
@@ -73,9 +77,10 @@ describe('farm-list-controllers', () => {
     );
 
     expect(farmList.name).toBe('My Farm List');
-    expect(farmList.tileIds).toContain(firstTileId);
-    expect(farmList.tileIds).toContain(secondTileId);
-    expect(farmList.tileIds).toHaveLength(2);
+    expect(getTargetTileIds(farmList)).toStrictEqual([
+      firstTileId,
+      secondTileId,
+    ]);
 
     // 5. Unique tile IDs (INSERT OR IGNORE)
     addTileToFarmList(
@@ -93,7 +98,7 @@ describe('farm-list-controllers', () => {
       }),
     );
 
-    expect(farmList.tileIds).toHaveLength(2);
+    expect(farmList.targets).toHaveLength(2);
 
     // 6. Remove a tile
     removeTileFromFarmList(
@@ -110,8 +115,7 @@ describe('farm-list-controllers', () => {
       }),
     );
 
-    expect(farmList.tileIds).not.toContain(firstTileId);
-    expect(farmList.tileIds).toHaveLength(1);
+    expect(getTargetTileIds(farmList)).toStrictEqual([secondTileId]);
 
     // 7. Max 100 tiles limit
     for (let i = 0; i < 99; i += 1) {
@@ -244,8 +248,106 @@ describe('farm-list-controllers', () => {
 
     expect(clonedFarmListId).not.toBe(sourceFarmListId);
     expect(clonedFarmList.name).toBe('Source List');
-    expect(clonedFarmList.tileIds).toStrictEqual(sourceFarmList.tileIds);
+    expect(clonedFarmList.targets).toStrictEqual(sourceFarmList.targets);
     expect(sourceFarmList.name).toBe('Source List');
-    expect(sourceFarmList.tileIds).toStrictEqual([firstTileId, secondTileId]);
+    expect(getTargetTileIds(sourceFarmList)).toStrictEqual([
+      firstTileId,
+      secondTileId,
+    ]);
+  });
+
+  test('should return type, coordinates and village name for each target', async () => {
+    using database = await prepareTestDatabase();
+
+    const selectTile = (sql: string) => {
+      return database.selectObject({
+        sql,
+        schema: z.strictObject({
+          id: z.number(),
+          x: z.number(),
+          y: z.number(),
+          name: z.string().nullable(),
+        }),
+      })!;
+    };
+
+    const villageTile = selectTile(`
+      SELECT t.id, t.x, t.y, v.name
+      FROM villages v
+        JOIN tiles t ON t.id = v.tile_id
+      WHERE v.id = 2;
+    `);
+    const occupiedOasisTile = selectTile(`
+      SELECT t.id, t.x, t.y, NULL AS name
+      FROM oasis o
+        JOIN tiles t ON t.id = o.tile_id
+      WHERE o.village_id IS NOT NULL
+      LIMIT 1;
+    `);
+    const emptyTile = selectTile(`
+      SELECT t.id, t.x, t.y, NULL AS name
+      FROM tiles t
+      WHERE t.type_id = 1
+        AND NOT EXISTS (SELECT 1 FROM villages v WHERE v.tile_id = t.id)
+      LIMIT 1;
+    `);
+
+    createFarmList(
+      database,
+      createControllerArgs<'/villages/:villageId/farm-lists', 'post'>({
+        path: { villageId },
+        body: { name: 'My Farm List' },
+      }),
+    );
+
+    const [{ id: farmListId }] = getFarmLists(
+      database,
+      createControllerArgs<'/villages/:villageId/farm-lists'>({
+        path: { villageId },
+      }),
+    );
+
+    const getTargets = () => {
+      return getFarmList(
+        database,
+        createControllerArgs<'/farm-lists/:farmListId'>({
+          path: { farmListId },
+        }),
+      ).targets;
+    };
+
+    expect(getTargets()).toStrictEqual([]);
+
+    for (const { id } of [villageTile, occupiedOasisTile, emptyTile]) {
+      addTileToFarmList(
+        database,
+        createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
+          path: { farmListId },
+          body: { tileId: id },
+        }),
+      );
+    }
+
+    const targets = getTargets();
+
+    expect(targets).toHaveLength(3);
+    expect(targets).toContainEqual({
+      tileId: villageTile.id,
+      type: 'free',
+      coordinates: { x: villageTile.x, y: villageTile.y },
+      villageName: villageTile.name,
+    });
+    expect(targets).toContainEqual({
+      tileId: occupiedOasisTile.id,
+      type: 'oasis',
+      coordinates: { x: occupiedOasisTile.x, y: occupiedOasisTile.y },
+      villageName: null,
+    });
+    expect(targets).toContainEqual({
+      tileId: emptyTile.id,
+      type: 'free',
+      coordinates: { x: emptyTile.x, y: emptyTile.y },
+      villageName: null,
+    });
   });
 });

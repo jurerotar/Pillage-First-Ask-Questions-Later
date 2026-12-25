@@ -47,6 +47,7 @@ export const villageRankingsCacheKey = 'village-rankings';
 export const gameWorldOverviewStatisticsCacheKey =
   'game-world-overview-statistics';
 export const farmListsCacheKey = 'farm-lists';
+export const farmListTargetsCacheKey = 'farm-list-targets';
 export const tilesCacheKey = 'tiles';
 export const troopMovementsCacheKey = 'troop-movements';
 export const trapperCagesCacheKey = 'trapper-cages';

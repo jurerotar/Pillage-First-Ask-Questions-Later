@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaPen } from 'react-icons/fa6';
 import { LuTrash } from 'react-icons/lu';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import { CreateFarmListModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/farm-list/create-farm-list-modal';
 import { EditFarmListModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/farm-list/edit-farm-list-modal';
+import { FarmListTargets } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/farm-list/farm-list-targets';
 import { useFarmLists } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/hooks/use-farm-lists';
 import {
   Section,
@@ -15,6 +16,7 @@ import { InformationPopover } from 'app/(game)/components/information-popover';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
+import { Skeleton } from 'app/components/ui/skeleton';
 import { useDialog } from 'app/hooks/use-dialog';
 
 export const RallyPointFarmList = () => {
@@ -37,6 +39,14 @@ export const RallyPointFarmList = () => {
     closeModal: cancelDeletion,
   } = useDialog<(typeof farmLists)[number]>();
   const { playerVillages } = usePlayerVillageListing();
+  const [openFarmListIds, setOpenFarmListIds] = useState<number[]>([]);
+
+  const onFarmListToggle = (farmListId: number, isOpen: boolean) => {
+    setOpenFarmListIds((previousIds) => {
+      const otherIds = previousIds.filter((id) => id !== farmListId);
+      return isOpen ? [...otherIds, farmListId] : otherIds;
+    });
+  };
 
   const farmListsByVillage = useMemo(() => {
     const grouped: Record<number, typeof farmLists> = {};
@@ -86,6 +96,9 @@ export const RallyPointFarmList = () => {
                   <details
                     key={list.id}
                     className="group border"
+                    onToggle={(event) =>
+                      onFarmListToggle(list.id, event.currentTarget.open)
+                    }
                   >
                     <summary className="flex items-center justify-between p-2 cursor-pointer hover:bg-muted/50 transition-colors list-none">
                       <div className="flex items-center gap-2">
@@ -123,9 +136,13 @@ export const RallyPointFarmList = () => {
                       </div>
                     </summary>
                     <div className="p-2 border-t bg-muted/10">
-                      <Text className="text-sm text-muted-foreground text-center">
-                        {t('No targets in this farm list.')}
-                      </Text>
+                      {openFarmListIds.includes(list.id) && (
+                        <Suspense
+                          fallback={<Skeleton className="h-24 w-full" />}
+                        >
+                          <FarmListTargets farmListId={list.id} />
+                        </Suspense>
+                      )}
                     </div>
                   </details>
                 ))}

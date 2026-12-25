@@ -1,11 +1,18 @@
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { use } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
-import { farmListsCacheKey } from 'app/(game)/constants/query-keys';
+import {
+  farmListsCacheKey,
+  farmListTargetsCacheKey,
+} from 'app/(game)/constants/query-keys';
+import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 
 export const useFarmLists = () => {
+  const { t } = useTranslation();
+  const gameToast = useGameToast();
   const { apiClient } = use(ApiContext);
   const { currentVillage } = useCurrentVillage();
 
@@ -81,34 +88,32 @@ export const useFarmLists = () => {
     },
   });
 
-  const getFarmList = async (farmListId: number) => {
-    const { data } = await apiClient.get('/farm-lists/:farmListId', {
-      path: {
+  const { mutate: addTileToFarmList, isPending: isAddingTileToFarmList } =
+    useMutation({
+      mutationFn: async ({
         farmListId,
+        tileId,
+      }: {
+        farmListId: number;
+        tileId: number;
+      }) => {
+        await apiClient.post('/farm-lists/:farmListId/tiles', {
+          path: {
+            farmListId,
+          },
+          body: { tileId },
+        });
+      },
+      onSuccess: async (_data, _vars, _onMutateResult, context) => {
+        await invalidateQueries(context, [
+          [farmListsCacheKey],
+          [farmListTargetsCacheKey],
+        ]);
+        gameToast('farm-list-target-added', t('Target added to farm list'), {
+          variant: 'success',
+        });
       },
     });
-    return data;
-  };
-
-  const { mutate: addTileToFarmList } = useMutation({
-    mutationFn: async ({
-      farmListId,
-      tileId,
-    }: {
-      farmListId: number;
-      tileId: number;
-    }) => {
-      await apiClient.post('/farm-lists/:farmListId/tiles', {
-        path: {
-          farmListId,
-        },
-        body: { tileId },
-      });
-    },
-    onSuccess: async (_data, _vars, _onMutateResult, context) => {
-      await invalidateQueries(context, [[farmListsCacheKey]]);
-    },
-  });
 
   const { mutate: removeTileFromFarmList } = useMutation({
     mutationFn: async ({
@@ -126,7 +131,10 @@ export const useFarmLists = () => {
       });
     },
     onSuccess: async (_data, _vars, _onMutateResult, context) => {
-      await invalidateQueries(context, [[farmListsCacheKey]]);
+      await invalidateQueries(context, [
+        [farmListsCacheKey],
+        [farmListTargetsCacheKey],
+      ]);
     },
   });
 
@@ -136,8 +144,8 @@ export const useFarmLists = () => {
     deleteFarmList,
     updateFarmList,
     renameFarmList,
-    getFarmList,
     addTileToFarmList,
+    isAddingTileToFarmList,
     removeTileFromFarmList,
   };
 };
