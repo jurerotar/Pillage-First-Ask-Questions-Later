@@ -115,7 +115,10 @@ export const useFarmLists = () => {
       },
     });
 
-  const { mutate: removeTileFromFarmList } = useMutation({
+  const {
+    mutate: removeTileFromFarmList,
+    isPending: isRemovingTileFromFarmList,
+  } = useMutation({
     mutationFn: async ({
       farmListId,
       tileId,
@@ -135,6 +138,13 @@ export const useFarmLists = () => {
         [farmListsCacheKey],
         [farmListTargetsCacheKey],
       ]);
+      gameToast(
+        'farm-list-target-removed',
+        t('Target removed from farm list'),
+        {
+          variant: 'success',
+        },
+      );
     },
   });
 
@@ -147,5 +157,6 @@ export const useFarmLists = () => {
     addTileToFarmList,
     isAddingTileToFarmList,
     removeTileFromFarmList,
+    isRemovingTileFromFarmList,
   };
 };

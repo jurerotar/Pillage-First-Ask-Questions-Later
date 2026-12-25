@@ -43,7 +43,7 @@ const NoFarmLists = () => {
           className={buttonVariants({ variant: 'textLink' })}
           to={`../village/${rallyPoint.id}?tab=farm-list`}
         >
-          {t('Create a farm list in the Rally Point')}
+          {t('Create a farm list')}
         </Link>
       ) : (
         <Text className="text-muted-foreground">
@@ -65,35 +65,48 @@ const AddToFarmListAction = ({
 }: AddToFarmListActionProps) => {
   const { t } = useTranslation();
   const { targets } = useFarmListTargets(farmList.id);
-  const { addTileToFarmList, isAddingTileToFarmList } = useFarmLists();
+  const {
+    addTileToFarmList,
+    isAddingTileToFarmList,
+    removeTileFromFarmList,
+    isRemovingTileFromFarmList,
+  } = useFarmLists();
 
-  const isAlreadyInFarmList = targets.some(
-    (target) => target.tileId === tileId,
-  );
-  const isFull = isFarmListFull(farmList);
+  const isInFarmList = targets.some((target) => target.tileId === tileId);
+
+  if (isInFarmList) {
+    return (
+      <Button
+        className="self-start"
+        size="fit"
+        variant="destructive"
+        disabled={isRemovingTileFromFarmList}
+        onClick={() =>
+          removeTileFromFarmList({ farmListId: farmList.id, tileId })
+        }
+      >
+        {t('Remove from farm list')}
+      </Button>
+    );
+  }
+
+  if (isFarmListFull(farmList)) {
+    return (
+      <Text className="text-muted-foreground">
+        {t('This farm list is full.')}
+      </Text>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-2">
-      {isAlreadyInFarmList && (
-        <Text className="text-muted-foreground">
-          {t('This target is already in this farm list.')}
-        </Text>
-      )}
-      {!isAlreadyInFarmList && isFull && (
-        <Text className="text-muted-foreground">
-          {t('This farm list is full.')}
-        </Text>
-      )}
-      <div className="flex justify-end">
-        <Button
-          size="fit"
-          disabled={isAlreadyInFarmList || isFull || isAddingTileToFarmList}
-          onClick={() => addTileToFarmList({ farmListId: farmList.id, tileId })}
-        >
-          {t('Add to farm list')}
-        </Button>
-      </div>
-    </div>
+    <Button
+      className="self-end"
+      size="fit"
+      disabled={isAddingTileToFarmList}
+      onClick={() => addTileToFarmList({ farmListId: farmList.id, tileId })}
+    >
+      {t('Add to farm list')}
+    </Button>
   );
 };
 
@@ -140,7 +153,6 @@ export const TileModalFarmList = ({ tile }: TileModalFarmListProps) => {
               <SelectItem
                 key={farmList.id}
                 value={farmList.id.toString()}
-                disabled={isFarmListFull(farmList)}
               >
                 {farmList.name} (
                 {

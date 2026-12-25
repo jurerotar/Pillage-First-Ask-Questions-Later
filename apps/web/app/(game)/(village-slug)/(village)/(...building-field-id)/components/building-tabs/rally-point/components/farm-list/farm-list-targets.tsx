@@ -29,9 +29,14 @@ export const FarmListTargets = ({ farmListId }: FarmListTargetsProps) => {
 
   if (targets.length === 0) {
     return (
-      <Text className="text-sm text-muted-foreground text-center">
-        {t('No targets in this farm list.')}
-      </Text>
+      <div className="flex flex-col items-center gap-2 text-sm">
+        <Text className="text-muted-foreground">
+          {t('No targets in this farm list.')}
+        </Text>
+        <Text variant="link">
+          <Link to="../map">{t('Add targets from the map')}</Link>
+        </Text>
+      </div>
     );
   }
 
