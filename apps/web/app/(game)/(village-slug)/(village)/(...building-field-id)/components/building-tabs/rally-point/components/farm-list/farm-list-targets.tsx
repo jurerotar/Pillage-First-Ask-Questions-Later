@@ -113,7 +113,7 @@ export const FarmListTargets = ({
                 return (
                   <TableRow key={tileId}>
                     <TableCell>
-                      <span className="inline-flex items-center gap-2">
+                      <span className="inline-flex items-center gap-2 leading-5">
                         {name}
                         {resource !== null && bonusType !== null && (
                           <span className="inline-flex items-center gap-1">
@@ -125,25 +125,28 @@ export const FarmListTargets = ({
                           </span>
                         )}
                       </span>
-                      <Text variant="link">
-                        <Link to={`../map?x=${x}&y=${y}`}>
-                          ({x} | {y})
+                      <span className="flex justify-center gap-1 text-xs whitespace-nowrap">
+                        <Link
+                          to={`../map?x=${x}&y=${y}`}
+                          className="text-link"
+                        >
+                          ({x}|{y})
                         </Link>
-                      </Text>
-                      <Text className="text-xs text-muted-foreground">
-                        {t('{{count}} fields', {
-                          count: roundToNDecimalPoints(distance),
-                        })}
-                      </Text>
+                        <span className="text-muted-foreground">
+                          {t('{{count}} fields', {
+                            count: roundToNDecimalPoints(distance),
+                          })}
+                        </span>
+                      </span>
                     </TableCell>
                     <TableCell>
-                      <span className="flex max-w-18 flex-wrap justify-center gap-x-2 gap-y-1 mx-auto sm:max-w-48">
+                      <span className="mx-auto flex max-w-20 flex-wrap justify-center gap-x-2 text-sm sm:max-w-64">
                         {getUnitsByTribe(tribe)
                           .filter(({ id }) => troops[id])
                           .map(({ id }) => (
                             <span
                               key={id}
-                              className="inline-flex items-center gap-1"
+                              className="inline-flex items-center gap-0.5"
                             >
                               <Icon
                                 className="size-4"
