@@ -23,6 +23,7 @@ import createBattleReportsTable from '../schemas/battle-reports-schema.sql?raw';
 import createCulturePointsTable from '../schemas/culture-points-schema.sql?raw';
 import createEventsTable from '../schemas/events-schema.sql?raw';
 import createFactionReputationTable from '../schemas/faction-reputation-schema.sql?raw';
+import createFarmListTilesTable from '../schemas/farm-list-tiles-schema.sql?raw';
 import createFiltersTable from '../schemas/filters-schema.sql?raw';
 import createHeroAuctionBuyListingsTable from '../schemas/hero-auction-buy-listings-schema.sql?raw';
 import createEnemyCasualtyTotalsTable from '../schemas/history-tables/enemy-casualty-totals-schema.sql?raw';
@@ -1008,6 +1009,20 @@ export const upgradeDb = (
         WHERE json_type(meta, '$.troops') = 'text'
           AND json_type(meta ->> '$.troops') = 'object';
       `,
+    });
+  });
+
+  migrate('0.4.93', (db) => {
+    db.transaction((tx) => {
+      // Targets couldn't be added from the UI before, so there is nothing to preserve.
+      tx.execMulti({
+        sql: `
+          DROP TABLE farm_list_tiles;
+          ${createFarmListTilesTable}
+        `,
+      });
+
+      setupGlobalWriteTriggers(tx);
     });
   });
 

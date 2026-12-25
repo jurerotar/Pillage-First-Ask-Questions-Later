@@ -27,6 +27,7 @@ import {
   calculateDistanceBetweenPoints,
   roundToNDecimalPoints,
 } from '@pillage-first/utils/math';
+import { TileModalFarmList } from 'app/(game)/(village-slug)/(map)/components/tile-modal-farm-list';
 import { useOasisBonuses } from 'app/(game)/(village-slug)/(map)/hooks/use-oasis-bonuses';
 import { useTileTroops } from 'app/(game)/(village-slug)/(map)/hooks/use-tile-troops';
 import { getReportSubject } from 'app/(game)/(village-slug)/(reports)/utils/report-subject';
@@ -874,6 +875,7 @@ export const TileDialog = ({
   }
   const hasReports =
     isOccupiedOccupiableTile(tile) || isOccupiableOasisTile(tile);
+  const canBeFarmed = hasReports && tile.owner?.id !== PLAYER_ID;
   const title = (() => {
     if (isOasisTile(tile)) {
       if (!isOccupiableOasisTile(tile)) {
@@ -901,6 +903,7 @@ export const TileDialog = ({
         <TabList aria-label={t('Tile information')}>
           <Tab value="general">{t('General')}</Tab>
           <Tab value="marker">{t('Map marker')}</Tab>
+          {canBeFarmed && <Tab value="farm-list">{t('Farm List')}</Tab>}
           <Tab value="movements">{t('Movements')}</Tab>
           {hasReports && <Tab value="reports">{t('Reports')}</Tab>}
         </TabList>
@@ -943,6 +946,16 @@ export const TileDialog = ({
             tile={tile}
           />
         </TabPanel>
+        {canBeFarmed && (
+          <TabPanel
+            value="farm-list"
+            className="border-0 p-0 pt-2"
+          >
+            <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+              <TileModalFarmList tile={tile} />
+            </Suspense>
+          </TabPanel>
+        )}
         <TabPanel
           value="movements"
           className="border-0 p-0 pt-2"

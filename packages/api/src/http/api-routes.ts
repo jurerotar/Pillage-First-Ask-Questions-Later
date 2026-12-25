@@ -38,6 +38,7 @@ import {
   removeTileFromAllPlayerFarmLists,
   removeTileFromFarmList,
   updateFarmList,
+  updateFarmListTile,
 } from './controllers/farm-list-controllers';
 import { getFilters, updateFilters } from './controllers/filter-controllers';
 import {
@@ -217,6 +218,7 @@ export const apiRoutes = [
   createRoute(updateFarmList),
   createRoute(deleteFarmList),
   createRoute(addTileToFarmList),
+  createRoute(updateFarmListTile),
   createRoute(cloneFarmList),
   createRoute(removeTileFromFarmList),
   createRoute(removeTileFromAllPlayerFarmLists),

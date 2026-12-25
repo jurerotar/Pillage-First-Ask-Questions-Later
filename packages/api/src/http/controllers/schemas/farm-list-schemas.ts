@@ -1,6 +1,10 @@
 import { z } from 'zod';
-import { farmListDtoSchema } from '@pillage-first/types/dtos/farm-list';
+import {
+  farmListDtoSchema,
+  farmListTargetDtoSchema,
+} from '@pillage-first/types/dtos/farm-list';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { nonEmptyTroopAmountsSchema } from '@pillage-first/types/models/troop';
 import { numberSchema } from '../../../utils/zod/primitive-schemas';
 
 export const farmListSchema = farmListDtoSchema;
@@ -10,8 +14,18 @@ export const updateFarmListSchema = z.strictObject({
   villageId: numberSchema.optional(),
 });
 
-export const farmListTileRowSchema = z.strictObject({
-  tile_id: tileIdSchema,
+export const farmListTargetRowSchema = z.strictObject({
+  tile_id: farmListTargetDtoSchema.shape.tileId,
+  type: farmListTargetDtoSchema.shape.type,
+  coordinates_x: farmListTargetDtoSchema.shape.coordinates.shape.x,
+  coordinates_y: farmListTargetDtoSchema.shape.coordinates.shape.y,
+  village_name: farmListTargetDtoSchema.shape.villageName,
+  resource: farmListTargetDtoSchema.shape.resource,
+  bonus_type: farmListTargetDtoSchema.shape.bonusType,
+  troops: z
+    .string()
+    .transform((value): unknown => JSON.parse(value))
+    .pipe(farmListTargetDtoSchema.shape.troops),
 });
 
 export const createFarmListSchema = z.strictObject({
@@ -20,4 +34,5 @@ export const createFarmListSchema = z.strictObject({
 
 export const addTileToFarmListSchema = z.strictObject({
   tileId: tileIdSchema,
+  troops: nonEmptyTroopAmountsSchema,
 });

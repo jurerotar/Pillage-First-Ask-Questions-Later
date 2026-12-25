@@ -4,7 +4,7 @@ export const selectPlayerFarmListsQuery = `
     fl.name,
     fl.village_id AS villageId,
     (
-      SELECT COUNT(*)
+      SELECT COUNT(DISTINCT tile_id)
       FROM farm_list_tiles
       WHERE farm_list_id = fl.id
       ) AS targetCount
@@ -20,7 +20,7 @@ export const selectVillageFarmListsQuery = `
     id,
     name,
     village_id AS villageId,
-    (SELECT COUNT(*) FROM farm_list_tiles WHERE farm_list_id = id) AS targetCount
+    (SELECT COUNT(DISTINCT tile_id) FROM farm_list_tiles WHERE farm_list_id = id) AS targetCount
   FROM
     farm_lists
   WHERE
@@ -39,7 +39,7 @@ export const selectFarmListQuery = `
     name,
     village_id AS villageId,
     (
-      SELECT COUNT(*)
+      SELECT COUNT(DISTINCT tile_id)
       FROM farm_list_tiles
       WHERE farm_list_id = $farm_list_id
       ) AS targetCount
@@ -49,12 +49,47 @@ export const selectFarmListQuery = `
     id = $farm_list_id;
 `;
 
-export const selectFarmListTileIdsQuery = `
-  SELECT tile_id
+export const selectFarmListTargetsQuery = `
+  SELECT
+    t.id AS tile_id,
+    tti.type,
+    t.x AS coordinates_x,
+    t.y AS coordinates_y,
+    v.name AS village_name,
+    COALESCE(
+      MAX(CASE WHEN ri.resource <> 'wheat' THEN ri.resource END),
+      MAX(ri.resource)
+    ) AS resource,
+    CASE
+      WHEN COUNT(o.id) = 1 AND MAX(o.bonus) = 25 THEN 1
+      WHEN COUNT(o.id) = 2 AND MIN(o.bonus) = 25 AND MAX(o.bonus) = 25 THEN 2
+      WHEN COUNT(o.id) = 1 AND MAX(o.bonus) = 50 THEN 3
+      ELSE NULL
+    END AS bonus_type,
+    (
+      SELECT json_group_object(ui.unit, troops.amount)
+      FROM
+        farm_list_tiles troops
+          JOIN unit_ids ui ON ui.id = troops.unit_id
+      WHERE
+        troops.farm_list_id = $farm_list_id
+        AND troops.tile_id = flt.tile_id
+    ) AS troops
   FROM
-    farm_list_tiles
-  WHERE
-    farm_list_id = $farm_list_id;
+    (
+      SELECT DISTINCT tile_id
+      FROM farm_list_tiles
+      WHERE farm_list_id = $farm_list_id
+    ) flt
+      JOIN tiles t ON t.id = flt.tile_id
+      JOIN tile_type_ids tti ON tti.id = t.type_id
+      LEFT JOIN villages v ON v.tile_id = t.id
+      LEFT JOIN oasis o ON o.tile_id = t.id
+      LEFT JOIN resource_ids ri ON ri.id = o.resource_id
+  GROUP BY
+    flt.tile_id
+  ORDER BY
+    flt.tile_id;
 `;
 
 export const deleteFarmListQuery = `
@@ -66,7 +101,7 @@ export const deleteFarmListQuery = `
 `;
 
 export const selectFarmListTileCountQuery = `
-  SELECT COUNT(*)
+  SELECT COUNT(DISTINCT tile_id)
   FROM
     farm_list_tiles
   WHERE
@@ -74,9 +109,20 @@ export const selectFarmListTileCountQuery = `
 `;
 
 export const insertFarmListTileQuery = `
-  INSERT OR IGNORE INTO farm_list_tiles (farm_list_id, tile_id)
-  VALUES
-    ($farm_list_id, $tile_id);
+  INSERT INTO farm_list_tiles (farm_list_id, tile_id, unit_id, amount)
+  SELECT $farm_list_id, $tile_id, ui.id, troop.value
+  FROM
+    json_each($troops) troop
+      JOIN unit_ids ui ON ui.unit = troop.key;
+`;
+
+export const selectIsTileInFarmListQuery = `
+  SELECT EXISTS (
+    SELECT 1
+    FROM farm_list_tiles
+    WHERE farm_list_id = $farm_list_id
+      AND tile_id = $tile_id
+  );
 `;
 
 export const deleteFarmListTileQuery = `
@@ -122,8 +168,8 @@ export const selectLastInsertedRowIdQuery = `
 `;
 
 export const insertClonedFarmListTilesQuery = `
-  INSERT INTO farm_list_tiles (farm_list_id, tile_id)
-  SELECT $cloned_farm_list_id, tile_id
+  INSERT INTO farm_list_tiles (farm_list_id, tile_id, unit_id, amount)
+  SELECT $cloned_farm_list_id, tile_id, unit_id, amount
   FROM
     farm_list_tiles
   WHERE
