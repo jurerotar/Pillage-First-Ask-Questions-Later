@@ -1,10 +1,21 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuTrash } from 'react-icons/lu';
 import { Link } from 'react-router';
+import type { Coordinates } from '@pillage-first/types/models/coordinates';
+import {
+  calculateDistanceBetweenPoints,
+  roundToNDecimalPoints,
+} from '@pillage-first/utils/math';
 import { useFarmListTargets } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/hooks/use-farm-list-targets';
 import { useFarmLists } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/hooks/use-farm-lists';
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
+import { Icon } from 'app/components/icon';
+import {
+  getOasisBonusIconType,
+  getOasisBonusLabel,
+} from 'app/components/icons/utils/icons';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { Pagination } from 'app/components/ui/pagination';
@@ -19,13 +30,30 @@ import {
 
 type FarmListTargetsProps = {
   farmListId: number;
+  villageCoordinates: Coordinates;
 };
 
-export const FarmListTargets = ({ farmListId }: FarmListTargetsProps) => {
+export const FarmListTargets = ({
+  farmListId,
+  villageCoordinates,
+}: FarmListTargetsProps) => {
   const { t } = useTranslation();
   const { targets } = useFarmListTargets(farmListId);
   const { removeTileFromFarmList } = useFarmLists();
-  const pagination = usePagination(targets, 10);
+
+  const targetsByDistance = useMemo(() => {
+    return targets
+      .map((target) => ({
+        ...target,
+        distance: calculateDistanceBetweenPoints(
+          villageCoordinates,
+          target.coordinates,
+        ),
+      }))
+      .toSorted((a, b) => a.distance - b.distance);
+  }, [targets, villageCoordinates]);
+
+  const pagination = usePagination(targetsByDistance, 10);
 
   if (targets.length === 0) {
     return (
@@ -47,13 +75,21 @@ export const FarmListTargets = ({ farmListId }: FarmListTargetsProps) => {
           <TableHeader>
             <TableRow>
               <TableHeaderCell>{t('Target')}</TableHeaderCell>
-              <TableHeaderCell>{t('Coordinates')}</TableHeaderCell>
+              <TableHeaderCell>{t('Distance')}</TableHeaderCell>
               <TableHeaderCell>{t('Actions')}</TableHeaderCell>
             </TableRow>
           </TableHeader>
           <TableBody>
             {pagination.currentPageItems.map(
-              ({ tileId, type, coordinates: { x, y }, villageName }) => {
+              ({
+                tileId,
+                type,
+                coordinates: { x, y },
+                villageName,
+                resource,
+                bonusType,
+                distance,
+              }) => {
                 const name =
                   type === 'oasis'
                     ? t('Oasis')
@@ -61,14 +97,26 @@ export const FarmListTargets = ({ farmListId }: FarmListTargetsProps) => {
 
                 return (
                   <TableRow key={tileId}>
-                    <TableCell>{name}</TableCell>
                     <TableCell>
+                      <span className="inline-flex items-center gap-2">
+                        {name}
+                        {resource !== null && bonusType !== null && (
+                          <span className="inline-flex items-center gap-1">
+                            <Icon
+                              className="size-4"
+                              type={getOasisBonusIconType(resource, bonusType)}
+                            />
+                            {getOasisBonusLabel(bonusType)}
+                          </span>
+                        )}
+                      </span>
                       <Text variant="link">
                         <Link to={`../map?x=${x}&y=${y}`}>
                           ({x} | {y})
                         </Link>
                       </Text>
                     </TableCell>
+                    <TableCell>{roundToNDecimalPoints(distance)}</TableCell>
                     <TableCell>
                       <Button
                         variant="ghost"

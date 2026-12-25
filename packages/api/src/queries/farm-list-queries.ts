@@ -55,14 +55,28 @@ export const selectFarmListTargetsQuery = `
     tti.type,
     t.x AS coordinates_x,
     t.y AS coordinates_y,
-    v.name AS village_name
+    v.name AS village_name,
+    COALESCE(
+      MAX(CASE WHEN ri.resource <> 'wheat' THEN ri.resource END),
+      MAX(ri.resource)
+    ) AS resource,
+    CASE
+      WHEN COUNT(o.id) = 1 AND MAX(o.bonus) = 25 THEN 1
+      WHEN COUNT(o.id) = 2 AND MIN(o.bonus) = 25 AND MAX(o.bonus) = 25 THEN 2
+      WHEN COUNT(o.id) = 1 AND MAX(o.bonus) = 50 THEN 3
+      ELSE NULL
+    END AS bonus_type
   FROM
     farm_list_tiles flt
       JOIN tiles t ON t.id = flt.tile_id
       JOIN tile_type_ids tti ON tti.id = t.type_id
       LEFT JOIN villages v ON v.tile_id = t.id
+      LEFT JOIN oasis o ON o.tile_id = t.id
+      LEFT JOIN resource_ids ri ON ri.id = o.resource_id
   WHERE
     flt.farm_list_id = $farm_list_id
+  GROUP BY
+    flt.tile_id
   ORDER BY
     flt.tile_id;
 `;

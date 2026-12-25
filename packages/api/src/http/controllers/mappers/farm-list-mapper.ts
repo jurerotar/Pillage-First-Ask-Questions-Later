@@ -10,5 +10,7 @@ export const mapFarmListTarget = (
     type: row.type,
     coordinates: { x: row.coordinates_x, y: row.coordinates_y },
     villageName: row.village_name,
+    resource: row.resource,
+    bonusType: row.bonus_type,
   };
 };

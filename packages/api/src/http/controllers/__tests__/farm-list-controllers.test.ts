@@ -336,18 +336,98 @@ describe('farm-list-controllers', () => {
       type: 'free',
       coordinates: { x: villageTile.x, y: villageTile.y },
       villageName: villageTile.name,
+      resource: null,
+      bonusType: null,
     });
     expect(targets).toContainEqual({
       tileId: occupiedOasisTile.id,
       type: 'oasis',
       coordinates: { x: occupiedOasisTile.x, y: occupiedOasisTile.y },
       villageName: null,
+      resource: expect.any(String),
+      bonusType: expect.any(Number),
     });
     expect(targets).toContainEqual({
       tileId: emptyTile.id,
       type: 'free',
       coordinates: { x: emptyTile.x, y: emptyTile.y },
       villageName: null,
+      resource: null,
+      bonusType: null,
     });
   });
+
+  test.each([
+    { bonuses: [['wood', 25]], resource: 'wood', bonusType: 1 },
+    {
+      bonuses: [
+        ['wheat', 25],
+        ['clay', 25],
+      ],
+      resource: 'clay',
+      bonusType: 2,
+    },
+    { bonuses: [['wheat', 50]], resource: 'wheat', bonusType: 3 },
+    { bonuses: [], resource: null, bonusType: null },
+  ])(
+    'should return resource $resource and bonus type $bonusType for an oasis target',
+    async ({ bonuses, resource, bonusType }) => {
+      using database = await prepareTestDatabase();
+
+      const tileId = database.selectValue({
+        sql: 'SELECT tile_id FROM oasis ORDER BY id LIMIT 1;',
+        schema: z.number(),
+      })!;
+
+      database.exec({
+        sql: 'DELETE FROM oasis WHERE tile_id = $tile_id;',
+        bind: { $tile_id: tileId },
+      });
+
+      for (const [bonusResource, bonus] of bonuses) {
+        database.exec({
+          sql: `
+          INSERT INTO oasis (tile_id, resource_id, bonus)
+          SELECT $tile_id, id, $bonus
+          FROM resource_ids
+          WHERE resource = $resource;
+        `,
+          bind: { $tile_id: tileId, $bonus: bonus, $resource: bonusResource },
+        });
+      }
+
+      createFarmList(
+        database,
+        createControllerArgs<'/villages/:villageId/farm-lists', 'post'>({
+          path: { villageId },
+          body: { name: 'My Farm List' },
+        }),
+      );
+
+      const [{ id: farmListId }] = getFarmLists(
+        database,
+        createControllerArgs<'/villages/:villageId/farm-lists'>({
+          path: { villageId },
+        }),
+      );
+
+      addTileToFarmList(
+        database,
+        createControllerArgs<'/farm-lists/:farmListId/tiles', 'post'>({
+          path: { farmListId },
+          body: { tileId },
+        }),
+      );
+
+      const { targets } = getFarmList(
+        database,
+        createControllerArgs<'/farm-lists/:farmListId'>({
+          path: { farmListId },
+        }),
+      );
+
+      expect(targets).toHaveLength(1);
+      expect(targets[0]).toMatchObject({ tileId, resource, bonusType });
+    },
+  );
 });

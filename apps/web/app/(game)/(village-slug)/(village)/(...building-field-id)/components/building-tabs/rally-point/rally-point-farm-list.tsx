@@ -140,7 +140,10 @@ export const RallyPointFarmList = () => {
                         <Suspense
                           fallback={<Skeleton className="h-24 w-full" />}
                         >
-                          <FarmListTargets farmListId={list.id} />
+                          <FarmListTargets
+                            farmListId={list.id}
+                            villageCoordinates={village.coordinates}
+                          />
                         </Suspense>
                       )}
                     </div>

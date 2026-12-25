@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { coordinatesSchema } from '@pillage-first/types/models/coordinates';
-import { tileIdSchema, tileTypeSchema } from '@pillage-first/types/models/tile';
+import { resourceSchema } from '@pillage-first/types/models/resource';
+import {
+  oasisBonusTypeSchema,
+  tileIdSchema,
+  tileTypeSchema,
+} from '@pillage-first/types/models/tile';
 import { villageSchema } from '@pillage-first/types/models/village';
 
 export const farmListDtoSchema = z.strictObject({
@@ -15,6 +20,8 @@ export const farmListTargetDtoSchema = z.strictObject({
   type: tileTypeSchema,
   coordinates: coordinatesSchema,
   villageName: villageSchema.shape.name.nullable(),
+  resource: resourceSchema.nullable(),
+  bonusType: oasisBonusTypeSchema,
 });
 
 export const farmListDetailsDtoSchema = z.strictObject({

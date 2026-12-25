@@ -19,6 +19,8 @@ export const farmListTargetRowSchema = z.strictObject({
   coordinates_x: farmListTargetDtoSchema.shape.coordinates.shape.x,
   coordinates_y: farmListTargetDtoSchema.shape.coordinates.shape.y,
   village_name: farmListTargetDtoSchema.shape.villageName,
+  resource: farmListTargetDtoSchema.shape.resource,
+  bonus_type: farmListTargetDtoSchema.shape.bonusType,
 });
 
 export const createFarmListSchema = z.strictObject({
