@@ -7,7 +7,7 @@ import { selectVillageEffectsByTileIdQuery } from '../../../queries/effect-queri
 import { selectMovementTargetExistsQuery } from '../../../queries/troop-movement-queries';
 import { selectPlayerVillageIdByTileIdQuery } from '../../../queries/village-queries';
 import { stealResourcesFromTarget } from '../../../utils/combat';
-import { scheduleOasisRepopulation } from '../../../utils/oasis';
+import { scheduleOasisRepopulationIfEligible } from '../../../utils/oasis';
 import {
   getMovementDuration,
   getTravelDuration,
@@ -57,7 +57,7 @@ const resolveOffensiveMovement: Resolver<GameEvent<OffensiveMovementType>> = (
     crannyCapacity,
   );
 
-  scheduleOasisRepopulation(
+  scheduleOasisRepopulationIfEligible(
     createEvents,
     database,
     targetTileId,

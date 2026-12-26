@@ -151,7 +151,7 @@ export const returnOasisReinforcements = (
   }
 };
 
-export const scheduleOasisRepopulation = (
+export const scheduleOasisRepopulationIfEligible = (
   createEvents: CreateEvents,
   db: DbFacade,
   oasisTileId: number,

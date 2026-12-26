@@ -398,7 +398,7 @@ export const decrementHeroAdventurePointsQuery = `
 `;
 
 export const selectEquippedAnimalCagesQuery = `
-  SELECT h.id, e.amount
+  SELECT h.id, h.player_id AS playerId, e.amount
   FROM heroes h
   JOIN villages v ON v.player_id = h.player_id
   JOIN hero_equipped_items e ON e.hero_id = h.id

@@ -1,9 +1,10 @@
-import { ANIMAL_CAGE_ITEM_ID } from '@pillage-first/game-assets/utils/hunters-lodge';
-import type { TroopAmounts } from '@pillage-first/types/models/troop';
-import { scheduleOasisRepopulation } from '../../../utils/oasis';
 import {
-  getAnimals,
-  getCages,
+  captureOasisAnimals,
+  getCapturableAnimals,
+  getEquippedCages,
+} from '../../../utils/animal-capture';
+import { scheduleOasisRepopulationIfEligible } from '../../../utils/oasis';
+import {
   getMovementDuration,
   getTravelDuration,
   validateTroopDeparture,
@@ -21,11 +22,11 @@ export const animalCaptureMovementResolver =
           return ['Only the hero can capture animals'];
         }
 
-        if (!getAnimals(database, targetTileId).length) {
+        if (!getCapturableAnimals(database, targetTileId).length) {
           return ['Target must be an unoccupied oasis with animals'];
         }
 
-        if (!getCages(database, event.villageId)?.amount) {
+        if (!getEquippedCages(database, event.villageId)?.amount) {
           return ['The hero must have cages equipped'];
         }
 
@@ -48,49 +49,16 @@ export const animalCaptureMovementResolver =
     (database, event, createEvents) => {
       const { villageId, targetTileId, originTileId, resolvesAt } = event;
 
-      const cages = getCages(database, villageId);
-      const captured: TroopAmounts = {};
+      const captured = captureOasisAnimals(database, event);
 
-      if (cages) {
-        let remaining = cages.amount;
-
-        for (const { unit, amount } of getAnimals(database, targetTileId)) {
-          if (!remaining) {
-            break;
-          }
-
-          const count = Math.min(amount, remaining);
-          captured[unit] = count;
-          remaining -= count;
-        }
-
-        if (remaining < cages.amount) {
-          removeTroops(database, targetTileId, targetTileId, captured);
-
-          const where =
-            "WHERE hero_id = $hero AND slot = 'consumable' AND item_id = $item";
-          const bind = { $hero: cages.id, $item: ANIMAL_CAGE_ITEM_ID };
-
-          if (remaining) {
-            database.exec({
-              sql: `UPDATE hero_equipped_items SET amount = $amount ${where}`,
-              bind: { ...bind, $amount: remaining },
-            });
-          } else {
-            database.exec({
-              sql: `DELETE FROM hero_equipped_items ${where}`,
-              bind,
-            });
-          }
-
-          scheduleOasisRepopulation(
-            createEvents,
-            database,
-            targetTileId,
-            resolvesAt,
-            'clear',
-          );
-        }
+      if (captured) {
+        scheduleOasisRepopulationIfEligible(
+          createEvents,
+          database,
+          targetTileId,
+          resolvesAt,
+          'clear',
+        );
       }
 
       createEvents<'troopMovementReturn'>(database, {

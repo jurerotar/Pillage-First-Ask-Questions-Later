@@ -11,7 +11,7 @@ import { createEvents } from '../../utils/create-event';
 import {
   occupyOasisForVillage,
   returnOasisReinforcements,
-  scheduleOasisRepopulation,
+  scheduleOasisRepopulationIfEligible,
 } from '../../utils/oasis';
 import { updateResourceSiteResourcesAt } from '../../utils/resource-site';
 import { createController } from '../controller';
@@ -98,7 +98,7 @@ export const abandonOasis = createController(
     });
 
     if (abandonedRows) {
-      scheduleOasisRepopulation(
+      scheduleOasisRepopulationIfEligible(
         createEvents,
         db,
         oasisTileId,

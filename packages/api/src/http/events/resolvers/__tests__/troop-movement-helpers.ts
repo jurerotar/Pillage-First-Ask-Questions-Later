@@ -1,7 +1,14 @@
+import { expect } from 'vitest';
 import { z } from 'zod';
+import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectWheatProductionEffectIdQuery } from '../../../../queries/effect-queries';
+import {
+  baseEventRowSchema,
+  mapEventRowToTypedEvent,
+} from '../../../../utils/zod/event-schemas';
+import { resolveEvent } from '../../resolve-event';
 
 // TODO: Review these helpers
 export const getTroopWheatProductionEffectValue = (
@@ -59,4 +66,37 @@ export const getTileIdByCoordinates = (
     bind: { $x: coordinates.x, $y: coordinates.y },
     schema: tileIdSchema,
   })!;
+};
+
+export const getReturnEvent = (database: DbFacade) => {
+  const returnEventRow = database.selectObject({
+    sql: "SELECT id, type, starts_at, duration, (starts_at + duration) AS resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn' LIMIT 1;",
+    schema: baseEventRowSchema,
+  })!;
+
+  return mapEventRowToTypedEvent(
+    returnEventRow,
+  ) as GameEvent<'troopMovementReturn'>;
+};
+
+export const resolveMission = (
+  database: DbFacade,
+  type: 'troopMovementAnimalCapture' | 'troopMovementScouting',
+) => {
+  const id = database.selectValue({
+    sql: 'SELECT id FROM events WHERE type = $type',
+    bind: { $type: type },
+    schema: z.number(),
+  })!;
+
+  expect(id).toBeDefined();
+
+  resolveEvent(database, id, null);
+
+  const ret = getReturnEvent(database);
+
+  expect(ret.originalMovementType).toBe(type);
+  expect(ret.loot).toBeUndefined();
+
+  return ret;
 };

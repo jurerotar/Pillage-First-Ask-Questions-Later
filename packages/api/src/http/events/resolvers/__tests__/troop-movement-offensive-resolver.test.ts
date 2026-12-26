@@ -4,19 +4,16 @@ import {
   createTestVillage,
   getTestVillage,
   prepareTestDatabase,
-  prepareTestOasisWithAnimals,
   setTestBuildingLevel,
   setTestIdleTroops,
   setTestVillageResources,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
-import { ANIMAL_CAGE_ITEM_ID } from '@pillage-first/game-assets/utils/hunters-lodge';
 import {
   createTroopMovementAttackEventMock,
   createTroopMovementRaidEventMock,
   createTroopMovementReturnEventMock,
 } from '@pillage-first/mocks/event';
-import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { villageSchema } from '@pillage-first/types/models/village';
@@ -27,29 +24,16 @@ import {
 } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { getVillageTileId } from '../../../../utils/village';
-import {
-  baseEventRowSchema,
-  mapEventRowToTypedEvent,
-} from '../../../../utils/zod/event-schemas';
 import { resolveEvent } from '../../resolve-event';
 import { offensiveMovementResolver } from '../troop-movement-offensive-resolver';
 import { returnMovementResolver } from '../troop-movement-return-resolver';
 import {
+  getReturnEvent,
   getTileIdByCoordinates,
   getTroopWheatProductionEffectValue,
+  resolveMission,
   setTroopWheatProductionEffectValue,
 } from './troop-movement-helpers';
-
-const getReturnEvent = (database: DbFacade) => {
-  const returnEventRow = database.selectObject({
-    sql: "SELECT id, type, starts_at, duration, (starts_at + duration) AS resolves_at, meta, village_id FROM events WHERE type = 'troopMovementReturn' LIMIT 1;",
-    schema: baseEventRowSchema,
-  })!;
-
-  return mapEventRowToTypedEvent(
-    returnEventRow,
-  ) as GameEvent<'troopMovementReturn'>;
-};
 
 const prepareEmptyTarget = (database: DbFacade) => {
   database.exec({
@@ -957,28 +941,6 @@ describe('raid movement', () => {
   });
 });
 
-const resolveMission = (
-  database: DbFacade,
-  type: 'troopMovementAnimalCapture' | 'troopMovementScouting',
-) => {
-  const id = database.selectValue({
-    sql: 'SELECT id FROM events WHERE type = $type',
-    bind: { $type: type },
-    schema: z.number(),
-  })!;
-
-  expect(id).toBeDefined();
-
-  resolveEvent(database, id, null);
-
-  const ret = getReturnEvent(database);
-
-  expect(ret.originalMovementType).toBe(type);
-  expect(ret.loot).toBeUndefined();
-
-  return ret;
-};
-
 test('scouts return without loot', async () => {
   using database = await prepareTestDatabase();
 
@@ -1153,42 +1115,7 @@ test('intercepting all scouts leaves only a defender report and no return', asyn
   expect(returns).toBe(0);
 });
 
-test('the hero returns with animals and consumes only the cages used', async () => {
-  using database = await prepareTestDatabase();
-
-  const { id: villageId, tileId: originTileId } = getTestVillage(database);
-  const targetTileId = prepareTestOasisWithAnimals(database, 'RAT', 2);
-  const route = { villageId, originTileId, targetTileId };
-
-  setTestIdleTroops(database, 'HERO', 1, originTileId);
-
-  database.exec({
-    sql: `
-      INSERT OR REPLACE INTO hero_equipped_items (hero_id, slot, item_id, amount)
-      SELECT id, 'consumable', $item, 3 FROM heroes WHERE player_id = $player
-    `,
-    bind: { $item: ANIMAL_CAGE_ITEM_ID, $player: PLAYER_ID },
-  });
-
-  const type = 'troopMovementAnimalCapture';
-
-  createEvents<typeof type>(database, { ...route, type, troops: { HERO: 1 } });
-
-  expect(resolveMission(database, type).troops).toEqual({
-    HERO: 1,
-    RAT: 2,
-  });
-
-  expect(
-    database.selectValue({
-      sql: 'SELECT amount FROM hero_equipped_items WHERE item_id = $item',
-      bind: { $item: ANIMAL_CAGE_ITEM_ID },
-      schema: z.number(),
-    }),
-  ).toBe(1);
-});
-
-test('rejects mixed scouting parties and animal capture without a hero', async () => {
+test('rejects mixed scouting parties', async () => {
   using database = await prepareTestDatabase();
 
   const route = prepareOasisMovement(database);
@@ -1201,12 +1128,4 @@ test('rejects mixed scouting parties and animal capture without a hero', async (
       troops: { ROMAN_SCOUT: 1, LEGIONNAIRE: 1 },
     }),
   ).toThrow('Only scouts can scout');
-
-  expect(() =>
-    createEvents<'troopMovementAnimalCapture'>(database, {
-      ...route,
-      type: 'troopMovementAnimalCapture',
-      troops: { LEGIONNAIRE: 1 },
-    }),
-  ).toThrow('Only the hero can capture animals');
 });

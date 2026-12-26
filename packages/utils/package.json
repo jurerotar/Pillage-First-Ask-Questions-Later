@@ -54,6 +54,9 @@
     "./types": {
       "default": "./src/types.ts"
     },
+    "./game/animal-capture": {
+      "default": "./src/game/animal-capture.ts"
+    },
     "./game/combat": {
       "default": "./src/game/combat.ts"
     },

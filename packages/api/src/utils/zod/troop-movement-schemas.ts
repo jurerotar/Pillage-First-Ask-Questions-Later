@@ -53,7 +53,8 @@ export const heroAdventureContextRowSchema = z.strictObject({
 });
 
 export const equippedAnimalCagesRowSchema = z.object({
-  id: z.number(),
+  id: heroSchema.shape.id,
+  playerId: playerSchema.shape.id,
   amount: z.number(),
 });
 

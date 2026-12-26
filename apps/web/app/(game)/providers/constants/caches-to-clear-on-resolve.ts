@@ -198,6 +198,8 @@ export const cachesToClearOnResolve: Handlers = {
     ...getVillageUnitCountQueryKeys(affectedVillageIds),
   ],
   troopMovementAnimalCapture: ({ affectedVillageIds, affectedTileIds }) => [
+    [questsCacheKey],
+    [collectableQuestCountCacheKey],
     [heroLoadoutCacheKey],
     [heroCacheKey],
     [heroInventoryCacheKey],
