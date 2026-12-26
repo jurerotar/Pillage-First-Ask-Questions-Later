@@ -121,8 +121,6 @@ const createParticipant = <TVillage,>(
   village: TVillage,
 ): CombatSimulatorFormParticipant<TVillage> => {
   return {
-    ownerId: null,
-    homeVillageId: null,
     tribe,
     troops: createEmptyTroops(tribe),
     heroStats: { ...DEFAULT_HERO_STATS },
@@ -136,8 +134,6 @@ const createReinforcement = (
 ): CombatSimulatorFormReinforcement => {
   return {
     id,
-    ownerId: null,
-    homeVillageId: null,
     tribe,
     troops: createEmptyTroops(tribe, false),
     heroStats: { ...DEFAULT_HERO_STATS },

@@ -1,25 +1,17 @@
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { calculateTotalCarryCapacity } from '@pillage-first/game-assets/utils/troops';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import {
-  nullableVillageIdSchema,
-  villageSchema,
-} from '@pillage-first/types/models/village';
+import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
-import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
-import {
-  selectMovementTargetExistsQuery,
-  selectMovementTargetIsVillageOrOasisQuery,
-} from '../../../queries/troop-movement-queries';
-import {
-  selectPlayerVillageIdByTileIdQuery,
-  selectVillageIdByTileIdQuery,
-} from '../../../queries/village-queries';
+import { selectVillageEffectsByTileIdQuery } from '../../../queries/effect-queries';
+import { selectMovementTargetExistsQuery } from '../../../queries/troop-movement-queries';
+import { selectPlayerVillageIdByTileIdQuery } from '../../../queries/village-queries';
 import { stealResourcesFromTarget } from '../../../utils/combat';
 import { scheduleOasisRepopulation } from '../../../utils/oasis';
 import {
   getMovementDuration,
   getTravelDuration,
+  isVillageOrOasis,
   validateTroopDeparture,
 } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
@@ -38,52 +30,40 @@ const resolveOffensiveMovement: Resolver<GameEvent<OffensiveMovementType>> = (
 
   let crannyCapacity = 0;
 
-  const targetVillageId =
-    database.selectValue({
-      sql: selectVillageIdByTileIdQuery,
-      bind: { $tile_id: targetTileId },
-      schema: nullableVillageIdSchema,
-    }) ?? null;
+  const effects = database.selectValue({
+    sql: selectVillageEffectsByTileIdQuery,
+    bind: {
+      $effect_id: 'crannyCapacity',
+      $tile_id: targetTileId,
+    },
+    schema: apiEffectsJsonSchema,
+  })!;
 
-  if (targetVillageId !== null) {
-    const effects = database.selectValue({
-      sql: selectAllRelevantEffectsByIdQuery,
-      bind: {
-        $effect_id: 'crannyCapacity',
-        $village_id: targetVillageId,
-      },
-      schema: apiEffectsJsonSchema,
-    })!;
+  if (effects.some(({ type }) => type === 'base')) {
+    const { total } = calculateComputedEffect(
+      'crannyCapacity',
+      effects,
+      targetTileId,
+    );
 
-    if (effects.some(({ type }) => type === 'base')) {
-      const { total } = calculateComputedEffect(
-        'crannyCapacity',
-        effects,
-        targetTileId,
-      );
-
-      crannyCapacity = total;
-    }
+    crannyCapacity = total;
   }
 
   const loot = stealResourcesFromTarget(
     database,
-    targetVillageId,
     targetTileId,
     resolvesAt,
     calculateTotalCarryCapacity(troops),
     crannyCapacity,
   );
 
-  if (targetVillageId === null) {
-    scheduleOasisRepopulation(
-      createEvents,
-      database,
-      targetTileId,
-      resolvesAt,
-      'clear',
-    );
-  }
+  scheduleOasisRepopulation(
+    createEvents,
+    database,
+    targetTileId,
+    resolvesAt,
+    'clear',
+  );
 
   createEvents<'troopMovementReturn'>(database, {
     villageId,
@@ -122,13 +102,7 @@ export const offensiveMovementResolver =
 
         const errors = tileExists ? [] : ['Target tile does not exist'];
 
-        const isVillageOrOasis = database.selectValue({
-          sql: selectMovementTargetIsVillageOrOasisQuery,
-          bind: { $target_tile_id: targetTileId },
-          schema: coercedBooleanSchema,
-        });
-
-        if (!isVillageOrOasis) {
+        if (!isVillageOrOasis(database, targetTileId)) {
           errors.push('Target must be a village or an oasis');
         }
 

@@ -3,7 +3,7 @@ import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { villageSchema } from '@pillage-first/types/models/village';
 import {
   selectFriendlyMovementTargetQuery,
-  selectRelocationTargetVillageIdByTileIdQuery,
+  selectMovementTargetVillageIdByTileIdQuery,
 } from '../../../queries/troop-movement-queries';
 import { relocateHero } from '../../../utils/hero';
 import { moveTroopWheatConsumption } from '../../../utils/reinforcements';
@@ -23,7 +23,7 @@ const resolveRelocationMovement: Resolver<
   const { originTileId, targetTileId, troops, resolvesAt, villageId } = args;
 
   const targetVillageId = database.selectValue({
-    sql: selectRelocationTargetVillageIdByTileIdQuery,
+    sql: selectMovementTargetVillageIdByTileIdQuery,
     bind: { $tile_id: targetTileId },
     schema: villageSchema.shape.id,
   })!;

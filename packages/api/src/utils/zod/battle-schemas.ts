@@ -8,7 +8,6 @@ import { coercedBooleanSchema, numberSchema } from './primitive-schemas';
 
 export const combatParticipantRowSchema = z.strictObject({
   tribe: tribeSchema,
-  village_id: numberSchema.nullable(),
   troop_id: numberSchema.nullable(),
   improvement: numberSchema,
   role: z.enum(['attacker', 'defender', 'reinforcement']),

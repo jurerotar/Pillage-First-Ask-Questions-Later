@@ -14,7 +14,7 @@ export const selectCombatParticipantsQuery = `
   )
   SELECT
     c.role, c.tile_id, c.troop_id, c.amount, u.unit AS unit_id,
-    v.id AS village_id, p.id AS player_id, COALESCE(t.tribe, 'nature') AS tribe,
+    p.id AS player_id, COALESCE(t.tribe, 'nature') AS tribe,
     COALESCE(i.level, 0) AS improvement
   FROM participants c
   LEFT JOIN villages v ON v.tile_id = c.tile_id
@@ -41,7 +41,8 @@ export const selectCombatDefensesQuery = `
     COALESCE(MAX(level) FILTER (WHERE building = 'STONEMASON'), 0) AS stonemasonLevel
   FROM building_fields
   JOIN building_ids ON building_ids.id = building_fields.building_id
-  WHERE village_id = $village_id;
+  JOIN villages v ON v.id = building_fields.village_id
+  WHERE v.tile_id = $tile_id;
 `;
 
 export const selectCombatHeroQuery = `
@@ -225,7 +226,7 @@ export const insertNewVillageQuestsQuery = `
   FROM json_each($quests) AS quest;
 `;
 
-export const selectRelocationTargetVillageIdByTileIdQuery = `
+export const selectMovementTargetVillageIdByTileIdQuery = `
   SELECT
     CASE
       WHEN t.type_id = 1 /* free */ THEN v.id
@@ -424,7 +425,8 @@ export const selectScoutedDefensesQuery = `
   SELECT bi.building AS buildingId, bf.level
   FROM building_fields bf
   JOIN building_ids bi ON bi.id = bf.building_id
-  WHERE bf.village_id = $village_id AND bf.level > 0
+  JOIN villages v ON v.id = bf.village_id
+  WHERE v.tile_id = $tile_id AND bf.level > 0
     AND (bf.field_id = 40 OR bi.building IN ('RESIDENCE', 'PALACE', 'COMMAND_CENTER', 'STONEMASON'))
   ORDER BY bf.field_id
 `;

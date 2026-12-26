@@ -13,6 +13,7 @@ import {
   getCatapultTargetBuildingIds,
   getCatapultTargetCount,
   getEffectiveWallLevel,
+  getSurvivorsAndCasualties,
 } from '../combat';
 
 describe(getCatapultTargetBuildingIds, () => {
@@ -433,6 +434,19 @@ const unit = (overrides: Partial<BattleUnit> = {}): BattleUnit => ({
   amountBandaged: 0,
   amountConsumed: 0,
   ...overrides,
+});
+
+test('groups survivors and casualties without counting prisoners or consumed units as losses', () => {
+  const result = getSurvivorsAndCasualties([
+    unit({ amountBefore: 10, amountAfter: 6, amountImprisoned: 2 }),
+    unit({ amountBefore: 5, amountAfter: 4 }),
+    unit({ unitId: 'ROMAN_CHIEF', amountBefore: 1, amountConsumed: 1 }),
+  ]);
+
+  expect(result).toEqual({
+    survivors: { LEGIONNAIRE: 10 },
+    casualties: { LEGIONNAIRE: 3 },
+  });
 });
 
 describe(canAttackerSeeDefendingTroops, () => {

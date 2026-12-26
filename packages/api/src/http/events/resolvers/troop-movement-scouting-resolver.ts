@@ -1,5 +1,12 @@
+import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
-import type { UnitId } from '@pillage-first/types/models/unit';
+import {
+  type TroopAmounts,
+  troopEntries,
+} from '@pillage-first/types/models/troop';
+import { resolveScouting } from '../../../combat-engine';
+import { getScoutingInput } from '../../../utils/combat';
+import { removeTroopWheatConsumption } from '../../../utils/reinforcements';
 import { reportScoutingMission } from '../../../utils/scouting';
 import {
   getMovementDuration,
@@ -16,15 +23,11 @@ export const scoutingMovementResolver =
       validate: () => {
         const { troops, targetTileId } = event;
 
-        if (!event.scoutingTarget) {
-          return ['Select a scouting target'];
-        }
-
-        const units = Object.keys(troops) as UnitId[];
+        const units = troopEntries(troops);
 
         if (
           !units.length ||
-          units.some((id) => getUnitDefinition(id).tier !== 'scout')
+          units.some(([id]) => getUnitDefinition(id).tier !== 'scout')
         ) {
           return ['Only scouts can scout'];
         }
@@ -52,24 +55,51 @@ export const scoutingMovementResolver =
     (database, event, createEvents) => {
       const { villageId, targetTileId, originTileId, resolvesAt } = event;
 
-      // A village may have disappeared while the scouts were travelling.
-      if (isVillageOrOasis(database, targetTileId)) {
-        reportScoutingMission(database, event);
-      }
-
-      createEvents<'troopMovementReturn'>(database, {
-        type: 'troopMovementReturn',
-        originalMovementType: event.type,
-        startsAt: resolvesAt,
-        villageId,
-        originTileId: targetTileId,
-        targetTileId: originTileId,
-        troops: event.troops,
-      });
-
-      return {
+      const affected = {
         affectedVillageIds: [villageId],
         affectedTileIds: [originTileId, targetTileId],
       };
+
+      const returnScouts = (troops: TroopAmounts) => {
+        createEvents<'troopMovementReturn'>(database, {
+          type: 'troopMovementReturn',
+          originalMovementType: event.type,
+          startsAt: resolvesAt,
+          villageId,
+          originTileId: targetTileId,
+          targetTileId: originTileId,
+          troops,
+        });
+
+        return affected;
+      };
+
+      // A village may have disappeared while the scouts were travelling.
+      if (!isVillageOrOasis(database, targetTileId)) {
+        return returnScouts(event.troops);
+      }
+
+      const input = getScoutingInput(database, event);
+      const { attacker, survivors, casualties } = resolveScouting(input);
+
+      const successful = Object.keys(survivors).length > 0;
+      const detected = Object.keys(casualties).length > 0;
+
+      reportScoutingMission(database, event, input, {
+        attacker,
+        successful,
+        detected,
+      });
+
+      if (detected) {
+        removeTroopWheatConsumption(
+          database,
+          originTileId,
+          calculateTotalUnitWheatConsumption(casualties),
+          resolvesAt,
+        );
+      }
+
+      return successful ? returnScouts(survivors) : affected;
     },
   );

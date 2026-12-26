@@ -10,13 +10,11 @@ import type {
   CombatParticipant,
 } from '@pillage-first/types/models/combat';
 import type { Effect } from '@pillage-first/types/models/effect';
-import { resolveCombat } from '../../combat-engine';
+import { resolveCombat, resolveScouting } from '../../combat-engine';
 import { simulateCombat } from '../../http/controllers/combat-simulator-controllers';
 import { matchRoute } from '../../http/route-matcher';
 
 const participant = {
-  ownerId: null,
-  homeVillageId: null,
   tribe: 'romans',
   heroStats: null,
 } satisfies Omit<CombatParticipant, 'troops'>;
@@ -713,5 +711,75 @@ describe(resolveCombat, () => {
     expect(result.statistics.attacker.points).toBe(750);
     expect(result.statistics.defender.points).toBe(148);
     expect(result.siegeResults).toEqual([]);
+  });
+});
+
+describe('resolveScouting', () => {
+  const scouts = (amount: number, smithyImprovementLevel = 0) => ({
+    ...participant,
+    troops: [
+      { unitId: 'ROMAN_SCOUT' as const, amount, smithyImprovementLevel },
+    ],
+  });
+
+  const mission = {
+    attacker: scouts(10),
+    defender: scouts(10),
+    reinforcements: [],
+    wallLevel: 0,
+  };
+
+  test('a lone scout bypasses normal defenders and flat wall defence', () => {
+    const result = resolveScouting({
+      ...mission,
+      attacker: scouts(1),
+      defender: battle.defender,
+      wallLevel: 20,
+    });
+
+    expect(result.survivors).toEqual({ ROMAN_SCOUT: 1 });
+    expect(result.casualties).toEqual({});
+  });
+
+  test('losses that round to zero do not reveal the mission', () => {
+    const result = resolveScouting({ ...mission, defender: scouts(1) });
+
+    expect(result.survivors).toEqual({ ROMAN_SCOUT: 10 });
+    expect(result.casualties).toEqual({});
+  });
+
+  test('reinforcing scouts contribute resistance', () => {
+    const result = resolveScouting({
+      ...mission,
+      defender: scouts(5),
+      reinforcements: [scouts(5)],
+    });
+
+    expect(result).toMatchObject({
+      survivors: { ROMAN_SCOUT: 6 },
+      casualties: { ROMAN_SCOUT: 4 },
+      attacker: { units: [{ amountBefore: 10, amountAfter: 6 }] },
+    });
+  });
+
+  test('walls multiply scout resistance', () => {
+    const result = resolveScouting({ ...mission, wallLevel: 20 });
+
+    expect(result.survivors).toEqual({});
+    expect(result.casualties).toEqual({ ROMAN_SCOUT: 10 });
+  });
+
+  test('Smithy improvements affect both scouting and resistance', () => {
+    const upgradedAttack = resolveScouting({
+      ...mission,
+      attacker: scouts(10, 20),
+    });
+    const upgradedDefence = resolveScouting({
+      ...mission,
+      defender: scouts(10, 20),
+    });
+
+    expect(upgradedAttack.attacker.units[0].amountAfter).toBeGreaterThan(6);
+    expect(upgradedDefence.attacker.units[0].amountAfter).toBeLessThan(6);
   });
 });

@@ -74,6 +74,21 @@ export const selectAllRelevantEffectsByIdQuery = `
   ${effectLookup};
 `;
 
+export const selectVillageEffectsByTileIdQuery = `
+  WITH relevant_effects AS (
+    SELECT * FROM effects
+    WHERE tile_id = $tile_id
+      AND effect_id = (SELECT id FROM effect_ids WHERE effect = $effect_id)
+    UNION ALL
+    SELECT * FROM effects
+    WHERE scope_id IN (1, 3) AND tile_id IS NOT $tile_id
+      AND effect_id = (SELECT id FROM effect_ids WHERE effect = $effect_id)
+  )
+  ${effectJson}
+  ${effectLookup}
+  WHERE EXISTS (SELECT 1 FROM villages WHERE tile_id = $tile_id);
+`;
+
 export const selectTroopTravelDurationInputsQuery = `
   WITH wanted_effects AS NOT MATERIALIZED (
     SELECT id, effect AS effect_name FROM effect_ids

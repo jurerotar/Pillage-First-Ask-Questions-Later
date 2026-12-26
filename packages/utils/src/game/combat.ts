@@ -19,6 +19,7 @@ import type { Effect } from '@pillage-first/types/models/effect';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
 import type { Tile } from '@pillage-first/types/models/tile';
 import type { Tribe } from '@pillage-first/types/models/tribe';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { Unit } from '@pillage-first/types/models/unit';
 import { getEffectBreakdown } from './calculate-computed-effect';
 
@@ -107,6 +108,19 @@ const getCombatLossExponent = (unitCount: number) => {
   return Math.max(1.2578, Math.min(1.5, 2 * (1.8592 - scaledUnitCount)));
 };
 
+const calculateLossRatio = (
+  attack: number,
+  defence: number,
+  exponent: number,
+) => {
+  const strongerSide = Math.max(attack, defence);
+  const weakerSide = Math.min(attack, defence);
+  return strongerSide === 0 ? 1 : (weakerSide / strongerSide) ** exponent;
+};
+
+export const calculateScoutLossRate = (attack: number, defence: number) =>
+  attack > defence ? calculateLossRatio(attack, defence, 1.5) : 1;
+
 export const calculateCombatLossRates = (
   combatMode: CombatMode,
   attack: number,
@@ -114,10 +128,7 @@ export const calculateCombatLossRates = (
   unitCount: number,
 ) => {
   const exponent = getCombatLossExponent(unitCount);
-  const strongerSide = Math.max(attack, defence);
-  const weakerSide = Math.min(attack, defence);
-  const ratio =
-    strongerSide === 0 ? 1 : (weakerSide / strongerSide) ** exponent;
+  const ratio = calculateLossRatio(attack, defence, exponent);
   const winnerLossRate = combatMode === 'raid' ? ratio / (1 + ratio) : ratio;
   const loserLossRate = combatMode === 'raid' ? 1 - winnerLossRate : 1;
 
@@ -226,6 +237,40 @@ export const getWallLevelAfterAttack = (
 
 export const getHeroCombatMultiplier = (bonus: number) => 1 + bonus / 1000;
 
+const calculateImprovedStrength = (
+  { definition, fighting, smithyImprovementLevel }: FightingTroop,
+  baseValue: number,
+) => {
+  const level = isSmithyUpgradeableUnit(definition)
+    ? smithyImprovementLevel
+    : 0;
+
+  const unitStrength = calculateSmithyImprovedUnitValue({
+    baseValue,
+    level,
+    upkeep: definition.unitWheatConsumption,
+  });
+
+  return (Math.round(unitStrength * 10_000) / 10_000) * fighting;
+};
+
+export const calculateScoutStrength = (
+  troops: readonly FightingTroop[],
+  side: 'attacker' | 'defender',
+) => {
+  const baseValue = side === 'attacker' ? 35 : 20;
+
+  let strength = 0;
+
+  for (const troop of troops) {
+    if (troop.definition.tier === 'scout') {
+      strength += calculateImprovedStrength(troop, baseValue);
+    }
+  }
+
+  return strength;
+};
+
 export const calculateTroopStrength = (
   troops: readonly FightingTroop[],
   hero: CombatHeroStats | null,
@@ -235,7 +280,8 @@ export const calculateTroopStrength = (
   let cavalry = 0;
   let heroMultiplier = 1;
 
-  for (const { definition, smithyImprovementLevel, fighting } of troops) {
+  for (const troop of troops) {
+    const { definition, fighting } = troop;
     if (fighting === 0) {
       continue;
     }
@@ -255,18 +301,8 @@ export const calculateTroopStrength = (
       continue;
     }
 
-    const level = isSmithyUpgradeableUnit(definition)
-      ? smithyImprovementLevel
-      : 0;
-
     const improved = (baseValue: number) => {
-      const unitStrength = calculateSmithyImprovedUnitValue({
-        baseValue,
-        level,
-        upkeep: definition.unitWheatConsumption,
-      });
-
-      return (Math.round(unitStrength * 10_000) / 10_000) * fighting;
+      return calculateImprovedStrength(troop, baseValue);
     };
 
     if (side === 'defender') {
@@ -379,6 +415,26 @@ export const calculateBattleUnitCasualties = ({
   'amountBefore' | 'amountAfter' | 'amountImprisoned' | 'amountConsumed'
 >): number => {
   return amountBefore - amountAfter - amountImprisoned - amountConsumed;
+};
+
+export const getSurvivorsAndCasualties = (units: readonly BattleUnit[]) => {
+  const survivors: TroopAmounts = {};
+  const casualties: TroopAmounts = {};
+
+  for (const unit of units) {
+    const { unitId, amountAfter } = unit;
+    const losses = calculateBattleUnitCasualties(unit);
+
+    if (amountAfter > 0) {
+      survivors[unitId] = (survivors[unitId] ?? 0) + amountAfter;
+    }
+
+    if (losses > 0) {
+      casualties[unitId] = (casualties[unitId] ?? 0) + losses;
+    }
+  }
+
+  return { survivors, casualties };
 };
 
 export const calculateBattleUnitLosses = ({

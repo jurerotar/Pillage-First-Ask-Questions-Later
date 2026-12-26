@@ -16,7 +16,6 @@ import {
 } from '../queries/troop-movement-queries';
 import { getHeroHealthStateAt } from './hero';
 import { subtractResourceSiteResourcesAt } from './resource-site';
-import { getVillageTileId } from './village';
 import {
   combatDefensesSchema,
   combatHeroRowSchema,
@@ -26,8 +25,9 @@ import {
 type OffensiveMovement =
   GameEvent<'troopMovementAttack'> | GameEvent<'troopMovementRaid'>;
 
-export type MovementParticipant = Omit<CombatParticipant, 'heroStats'> & {
+type MovementParticipant = Omit<CombatParticipant, 'heroStats'> & {
   tileId: number;
+  ownerId: number | null;
 };
 
 export const getCombatParticipants = (
@@ -61,7 +61,6 @@ export const getCombatParticipants = (
       participant = {
         tileId: row.tile_id,
         ownerId: row.player_id,
-        homeVillageId: row.village_id,
         tribe: row.tribe,
         troops: [],
       };
@@ -106,6 +105,24 @@ const getCombatHeroStats = (
   return { ...stats, health };
 };
 
+const getCombatDefenses = (database: DbFacade, tileId: number) => {
+  return database.selectObject({
+    sql: selectCombatDefensesQuery,
+    bind: { $tile_id: tileId },
+    schema: combatDefensesSchema,
+  })!;
+};
+
+export const getScoutingInput = (
+  database: DbFacade,
+  event: GameEvent<'troopMovementScouting'>,
+) => {
+  const participants = getCombatParticipants(database, event);
+  const { wallLevel } = getCombatDefenses(database, event.targetTileId);
+
+  return { ...participants, wallLevel };
+};
+
 export const getCombatInput = (
   database: DbFacade,
   event: OffensiveMovement,
@@ -115,22 +132,24 @@ export const getCombatInput = (
     event,
   );
 
-  const defenses =
-    defender.homeVillageId === null
-      ? { wallLevel: 0, residenceLevel: 0, stonemasonLevel: 0 }
-      : database.selectObject({
-          sql: selectCombatDefensesQuery,
-          bind: { $village_id: defender.homeVillageId },
-          schema: combatDefensesSchema,
-        })!;
+  const defenses = getCombatDefenses(database, event.targetTileId);
 
-  const toParticipant = (group: MovementParticipant): CombatParticipant => ({
-    ownerId: group.ownerId,
-    homeVillageId: group.homeVillageId,
-    tribe: group.tribe,
-    troops: group.troops,
-    heroStats: getCombatHeroStats(database, group, event.resolvesAt),
-  });
+  const heroOwners = new Set<number>();
+
+  const toParticipant = (group: MovementParticipant): CombatParticipant => {
+    const { ownerId, tribe, troops } = group;
+    const heroStats = getCombatHeroStats(database, group, event.resolvesAt);
+
+    if (heroStats && ownerId !== null) {
+      if (heroOwners.has(ownerId)) {
+        throw new Error('A player can have at most one participating hero');
+      }
+
+      heroOwners.add(ownerId);
+    }
+
+    return { tribe, troops, heroStats };
+  };
 
   // Active brewery celebrations and available traps are not tracked yet.
   return {
@@ -149,7 +168,6 @@ export const getCombatInput = (
 
 export const stealResourcesFromTarget = (
   database: DbFacade,
-  targetVillageId: number | null,
   targetTileId: number,
   timestamp: number,
   carryCapacity: number,
@@ -159,39 +177,26 @@ export const stealResourcesFromTarget = (
     return [0, 0, 0, 0];
   }
 
-  if (typeof targetVillageId === 'number') {
-    return subtractResourceSiteResourcesAt(
-      database,
-      getVillageTileId(database, targetVillageId),
-      timestamp,
-      ({ currentWood, currentClay, currentIron, currentWheat }) => {
-        const availableResources: ResourceBundle = [
-          currentWood,
-          currentClay,
-          currentIron,
-          currentWheat,
-        ];
-
-        return distributeLoot(
-          availableResources,
-          calculateLootableCarryCapacity(
-            availableResources,
-            carryCapacity,
-            crannyCapacity,
-          ),
-        );
-      },
-    );
-  }
-
   return subtractResourceSiteResourcesAt(
     database,
     targetTileId,
     timestamp,
-    ({ currentWood, currentClay, currentIron, currentWheat }) =>
-      distributeLoot(
-        [currentWood, currentClay, currentIron, currentWheat],
-        carryCapacity,
-      ),
+    ({ currentWood, currentClay, currentIron, currentWheat }) => {
+      const availableResources: ResourceBundle = [
+        currentWood,
+        currentClay,
+        currentIron,
+        currentWheat,
+      ];
+
+      return distributeLoot(
+        availableResources,
+        calculateLootableCarryCapacity(
+          availableResources,
+          carryCapacity,
+          crannyCapacity,
+        ),
+      );
+    },
   );
 };

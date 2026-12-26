@@ -23,6 +23,7 @@ import {
   createTroopMovementRelocationEventMock,
   createTroopMovementReturnEventMock,
 } from '@pillage-first/mocks/event';
+import { createEventDtoSchema } from '@pillage-first/types/dtos/event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
@@ -32,6 +33,7 @@ import { insertEvents } from '../../../utils/insert-events';
 import { resolveEvent } from '../../events/resolve-event';
 import { createNewEvents } from '../event-controllers';
 import { getReport, getTileReports } from '../report-controllers';
+import { troopMovementValidationBodySchema } from '../schemas/troop-movement-schemas';
 import {
   cancelTroopMovement,
   getTileTroopMovements,
@@ -77,6 +79,24 @@ describe('troop-movement-controllers', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  test('requires a scouting target for both validation and event creation', () => {
+    const movement = {
+      type: 'troopMovementScouting',
+      originTileId: 1,
+      targetTileId: 2,
+      troops: { ROMAN_SCOUT: 1 },
+    };
+
+    expect(
+      troopMovementValidationBodySchema.safeParse(movement).error?.issues,
+    ).toContainEqual(expect.objectContaining({ path: ['scoutingTarget'] }));
+
+    expect(
+      createEventDtoSchema.safeParse({ ...movement, villageId: 1 }).error
+        ?.issues,
+    ).toContainEqual(expect.objectContaining({ path: ['scoutingTarget'] }));
   });
 
   test('validateTroopMovement should return validation errors', async () => {

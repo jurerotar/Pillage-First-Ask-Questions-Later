@@ -14,11 +14,14 @@ import type {
   CombatResult,
   CombatTroop,
 } from '@pillage-first/types/models/combat';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import {
   addCombatUnitStatistics,
   applyCombatEffects,
   type CombatEffects,
   calculateCombatLossRates,
+  calculateScoutLossRate,
+  calculateScoutStrength,
   calculateSiegePower,
   calculateTroopStrength,
   createCombatStatistics,
@@ -26,6 +29,7 @@ import {
   getCatapultTargetBuildingIds,
   getCatapultTargetCount,
   getEffectiveWallLevel,
+  getSurvivorsAndCasualties,
   getWallLevelAfterAttack,
   getWorkingSiegePower,
 } from '@pillage-first/utils/game/combat';
@@ -38,7 +42,7 @@ type BattleEffects = {
   reinforcements?: ReadonlyMap<string, CombatEffects>;
 };
 
-const prepareTroops = ({ troops }: CombatParticipant, trapCount = 0) => {
+const prepareTroops = (troops: readonly CombatTroop[], trapCount = 0) => {
   const troopsByUnitId = new Map<CombatTroop['unitId'], CombatTroop>();
   let count = 0;
 
@@ -180,7 +184,7 @@ const resolveCatapultTargets = (
 };
 
 const resolveParticipant = (
-  { tribe, heroStats }: CombatParticipant,
+  { tribe, heroStats }: Pick<CombatParticipant, 'tribe' | 'heroStats'>,
   troops: PreparedTroops,
   lossRate: number,
 ): CombatResult['attacker'] => {
@@ -246,17 +250,66 @@ const calculateParticipantStatistics = (
   return statistics;
 };
 
+type ScoutingParty = Pick<CombatParticipant, 'tribe' | 'troops'>;
+
+type ScoutingInput = {
+  attacker: ScoutingParty;
+  defender: ScoutingParty;
+  reinforcements: readonly ScoutingParty[];
+  wallLevel: number;
+};
+
+export type ScoutingResult = {
+  attacker: CombatResult['attacker'];
+  survivors: TroopAmounts;
+  casualties: TroopAmounts;
+};
+
+export const resolveScouting = ({
+  attacker,
+  defender,
+  reinforcements,
+  wallLevel,
+}: ScoutingInput): ScoutingResult => {
+  const scouts = prepareTroops(attacker.troops).units;
+  const attack = calculateScoutStrength(scouts, 'attacker');
+  const { wallMultiplier } = getBuildingDefence(defender.tribe, wallLevel, 0);
+
+  let resistance = 0;
+
+  for (const party of [defender, ...reinforcements]) {
+    resistance += calculateScoutStrength(
+      prepareTroops(party.troops).units,
+      'defender',
+    );
+  }
+
+  const defence = resistance * wallMultiplier;
+
+  const lossRate = calculateScoutLossRate(attack, defence);
+  const result = resolveParticipant(
+    { tribe: attacker.tribe, heroStats: null },
+    scouts,
+    lossRate,
+  );
+
+  return {
+    attacker: result,
+    ...getSurvivorsAndCasualties(result.units),
+  };
+};
+
 export const resolveCombat = (
   { combatMode, attacker, defender, catapultTargets }: CombatInput,
   effects: BattleEffects = {},
 ): CombatResult => {
   const attackingTroops = prepareTroops(
-    attacker,
+    attacker.troops,
     defender.tribe === 'gauls' ? defender.village.trapCount : 0,
   );
   const defenders = [defender, ...defender.reinforcements];
   const defendingTroops = defenders.map((participant) =>
-    prepareTroops(participant),
+    prepareTroops(participant.troops),
   );
 
   const { infantry, cavalry } = calculateTroopStrength(
