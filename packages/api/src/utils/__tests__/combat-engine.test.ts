@@ -362,6 +362,20 @@ describe(resolveCombat, () => {
     expect(result.defender.reinforcements[0].units[0].amountAfter).toBe(0);
   });
 
+  test('administration units receive no level zero Smithy offset', () => {
+    const result = resolveCombat({
+      ...battle,
+      attacker: {
+        ...battle.attacker,
+        troops: [
+          { unitId: 'ROMAN_CHIEF', amount: 100, smithyImprovementLevel: 0 },
+        ],
+      },
+    });
+
+    expect(result.statistics.attacker.points).toBe(5000);
+  });
+
   test('combines static building defence with scoped effects and Smithy upgrades', () => {
     const attackBonus: Effect = {
       id: 'attack',
@@ -402,7 +416,7 @@ describe(resolveCombat, () => {
       },
     );
 
-    expect(result.statistics.attacker.points).toBe(9559);
+    expect(result.statistics.attacker.points).toBe(9554);
     expect(result.statistics.defender.points).toBe(430);
   });
 
@@ -566,7 +580,7 @@ describe(resolveCombat, () => {
       },
     });
 
-    expect(attack.statistics.defender.points).toBe(6808);
+    expect(attack.statistics.defender.points).toBe(6809);
     expect(attack.siegeResults).toMatchObject([
       {
         buildingId: 'ROMAN_WALL',
@@ -760,6 +774,29 @@ describe('resolveScouting', () => {
       casualties: { ROMAN_SCOUT: 4 },
       attacker: { units: [{ amountBefore: 10, amountAfter: 6 }] },
     });
+  });
+
+  test('a level 10 wall lets 23 unupgraded scouts intercept all 18 attackers', () => {
+    const result = resolveScouting({
+      ...mission,
+      attacker: scouts(18),
+      defender: scouts(23),
+      wallLevel: 10,
+    });
+
+    expect(result.survivors).toEqual({});
+    expect(result.casualties).toEqual({ ROMAN_SCOUT: 18 });
+  });
+
+  test('level 20 scout resistance leaves 131 of 500 attacking scouts alive', () => {
+    const result = resolveScouting({
+      ...mission,
+      attacker: scouts(500),
+      defender: scouts(400, 20),
+    });
+
+    expect(result.survivors).toEqual({ ROMAN_SCOUT: 131 });
+    expect(result.casualties).toEqual({ ROMAN_SCOUT: 369 });
   });
 
   test('walls multiply scout resistance', () => {

@@ -241,13 +241,13 @@ const calculateImprovedStrength = (
   { definition, fighting, smithyImprovementLevel }: FightingTroop,
   baseValue: number,
 ) => {
-  const level = isSmithyUpgradeableUnit(definition)
-    ? smithyImprovementLevel
-    : 0;
+  if (!isSmithyUpgradeableUnit(definition)) {
+    return baseValue * fighting;
+  }
 
   const unitStrength = calculateSmithyImprovedUnitValue({
     baseValue,
-    level,
+    level: smithyImprovementLevel,
     upkeep: definition.unitWheatConsumption,
   });
 

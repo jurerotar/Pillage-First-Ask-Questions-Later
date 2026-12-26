@@ -113,7 +113,27 @@ describe('units', () => {
         level: 2,
         upkeep: mockUnit.unitWheatConsumption,
       }),
-    ).toBeCloseTo(31.02, 2);
+    ).toBeCloseTo(31.02147, 5);
+  });
+
+  test('applies the upkeep offset to level zero scout strength', () => {
+    const strength = calculateSmithyImprovedUnitValue({
+      baseValue: 35,
+      level: 0,
+      upkeep: 2,
+    });
+
+    expect(strength).toBeCloseTo(35.004171, 6);
+  });
+
+  test('upgrading a scout increases its zero base attack', () => {
+    const attack = calculateSmithyImprovedUnitValue({
+      baseValue: 0,
+      level: 20,
+      upkeep: 2,
+    });
+
+    expect(attack).toBeCloseTo(12.747503, 6);
   });
 
   test('calculateUnitResearchCost returns correct values', () => {
