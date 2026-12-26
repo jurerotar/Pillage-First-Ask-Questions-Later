@@ -50,6 +50,7 @@ export const troopMovementValidationBodySchema = z
 
 const troopMovementMetaSchema = z.object({
   troops: troopAmountsSchema,
+  originalMovementType: z.string().optional(),
   loot: resourceBundleSchema.optional(),
 });
 

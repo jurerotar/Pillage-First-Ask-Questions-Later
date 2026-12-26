@@ -419,3 +419,12 @@ export const selectCapturableOasisAnimalsQuery = `
     )
   ORDER BY u.id
 `;
+
+export const selectScoutedDefensesQuery = `
+  SELECT bi.building AS buildingId, bf.level
+  FROM building_fields bf
+  JOIN building_ids bi ON bi.id = bf.building_id
+  WHERE bf.village_id = $village_id AND bf.level > 0
+    AND (bf.field_id = 40 OR bi.building IN ('RESIDENCE', 'PALACE', 'COMMAND_CENTER', 'STONEMASON'))
+  ORDER BY bf.field_id
+`;

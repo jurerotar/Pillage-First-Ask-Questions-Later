@@ -4,9 +4,12 @@ import {
   createTestVillage,
   getTestVillage,
   prepareTestDatabase,
+  prepareTestOasisWithAnimals,
   setTestBuildingLevel,
+  setTestIdleTroops,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { ANIMAL_CAGE_ITEM_ID } from '@pillage-first/game-assets/utils/hunters-lodge';
 import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
 import {
   createGameEventMock,
@@ -23,8 +26,12 @@ import {
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
+import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
 import { insertEvents } from '../../../utils/insert-events';
+import { resolveEvent } from '../../events/resolve-event';
+import { createNewEvents } from '../event-controllers';
+import { getReport, getTileReports } from '../report-controllers';
 import {
   cancelTroopMovement,
   getTileTroopMovements,
@@ -1059,5 +1066,192 @@ describe('troop-movement-controllers', () => {
         }),
       ),
     ).toThrow('Movements can only be cancelled within 1 minute of dispatch');
+  });
+});
+
+const dispatchMovement = (
+  database: DbFacade,
+  targetTileId: number,
+  mission:
+    | { type: 'troopMovementAnimalCapture'; troops: { HERO: number } }
+    | {
+        type: 'troopMovementScouting';
+        troops: { ROMAN_SCOUT: number };
+        scoutingTarget: 'resources' | 'defensiveStructures';
+      },
+) => {
+  const home = getTestVillage(database);
+  const body = { ...mission, originTileId: home.tileId, targetTileId };
+
+  expect(
+    validateTroopMovement(
+      database,
+      createControllerArgs<'/troop-movements/validate', 'post'>({ body }),
+    ).errors,
+  ).toEqual([]);
+
+  createNewEvents(
+    database,
+    createControllerArgs<'/events', 'post'>({
+      body: { ...body, villageId: home.id },
+    }),
+  );
+
+  const id = database.selectValue({
+    sql: 'SELECT id FROM events WHERE type = $type',
+    bind: { $type: body.type },
+    schema: z.number(),
+  })!;
+
+  resolveEvent(database, id, null);
+
+  const movements = getVillageTroopMovements(
+    database,
+    createControllerArgs<'/tiles/:tileId/troop-movements'>({
+      path: { tileId: home.tileId },
+    }),
+  );
+
+  const returning = movements.find(
+    ({ type }) => type === 'troopMovementReturn',
+  )!;
+
+  expect(returning).toBeDefined();
+
+  return returning;
+};
+
+const resolveReturn = (
+  database: DbFacade,
+  id: number,
+  unit: 'RAT' | 'ROMAN_SCOUT',
+) => {
+  const home = getTestVillage(database);
+
+  resolveEvent(database, id, null);
+
+  expect(
+    database.selectValue({
+      sql: `
+        SELECT amount FROM troops
+        JOIN unit_ids ON unit_ids.id = troops.unit_id
+        WHERE tile_id = $tile AND source_tile_id = $tile AND unit = $unit
+      `,
+      bind: { $tile: home.tileId, $unit: unit },
+      schema: z.number(),
+    }),
+  ).toBe(1);
+};
+
+const scout = (
+  database: DbFacade,
+  targetTileId: number,
+  scoutingTarget: 'resources' | 'defensiveStructures',
+) => {
+  setTestIdleTroops(
+    database,
+    'ROMAN_SCOUT',
+    1,
+    getTestVillage(database).tileId,
+  );
+
+  const returning = dispatchMovement(database, targetTileId, {
+    type: 'troopMovementScouting',
+    troops: { ROMAN_SCOUT: 1 },
+    scoutingTarget,
+  });
+
+  const listings = getTileReports(
+    database,
+    createControllerArgs<'/tiles/:tileId/reports'>({
+      path: { tileId: targetTileId },
+    }),
+  );
+
+  const reportId = listings.find(({ type }) => type === 'scouting')!.id;
+
+  const report = getReport(
+    database,
+    createControllerArgs<'/reports/:reportId'>({ path: { reportId } }),
+  );
+
+  expect(report).toMatchObject({
+    type: 'scouting',
+    outcome: 'scoutAttackerNoLoss',
+    scouting: {
+      target: scoutingTarget,
+      successful: true,
+      attacker: {
+        units: [{ unitId: 'ROMAN_SCOUT', amountBefore: 1, amountAfter: 1 }],
+      },
+    },
+  });
+
+  resolveReturn(database, returning.id, 'ROMAN_SCOUT');
+
+  return report;
+};
+
+test('shows captured animals on the return trip and delivers them to the village', async () => {
+  using database = await prepareTestDatabase();
+
+  const targetTileId = prepareTestOasisWithAnimals(database, 'RAT', 2);
+
+  setTestIdleTroops(database, 'HERO', 1, getTestVillage(database).tileId);
+
+  database.exec({
+    sql: `
+      INSERT OR REPLACE INTO hero_equipped_items (hero_id, slot, item_id, amount)
+      SELECT id, 'consumable', $item, 1 FROM heroes WHERE player_id = $player
+    `,
+    bind: { $item: ANIMAL_CAGE_ITEM_ID, $player: PLAYER_ID },
+  });
+
+  const returning = dispatchMovement(database, targetTileId, {
+    type: 'troopMovementAnimalCapture',
+    troops: { HERO: 1 },
+  });
+
+  expect(returning).toMatchObject({
+    capturedAnimals: [{ unitId: 'RAT', amount: 1 }],
+  });
+
+  resolveReturn(database, returning.id, 'RAT');
+});
+
+test('scouting oasis resources reports animals and resources', async () => {
+  using database = await prepareTestDatabase();
+
+  const report = scout(
+    database,
+    prepareTestOasisWithAnimals(database, 'RAT', 2),
+    'resources',
+  );
+
+  expect(report).toMatchObject({
+    summary: { targetName: 'Oasis' },
+    scouting: {
+      resources: expect.any(Array),
+      defensiveStructures: [],
+      defender: { tribe: 'nature', units: [{ unitId: 'RAT', amount: 2 }] },
+    },
+  });
+});
+
+test('scouting village defenses reports the residence without resources', async () => {
+  using database = await prepareTestDatabase();
+
+  const village = createTestVillage(database, 'Scout target');
+  setTestBuildingLevel(database, village.id, 'RESIDENCE', 7);
+
+  const report = scout(database, village.tileId, 'defensiveStructures');
+
+  expect(report).toMatchObject({
+    scouting: {
+      resources: null,
+      defensiveStructures: expect.arrayContaining([
+        { buildingId: 'RESIDENCE', level: 7 },
+      ]),
+    },
   });
 });

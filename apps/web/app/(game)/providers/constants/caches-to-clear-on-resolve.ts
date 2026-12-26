@@ -193,6 +193,7 @@ export const cachesToClearOnResolve: Handlers = {
     ];
   },
   troopMovementScouting: ({ affectedVillageIds }) => [
+    [reportListingsCacheKey],
     [troopMovementsCacheKey],
     ...getVillageUnitCountQueryKeys(affectedVillageIds),
   ],

@@ -260,14 +260,14 @@ export const getReport = createController('/reports/:reportId', {
 
     const units = database.selectObjects({
       sql: `SELECT sru.role, sru.tile_id AS tileId, ui.unit AS unitId, sru.amount,
-        ti.tribe, p.name AS playerName, p.slug AS playerSlug,
-        v.name AS villageName, t.x, t.y
+        COALESCE(ti.tribe, 'nature') AS tribe, COALESCE(p.name, 'Nature') AS playerName, COALESCE(p.slug, '') AS playerSlug,
+        COALESCE(v.name, 'Oasis') AS villageName, t.x, t.y
         FROM scouting_report_units sru
         JOIN unit_ids ui ON ui.id = sru.unit_id
         JOIN tiles t ON t.id = sru.tile_id
-        JOIN villages v ON v.tile_id = t.id
-        JOIN players p ON p.id = v.player_id
-        JOIN tribe_ids ti ON ti.id = p.tribe_id
+        LEFT JOIN villages v ON v.tile_id = t.id
+        LEFT JOIN players p ON p.id = v.player_id
+        LEFT JOIN tribe_ids ti ON ti.id = p.tribe_id
         WHERE sru.scouting_report_id = $id;`,
       bind: { $id: row.scouting_id },
       schema: scoutingDefenderRowSchema,

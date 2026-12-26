@@ -9,6 +9,7 @@ import { selectTroopTravelDurationInputsQuery } from '../queries/effect-queries'
 import {
   selectCapturableOasisAnimalsQuery,
   selectEquippedAnimalCagesQuery,
+  selectMovementTargetIsVillageOrOasisQuery,
 } from '../queries/troop-movement-queries';
 import { getVillageBuildingLevel } from './buildings';
 import { hasAvailableTroops } from './reinforcements';
@@ -62,6 +63,14 @@ const troopTravelDurationInputsRowSchema = z.strictObject({
   mapSize: numberSchema,
   heroSpeed: heroSchema.shape.stats.shape.speed,
 });
+
+export const isVillageOrOasis = (database: DbFacade, targetTileId: number) => {
+  return database.selectValue({
+    sql: selectMovementTargetIsVillageOrOasisQuery,
+    bind: { $target_tile_id: targetTileId },
+    schema: coercedBooleanSchema,
+  });
+};
 
 export const getTravelDuration = (
   database: DbFacade,

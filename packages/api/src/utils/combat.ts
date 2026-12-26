@@ -32,7 +32,11 @@ export type MovementParticipant = Omit<CombatParticipant, 'heroStats'> & {
 
 export const getCombatParticipants = (
   database: DbFacade,
-  { originTileId, targetTileId, troops }: OffensiveMovement,
+  {
+    originTileId,
+    targetTileId,
+    troops,
+  }: Pick<OffensiveMovement, 'originTileId' | 'targetTileId' | 'troops'>,
 ) => {
   const rows = database.selectObjects({
     sql: selectCombatParticipantsQuery,

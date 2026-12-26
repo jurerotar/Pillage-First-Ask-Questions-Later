@@ -1,13 +1,13 @@
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import type { UnitId } from '@pillage-first/types/models/unit';
-import { selectMovementTargetIsVillageOrOasisQuery } from '../../../queries/troop-movement-queries';
+import { reportScoutingMission } from '../../../utils/scouting';
 import {
   getMovementDuration,
   getTravelDuration,
+  isVillageOrOasis,
   validateTroopDeparture,
 } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
-import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver } from '../resolver';
 
 export const scoutingMovementResolver =
@@ -29,13 +29,7 @@ export const scoutingMovementResolver =
           return ['Only scouts can scout'];
         }
 
-        if (
-          !database.selectValue({
-            sql: selectMovementTargetIsVillageOrOasisQuery,
-            bind: { $target_tile_id: targetTileId },
-            schema: coercedBooleanSchema,
-          })
-        ) {
+        if (!isVillageOrOasis(database, targetTileId)) {
           return ['Target must be a village or an oasis'];
         }
 
@@ -57,6 +51,11 @@ export const scoutingMovementResolver =
     }),
     (database, event, createEvents) => {
       const { villageId, targetTileId, originTileId, resolvesAt } = event;
+
+      // A village may have disappeared while the scouts were travelling.
+      if (isVillageOrOasis(database, targetTileId)) {
+        reportScoutingMission(database, event);
+      }
 
       createEvents<'troopMovementReturn'>(database, {
         type: 'troopMovementReturn',
