@@ -60,12 +60,12 @@ const StatValue = ({ value, gain, percentage = false }: StatValueProps) => {
   };
 
   return (
-    <>
+    <span>
       {format(value)}
       {gain > 0 && (
         <span className="text-success whitespace-nowrap">{` (+${format(gain)})`}</span>
       )}
-    </>
+    </span>
   );
 };
 
