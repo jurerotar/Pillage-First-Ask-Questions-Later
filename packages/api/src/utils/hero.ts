@@ -32,14 +32,7 @@ import {
 } from '../queries/hero-queries';
 import { updateResourceSiteResourcesAt } from './resource-site';
 import { getVillageTileId } from './village';
-import { numberSchema } from './zod/primitive-schemas';
-
-const heroHealthRegenerationRowSchema = z.strictObject({
-  health: heroSchema.shape.stats.shape.health,
-  nextHealthRegenerationAt: heroSchema.shape.nextHealthRegenerationAt,
-  healthRegeneration: heroSchema.shape.stats.shape.healthRegeneration,
-  speed: numberSchema,
-});
+import { heroHealthRegenerationRowSchema } from './zod/hero-schemas';
 
 const heroAttackPowerRowSchema = z.strictObject({
   attack_power: heroSchema.shape.selectableAttributes.shape.attackPower,
@@ -182,18 +175,29 @@ export const getHeroHealthStateAt = (
   heroId: number,
   timestamp: number,
 ) => {
-  const { health, nextHealthRegenerationAt, healthRegeneration, speed } =
-    database.selectObject({
-      sql: `
-        SELECT health, next_health_regeneration_at AS nextHealthRegenerationAt,
-          health_regeneration AS healthRegeneration, servers.speed
-        FROM heroes CROSS JOIN servers
-        WHERE heroes.id = $hero_id;
-      `,
-      bind: { $hero_id: heroId },
-      schema: heroHealthRegenerationRowSchema,
-    })!;
+  const row = database.selectObject({
+    sql: `
+      SELECT health, next_health_regeneration_at AS nextHealthRegenerationAt,
+        health_regeneration AS healthRegeneration, servers.speed
+      FROM heroes CROSS JOIN servers
+      WHERE heroes.id = $hero_id;
+    `,
+    bind: { $hero_id: heroId },
+    schema: heroHealthRegenerationRowSchema,
+  })!;
 
+  return resolveHeroHealthState(row, timestamp);
+};
+
+export const resolveHeroHealthState = (
+  {
+    health,
+    nextHealthRegenerationAt,
+    healthRegeneration,
+    speed,
+  }: z.infer<typeof heroHealthRegenerationRowSchema>,
+  timestamp: number,
+) => {
   const interval = calculateHealthRegenerationInterval(
     healthRegeneration,
     speed,
@@ -329,19 +333,19 @@ export const onHeroDeath = (
   });
 };
 
+export type BattleHeroState = {
+  heroId: number;
+  interval: number;
+  nextHealthRegenerationAt: number | null;
+};
+
 export const applyHeroBattleOutcome = (
   database: DbFacade,
   playerId: number,
+  { heroId, interval, nextHealthRegenerationAt }: BattleHeroState,
   hero: NonNullable<CombatResult['attacker']['hero']>,
   timestamp: number,
 ) => {
-  const heroId = getHeroIdByPlayerId(database, playerId);
-  const { interval, nextHealthRegenerationAt } = getHeroHealthStateAt(
-    database,
-    heroId,
-    timestamp,
-  );
-
   // The combat engine already applied the hero's experience modifier.
   database.exec({
     sql: `

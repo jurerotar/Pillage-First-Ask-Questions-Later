@@ -13,7 +13,7 @@ import {
 import { combatInputSchema } from '@pillage-first/types/models/combat';
 import { resolveCombat } from '../../combat-engine';
 import { setTestBuildingLevel } from '../../db/testing';
-import { getCombatInput, getCombatParticipants } from '../combat';
+import { getCombatContext, getCombatParticipants } from '../combat';
 import { getVillageTileId } from '../village';
 
 test('builds an attack with smithy levels, defenses and separate reinforcements', async () => {
@@ -56,7 +56,9 @@ test('builds an attack with smithy levels, defenses and separate reinforcements'
     troops: { LEGIONNAIRE: 20 },
   });
 
-  const input = combatInputSchema.parse(getCombatInput(database, event));
+  const input = combatInputSchema.parse(
+    getCombatContext(database, event).input,
+  );
 
   expect(input.combatMode).toBe('attack');
   expect(input.attacker.heroStats).toBeNull();
@@ -100,7 +102,9 @@ test('builds an oasis raid with hero health at arrival and no village defenses',
     bind: { $arrival: event.resolvesAt },
   });
 
-  const input = combatInputSchema.parse(getCombatInput(database, event));
+  const input = combatInputSchema.parse(
+    getCombatContext(database, event).input,
+  );
 
   const { defender } = getCombatParticipants(database, event);
 
@@ -136,7 +140,7 @@ test('rejects multiple participating heroes owned by the same player', async () 
     troops: { HERO: 1 },
   });
 
-  expect(() => getCombatInput(database, event)).toThrow(
+  expect(() => getCombatContext(database, event).input).toThrow(
     'A player can have at most one participating hero',
   );
 });

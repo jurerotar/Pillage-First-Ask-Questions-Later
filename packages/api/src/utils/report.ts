@@ -587,10 +587,16 @@ export const insertMovementReport = (
   return reportId;
 };
 
-export const insertBattleReport = (
+const battleRecipientSchema = createNewBattleReportSchema.pick({
+  villageId: true,
+  outcome: true,
+});
+
+export const insertBattleReports = (
   database: DbFacade,
   input: CreateNewBattleReport,
-): number | undefined => {
+  defender?: z.infer<typeof battleRecipientSchema>,
+): number[] => {
   const report = createNewBattleReportSchema.parse(input);
 
   if (report.conquest !== null) {
@@ -613,19 +619,31 @@ export const insertBattleReport = (
     }
   }
 
-  const reportId = insertReport(database, {
-    villageId: report.villageId,
-    timestamp: report.timestamp,
-    type: 'battle',
-    outcome: report.outcome,
-    tags: [],
-  });
+  const recipients = defender
+    ? [report, battleRecipientSchema.parse(defender)]
+    : [report];
 
-  if (reportId === undefined) {
-    return undefined;
+  const reportIds: number[] = [];
+
+  for (const { villageId, outcome } of recipients) {
+    const reportId = insertReport(database, {
+      villageId,
+      timestamp: report.timestamp,
+      type: 'battle',
+      outcome,
+      tags: [],
+    });
+
+    if (reportId !== undefined) {
+      reportIds.push(reportId);
+    }
   }
 
-  const battleReportId = database.selectValue({
+  if (reportIds.length === 0) {
+    return [];
+  }
+
+  const battleReportIds = database.selectValues({
     sql: `
       INSERT INTO battle_reports (
         report_id,
@@ -640,8 +658,8 @@ export const insertBattleReport = (
         defender_points,
         village_destroyed
       )
-      VALUES (
-        $report_id,
+      SELECT
+        value,
         $origin_tile_id,
         $target_tile_id,
         $is_raid,
@@ -652,11 +670,11 @@ export const insertBattleReport = (
         $attacker_points,
         $defender_points,
         $village_destroyed
-      )
+      FROM json_each($report_ids)
       RETURNING id;
     `,
     bind: {
-      $report_id: reportId,
+      $report_ids: JSON.stringify(reportIds),
       $origin_tile_id: report.originTileId,
       $target_tile_id: report.targetTileId,
       $is_raid: report.isRaid ? 1 : 0,
@@ -669,7 +687,9 @@ export const insertBattleReport = (
       $village_destroyed: Number(report.villageDestroyed),
     },
     schema: reportRowIdSchema,
-  })!;
+  });
+
+  const battleIds = JSON.stringify(battleReportIds);
 
   if (report.conquest !== null) {
     database.exec({
@@ -683,8 +703,8 @@ export const insertBattleReport = (
           village_conquest_failure_reason_id,
           oasis_capture_failure_reason_id
         )
-        VALUES (
-          $battle_id,
+        SELECT
+          value,
           $target,
           $loyalty_before,
           $loyalty_after,
@@ -699,10 +719,10 @@ export const insertBattleReport = (
             FROM oasis_capture_failure_reason_ids
             WHERE reason = $oasis_failure_reason
           )
-        );
+        FROM json_each($battle_ids);
       `,
       bind: {
-        $battle_id: battleReportId,
+        $battle_ids: battleIds,
         $target: report.conquest.target,
         $loyalty_before: report.loyaltyBefore,
         $loyalty_after: report.loyaltyAfter,
@@ -723,10 +743,10 @@ export const insertBattleReport = (
     database.exec({
       sql: `
         INSERT INTO battle_report_rescues (battle_id, traps_destroyed)
-        VALUES ($battle_id, $traps_destroyed);
+        SELECT value, $traps_destroyed FROM json_each($battle_ids);
       `,
       bind: {
-        $battle_id: battleReportId,
+        $battle_ids: battleIds,
         $traps_destroyed: report.trapsDestroyed,
       },
     });
@@ -742,14 +762,14 @@ export const insertBattleReport = (
     sql: `
       INSERT INTO battle_report_participants (battle_id, player_id, tile_id)
       SELECT
-        $battle_id,
+        battle.value,
         json_extract(participant.value, '$[0]'),
         json_extract(participant.value, '$[1]')
-      FROM jsonb_each($participants) AS participant
+      FROM json_each($battle_ids) AS battle CROSS JOIN jsonb_each($participants) AS participant
       RETURNING id, tile_id;
     `,
     bind: {
-      $battle_id: battleReportId,
+      $battle_ids: battleIds,
       $participants: JSON.stringify(
         participants.map(({ playerId, tileId }) => [playerId, tileId]),
       ),
@@ -758,14 +778,14 @@ export const insertBattleReport = (
   });
 
   // SQLite does not guarantee RETURNING order.
-  const participantIds = new Map(
-    inserted.map(({ tile_id, id }) => [tile_id, id]),
+  const participantsByTile = new Map(
+    participants.map((participant) => [participant.tileId, participant]),
   );
-  const unitRows = participants.flatMap((participant) =>
-    participant.units.map((unit) => ({
-      ...unit,
-      battleParticipantId: participantIds.get(participant.tileId)!,
-    })),
+
+  const unitRows = inserted.flatMap(({ tile_id, id }) =>
+    participantsByTile
+      .get(tile_id)!
+      .units.map((unit) => ({ ...unit, battleParticipantId: id })),
   );
 
   if (unitRows.length > 0) {
@@ -819,7 +839,7 @@ export const insertBattleReport = (
           level_after
         )
         SELECT
-          $battle_id,
+          battle.value,
           building_ids.id,
           JSON_EXTRACT(building.value, '$.fieldId'),
           requested.id,
@@ -829,7 +849,7 @@ export const insertBattleReport = (
           JSON_EXTRACT(building.value, '$.levelBefore'),
           JSON_EXTRACT(building.value, '$.levelAfter')
         FROM
-          JSON_EACH($siege_results) AS building
+          json_each($battle_ids) AS battle CROSS JOIN JSON_EACH($siege_results) AS building
           LEFT JOIN building_ids
             ON building_ids.building = JSON_EXTRACT(
               building.value,
@@ -843,22 +863,16 @@ export const insertBattleReport = (
         ORDER BY CAST(building.key AS INTEGER);
       `,
       bind: {
-        $battle_id: battleReportId,
+        $battle_ids: battleIds,
         $siege_results: JSON.stringify(report.siegeResults),
       },
     });
   }
 
-  const heroes = participants.flatMap((participant) =>
-    participant.hero
-      ? [
-          {
-            battleParticipantId: participantIds.get(participant.tileId)!,
-            ...participant.hero,
-          },
-        ]
-      : [],
-  );
+  const heroes = inserted.flatMap(({ tile_id, id }) => {
+    const { hero } = participantsByTile.get(tile_id)!;
+    return hero ? [{ battleParticipantId: id, ...hero }] : [];
+  });
 
   if (heroes.length > 0) {
     const heroesJson = JSON.stringify(heroes);
@@ -884,8 +898,9 @@ export const insertBattleReport = (
       bind: { $heroes: heroesJson },
     });
 
-    database.exec({
-      sql: `
+    if (heroes.some(({ consumables }) => consumables.length > 0)) {
+      database.exec({
+        sql: `
         INSERT INTO battle_report_consumables (battle_participant_id, item_id, amount)
         SELECT
           json_extract(hero.value, '$.battleParticipantId'),
@@ -898,8 +913,9 @@ export const insertBattleReport = (
           json_extract(hero.value, '$.battleParticipantId'),
           json_extract(item.value, '$.itemId');
       `,
-      bind: { $heroes: heroesJson },
-    });
+        bind: { $heroes: heroesJson },
+      });
+    }
   }
 
   if (report.rescuedUnits.length > 0) {
@@ -914,22 +930,23 @@ export const insertBattleReport = (
           amount_died
         )
         SELECT
-          $battle_id,
+          battle.value,
           json_extract(unit.value, '$.playerId'),
           json_extract(unit.value, '$.homeTileId'),
           ui.id,
           SUM(json_extract(unit.value, '$.amountFreed')),
           SUM(json_extract(unit.value, '$.amountDied'))
         FROM
-          json_each($units) AS unit
+          json_each($battle_ids) AS battle CROSS JOIN json_each($units) AS unit
           JOIN unit_ids ui ON ui.unit = json_extract(unit.value, '$.unitId')
         GROUP BY
+          battle.value,
           json_extract(unit.value, '$.playerId'),
           json_extract(unit.value, '$.homeTileId'),
           ui.id;
       `,
       bind: {
-        $battle_id: battleReportId,
+        $battle_ids: battleIds,
         $units: JSON.stringify(report.rescuedUnits),
       },
     });
@@ -940,17 +957,18 @@ export const insertBattleReport = (
       sql: `
         INSERT INTO battle_report_captured_animals (battle_id, unit_id, amount)
         SELECT
-          $battle_id,
+          battle.value,
           ui.id,
           SUM(json_extract(unit.value, '$.amount'))
         FROM
-          json_each($units) AS unit
+          json_each($battle_ids) AS battle CROSS JOIN json_each($units) AS unit
           JOIN unit_ids ui ON ui.unit = json_extract(unit.value, '$.unitId')
         GROUP BY
+          battle.value,
           ui.id;
       `,
       bind: {
-        $battle_id: battleReportId,
+        $battle_ids: battleIds,
         $units: JSON.stringify(report.capturedAnimals),
       },
     });
@@ -961,22 +979,30 @@ export const insertBattleReport = (
       sql: `
         INSERT INTO battle_report_stolen_items (battle_id, item_id, amount)
         SELECT
-          $battle_id,
+          battle.value,
           json_extract(item.value, '$.itemId'),
           SUM(json_extract(item.value, '$.amount'))
         FROM
-          json_each($items) AS item
+          json_each($battle_ids) AS battle CROSS JOIN json_each($items) AS item
         GROUP BY
+          battle.value,
           json_extract(item.value, '$.itemId');
       `,
       bind: {
-        $battle_id: battleReportId,
+        $battle_ids: battleIds,
         $items: JSON.stringify(report.stolenItems),
       },
     });
   }
 
-  return reportId;
+  return reportIds;
+};
+
+export const insertBattleReport = (
+  database: DbFacade,
+  input: CreateNewBattleReport,
+) => {
+  return insertBattleReports(database, input)[0];
 };
 
 export const insertTradeReport = (

@@ -7,15 +7,10 @@ import {
   selectOasisOccupationSlotsQuery,
   selectOasisOccupationTargetQuery,
 } from '../queries/troop-movement-queries';
-import {
-  applyCombatOutcome,
-  getCombatInput,
-  getCombatParticipants,
-  getLossOutcome,
-} from './combat';
+import { applyCombatOutcome, getCombatContext, getLossOutcome } from './combat';
 import { adjustLoyalty } from './loyalty';
 import { occupyOasisForVillage } from './oasis';
-import { insertBattleReport } from './report';
+import { insertBattleReports } from './report';
 import {
   oasisOccupationSlotsRowSchema,
   oasisOccupationTargetRowSchema,
@@ -155,23 +150,21 @@ const reportOasisOccupation = (
     },
   };
 
-  insertBattleReport(database, {
-    ...report,
-    villageId,
-    outcome: `attacker${getLossOutcome(attacker.units)}`,
-  });
-
-  if (ownerVillageId !== null) {
-    const defenders = [defender, ...reinforcements].flatMap(
-      ({ units }) => units,
-    );
-
-    insertBattleReport(database, {
+  const defenders = [defender, ...reinforcements].flatMap(({ units }) => units);
+  insertBattleReports(
+    database,
+    {
       ...report,
-      villageId: ownerVillageId,
-      outcome: `defender${getLossOutcome(defenders)}`,
-    });
-  }
+      villageId,
+      outcome: `attacker${getLossOutcome(attacker.units)}`,
+    },
+    ownerVillageId === null
+      ? undefined
+      : {
+          villageId: ownerVillageId,
+          outcome: `defender${getLossOutcome(defenders)}`,
+        },
+  );
 };
 
 export const fightForOasis = (
@@ -179,15 +172,9 @@ export const fightForOasis = (
   event: OccupationEvent,
   ownerVillageId: number | null,
 ) => {
-  const participants = getCombatParticipants(database, event);
-  const battle = resolveCombat(getCombatInput(database, event, participants));
-  const result = applyCombatOutcome(
-    database,
-    event,
-    participants,
-    battle,
-    'oasis',
-  );
+  const context = getCombatContext(database, event);
+  const battle = resolveCombat(context.input);
+  const result = applyCombatOutcome(database, event, context, battle, 'oasis');
   const conquest = resolveConquest(database, event, ownerVillageId, battle);
 
   reportOasisOccupation(
@@ -201,7 +188,7 @@ export const fightForOasis = (
 
   return {
     survivors: result.survivors,
-    reinforcementTileIds: participants.reinforcements.map(
+    reinforcementTileIds: context.participants.reinforcements.map(
       ({ tileId }) => tileId,
     ),
   };

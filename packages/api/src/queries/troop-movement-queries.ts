@@ -47,7 +47,11 @@ export const selectCombatDefensesQuery = `
 
 export const selectCombatHeroQuery = `
   SELECT
-    id,
+    heroes.id,
+    health,
+    next_health_regeneration_at AS nextHealthRegenerationAt,
+    health_regeneration AS healthRegeneration,
+    servers.speed,
     base_attack_power AS attackPower,
     damage_reduction AS damageReduction,
     experience_modifier AS experienceModifier,
@@ -58,8 +62,8 @@ export const selectCombatHeroQuery = `
       SELECT 1 FROM hero_equipped_items
       WHERE hero_id = heroes.id AND slot = 'horse'
     ) AS mounted
-  FROM heroes
-  WHERE player_id = $player_id;
+  FROM heroes CROSS JOIN servers
+  WHERE heroes.player_id = $player_id;
 `;
 
 export const selectHeroAdventureContextByVillageIdQuery = `

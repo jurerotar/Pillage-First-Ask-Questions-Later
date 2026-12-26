@@ -434,7 +434,15 @@ test('a victory against reinforcements reduces loyalty and reports to both villa
   expect(stationed).toBe(0);
 
   const reports = database.selectValues({
-    sql: 'SELECT village_id FROM reports r JOIN battle_reports b ON b.report_id = r.id',
+    sql: `
+      SELECT DISTINCT r.village_id
+      FROM reports r
+      JOIN battle_reports b ON b.report_id = r.id
+      JOIN battle_report_conquests c ON c.battle_id = b.id
+      JOIN battle_report_participants p ON p.battle_id = b.id
+      JOIN battle_report_heroes h ON h.battle_participant_id = p.id
+      JOIN battle_report_units u ON u.battle_participant_id = p.id
+    `,
     schema: z.number(),
   });
 

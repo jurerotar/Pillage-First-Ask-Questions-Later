@@ -4,6 +4,7 @@ import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { heroHealthRegenerationRowSchema } from './hero-schemas';
 import { coercedBooleanSchema, numberSchema } from './primitive-schemas';
 
 export const combatParticipantRowSchema = z.strictObject({
@@ -24,5 +25,5 @@ export const combatDefensesSchema = z.strictObject({
 });
 
 export const combatHeroRowSchema = combatHeroStatsSchema
-  .omit({ health: true })
+  .extend(heroHealthRegenerationRowSchema.shape)
   .extend({ id: numberSchema, mounted: coercedBooleanSchema });

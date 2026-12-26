@@ -18,6 +18,7 @@ import {
 import {
   type CreateNewBattleReport,
   insertBattleReport,
+  insertBattleReports,
   insertGatheringExpeditionReport,
   insertReport,
   insertTradeReport,
@@ -29,7 +30,7 @@ describe('report generation settings', () => {
     using database = await prepareTestDatabase();
 
     const [origin, target] = database.selectObjects({
-      sql: 'SELECT id, tile_id, player_id FROM villages ORDER BY id LIMIT 2;',
+      sql: 'SELECT id, tile_id, player_id FROM villages GROUP BY player_id ORDER BY MIN(id) LIMIT 2;',
       schema: z.strictObject({
         id: integerVillageIdSchema,
         tile_id: z.int(),
@@ -97,6 +98,20 @@ describe('report generation settings', () => {
 
     expect(insertBattleReport(database, input)).toBeUndefined();
     expect(counts()).toEqual(countBefore);
+
+    const reportIds = insertBattleReports(database, input, {
+      villageId: target.id,
+      outcome: 'defenderNoLoss',
+    });
+
+    expect(reportIds).toHaveLength(1);
+    expect(
+      database.selectValue({
+        sql: 'SELECT village_id FROM reports r JOIN battle_reports b ON b.report_id = r.id WHERE r.id = $report',
+        bind: { $report: reportIds[0] },
+        schema: integerVillageIdSchema,
+      }),
+    ).toBe(target.id);
 
     updateReportGenerationSettings(
       database,

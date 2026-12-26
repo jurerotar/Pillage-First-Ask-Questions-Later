@@ -17,7 +17,11 @@ import {
   selectCombatHeroQuery,
   selectCombatParticipantsQuery,
 } from '../queries/troop-movement-queries';
-import { applyHeroBattleOutcome, getHeroHealthStateAt } from './hero';
+import {
+  applyHeroBattleOutcome,
+  type BattleHeroState,
+  resolveHeroHealthState,
+} from './hero';
 import { removeTroopWheatConsumption } from './reinforcements';
 import { subtractResourceSiteResourcesAt } from './resource-site';
 import { removeTroops } from './troops';
@@ -93,11 +97,11 @@ export const getCombatParticipants = (
   return { attacker, defender, reinforcements: [...groups.values()] };
 };
 
-const getCombatHeroStats = (
+const getCombatHero = (
   database: DbFacade,
   { ownerId, troops }: MovementParticipant,
   timestamp: number,
-): CombatParticipant['heroStats'] => {
+) => {
   if (!troops.some(({ unitId, amount }) => unitId === 'HERO' && amount > 0)) {
     return null;
   }
@@ -107,9 +111,27 @@ const getCombatHeroStats = (
     schema: combatHeroRowSchema,
   })!;
 
-  const { id, ...stats } = hero;
-  const { health } = getHeroHealthStateAt(database, id, timestamp);
-  return { ...stats, health };
+  const {
+    id,
+    health,
+    nextHealthRegenerationAt,
+    healthRegeneration,
+    speed,
+    ...stats
+  } = hero;
+  const state = resolveHeroHealthState(
+    { health, nextHealthRegenerationAt, healthRegeneration, speed },
+    timestamp,
+  );
+
+  return {
+    stats: { ...stats, health: state.health },
+    state: {
+      heroId: id,
+      interval: state.interval,
+      nextHealthRegenerationAt: state.nextHealthRegenerationAt,
+    },
+  };
 };
 
 const getCombatDefenses = (database: DbFacade, tileId: number) => {
@@ -130,35 +152,33 @@ export const getScoutingInput = (
   return { ...participants, wallLevel };
 };
 
-export const getCombatInput = (
+export const getCombatContext = (
   database: DbFacade,
   event: OffensiveMovement,
-  { attacker, defender, reinforcements } = getCombatParticipants(
-    database,
-    event,
-  ),
-): CombatInput => {
+) => {
+  const participants = getCombatParticipants(database, event);
+  const { attacker, defender, reinforcements } = participants;
   const defenses = getCombatDefenses(database, event.targetTileId);
 
-  const heroOwners = new Set<number>();
+  const heroes = new Map<number, BattleHeroState>();
 
   const toParticipant = (group: MovementParticipant): CombatParticipant => {
     const { ownerId, tribe, troops } = group;
-    const heroStats = getCombatHeroStats(database, group, event.resolvesAt);
+    const hero = getCombatHero(database, group, event.resolvesAt);
 
-    if (heroStats && ownerId !== null) {
-      if (heroOwners.has(ownerId)) {
+    if (hero && ownerId !== null) {
+      if (heroes.has(ownerId)) {
         throw new Error('A player can have at most one participating hero');
       }
 
-      heroOwners.add(ownerId);
+      heroes.set(ownerId, hero.state);
     }
 
-    return { tribe, troops, heroStats };
+    return { tribe, troops, heroStats: hero?.stats ?? null };
   };
 
   // Active brewery celebrations and available traps are not tracked yet.
-  return {
+  const input: CombatInput = {
     combatMode: event.type === 'troopMovementRaid' ? 'raid' : 'attack',
     attacker: { ...toParticipant(attacker), village: { breweryLevel: 0 } },
     defender: {
@@ -170,6 +190,8 @@ export const getCombatInput = (
       })),
     },
   };
+
+  return { input, participants, heroes };
 };
 
 export const getLossOutcome = (units: CombatResult['attacker']['units']) => {
@@ -187,7 +209,7 @@ export const getLossOutcome = (units: CombatResult['attacker']['units']) => {
 export const applyCombatOutcome = (
   database: DbFacade,
   { targetTileId, resolvesAt }: OffensiveMovement,
-  participants: ReturnType<typeof getCombatParticipants>,
+  { participants, heroes }: ReturnType<typeof getCombatContext>,
   { attacker, defender }: CombatResult,
   target: 'oasis' | 'village',
 ) => {
@@ -217,7 +239,13 @@ export const applyCombatOutcome = (
       units,
       hero:
         hero && ownerId !== null
-          ? applyHeroBattleOutcome(database, ownerId, hero, resolvesAt)
+          ? applyHeroBattleOutcome(
+              database,
+              ownerId,
+              heroes.get(ownerId)!,
+              hero,
+              resolvesAt,
+            )
           : null,
     };
 
