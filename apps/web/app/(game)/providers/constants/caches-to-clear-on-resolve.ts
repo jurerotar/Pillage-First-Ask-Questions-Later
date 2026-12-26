@@ -209,8 +209,15 @@ export const cachesToClearOnResolve: Handlers = {
     ...affectedTileIds.map((tileId) => [tileTroopsCacheKey, tileId]),
     ...affectedTileIds.map((tileId) => [villageTroopsCacheKey, tileId]),
   ],
-  troopMovementOasisOccupation: ({ affectedVillageIds }) => {
+  troopMovementOasisOccupation: ({ affectedVillageIds, affectedTileIds }) => {
     return [
+      [occupiableOasisInRangeCacheKey],
+      [oasisAnimalFinderCacheKey],
+      ...affectedTileIds.flatMap((tileId) => [
+        [loyaltyCacheKey, tileId],
+        [tileTroopsCacheKey, tileId],
+        [villageTroopsCacheKey, tileId],
+      ]),
       [farmListsCacheKey],
       [heroCacheKey],
       [reportListingsCacheKey],

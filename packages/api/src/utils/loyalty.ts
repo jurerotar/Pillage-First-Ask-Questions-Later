@@ -9,17 +9,19 @@ import { tileLoyaltyDtoSchema } from '@pillage-first/types/dtos/loyalty';
 import { serverSchema, speedSchema } from '@pillage-first/types/models/server';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { selectTileLoyaltyQuery } from '../queries/loyalty-queries';
+import { coercedBooleanSchema } from './zod/primitive-schemas';
 
 const loyaltyRowSchema = z.strictObject({
   serverCreatedAt: serverSchema.shape.createdAt,
   speed: speedSchema,
+  isOasis: coercedBooleanSchema,
   loyalty: tileLoyaltyDtoSchema.shape.loyalty,
   nextLoyaltyIncreaseAt: tileLoyaltyDtoSchema.shape.nextLoyaltyIncreaseAt,
   loyaltyIncreaseAmount: tileLoyaltyDtoSchema.shape.loyaltyIncreaseAmount,
 });
 
 const selectLoyalty = (database: DbFacade, tileId: number) => {
-  const { serverCreatedAt, speed, ...state } = database.selectObject({
+  const { serverCreatedAt, speed, isOasis, ...state } = database.selectObject({
     sql: selectTileLoyaltyQuery,
     bind: { $tile_id: tileId },
     schema: loyaltyRowSchema,
@@ -29,7 +31,7 @@ const selectLoyalty = (database: DbFacade, tileId: number) => {
     serverCreatedAt,
     snapshot: {
       ...state,
-      loyaltyIncreaseInterval: calculateLoyaltyIncreaseInterval(speed),
+      loyaltyIncreaseInterval: calculateLoyaltyIncreaseInterval(speed, isOasis),
     },
   };
 };
@@ -105,4 +107,6 @@ export const adjustLoyalty = (
         ));
 
   saveLoyalty(database, tileId, { loyalty, nextLoyaltyIncreaseAt });
+
+  return { loyaltyBefore: current.loyalty, loyaltyAfter: loyalty };
 };

@@ -5,6 +5,7 @@ import {
 } from '../../../utils/animal-capture';
 import { scheduleOasisRepopulationIfEligible } from '../../../utils/oasis';
 import {
+  createReturnMovement,
   getMovementDuration,
   getTravelDuration,
   validateTroopDeparture,
@@ -61,14 +62,9 @@ export const animalCaptureMovementResolver =
         );
       }
 
-      createEvents<'troopMovementReturn'>(database, {
-        type: 'troopMovementReturn',
-        originalMovementType: event.type,
-        startsAt: resolvesAt,
-        villageId,
-        originTileId: targetTileId,
-        targetTileId: originTileId,
-        troops: { ...event.troops, ...captured },
+      createReturnMovement(database, createEvents, event, {
+        ...event.troops,
+        ...captured,
       });
 
       return {

@@ -1,15 +1,41 @@
 import { z } from 'zod';
-import type { TroopMovementEventType } from '@pillage-first/types/models/game-event';
+import type {
+  TroopMovementEvent,
+  TroopMovementEventType,
+} from '@pillage-first/types/models/game-event';
 import { heroSchema } from '@pillage-first/types/models/hero';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateTravelDuration } from '@pillage-first/utils/game/troop-movement-duration';
-import type { EventCreationArgs } from '../http/events/resolver';
+import type { CreateEvents, EventCreationArgs } from '../http/events/resolver';
 import { selectTroopTravelDurationInputsQuery } from '../queries/effect-queries';
 import { selectMovementTargetIsVillageOrOasisQuery } from '../queries/troop-movement-queries';
 import { getVillageBuildingLevel } from './buildings';
 import { hasAvailableTroops } from './reinforcements';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
 import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
+
+export const createReturnMovement = (
+  database: DbFacade,
+  createEvents: CreateEvents,
+  event: TroopMovementEvent,
+  troops: TroopAmounts,
+) => {
+  if (Object.keys(troops).length === 0) {
+    return;
+  }
+
+  createEvents<'troopMovementReturn'>(database, {
+    type: 'troopMovementReturn',
+    originalMovementType: event.type,
+    startsAt: event.resolvesAt,
+    villageId: event.villageId,
+    originTileId: event.targetTileId,
+    targetTileId: event.originTileId,
+    troops,
+  });
+};
+
 export const validateTroopDeparture = (
   database: DbFacade,
   {

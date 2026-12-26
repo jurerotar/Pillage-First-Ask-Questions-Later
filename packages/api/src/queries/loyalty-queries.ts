@@ -2,6 +2,7 @@ export const selectTileLoyaltyQuery = `
   SELECT
     s.created_at AS serverCreatedAt,
     s.speed,
+    EXISTS (SELECT 1 FROM oasis WHERE tile_id = $tile_id) AS isOasis,
     COALESCE(l.loyalty, 100) AS loyalty,
     l.next_loyalty_increase_at AS nextLoyaltyIncreaseAt,
     1 + COALESCE((

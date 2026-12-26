@@ -8,6 +8,7 @@ import {
 } from '@pillage-first/game-assets/utils/hero';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
 import { heroInventoryEntryDtoSchema } from '@pillage-first/types/dtos/hero';
+import type { CombatResult } from '@pillage-first/types/models/combat';
 import type { ResourceProductionEffectId } from '@pillage-first/types/models/effect';
 import {
   type HeroResourceToProduce,
@@ -300,10 +301,14 @@ export const addHeroExperience = (
   });
 };
 
-export const onHeroDeath = (database: DbFacade, timestamp: number) => {
+export const onHeroDeath = (
+  database: DbFacade,
+  timestamp: number,
+  playerId: number = PLAYER_ID,
+) => {
   const villageId = database.selectValue({
     sql: 'SELECT village_id FROM heroes WHERE player_id = $player_id;',
-    bind: { $player_id: PLAYER_ID },
+    bind: { $player_id: playerId },
     schema: heroSchema.shape.villageId,
   })!;
 
@@ -315,13 +320,53 @@ export const onHeroDeath = (database: DbFacade, timestamp: number) => {
 
   database.exec({
     sql: deleteHeroEffectsQuery,
-    bind: { $player_id: PLAYER_ID },
+    bind: { $player_id: playerId },
   });
 
   database.exec({
     sql: 'UPDATE heroes SET next_health_regeneration_at = NULL WHERE player_id = $player_id;',
-    bind: { $player_id: PLAYER_ID },
+    bind: { $player_id: playerId },
   });
+};
+
+export const applyHeroBattleOutcome = (
+  database: DbFacade,
+  playerId: number,
+  hero: NonNullable<CombatResult['attacker']['hero']>,
+  timestamp: number,
+) => {
+  const heroId = getHeroIdByPlayerId(database, playerId);
+  const { interval, nextHealthRegenerationAt } = getHeroHealthStateAt(
+    database,
+    heroId,
+    timestamp,
+  );
+
+  // The combat engine already applied the hero's experience modifier.
+  database.exec({
+    sql: `
+      UPDATE heroes SET health = $health, experience = experience + $experience,
+        next_health_regeneration_at = $next
+      WHERE id = $hero
+    `,
+    bind: {
+      $hero: heroId,
+      $health: hero.healthAfter,
+      $experience: hero.experienceGained,
+      $next: getNextHeroHealthRegenerationAt(
+        hero.healthAfter,
+        nextHealthRegenerationAt,
+        interval,
+        timestamp,
+      ),
+    },
+  });
+
+  if (hero.healthAfter === 0) {
+    onHeroDeath(database, timestamp, playerId);
+  }
+
+  return { ...hero, heroId };
 };
 
 export const updateHeroResourceProductionEffects = ({

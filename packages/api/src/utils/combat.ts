@@ -1,6 +1,8 @@
+import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import type {
   CombatInput,
   CombatParticipant,
+  CombatResult,
 } from '@pillage-first/types/models/combat';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
@@ -8,14 +10,17 @@ import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   calculateLootableCarryCapacity,
   distributeLoot,
+  getSurvivorsAndCasualties,
 } from '@pillage-first/utils/game/combat';
 import {
   selectCombatDefensesQuery,
   selectCombatHeroQuery,
   selectCombatParticipantsQuery,
 } from '../queries/troop-movement-queries';
-import { getHeroHealthStateAt } from './hero';
+import { applyHeroBattleOutcome, getHeroHealthStateAt } from './hero';
+import { removeTroopWheatConsumption } from './reinforcements';
 import { subtractResourceSiteResourcesAt } from './resource-site';
+import { removeTroops } from './troops';
 import {
   combatDefensesSchema,
   combatHeroRowSchema,
@@ -23,7 +28,9 @@ import {
 } from './zod/battle-schemas';
 
 type OffensiveMovement =
-  GameEvent<'troopMovementAttack'> | GameEvent<'troopMovementRaid'>;
+  | GameEvent<'troopMovementAttack'>
+  | GameEvent<'troopMovementRaid'>
+  | GameEvent<'troopMovementOasisOccupation'>;
 
 type MovementParticipant = Omit<CombatParticipant, 'heroStats'> & {
   tileId: number;
@@ -126,12 +133,11 @@ export const getScoutingInput = (
 export const getCombatInput = (
   database: DbFacade,
   event: OffensiveMovement,
-): CombatInput => {
-  const { attacker, defender, reinforcements } = getCombatParticipants(
+  { attacker, defender, reinforcements } = getCombatParticipants(
     database,
     event,
-  );
-
+  ),
+): CombatInput => {
   const defenses = getCombatDefenses(database, event.targetTileId);
 
   const heroOwners = new Set<number>();
@@ -163,6 +169,85 @@ export const getCombatInput = (
         id: String(group.tileId),
       })),
     },
+  };
+};
+
+export const getLossOutcome = (units: CombatResult['attacker']['units']) => {
+  if (
+    !units.some(({ amountBefore, amountAfter }) => amountAfter < amountBefore)
+  ) {
+    return 'NoLoss';
+  }
+
+  return units.some(({ amountAfter }) => amountAfter > 0)
+    ? 'SomeLoss'
+    : 'FullLoss';
+};
+
+export const applyCombatOutcome = (
+  database: DbFacade,
+  { targetTileId, resolvesAt }: OffensiveMovement,
+  participants: ReturnType<typeof getCombatParticipants>,
+  { attacker, defender }: CombatResult,
+  target: 'oasis' | 'village',
+) => {
+  const applyParticipant = (
+    role: 'attacker' | 'defender' | 'reinforcement',
+    { tileId, ownerId }: MovementParticipant,
+    { units, hero }: CombatResult['attacker'],
+  ) => {
+    const { survivors, casualties } = getSurvivorsAndCasualties(units);
+
+    if (role !== 'attacker') {
+      removeTroops(database, targetTileId, tileId, casualties);
+    }
+
+    // Only reinforcements stationed in a village eat at the destination.
+    const upkeep = calculateTotalUnitWheatConsumption(casualties);
+    const upkeepTileId =
+      role === 'reinforcement' && target === 'village' ? targetTileId : tileId;
+
+    if (upkeep > 0 && !(role === 'defender' && target === 'oasis')) {
+      removeTroopWheatConsumption(database, upkeepTileId, upkeep, resolvesAt);
+    }
+
+    const report = {
+      playerId: ownerId,
+      tileId,
+      units,
+      hero:
+        hero && ownerId !== null
+          ? applyHeroBattleOutcome(database, ownerId, hero, resolvesAt)
+          : null,
+    };
+
+    return { survivors, report };
+  };
+
+  const attackingParty = applyParticipant(
+    'attacker',
+    participants.attacker,
+    attacker,
+  );
+  const defendingParty = applyParticipant(
+    'defender',
+    participants.defender,
+    defender,
+  );
+  const reinforcements = defender.reinforcements.map(
+    (group, index) =>
+      applyParticipant(
+        'reinforcement',
+        participants.reinforcements[index],
+        group,
+      ).report,
+  );
+
+  return {
+    survivors: attackingParty.survivors,
+    attacker: attackingParty.report,
+    defender: defendingParty.report,
+    reinforcements,
   };
 };
 

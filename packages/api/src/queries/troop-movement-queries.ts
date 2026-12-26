@@ -324,24 +324,18 @@ export const selectPendingFoundingMovementQuery = `
 
 export const selectOasisOccupationTargetQuery = `
   SELECT
-    EXISTS (
-      SELECT 1
-      FROM
-        oasis o
-      WHERE
-        o.tile_id = t.id
-    ) AS is_oasis,
-    (
-      SELECT MAX(o.village_id)
-      FROM
-        oasis o
-      WHERE
-        o.tile_id = t.id
-    ) = $village_id AS is_occupied_by_you
-  FROM
-    tiles t
-  WHERE
-    t.id = $target_tile_id;
+    EXISTS (SELECT 1 FROM oasis WHERE tile_id = target.id) AS isOasis,
+    owner.id AS ownerVillageId,
+    owner.player_id IS origin.player_id AS isOwnOasis,
+    origin.tile_id AS originTileId,
+    ABS(target.x - home.x) <= 3 AND ABS(target.y - home.y) <= 3 AS inRange
+  FROM tiles target
+  JOIN villages origin ON origin.id = $village_id
+  JOIN tiles home ON home.id = origin.tile_id
+  LEFT JOIN villages owner ON owner.id = (
+    SELECT MAX(village_id) FROM oasis WHERE tile_id = target.id
+  )
+  WHERE target.id = $target_tile_id;
 `;
 
 export const selectOasisOccupationSlotsQuery = `

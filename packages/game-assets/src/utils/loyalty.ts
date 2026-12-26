@@ -1,9 +1,24 @@
 import type { TileLoyaltyDto } from '@pillage-first/types/dtos/loyalty';
 import type { Server } from '@pillage-first/types/models/server';
 
+export const calculateOasisLoyaltyReduction = (defenderOases: number) => {
+  switch (defenderOases) {
+    case 1:
+      return 40;
+    case 2:
+      return 60;
+    default:
+      // Unclaimed oases and villages holding three oases fall in one victory.
+      return 100;
+  }
+};
+
 export const calculateLoyaltyIncreaseInterval = (
   serverSpeed: Server['configuration']['speed'],
-): number => Math.trunc((60 * 60 * 1000) / serverSpeed);
+  isOasis = false,
+): number => {
+  return Math.trunc(((isOasis ? 30 : 60) * 60 * 1000) / serverSpeed);
+};
 
 export const getNextLoyaltyIncreaseAt = (
   serverCreatedAt: number,

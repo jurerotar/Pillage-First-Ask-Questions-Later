@@ -1,103 +1,38 @@
-import type { GameEvent } from '@pillage-first/types/models/game-event';
+import { scheduleOasisRepopulationIfEligible } from '../../../utils/oasis';
 import {
-  selectMovementTargetExistsQuery,
-  selectOasisOccupationSlotsQuery,
-  selectOasisOccupationTargetQuery,
-} from '../../../queries/troop-movement-queries';
-import { occupyOasisForVillage } from '../../../utils/oasis';
+  fightForOasis,
+  hasFreeOasisSlot,
+  validateOccupationTarget,
+} from '../../../utils/oasis-occupation';
 import {
+  createReturnMovement,
   getMovementDuration,
   getTravelDuration,
   validateTroopDeparture,
 } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
-import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
-import {
-  oasisOccupationSlotsRowSchema,
-  oasisOccupationTargetRowSchema,
-} from '../../../utils/zod/troop-movement-schemas';
-import { defineEventResolver, type Resolver } from '../resolver';
-
-const resolveOasisOccupationMovement: Resolver<
-  GameEvent<'troopMovementOasisOccupation'>
-> = (database, args, createEvents) => {
-  const { originTileId, targetTileId, resolvesAt, troops, villageId, type } =
-    args;
-
-  const { previousOwnerVillageId } = occupyOasisForVillage(
-    database,
-    villageId,
-    targetTileId,
-    resolvesAt,
-  );
-
-  createEvents<'troopMovementReturn'>(database, {
-    villageId,
-    originTileId: targetTileId,
-    startsAt: resolvesAt,
-    targetTileId: originTileId,
-    type: 'troopMovementReturn',
-    originalMovementType: type,
-    troops,
-  });
-
-  return {
-    affectedVillageIds: [villageId, previousOwnerVillageId],
-    affectedTileIds: [originTileId, targetTileId],
-  };
-};
+import { defineEventResolver } from '../resolver';
 
 export const oasisOccupationMovementResolver =
   defineEventResolver<'troopMovementOasisOccupation'>(
     (database, event) => ({
       validate: () => {
-        const { targetTileId, troops, villageId } = event;
+        const { villageId, troops } = event;
+        const { target, errors } = validateOccupationTarget(database, event);
 
-        const tileExists = database.selectValue({
-          sql: selectMovementTargetExistsQuery,
-          bind: { $target_tile_id: targetTileId },
-          schema: coercedBooleanSchema,
-        });
-
-        const errors = tileExists ? [] : ['Target tile does not exist'];
-
-        const oasisStatus = database.selectObject({
-          sql: selectOasisOccupationTargetQuery,
-          bind: { $target_tile_id: targetTileId, $village_id: villageId },
-          schema: oasisOccupationTargetRowSchema,
-        });
-
-        if (oasisStatus?.is_oasis) {
-          if (oasisStatus.is_occupied_by_you) {
-            errors.push('Oasis is already occupied by you');
-          }
-
-          const { occupiedOases, occupiedOasisSlots } = database.selectObject({
-            sql: selectOasisOccupationSlotsQuery,
-            bind: {
-              $village_id: villageId,
-            },
-            schema: oasisOccupationSlotsRowSchema,
-          })!;
-
-          if (occupiedOases >= (occupiedOasisSlots ?? 0)) {
-            errors.push('No free oasis occupation slots available');
-          }
-
-          const hasHero = troops.HERO !== undefined;
-
-          if (!hasHero) {
-            errors.push('Hero must be present in selected troops');
-          }
-        } else {
-          errors.push('Target must be an oasis');
+        if (!target) {
+          return errors;
         }
 
-        if (errors.length === 0) {
-          errors.push(...validateTroopDeparture(database, event));
+        if (!hasFreeOasisSlot(database, villageId)) {
+          errors.push('No free oasis occupation slots available');
         }
 
-        return errors;
+        if (troops.HERO !== 1) {
+          errors.push('Hero must be present in selected troops');
+        }
+
+        return errors.length ? errors : validateTroopDeparture(database, event);
       },
       duration: () => {
         return getMovementDuration(database, () => {
@@ -110,5 +45,38 @@ export const oasisOccupationMovementResolver =
         removeTroops(database, originTileId, originTileId, troops);
       },
     }),
-    resolveOasisOccupationMovement,
+    (database, event, createEvents) => {
+      const { originTileId, targetTileId, resolvesAt, villageId } = event;
+      const { target, errors } = validateOccupationTarget(database, event);
+
+      if (!target || errors.length > 0) {
+        createReturnMovement(database, createEvents, event, event.troops);
+
+        return {
+          affectedVillageIds: [villageId],
+          affectedTileIds: [originTileId, targetTileId],
+        };
+      }
+
+      const { survivors, reinforcementTileIds } = fightForOasis(
+        database,
+        event,
+        target.ownerVillageId,
+      );
+
+      scheduleOasisRepopulationIfEligible(
+        createEvents,
+        database,
+        targetTileId,
+        resolvesAt,
+        'clear',
+      );
+
+      createReturnMovement(database, createEvents, event, survivors);
+
+      return {
+        affectedVillageIds: [villageId, target.ownerVillageId],
+        affectedTileIds: [originTileId, targetTileId, ...reinforcementTileIds],
+      };
+    },
   );

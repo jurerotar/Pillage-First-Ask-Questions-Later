@@ -100,3 +100,17 @@ export const resolveMission = (
 
   return ret;
 };
+
+export const getRepopulationCount = (
+  database: DbFacade,
+  targetTileId: number,
+) => {
+  return database.selectValue({
+    sql: `
+      SELECT COUNT(*) FROM events
+      WHERE type = 'oasisRepopulation' AND meta ->> '$.oasisTileId' = $tile
+    `,
+    bind: { $tile: targetTileId },
+    schema: z.number(),
+  });
+};

@@ -10,18 +10,7 @@ import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { ANIMAL_CAGE_ITEM_ID } from '@pillage-first/game-assets/utils/hunters-lodge';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { createEvents } from '../../../../utils/create-event';
-import { resolveMission } from './troop-movement-helpers';
-
-const getRepopulationCount = (database: DbFacade, targetTileId: number) => {
-  return database.selectValue({
-    sql: `
-      SELECT COUNT(*) FROM events
-      WHERE type = 'oasisRepopulation' AND meta ->> '$.oasisTileId' = $tile
-    `,
-    bind: { $tile: targetTileId },
-    schema: z.number(),
-  });
-};
+import { getRepopulationCount, resolveMission } from './troop-movement-helpers';
 
 const sendHeroWithCages = (
   database: DbFacade,

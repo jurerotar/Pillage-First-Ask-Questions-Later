@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   calculateLoyaltyIncreaseInterval,
+  calculateOasisLoyaltyReduction,
   getLoyaltyAt,
   getNextLoyaltyIncreaseAt,
 } from '../loyalty';
@@ -44,4 +45,14 @@ test('the countdown advances with loyalty and stops at 100', () => {
     loyalty: 100,
     nextLoyaltyIncreaseAt: null,
   });
+});
+
+test('unclaimed oases lose all loyalty in one victory', () => {
+  expect(calculateOasisLoyaltyReduction(0)).toBe(100);
+});
+
+test('loyalty falls faster when the defending village holds more oases', () => {
+  expect(calculateOasisLoyaltyReduction(1)).toBe(40);
+  expect(calculateOasisLoyaltyReduction(2)).toBe(60);
+  expect(calculateOasisLoyaltyReduction(3)).toBe(100);
 });

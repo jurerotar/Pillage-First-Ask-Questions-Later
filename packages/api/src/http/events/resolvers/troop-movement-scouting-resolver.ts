@@ -1,14 +1,12 @@
 import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
-import {
-  type TroopAmounts,
-  troopEntries,
-} from '@pillage-first/types/models/troop';
+import { troopEntries } from '@pillage-first/types/models/troop';
 import { resolveScouting } from '../../../combat-engine';
 import { getScoutingInput } from '../../../utils/combat';
 import { removeTroopWheatConsumption } from '../../../utils/reinforcements';
 import { reportScoutingMission } from '../../../utils/scouting';
 import {
+  createReturnMovement,
   getMovementDuration,
   getTravelDuration,
   isVillageOrOasis,
@@ -60,23 +58,11 @@ export const scoutingMovementResolver =
         affectedTileIds: [originTileId, targetTileId],
       };
 
-      const returnScouts = (troops: TroopAmounts) => {
-        createEvents<'troopMovementReturn'>(database, {
-          type: 'troopMovementReturn',
-          originalMovementType: event.type,
-          startsAt: resolvesAt,
-          villageId,
-          originTileId: targetTileId,
-          targetTileId: originTileId,
-          troops,
-        });
-
-        return affected;
-      };
-
       // A village may have disappeared while the scouts were travelling.
       if (!isVillageOrOasis(database, targetTileId)) {
-        return returnScouts(event.troops);
+        createReturnMovement(database, createEvents, event, event.troops);
+
+        return affected;
       }
 
       const input = getScoutingInput(database, event);
@@ -100,6 +86,8 @@ export const scoutingMovementResolver =
         );
       }
 
-      return successful ? returnScouts(survivors) : affected;
+      createReturnMovement(database, createEvents, event, survivors);
+
+      return affected;
     },
   );
