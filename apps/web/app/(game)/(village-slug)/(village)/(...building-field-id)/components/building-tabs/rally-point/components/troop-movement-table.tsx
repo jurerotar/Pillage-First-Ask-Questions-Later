@@ -49,6 +49,10 @@ const getMovementLabel = (
       return outgoing ? t('Raid against') : t('Raid from');
     case 'troopMovementReturn':
       return t('Return from');
+    case 'troopMovementScouting':
+      return t('Scouting');
+    case 'troopMovementAnimalCapture':
+      return t('Capture animals');
     case 'troopMovementOasisOccupation':
       return t('Occupy oasis');
     case 'troopMovementFindNewVillage':

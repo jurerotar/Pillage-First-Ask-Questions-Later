@@ -12,6 +12,7 @@ import {
   gatherersHutExpeditionsCacheKey,
   heroCacheKey,
   heroInventoryCacheKey,
+  heroLoadoutCacheKey,
   loyaltyCacheKey,
   oasisAnimalFinderCacheKey,
   occupiableOasisInRangeCacheKey,
@@ -191,6 +192,20 @@ export const cachesToClearOnResolve: Handlers = {
       ...affectedTileIds.map((tileId) => [villageTroopsCacheKey, tileId]),
     ];
   },
+  troopMovementScouting: ({ affectedVillageIds }) => [
+    [troopMovementsCacheKey],
+    ...getVillageUnitCountQueryKeys(affectedVillageIds),
+  ],
+  troopMovementAnimalCapture: ({ affectedVillageIds, affectedTileIds }) => [
+    [heroLoadoutCacheKey],
+    [heroCacheKey],
+    [heroInventoryCacheKey],
+    [oasisAnimalFinderCacheKey],
+    [troopMovementsCacheKey],
+    ...getVillageUnitCountQueryKeys(affectedVillageIds),
+    ...affectedTileIds.map((tileId) => [tileTroopsCacheKey, tileId]),
+    ...affectedTileIds.map((tileId) => [villageTroopsCacheKey, tileId]),
+  ],
   troopMovementOasisOccupation: ({ affectedVillageIds }) => {
     return [
       [farmListsCacheKey],

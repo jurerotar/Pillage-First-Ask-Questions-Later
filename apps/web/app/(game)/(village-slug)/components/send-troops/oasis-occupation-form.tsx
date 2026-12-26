@@ -38,8 +38,7 @@ export const OasisOccupationForm = () => {
     formOptions: {
       defaultValues: oasisOccupationDefaultValues,
     },
-    getMovementValidationType: () => 'oasisOccupation',
-    getEventType: () => 'troopMovementOasisOccupation',
+    getMission: () => ({ type: 'troopMovementOasisOccupation' }),
     onSuccess: () => {
       if (preferences.isAutomaticNavigationAfterSendUnitsEnabled) {
         navigate('..', { relative: 'path' });

@@ -6,11 +6,12 @@ import { ReinforcementRelocationActionSelector } from 'app/(game)/(village-slug)
 import { SendTroopsModalContent } from 'app/(game)/(village-slug)/components/send-troops/components/send-troops-modal';
 import { useFoundNewVillageTroopForm } from 'app/(game)/(village-slug)/components/send-troops/hooks/use-found-new-village-troop-form';
 import { useReinforcementRelocationTroopForm } from 'app/(game)/(village-slug)/components/send-troops/hooks/use-reinforcement-relocation-troop-form';
+import type { BattleType } from 'app/(game)/(village-slug)/components/send-troops/utils/attack-raid-form';
 import { Dialog, DialogContent } from 'app/components/ui/dialog';
 
 export type MapSendTroopsAction = {
   mode: 'attack-or-raid' | 'found-new-village' | 'reinforcement';
-  offensiveAction?: 'attack' | 'raid';
+  type?: BattleType;
   isOffensiveActionSelectionEnabled?: boolean;
   isRelocationEnabled?: boolean;
   targetTileId: Tile['id'];
@@ -163,7 +164,7 @@ export const MapSendTroopsModal = ({
     return null;
   }
 
-  const key = `${action.mode}-${action.targetTileId}-${action.offensiveAction ?? 'attack'}-${action.isOffensiveActionSelectionEnabled ?? true}-${action.isRelocationEnabled ?? true}`;
+  const key = `${action.mode}-${action.targetTileId}-${action.type ?? 'troopMovementAttack'}-${action.isOffensiveActionSelectionEnabled ?? true}-${action.isRelocationEnabled ?? true}`;
 
   if (action.mode === 'found-new-village') {
     return (
@@ -180,7 +181,7 @@ export const MapSendTroopsModal = ({
     return (
       <AttackRaidModal
         key={key}
-        action={action.offensiveAction}
+        type={action.type}
         isActionSelectionEnabled={action.isOffensiveActionSelectionEnabled}
         isOpen={isOpen}
         onClose={onClose}

@@ -15,6 +15,7 @@ import type {
   OccupiedOccupiableTile,
   Tile,
 } from '@pillage-first/types/models/tile';
+import { isOffensiveTroopMovementType } from '@pillage-first/utils/guards/event';
 import {
   isOasisTile,
   isOccupiableOasisTile,
@@ -769,6 +770,8 @@ const TileModalMovements = ({ tile }: TileModalProps) => {
     troopMovementFindNewVillage: t('Settlers'),
     troopMovementAttack: t('Attack'),
     troopMovementRaid: t('Raid'),
+    troopMovementScouting: t('Scouting'),
+    troopMovementAnimalCapture: t('Capture animals'),
     troopMovementOasisOccupation: t('Oasis occupation'),
   };
 
@@ -781,10 +784,7 @@ const TileModalMovements = ({ tile }: TileModalProps) => {
       <ul className="flex max-h-[min(20rem,50dvh)] flex-col divide-y divide-border overflow-y-auto overscroll-contain">
         {pagination.currentPageItems.map((movement) => {
           const isIncoming = movement.targetTileId === tile.id;
-          const isOffensive =
-            movement.type === 'troopMovementAttack' ||
-            movement.type === 'troopMovementRaid' ||
-            movement.type === 'troopMovementOasisOccupation';
+          const isOffensive = isOffensiveTroopMovementType(movement.type);
           const icon =
             movement.type === 'troopMovementFindNewVillage'
               ? 'findNewVillage'

@@ -48,12 +48,12 @@ export const useReinforcementRelocationTroopForm = ({
     formOptions: {
       defaultValues,
     },
-    getMovementValidationType: (data) =>
-      data.action === 'reinforcement' ? 'reinforcements' : 'relocation',
-    getEventType: (data) =>
-      data.action === 'reinforcement'
-        ? 'troopMovementReinforcements'
-        : 'troopMovementRelocation',
+    getMission: (data) => ({
+      type:
+        data.action === 'reinforcement'
+          ? 'troopMovementReinforcements'
+          : 'troopMovementRelocation',
+    }),
     onSuccess,
   });
 

@@ -434,7 +434,7 @@ const MapPageContents = () => {
 
               openMapSendTroopsModal({
                 mode: 'attack-or-raid',
-                offensiveAction: isOasis ? 'raid' : 'attack',
+                type: isOasis ? 'troopMovementRaid' : 'troopMovementAttack',
                 isOffensiveActionSelectionEnabled: !isOasis,
                 targetTileId: tile.id,
               });

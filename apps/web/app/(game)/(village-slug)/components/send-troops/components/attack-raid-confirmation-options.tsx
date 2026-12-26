@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import type { z } from 'zod';
 import type { Building } from '@pillage-first/types/models/building';
 import { UnitTableContentRow } from 'app/(game)/components/unit-table';
 import {
@@ -12,11 +11,12 @@ import {
   FormLabel,
 } from 'app/components/ui/form';
 import { RadioGroup, RadioGroupItem } from 'app/components/ui/radio-group';
-import type { AttackRaidConfirmationOption } from '../hooks/use-attack-raid-troop-form';
-import type { attackRaidFormSchema } from '../utils/schema';
+import type {
+  AttackRaidConfirmationOption,
+  AttackRaidFormValues,
+  BattleType,
+} from '../utils/attack-raid-form';
 import { CatapultTargetSelect } from './catapult-target-select';
-
-type AttackRaidFormValues = z.infer<typeof attackRaidFormSchema>;
 
 type AttackRaidConfirmationOptionsProps = {
   confirmationOption: AttackRaidConfirmationOption;
@@ -94,12 +94,16 @@ const CatapultTargetSelector = ({
   );
 };
 
-const HeroOasisAnimalActionSelector = () => {
+type AnimalCaptureSelectorProps = {
+  battleType: BattleType;
+};
+
+const AnimalCaptureSelector = ({ battleType }: AnimalCaptureSelectorProps) => {
   const { t } = useTranslation();
 
   return (
     <FormField
-      name="heroOasisAnimalAction"
+      name="type"
       render={({ field }) => (
         <FormItem>
           <FormControl>
@@ -110,7 +114,7 @@ const HeroOasisAnimalActionSelector = () => {
             >
               <FormItem className="flex items-center gap-x-2 gap-y-0">
                 <FormControl>
-                  <RadioGroupItem value="battle" />
+                  <RadioGroupItem value={battleType} />
                 </FormControl>
                 <FormLabel className="font-normal">
                   {t('Fight the animals')}
@@ -118,7 +122,7 @@ const HeroOasisAnimalActionSelector = () => {
               </FormItem>
               <FormItem className="flex items-center gap-x-2 gap-y-0">
                 <FormControl>
-                  <RadioGroupItem value="capture" />
+                  <RadioGroupItem value="troopMovementAnimalCapture" />
                 </FormControl>
                 <FormLabel className="font-normal">
                   {t('Use equipped cages to capture animals')}
@@ -148,8 +152,11 @@ export const AttackRaidConfirmationOptions = ({
   switch (confirmationOption.type) {
     case 'scoutingTarget':
       return renderRow(t('Target'), <ScoutingTargetSelector />);
-    case 'heroOasisAnimalAction':
-      return renderRow(t('Action'), <HeroOasisAnimalActionSelector />);
+    case 'troopMovementAnimalCapture':
+      return renderRow(
+        t('Action'),
+        <AnimalCaptureSelector battleType={confirmationOption.battleType} />,
+      );
     case 'catapultTargets':
       return renderRow(
         t('Target'),

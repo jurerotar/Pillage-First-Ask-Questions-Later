@@ -9,13 +9,15 @@ import {
 } from 'react-hook-form';
 import { useSearchParams } from 'react-router';
 import { z } from 'zod';
-import type { TroopMovementEventType } from '@pillage-first/types/models/game-event';
 import type { Unit } from '@pillage-first/types/models/unit';
 import { useValidateTroopMovement } from 'app/(game)/(village-slug)/components/send-troops/hooks/use-validate-troop-movement';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
-import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
+import {
+  type TroopMission,
+  useVillageTroops,
+} from 'app/(game)/(village-slug)/hooks/use-village-troops';
 import type { BaseTroopFormValues, UnitSelection } from '../utils/schema';
 import {
   createTroopFormTargetFromCoordinates,
@@ -121,47 +123,20 @@ export const useTroopForm = <T extends FieldValues & BaseTroopFormValues>(
   const getBaseEventArgs = (data: T) => ({
     troops: getSelectedTroopAmounts(data.units),
     targetTileId: data.target.tileId,
-    ...('scoutingTarget' in data && data.scoutingTarget !== undefined
-      ? { scoutingTarget: data.scoutingTarget }
-      : {}),
     ...('catapultTargets' in data &&
     data.catapultTargets !== undefined &&
     data.catapultTargets.length > 0
       ? { catapultTargets: data.catapultTargets }
       : {}),
-    ...('heroOasisAnimalAction' in data &&
-    data.heroOasisAnimalAction !== undefined
-      ? { heroOasisAnimalAction: data.heroOasisAnimalAction }
-      : {}),
   });
 
-  const validateTroopMovementAsync = async (
-    data: T,
-    movementType:
-      | 'reinforcements'
-      | 'relocation'
-      | 'findNewVillage'
-      | 'attack'
-      | 'raid'
-      | 'oasisOccupation',
-  ) => {
-    const movementTypeMap = {
-      reinforcements: 'troopMovementReinforcements',
-      relocation: 'troopMovementRelocation',
-      findNewVillage: 'troopMovementFindNewVillage',
-      attack: 'troopMovementAttack',
-      raid: 'troopMovementRaid',
-      oasisOccupation: 'troopMovementOasisOccupation',
-    } as const satisfies Record<string, TroopMovementEventType>;
-
-    const type = movementTypeMap[movementType];
-
+  const validateTroopMovementAsync = async (data: T, mission: TroopMission) => {
     const { troops, targetTileId } = getBaseEventArgs(data);
 
     const { errors } = await validateTroopMovement({
       troops,
       targetTileId,
-      type,
+      ...mission,
       originTileId: currentVillage.tileId,
     });
 

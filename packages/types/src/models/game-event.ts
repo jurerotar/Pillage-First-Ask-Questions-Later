@@ -111,10 +111,6 @@ export const scoutingTargetSchema = z.enum([
 
 export type ScoutingTarget = z.infer<typeof scoutingTargetSchema>;
 
-export const heroOasisAnimalActionSchema = z.enum(['battle', 'capture']);
-
-export type HeroOasisAnimalAction = z.infer<typeof heroOasisAnimalActionSchema>;
-
 export const catapultTargetSchema = z.union([
   buildingIdSchema,
   z.literal('random'),

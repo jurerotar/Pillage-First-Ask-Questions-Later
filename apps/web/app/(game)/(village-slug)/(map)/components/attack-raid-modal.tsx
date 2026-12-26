@@ -6,7 +6,7 @@ import { Dialog, DialogContent } from 'app/components/ui/dialog';
 
 type AttackRaidModalProps = Pick<
   AttackRaidFormContentProps,
-  'action' | 'isActionSelectionEnabled'
+  'type' | 'isActionSelectionEnabled'
 > & {
   isOpen: boolean;
   onClose: () => void;
@@ -14,7 +14,7 @@ type AttackRaidModalProps = Pick<
 };
 
 export const AttackRaidModal = ({
-  action,
+  type,
   isActionSelectionEnabled,
   isOpen,
   onClose,
@@ -27,7 +27,7 @@ export const AttackRaidModal = ({
     >
       <DialogContent>
         <AttackRaidFormContent
-          action={action}
+          type={type}
           isActionSelectionEnabled={isActionSelectionEnabled}
           targetTileId={targetTileId}
           onSuccess={onClose}

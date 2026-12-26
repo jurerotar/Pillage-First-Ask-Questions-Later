@@ -3,7 +3,6 @@ import { use, useCallback } from 'react';
 import type {
   CatapultTarget,
   GameEvent,
-  HeroOasisAnimalAction,
   ScoutingTarget,
   TroopMovementEventType,
 } from '@pillage-first/types/models/game-event';
@@ -20,20 +19,21 @@ import {
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 
-export type SendTroopsEventType = Exclude<
+type SendTroopsEventType = Exclude<
   TroopMovementEventType,
   'troopMovementReturn' | 'troopMovementAdventure'
 >;
 
-type SendTroopsArgs = {
+export type TroopMission =
+  | { type: 'troopMovementScouting'; scoutingTarget: ScoutingTarget }
+  | { type: Exclude<SendTroopsEventType, 'troopMovementScouting'> };
+
+type SendTroopsArgs = TroopMission & {
   villageId?: Village['id'];
   originTileId?: Village['tileId'];
-  type: SendTroopsEventType;
   troops: GameEvent<'troopMovementReinforcements'>['troops'];
   targetTileId: Village['tileId'];
-  scoutingTarget?: ScoutingTarget;
   catapultTargets?: CatapultTarget[];
-  heroOasisAnimalAction?: HeroOasisAnimalAction;
 };
 
 type RelocateReinforcementsArgs = {
@@ -91,25 +91,15 @@ export const useVillageTroops = () => {
 
   const { mutate: sendTroops } = useMutation({
     mutationFn: async ({
-      targetTileId,
-      type,
-      troops,
       villageId,
       originTileId,
-      scoutingTarget,
-      catapultTargets,
-      heroOasisAnimalAction,
+      ...movement
     }: SendTroopsArgs) => {
       await apiClient.post('/events', {
         body: {
           villageId: villageId ?? currentVillage.id,
           originTileId: originTileId ?? currentVillage.tileId,
-          type,
-          targetTileId,
-          troops,
-          scoutingTarget,
-          catapultTargets,
-          heroOasisAnimalAction,
+          ...movement,
         },
       });
     },

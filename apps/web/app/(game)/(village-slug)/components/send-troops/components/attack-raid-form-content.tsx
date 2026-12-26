@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Tile } from '@pillage-first/types/models/tile';
 import { useAttackRaidTroopForm } from '../hooks/use-attack-raid-troop-form';
+import type { BattleType } from '../utils/attack-raid-form';
 import { AttackRaidActionSelector } from './attack-raid-action-selector';
 import { AttackRaidConfirmationOptions } from './attack-raid-confirmation-options';
 import {
@@ -10,7 +11,7 @@ import {
 import { TroopSelectionForm } from './troop-selection-form';
 
 export type AttackRaidFormContentProps = {
-  action?: 'attack' | 'raid';
+  type?: BattleType;
   isActionSelectionEnabled?: boolean;
   targetTileId?: Tile['id'];
   onClose?: () => void;
@@ -18,7 +19,7 @@ export type AttackRaidFormContentProps = {
 };
 
 export const AttackRaidFormContent = ({
-  action,
+  type,
   isActionSelectionEnabled = true,
   targetTileId,
   onClose,
@@ -38,13 +39,19 @@ export const AttackRaidFormContent = ({
     onFormSubmit,
     tribe,
   } = useAttackRaidTroopForm({
-    action,
+    type,
     targetTileId,
     onSuccess,
   });
 
-  const confirmationTitle =
-    formData?.action === 'attack' ? t('Attack') : t('Raid');
+  const titles = {
+    troopMovementAttack: t('Attack'),
+    troopMovementRaid: t('Raid'),
+    troopMovementScouting: t('Scouting'),
+    troopMovementAnimalCapture: t('Capture animals'),
+  };
+
+  const confirmationTitle = titles[form.watch('type')];
 
   const confirmationProps = {
     onConfirm,
