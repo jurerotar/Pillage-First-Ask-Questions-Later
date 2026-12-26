@@ -3,6 +3,10 @@ import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { createTrapperCageProductionEventMock } from '@pillage-first/mocks/event';
 import type { EventApiNotificationEvent } from '@pillage-first/types/api-events';
+import {
+  createEvents,
+  createFollowUpEvents,
+} from '../../../../utils/create-event';
 import { insertEvents } from '../../../../utils/insert-events';
 import * as notifications from '../../../../worker/notification-port';
 import { resolveEvent } from '../../resolve-event';
@@ -11,7 +15,7 @@ import {
   COMMIT_BATCH_SIZE,
   createSchedulerDataSource,
 } from '../scheduler-data-source';
-import { triggerKick } from '../scheduler-signal';
+import { takeNeedsRescan } from '../scheduler-signal';
 
 vi.mock('../../resolve-event', () => ({ resolveEvent: vi.fn() }));
 
@@ -160,6 +164,49 @@ test('getPastEventIds orders by resolution time, then ID', async () => {
   ]);
 });
 
+const returnMovement = {
+  type: 'troopMovementReturn',
+  originalMovementType: 'troopMovementRaid',
+  villageId: 1,
+  originTileId: 2,
+  targetTileId: 1,
+  troops: { LEGIONNAIRE: 1 },
+  startsAt: 1000,
+  duration: 1000,
+} as const;
+
+test('an external event due exactly now wakes the scheduler without reading the next deadline', async () => {
+  using context = await setup();
+  using _clock = vi.spyOn(Date, 'now').mockReturnValue(2000);
+  using selectValue = vi.spyOn(context.database, 'selectValue');
+
+  resetSchedulerForTesting();
+  createEvents<'troopMovementReturn'>(context.database, returnMovement);
+
+  expect(takeNeedsRescan()).toBe(true);
+  expect(selectValue).not.toHaveBeenCalled();
+});
+
+test('future external events wake the scheduler only when they advance the deadline', async () => {
+  using context = await setup();
+  using _clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  const scheduleReturn = (duration: number) =>
+    createEvents<'troopMovementReturn'>(context.database, {
+      ...returnMovement,
+      duration,
+    });
+
+  resetSchedulerForTesting();
+  scheduleReturn(2000);
+  expect(takeNeedsRescan()).toBe(true);
+
+  scheduleReturn(3000);
+  expect(takeNeedsRescan()).toBe(false);
+
+  scheduleReturn(1000);
+  expect(takeNeedsRescan()).toBe(true);
+});
+
 test('rescans inside the transaction and resolves an inserted follow-up before the rest', async () => {
   using context = await setup();
   using _clock = vi.spyOn(Date, 'now').mockReturnValue(4000);
@@ -188,18 +235,11 @@ test('rescans inside the transaction and resolves an inserted follow-up before t
   resolver.mockImplementation((tx, id) => {
     tx.exec({ sql: 'DELETE FROM events WHERE id = $id;', bind: { $id: id } });
     if (id === first) {
-      insertEvents(tx, [
-        createTrapperCageProductionEventMock({
-          villageId: 1,
-          startsAt: 1000,
-          duration: 1000,
-        }),
-      ]);
+      createFollowUpEvents<'troopMovementReturn'>(tx, returnMovement);
       followUpId = tx.selectValue({
         sql: 'SELECT id FROM events WHERE resolves_at = 2000;',
         schema: z.number(),
       });
-      triggerKick();
     }
   });
 
@@ -218,6 +258,49 @@ test('rescans inside the transaction and resolves an inserted follow-up before t
   ]);
   expect(source.getPastEventIds(Date.now())).toStrictEqual([]);
   expect(transaction).toHaveBeenCalledTimes(1);
+});
+
+test('schedules a future return ahead of a later event without rescanning the batch', async () => {
+  using context = await setup();
+  const { database, resolver, source } = context;
+
+  insertEvents(database, [
+    createTrapperCageProductionEventMock({
+      villageId: 1,
+      startsAt: 0,
+      duration: 1000,
+    }),
+    createTrapperCageProductionEventMock({
+      villageId: 1,
+      startsAt: 0,
+      duration: 3000,
+    }),
+  ]);
+
+  resolver.mockImplementation((tx, id) => {
+    tx.exec({ sql: 'DELETE FROM events WHERE id = $id;', bind: { $id: id } });
+
+    if (Date.now() === 1000) {
+      createFollowUpEvents<'troopMovementReturn'>(tx, returnMovement);
+      expect(takeNeedsRescan()).toBe(false);
+    }
+  });
+
+  vi.useFakeTimers({ now: 1000 });
+  resetSchedulerForTesting();
+
+  try {
+    scheduleNextEvent(source);
+    expect(source.getNextEvent()?.resolvesAt).toBe(2000);
+
+    vi.advanceTimersByTime(1000);
+
+    expect(resolver).toHaveBeenCalledTimes(2);
+    expect(source.getNextEvent()?.resolvesAt).toBe(3000);
+  } finally {
+    resetSchedulerForTesting();
+    vi.useRealTimers();
+  }
 });
 
 test('getNextEvent includes overdue events and breaks ties by ID', async () => {

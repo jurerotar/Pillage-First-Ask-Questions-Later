@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import type { EventApiNotificationEvent } from '@pillage-first/types/api-events';
 import { createEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type {
@@ -6,10 +5,13 @@ import type {
   GameEventType,
 } from '@pillage-first/types/models/game-event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import type { EventCreationArgs } from '../http/events/resolver';
+import type { CreateEvents, EventCreationArgs } from '../http/events/resolver';
 import { getEventResolver } from '../http/events/resolver-registry';
-import { triggerKick } from '../http/events/scheduler/scheduler-signal';
-import { selectNextEventQuery } from '../queries/event-queries';
+import {
+  markNeedsRescan,
+  triggerKick,
+} from '../http/events/scheduler/scheduler-signal';
+import { selectNextEventResolutionQuery } from '../queries/event-queries';
 import {
   areWorkerNotificationsEnabled,
   postWorkerMessage,
@@ -18,18 +20,21 @@ import { subtractResourceSiteResourcesAt } from './resource-site';
 import { getVillageTileId } from './village';
 import { numberSchema } from './zod/primitive-schemas';
 
-const createEventsSchema = z.strictObject({
-  id: numberSchema,
-  resolvesAt: numberSchema,
-});
+export const createEvents: CreateEvents = (database, args) => {
+  createEventsInternal(database, args, 'external');
+};
 
-export const createEvents = <T extends GameEventType>(
+export const createFollowUpEvents: CreateEvents = (database, args) => {
+  createEventsInternal(database, args, 'followUp');
+};
+
+const createEventsInternal = <T extends GameEventType>(
   database: DbFacade,
   args: EventCreationArgs<T>,
+  source: 'external' | 'followUp',
 ) => {
   const parsedArgs = createEventDtoSchema.parse(args);
 
-  let { startsAt, duration } = parsedArgs;
   const now = Date.now();
 
   const resolver = getEventResolver(parsedArgs.type).create(
@@ -44,9 +49,9 @@ export const createEvents = <T extends GameEventType>(
   }
 
   const eventCost = resolver.cost();
+  const startsAt = parsedArgs.startsAt ?? resolver.startTime();
 
   if (eventCost.some((cost) => cost > 0)) {
-    startsAt ??= resolver.startTime();
     const eventResourceSubtractionTimestamp = resolver.chargeAt(startsAt);
 
     const { villageId } = parsedArgs;
@@ -71,18 +76,21 @@ export const createEvents = <T extends GameEventType>(
     );
   }
 
-  startsAt ??= resolver.startTime();
-  duration ??= Math.ceil(resolver.duration(startsAt));
+  const duration =
+    parsedArgs.duration ?? Math.ceil(resolver.duration(startsAt));
+  const createdImmediate = startsAt + duration <= now;
 
-  // read current next event BEFORE we insert, using the same "now" snapshot
-  const currentNext = database.selectObject({
-    sql: selectNextEventQuery,
-    bind: { $now: now },
-    schema: createEventsSchema,
-  });
+  // The scheduler already reads the next deadline after resolving events.
+  const nextResolutionAt =
+    source === 'external' && !createdImmediate
+      ? database.selectValue({
+          sql: selectNextEventResolutionQuery,
+          bind: { $now: now },
+          schema: numberSchema,
+        })
+      : undefined;
 
-  const events = resolver.insert(startsAt, duration, now);
-  const [earliestEvent] = events;
+  const [earliestEvent] = resolver.insert(startsAt, duration, now);
 
   if (areWorkerNotificationsEnabled()) {
     postWorkerMessage({
@@ -94,12 +102,18 @@ export const createEvents = <T extends GameEventType>(
     } satisfies EventApiNotificationEvent);
   }
 
-  const createdImmediate = events.some((event) => event.resolvesAt <= now);
+  if (source === 'followUp') {
+    // A due follow-up can precede the remaining IDs in the current batch.
+    if (createdImmediate) {
+      markNeedsRescan();
+    }
+    return;
+  }
 
   if (
     createdImmediate ||
-    !currentNext ||
-    earliestEvent.resolvesAt < currentNext.resolvesAt
+    nextResolutionAt === undefined ||
+    earliestEvent.resolvesAt < nextResolutionAt
   ) {
     triggerKick();
   }

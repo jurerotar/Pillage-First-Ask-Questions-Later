@@ -4,8 +4,8 @@ export const selectEventByIdQuery = `
   WHERE id = $event_id;
 `;
 
-export const selectNextEventQuery = `
-  SELECT id, resolves_at AS resolvesAt
+export const selectNextEventResolutionQuery = `
+  SELECT resolves_at
   FROM
     events
   WHERE

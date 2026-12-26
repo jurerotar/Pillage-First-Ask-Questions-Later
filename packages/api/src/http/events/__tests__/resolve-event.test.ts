@@ -4,7 +4,7 @@ import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { createTrapperCageProductionEventMock } from '@pillage-first/mocks/event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
-import { createEvents } from '../../../utils/create-event';
+import { createFollowUpEvents } from '../../../utils/create-event';
 import * as notifications from '../../../worker/notification-port';
 import { resolveEvent } from '../resolve-event';
 import { trapperCageProductionResolver } from '../resolvers/trapper-cage-production-resolver';
@@ -65,7 +65,7 @@ test('passes the typed event to its resolver', async () => {
   expect(resolver).toHaveBeenCalledExactlyOnceWith(
     database,
     event,
-    createEvents,
+    createFollowUpEvents,
   );
 });
 

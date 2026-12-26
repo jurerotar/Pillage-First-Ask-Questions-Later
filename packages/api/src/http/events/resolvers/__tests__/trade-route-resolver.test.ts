@@ -156,7 +156,7 @@ describe('trade route', () => {
 
     const route = prepareRoute(database);
 
-    checkRoute(database, route, { statements: 16, wood: 400, transfers: 1 });
+    checkRoute(database, route, { statements: 14, wood: 400, transfers: 1 });
   });
 
   test('skips departure when no wood exceeds the reserve', async () => {
@@ -164,7 +164,7 @@ describe('trade route', () => {
 
     const route = prepareRoute(database, 500);
 
-    checkRoute(database, route, { statements: 6, wood: 500, transfers: 0 });
+    checkRoute(database, route, { statements: 5, wood: 500, transfers: 0 });
   });
 
   test('skips departure when the only merchant is returning', async () => {
@@ -184,7 +184,7 @@ describe('trade route', () => {
       }),
     ]);
 
-    checkRoute(database, route, { statements: 7, wood: 500, transfers: 1 });
+    checkRoute(database, route, { statements: 6, wood: 500, transfers: 1 });
   });
 
   test('skips departure when the target changes ownership', async () => {
@@ -196,7 +196,7 @@ describe('trade route', () => {
       bind: { $player_id: PLAYER_ID, $id: route.target.id },
     });
 
-    checkRoute(database, route, { statements: 4, wood: 500, transfers: 0 });
+    checkRoute(database, route, { statements: 3, wood: 500, transfers: 0 });
   });
 
   const prepareInactiveRoute = (
