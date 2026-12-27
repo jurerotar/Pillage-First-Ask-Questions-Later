@@ -17,7 +17,7 @@ import type {
   getWoundedTroopsByVillageSchema,
 } from '../schemas/player-schemas';
 
-export const mapPlayerVillage = (
+const mapPlayerVillage = (
   row: Pick<
     z.infer<typeof getVillagesByPlayerSchema>,
     | 'id'

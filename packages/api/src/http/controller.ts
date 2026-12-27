@@ -12,7 +12,7 @@ type JsonRequestBody = {
   };
 };
 
-export type ControllerOperation = {
+type ControllerOperation = {
   summary?: string;
   requestParams?: {
     path?: z.core.$ZodType;

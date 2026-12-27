@@ -1,14 +1,13 @@
 import { z } from 'zod';
 import { effectSchema } from '@pillage-first/types/models/effect';
 
-export const apiEffectSchema = effectSchema;
-
 export const apiEffectsJsonSchema = z
   .string()
   .transform((value) => JSON.parse(value))
-  .pipe(z.array(apiEffectSchema));
+  .pipe(z.array(effectSchema));
 
-const effectFields = apiEffectSchema.shape;
+const effectFields = effectSchema.shape;
+
 const resourceEffectRowSchema = z
   .tuple([
     effectFields.id,

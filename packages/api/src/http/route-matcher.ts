@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import type { RequestContext } from '@pillage-first/types/api-request';
-import { compiledApiRoutes } from './api-routes';
+import { apiRoutes } from './api-routes';
 import { type Controller, getJsonRequestBodySchema } from './controller';
+import type { createRoute } from './route';
+
+const compiledApiRoutes: readonly ReturnType<typeof createRoute>[] = apiRoutes;
 
 const getFirstPathSegment = (path: string) => {
   const startIndex = path.startsWith('/') ? 1 : 0;

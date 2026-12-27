@@ -7,6 +7,7 @@ import {
   reportListingDtoSchema,
   reportScopeSchema,
 } from '@pillage-first/types/dtos/report';
+import { battleSiegeResultSchema } from '@pillage-first/types/models/battle';
 import {
   movementReportUnitSchema,
   reportTagSchema,
@@ -51,7 +52,6 @@ import {
 import {
   adventureReportRowSchema,
   battleReportRowSchema,
-  battleReportSiegeResultRowSchema,
   gatheringExpeditionReportRowSchema,
   getReportListingsRowSchema,
   getReportTypeRowSchema,
@@ -172,7 +172,7 @@ export const getReport = createController('/reports/:reportId', {
     const siegeResults = database.selectObjects({
       sql: selectBattleReportSiegeResultsQuery,
       bind,
-      schema: battleReportSiegeResultRowSchema,
+      schema: battleSiegeResultSchema,
     });
 
     return mapBattleReportRowToDto(rows, siegeResults);

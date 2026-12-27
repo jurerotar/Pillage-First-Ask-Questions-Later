@@ -9,12 +9,6 @@ export const updateHeroVillageByCurrentVillageQuery = `
     );
 `;
 
-export const selectHeroSpeedQuery = `
-  SELECT speed
-  FROM heroes
-  LIMIT 1;
-`;
-
 export const selectHeroIdByPlayerIdQuery = `
   SELECT id
   FROM heroes

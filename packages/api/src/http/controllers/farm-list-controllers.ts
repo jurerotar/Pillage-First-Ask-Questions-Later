@@ -23,10 +23,7 @@ import {
 } from '../../queries/farm-list-queries';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
-import {
-  farmListDetailsRowSchema,
-  farmListSchema,
-} from './schemas/farm-list-schemas';
+import { farmListDetailsRowSchema } from './schemas/farm-list-schemas';
 
 export const getMeFarmLists = createController('/me/farm-lists', {
   summary: 'Get player farm lists',
@@ -35,7 +32,7 @@ export const getMeFarmLists = createController('/me/farm-lists', {
   return database.selectObjects({
     sql: selectPlayerFarmListsQuery,
     bind: { $player_id: playerId },
-    schema: farmListSchema,
+    schema: farmListDtoSchema,
   });
 });
 
@@ -54,7 +51,7 @@ export const getFarmLists = createController(
   return database.selectObjects({
     sql: selectVillageFarmListsQuery,
     bind: { $village_id: villageId },
-    schema: farmListSchema,
+    schema: farmListDtoSchema,
   });
 });
 

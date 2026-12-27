@@ -10,7 +10,6 @@ import {
 import { resolveEvent } from '../resolve-event';
 import type { SchedulerDataSource } from './scheduler';
 
-const getPastEventIdsSchema = baseEventDtoSchema.shape.id;
 const FETCH_BATCH_SIZE = 64;
 export const COMMIT_BATCH_SIZE = 1_024;
 
@@ -27,7 +26,7 @@ export const createSchedulerDataSource = (
       return database.selectValues({
         sql: 'SELECT id FROM events WHERE resolves_at <= $now ORDER BY resolves_at, id LIMIT $limit;',
         bind: { $now: now, $limit: limit },
-        schema: getPastEventIdsSchema,
+        schema: baseEventDtoSchema.shape.id,
       });
     },
     getNextEvent: () => {

@@ -12,7 +12,7 @@ import {
 } from '@pillage-first/types/models/village';
 import { numberSchema } from '../../../utils/zod/primitive-schemas';
 
-export const oasisBonusSchema = z.strictObject({
+const oasisBonusSchema = z.strictObject({
   bonus: z.union([z.literal(25), z.literal(50)]),
   resource: resourceSchema,
 });

@@ -174,8 +174,6 @@ export const battleReportRowSchema = z.strictObject({
   participant_amount_consumed: battleUnitSchema.shape.amountConsumed.nullable(),
 });
 
-export const battleReportSiegeResultRowSchema = battleSiegeResultSchema;
-
 export const adventureReportRowSchema = z.strictObject({
   ...baseReportRowSchema.shape,
   type: z.literal('adventure'),

@@ -12,7 +12,7 @@ import {
 import { getMerchantAmount, getTradeRouteContext } from './marketplace';
 import { coercedBooleanSchema } from './zod/primitive-schemas';
 
-export const tradeRouteRowSchema = z.strictObject({
+const tradeRouteRowSchema = z.strictObject({
   ...tradeRouteSchema.shape,
   resources: z
     .string()

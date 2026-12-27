@@ -61,7 +61,7 @@ const createBuyListings = (
   });
 };
 
-export const refreshHeroAuctionBuyListings = (
+const refreshHeroAuctionBuyListings = (
   database: DbFacade,
   now: number,
 ): void => {
