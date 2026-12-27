@@ -101,18 +101,19 @@
   },
   "knip": {
     "$schema": "https://unpkg.com/knip@6/schema.json",
+    "ignoreDependencies": [
+      "isbot"
+    ],
     "ignoreBinaries": [
       "biome",
       "oxlint"
     ],
     "entry": [
       "scripts/*.ts",
+      "i18next.config.ts",
       "app/styles/_globals.scss!",
       "app/**/*page.tsx!",
       "app/**/*layout.tsx!"
-    ],
-    "project": [
-      "app/**/*.{ts,tsx,css,mdx,sass,scss}!"
     ]
   }
 }
