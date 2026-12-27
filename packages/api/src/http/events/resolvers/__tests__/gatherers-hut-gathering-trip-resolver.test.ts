@@ -4,7 +4,6 @@ import {
   prepareTestDatabase,
   seedTestAdventureReports,
   setTestBuildingLevel,
-  setTestDeveloperSetting,
   setTestIdleTroops,
   setTestVillageResources,
 } from '@pillage-first/api/testing';
@@ -19,6 +18,7 @@ import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
 import { selectGatheredResourceCountQuery } from '../../../../queries/quest-queries';
 import {
   getCreationRules,
@@ -372,7 +372,7 @@ describe('event duration', () => {
 
     const villageId = 1;
 
-    setTestDeveloperSetting(database, 'is_instant_unit_travel_enabled', 1);
+    setDeveloperSetting(database, 'isInstantUnitTravelEnabled', true);
 
     expect(
       getCreationRules(
@@ -397,7 +397,7 @@ describe('resolve', () => {
     vi.setSystemTime(now);
 
     setTestBuildingLevel(database, villageId, 'GATHERERS_HUT', 1);
-    setTestDeveloperSetting(database, 'is_instant_unit_travel_enabled', 1);
+    setDeveloperSetting(database, 'isInstantUnitTravelEnabled', true);
 
     const villageTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE id = $village_id;',

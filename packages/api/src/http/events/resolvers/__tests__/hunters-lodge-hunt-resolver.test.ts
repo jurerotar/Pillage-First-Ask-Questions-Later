@@ -6,7 +6,6 @@ import {
   prepareTestDatabase,
   seedTestAdventureReports,
   setTestBuildingLevel,
-  setTestDeveloperSetting,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getHunterLodgeCatchableAnimals } from '@pillage-first/game-assets/utils/hunters-lodge';
@@ -20,6 +19,7 @@ import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
 import { selectResourceSiteResourcesRelevantEffectsByTileIdQuery } from '../../../../queries/effect-queries';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
@@ -108,7 +108,7 @@ describe('creation cost', () => {
   test('huntersLodgeHunt - should return zero cost if free hunting parties enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_free_hunting_parties_enabled', 1);
+    setDeveloperSetting(database, 'isFreeHuntingPartiesEnabled', true);
 
     const cost = getCreationRules(
       database,
@@ -143,7 +143,7 @@ describe('event duration', () => {
   test('huntersLodgeHunt - should return zero duration if instant unit travel enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_instant_unit_travel_enabled', 1);
+    setDeveloperSetting(database, 'isInstantUnitTravelEnabled', true);
 
     const result = getCreationRules(
       database,

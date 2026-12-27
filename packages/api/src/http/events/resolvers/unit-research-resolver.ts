@@ -6,6 +6,7 @@ import {
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
+import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
 import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { selectIsUnitResearchedQuery } from '../../../queries/unit-research-queries';
@@ -106,12 +107,7 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
       return [];
     },
     cost: () => {
-      const isFreeUnitResearchEnabled = database.selectValue({
-        sql: 'SELECT is_free_unit_research_enabled FROM developer_settings',
-        schema: coercedBooleanSchema,
-      });
-
-      if (isFreeUnitResearchEnabled) {
+      if (getDeveloperSettings(database).isFreeUnitResearchEnabled) {
         return [0, 0, 0, 0];
       }
 
@@ -119,12 +115,7 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
       return calculateUnitResearchCost(unitId);
     },
     duration: () => {
-      const isInstantUnitResearchEnabled = database.selectValue({
-        sql: 'SELECT is_instant_unit_research_enabled FROM developer_settings',
-        schema: coercedBooleanSchema,
-      });
-
-      if (isInstantUnitResearchEnabled) {
+      if (getDeveloperSettings(database).isInstantUnitResearchEnabled) {
         return 0;
       }
 

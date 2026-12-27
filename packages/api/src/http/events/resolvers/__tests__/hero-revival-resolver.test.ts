@@ -3,7 +3,6 @@ import { z } from 'zod';
 import {
   getTestVillage,
   prepareTestDatabase,
-  setTestDeveloperSetting,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import {
@@ -13,6 +12,7 @@ import {
 } from '@pillage-first/game-assets/utils/hero';
 import { createHeroRevivalEventMock } from '@pillage-first/mocks/event';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
+import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { heroRevivalResolver } from '../hero-revival-resolver';
@@ -24,7 +24,7 @@ describe('creation validation', () => {
     const { id: villageId } = getTestVillage(database);
 
     database.exec({ sql: 'UPDATE heroes SET health = 0' });
-    setTestDeveloperSetting(database, 'is_free_hero_revive_enabled', 1);
+    setDeveloperSetting(database, 'isFreeHeroReviveEnabled', true);
 
     const revive = () => {
       return createEvents(database, { type: 'heroRevival', villageId });
@@ -99,7 +99,7 @@ describe('creation cost', () => {
 
     const { id: villageId } = getTestVillage(database);
 
-    setTestDeveloperSetting(database, 'is_free_hero_revive_enabled', 1);
+    setDeveloperSetting(database, 'isFreeHeroReviveEnabled', true);
 
     const result = getCreationRules(
       database,
@@ -152,7 +152,7 @@ describe('event duration', () => {
 
     const { id: villageId } = getTestVillage(database);
 
-    setTestDeveloperSetting(database, 'is_instant_hero_revive_enabled', 1);
+    setDeveloperSetting(database, 'isInstantHeroReviveEnabled', true);
 
     const result = getCreationRules(
       database,

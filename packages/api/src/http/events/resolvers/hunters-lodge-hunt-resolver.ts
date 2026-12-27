@@ -9,6 +9,7 @@ import { speedSchema } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { randomArrayElement } from '@pillage-first/utils/random';
+import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { selectVillageAndFirstOasisTileIdsQuery } from '../../../queries/map-queries';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
@@ -100,24 +101,14 @@ export const huntersLodgeHuntResolver = defineEventResolver<'huntersLodgeHunt'>(
       return [];
     },
     cost: () => {
-      const isFreeHuntingPartiesEnabled = database.selectValue({
-        sql: 'SELECT is_free_hunting_parties_enabled FROM developer_settings',
-        schema: coercedBooleanSchema,
-      });
-
-      if (isFreeHuntingPartiesEnabled) {
+      if (getDeveloperSettings(database).isFreeHuntingPartiesEnabled) {
         return [0, 0, 0, 0];
       }
 
       return calculateHuntersLodgeHuntCost(event.huntingPartyLevel);
     },
     duration: () => {
-      const isInstantUnitTravelEnabled = database.selectValue({
-        sql: 'SELECT is_instant_unit_travel_enabled FROM developer_settings',
-        schema: coercedBooleanSchema,
-      });
-
-      if (isInstantUnitTravelEnabled) {
+      if (getDeveloperSettings(database).isInstantUnitTravelEnabled) {
         return 0;
       }
 

@@ -3,7 +3,6 @@ import { z } from 'zod';
 import {
   prepareTestDatabase,
   setTestBuildingLevel,
-  setTestDeveloperSetting,
   setTestVillageResources,
 } from '@pillage-first/api/testing';
 import { calculateBuildingCostForLevel } from '@pillage-first/game-assets/utils/buildings';
@@ -17,6 +16,7 @@ import {
 } from '@pillage-first/types/models/building';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { setDeveloperSetting } from '../../cache/developer-settings-cache';
 import { createSchedulerDataSource } from '../../http/events/scheduler/scheduler-data-source';
 import * as notificationPort from '../../worker/notification-port';
 import { createBuildingPlaceholder } from '../buildings';
@@ -566,12 +566,11 @@ describe('scheduled building upgrades', () => {
         UPDATE players
         SET tribe_id = (SELECT id FROM tribe_ids WHERE tribe = 'romans')
         WHERE id = (SELECT player_id FROM villages WHERE id = $village_id);
-
-        UPDATE developer_settings
-        SET is_free_building_construction_enabled = 1;
       `,
       bind: { $village_id: villageId },
     });
+
+    setDeveloperSetting(database, 'isFreeBuildingConstructionEnabled', true);
 
     const resourceField = database.selectObject({
       sql: `
@@ -1283,11 +1282,7 @@ describe('scheduled building upgrades', () => {
       bind,
     });
 
-    setTestDeveloperSetting(
-      database,
-      'is_free_building_construction_enabled',
-      1,
-    );
+    setDeveloperSetting(database, 'isFreeBuildingConstructionEnabled', true);
 
     createBuildingPlaceholder(database, villageId, buildingFieldId, 'GRANARY');
 

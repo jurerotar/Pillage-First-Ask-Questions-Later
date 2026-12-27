@@ -7,6 +7,7 @@ import { heroSchema } from '@pillage-first/types/models/hero';
 import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateTravelDuration } from '@pillage-first/utils/game/troop-movement-duration';
+import { getDeveloperSettings } from '../cache/developer-settings-cache';
 import type { CreateEvents, EventCreationArgs } from '../http/events/resolver';
 import { selectTroopTravelDurationInputsQuery } from '../queries/effect-queries';
 import { selectMovementTargetIsVillageOrOasisQuery } from '../queries/troop-movement-queries';
@@ -62,12 +63,7 @@ export const getMovementDuration = (
   database: DbFacade,
   calculateDuration: () => number,
 ) => {
-  const isInstantUnitTravelEnabled = database.selectValue({
-    sql: 'SELECT is_instant_unit_travel_enabled FROM developer_settings',
-    schema: coercedBooleanSchema,
-  })!;
-
-  if (isInstantUnitTravelEnabled) {
+  if (getDeveloperSettings(database).isInstantUnitTravelEnabled) {
     return 0;
   }
 

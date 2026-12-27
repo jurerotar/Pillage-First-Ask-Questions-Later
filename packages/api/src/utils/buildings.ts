@@ -26,6 +26,7 @@ import {
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { assessBuildingRequirements } from '@pillage-first/utils/game/building-requirements';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
+import { getDeveloperSettings } from '../cache/developer-settings-cache';
 import type { EventCreationArgs } from '../http/events/resolver';
 import {
   selectAllRelevantEffectsByIdQuery,
@@ -180,12 +181,7 @@ export const getBuildingChangeDuration = (
   event: EventCreationArgs<'buildingLevelChange' | 'buildingDestruction'>,
   isDowngrade: boolean,
 ) => {
-  const isInstantBuildingConstructionEnabled = database.selectValue({
-    sql: 'SELECT is_instant_building_construction_enabled FROM developer_settings',
-    schema: coercedBooleanSchema,
-  });
-
-  if (isInstantBuildingConstructionEnabled) {
+  if (getDeveloperSettings(database).isInstantBuildingConstructionEnabled) {
     return 0;
   }
 
@@ -509,12 +505,7 @@ export const getBuildingLevelChangeCost = (
     return [0, 0, 0, 0];
   }
 
-  const isFreeBuildingConstructionEnabled = database.selectValue({
-    sql: 'SELECT is_free_building_construction_enabled FROM developer_settings',
-    schema: coercedBooleanSchema,
-  });
-
-  if (isFreeBuildingConstructionEnabled) {
+  if (getDeveloperSettings(database).isFreeBuildingConstructionEnabled) {
     return [0, 0, 0, 0];
   }
 

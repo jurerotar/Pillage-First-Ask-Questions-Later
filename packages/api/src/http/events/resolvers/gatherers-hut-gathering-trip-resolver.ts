@@ -15,6 +15,7 @@ import {
   troopEntries,
 } from '@pillage-first/types/models/troop';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
 import { assessGatheredResourceCountQuestCompletion } from '../../../utils/quests';
@@ -241,12 +242,7 @@ export const gatherersHutGatheringTripResolver =
         return [];
       },
       duration: () => {
-        const isInstantUnitTravelEnabled = database.selectValue({
-          sql: 'SELECT is_instant_unit_travel_enabled FROM developer_settings',
-          schema: coercedBooleanSchema,
-        });
-
-        if (isInstantUnitTravelEnabled) {
+        if (getDeveloperSettings(database).isInstantUnitTravelEnabled) {
           return 0;
         }
 

@@ -7,11 +7,9 @@ import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { mapResourceBundle } from '@pillage-first/types/models/resource';
 import { speedSchema } from '@pillage-first/types/models/server';
+import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
-import {
-  coercedBooleanSchema,
-  numberSchema,
-} from '../../../utils/zod/primitive-schemas';
+import { numberSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveTrapperCageProduction: Resolver<
@@ -95,12 +93,7 @@ export const trapperCageProductionResolver =
         return [];
       },
       cost: () => {
-        const isFreeUnitTrainingEnabled = database.selectValue({
-          sql: 'SELECT is_free_unit_training_enabled FROM developer_settings',
-          schema: coercedBooleanSchema,
-        });
-
-        if (isFreeUnitTrainingEnabled) {
+        if (getDeveloperSettings(database).isFreeUnitTrainingEnabled) {
           return [0, 0, 0, 0];
         }
 
@@ -110,12 +103,7 @@ export const trapperCageProductionResolver =
         );
       },
       duration: () => {
-        const isInstantUnitTrainingEnabled = database.selectValue({
-          sql: 'SELECT is_instant_unit_training_enabled FROM developer_settings',
-          schema: coercedBooleanSchema,
-        });
-
-        if (isInstantUnitTrainingEnabled) {
+        if (getDeveloperSettings(database).isInstantUnitTrainingEnabled) {
           return 0;
         }
 

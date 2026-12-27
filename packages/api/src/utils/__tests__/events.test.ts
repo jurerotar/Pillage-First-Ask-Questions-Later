@@ -3,7 +3,6 @@ import { z } from 'zod';
 import {
   getTestVillage,
   prepareTestDatabase,
-  setTestDeveloperSetting,
 } from '@pillage-first/api/testing';
 import {
   createBuildingLevelChangeEventMock,
@@ -16,6 +15,7 @@ import { createEventDtoSchema } from '@pillage-first/types/dtos/event';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import type { Unit } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { setDeveloperSetting } from '../../cache/developer-settings-cache';
 import { createEvents } from '../create-event';
 import {
   getCreationRules,
@@ -197,11 +197,7 @@ describe('createEvents', () => {
         startsAt: now,
       });
 
-      setTestDeveloperSetting(
-        database,
-        'is_free_building_construction_enabled',
-        0,
-      );
+      setDeveloperSetting(database, 'isFreeBuildingConstructionEnabled', false);
 
       const [wood, clay, iron, wheat] = getCreationRules(
         database,

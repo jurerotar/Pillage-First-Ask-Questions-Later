@@ -10,6 +10,7 @@ import { heroSchema } from '@pillage-first/types/models/hero';
 import { speedSchema } from '@pillage-first/types/models/server';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
 import { insertHeroEffectsQuery } from '../../../queries/effect-queries';
 import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { addTroops } from '../../../utils/troops';
@@ -97,12 +98,7 @@ export const heroRevivalResolver = defineEventResolver<'heroRevival'>(
       return [];
     },
     cost: () => {
-      const isFreeHeroReviveEnabled = database.selectValue({
-        sql: 'SELECT is_free_hero_revive_enabled FROM developer_settings',
-        schema: coercedBooleanSchema,
-      });
-
-      if (isFreeHeroReviveEnabled) {
+      if (getDeveloperSettings(database).isFreeHeroReviveEnabled) {
         return [0, 0, 0, 0];
       }
 
@@ -127,12 +123,7 @@ export const heroRevivalResolver = defineEventResolver<'heroRevival'>(
       return calculateHeroRevivalCost(tribe, level);
     },
     duration: () => {
-      const isInstantHeroReviveEnabled = database.selectValue({
-        sql: 'SELECT is_instant_hero_revive_enabled FROM developer_settings',
-        schema: coercedBooleanSchema,
-      });
-
-      if (isInstantHeroReviveEnabled) {
+      if (getDeveloperSettings(database).isInstantHeroReviveEnabled) {
         return 0;
       }
 

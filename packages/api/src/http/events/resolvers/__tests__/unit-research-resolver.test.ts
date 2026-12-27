@@ -4,7 +4,6 @@ import {
   getTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
-  setTestDeveloperSetting,
 } from '@pillage-first/api/testing';
 import { createUnitResearchEventMock } from '@pillage-first/mocks/event';
 import {
@@ -12,6 +11,7 @@ import {
   reportTypeSchema,
 } from '@pillage-first/types/models/report';
 import { type Unit, unitIdSchema } from '@pillage-first/types/models/unit';
+import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
 import { selectVillageResearchedUnitsQuery } from '../../../../queries/unit-queries';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
@@ -142,7 +142,7 @@ describe('creation cost', () => {
   test('unitResearch - should return zero cost if free unit research enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_free_unit_research_enabled', 1);
+    setDeveloperSetting(database, 'isFreeUnitResearchEnabled', true);
 
     const event = createUnitResearchEventMock();
 
@@ -156,7 +156,7 @@ describe('event duration', () => {
   test('unitResearch - should return 0 if instant research enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_instant_unit_research_enabled', 1);
+    setDeveloperSetting(database, 'isInstantUnitResearchEnabled', true);
 
     const event = createUnitResearchEventMock({
       villageId: getTestVillage(database).id,
@@ -168,7 +168,7 @@ describe('event duration', () => {
   test('unitResearch - should apply effects and return a positive duration', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_instant_unit_research_enabled', 0);
+    setDeveloperSetting(database, 'isInstantUnitResearchEnabled', false);
 
     const event = createUnitResearchEventMock({
       villageId: getTestVillage(database).id,

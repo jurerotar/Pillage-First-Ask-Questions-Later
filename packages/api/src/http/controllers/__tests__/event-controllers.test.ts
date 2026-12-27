@@ -17,6 +17,7 @@ import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { setDeveloperSetting } from '../../../cache/developer-settings-cache';
 import { selectEventByIdQuery } from '../../../queries/event-queries';
 import { updateResourceSiteResourcesByTileIdToValuesQuery } from '../../../queries/resource-site-queries';
 import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
@@ -153,9 +154,7 @@ describe('event-controllers', () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
 
-    database.exec({
-      sql: 'UPDATE developer_settings SET is_free_building_construction_enabled = 1;',
-    });
+    setDeveloperSetting(database, 'isFreeBuildingConstructionEnabled', true);
 
     const fields = database.selectObjects({
       sql: `
@@ -255,12 +254,11 @@ describe('event-controllers', () => {
         WHERE id = (
           SELECT player_id FROM villages WHERE id = $village_id
         );
-
-        UPDATE developer_settings
-        SET is_free_building_construction_enabled = 1;
       `,
       bind: { $village_id: villageId },
     });
+
+    setDeveloperSetting(database, 'isFreeBuildingConstructionEnabled', true);
 
     const resourceFields = database.selectObjects({
       sql: `

@@ -4,7 +4,6 @@ import {
   createTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
-  setTestDeveloperSetting,
 } from '@pillage-first/api/testing';
 import {
   TRAPPER_CAGE_BASE_DURATION,
@@ -14,6 +13,7 @@ import {
   createBuildingDestructionEventMock,
   createTrapperCageProductionEventMock,
 } from '@pillage-first/mocks/event';
+import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
 import {
   getCreationRules,
   getDatabaseChangeCount,
@@ -29,7 +29,7 @@ describe('creation validation', () => {
 
     const { id: villageId } = createTestVillage(database, 'Trapper village');
     setTestBuildingLevel(database, villageId, 'TRAPPER', 1);
-    setTestDeveloperSetting(database, 'is_free_unit_training_enabled', 1);
+    setDeveloperSetting(database, 'isFreeUnitTrainingEnabled', true);
     createEvents<'trapperCageProduction'>(database, {
       type: 'trapperCageProduction',
       batchId: 'queued-cages',
@@ -87,7 +87,7 @@ describe('creation cost', () => {
   test('trapperCageProduction - should return zero cost if free unit training enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_free_unit_training_enabled', 1);
+    setDeveloperSetting(database, 'isFreeUnitTrainingEnabled', true);
 
     const event = createTrapperCageProductionEventMock({
       amount: 2,
@@ -115,7 +115,7 @@ describe('event duration', () => {
   test('trapperCageProduction - should return 0 if instant unit training enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_instant_unit_training_enabled', 1);
+    setDeveloperSetting(database, 'isInstantUnitTrainingEnabled', true);
 
     const event = createTrapperCageProductionEventMock({
       amount: 3,

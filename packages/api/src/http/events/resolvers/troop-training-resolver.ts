@@ -13,6 +13,7 @@ import {
   isHealingTroopTrainingBuilding,
   isHospital,
 } from '@pillage-first/utils/guards/building';
+import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
 import {
   selectAllRelevantEffectsByIdQuery,
   updateWheatProductionByTroopsAndTileIdEffectQuery,
@@ -191,12 +192,7 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
         return [];
       },
       cost: () => {
-        const isFreeUnitTrainingEnabled = database.selectValue({
-          sql: 'SELECT is_free_unit_training_enabled FROM developer_settings',
-          schema: coercedBooleanSchema,
-        });
-
-        if (isFreeUnitTrainingEnabled) {
+        if (getDeveloperSettings(database).isFreeUnitTrainingEnabled) {
           return [0, 0, 0, 0];
         }
 
@@ -232,12 +228,7 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
         })!;
       },
       duration: () => {
-        const isInstantUnitTrainingEnabled = database.selectValue({
-          sql: 'SELECT is_instant_unit_training_enabled FROM developer_settings',
-          schema: coercedBooleanSchema,
-        });
-
-        if (isInstantUnitTrainingEnabled) {
+        if (getDeveloperSettings(database).isInstantUnitTrainingEnabled) {
           return 0;
         }
 
