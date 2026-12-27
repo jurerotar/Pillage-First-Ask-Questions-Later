@@ -69,6 +69,7 @@
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",
+    "@types/mdx": "2.0.13",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
@@ -106,11 +107,12 @@
     ],
     "entry": [
       "scripts/*.ts",
+      "app/styles/_globals.scss!",
       "app/**/*page.tsx!",
       "app/**/*layout.tsx!"
     ],
     "project": [
-      "app/**/*.{ts,tsx,css}!"
+      "app/**/*.{ts,tsx,css,mdx,sass,scss}!"
     ]
   }
 }
