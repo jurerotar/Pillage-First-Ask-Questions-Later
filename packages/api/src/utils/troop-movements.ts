@@ -10,6 +10,7 @@ import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateTravelDuration } from '@pillage-first/utils/game/troop-movement-duration';
 import { getDeveloperSettings } from '../cache/developer-settings-cache';
 import { getEffectIds } from '../cache/effect-id-cache';
+import { getServer } from '../cache/server-cache';
 import type { CreateEvents, EventCreationArgs } from '../http/events/resolver';
 import { selectTroopTravelDurationInputsQuery } from '../queries/effect-queries';
 import {
@@ -19,7 +20,7 @@ import {
 import { getVillageBuildingLevel } from './buildings';
 import { hasAvailableTroops } from './reinforcements';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
-import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
+import { coercedBooleanSchema } from './zod/primitive-schemas';
 import { troopTargetRowSchema } from './zod/troop-movement-schemas';
 
 export const createReturnMovement = (
@@ -123,7 +124,6 @@ export const getMovementDuration = (
 
 const troopTravelDurationInputsRowSchema = z.strictObject({
   effects: apiEffectsJsonSchema,
-  mapSize: numberSchema,
   heroSpeed: heroSchema.shape.stats.shape.speed,
 });
 
@@ -143,7 +143,8 @@ export const getTravelDuration = (
 
   const { unitSpeed, unitSpeedAfter20Fields } = getEffectIds(database);
 
-  const { effects, mapSize, heroSpeed } = database.selectObject({
+  const { mapSize } = getServer(database).configuration;
+  const { effects, heroSpeed } = database.selectObject({
     sql: selectTroopTravelDurationInputsQuery,
     bind: {
       $village_id: villageId,

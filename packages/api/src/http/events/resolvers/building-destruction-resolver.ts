@@ -4,12 +4,10 @@ import {
 } from '@pillage-first/game-assets/utils/buildings';
 import { specialFieldIds } from '@pillage-first/types/models/building-field';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import { tribeSchema } from '@pillage-first/types/models/tribe';
 import {
   updateBuildingEffectQuery,
   updatePopulationEffectQuery,
 } from '../../../queries/effect-queries';
-import { selectTribeByVillageId } from '../../../queries/village-queries';
 import {
   getBuildingChangeDuration,
   trimTrapperCages,
@@ -23,6 +21,7 @@ import {
   demolishBuilding,
   getVillagePlayerId,
   getVillageTileId,
+  getVillageTribe,
 } from '../../../utils/village';
 import { defineEventResolver, type Resolver } from '../resolver';
 
@@ -54,11 +53,7 @@ const resolveBuildingDestruction: Resolver<GameEvent<'buildingDestruction'>> = (
   }
 
   // Remove or reset building effects depending on whether the building can be fully destroyed
-  const tribe = database.selectValue({
-    sql: selectTribeByVillageId,
-    bind: { $village_id: villageId },
-    schema: tribeSchema,
-  })!;
+  const tribe = getVillageTribe(database, villageId);
 
   const effects = getBuildingDefinition(buildingId).effects(tribe);
 

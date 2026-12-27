@@ -94,17 +94,3 @@ export const selectTradeRouteContextQuery = `
   LEFT JOIN villages target ON target.tile_id = $target_tile_id
   WHERE v.tile_id = $tile_id;
 `;
-
-export const selectMerchantMovementStatsByVillageIdQuery = `
-  SELECT
-    ti.tribe,
-    s.map_size AS mapSize,
-    s.speed
-  FROM
-    villages v
-      JOIN players p ON p.id = v.player_id
-      JOIN tribe_ids ti ON ti.id = p.tribe_id
-      CROSS JOIN servers s
-  WHERE
-    v.id = $village_id;
-`;

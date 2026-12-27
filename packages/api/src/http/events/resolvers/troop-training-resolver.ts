@@ -5,7 +5,6 @@ import {
 import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { mapResourceBundle } from '@pillage-first/types/models/resource';
-import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import {
@@ -16,10 +15,7 @@ import {
 import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
 import { updateWheatProductionByTroopsAndTileIdEffectQuery } from '../../../queries/effect-queries';
 import { selectIsUnitResearchedQuery } from '../../../queries/unit-research-queries';
-import {
-  selectTribeByVillageId,
-  selectVillageTileIdQuery,
-} from '../../../queries/village-queries';
+import { selectVillageTileIdQuery } from '../../../queries/village-queries';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
 import { getVillageEffects } from '../../../utils/effects';
 import { assessQueuedTroopCountQuestCompletion } from '../../../utils/quests';
@@ -34,7 +30,11 @@ import {
   doesTroopTrainingBuildingMatchUnit,
   doesTroopTrainingDurationEffectMatchBuilding,
 } from '../../../utils/unit-event-validation';
-import { getVillagePlayerId, getVillageTileId } from '../../../utils/village';
+import {
+  getVillagePlayerId,
+  getVillageTileId,
+  getVillageTribe,
+} from '../../../utils/village';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
@@ -112,11 +112,7 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
       validate: (now) => {
         const unit = getUnitDefinition(unitId);
 
-        const tribe = database.selectValue({
-          sql: selectTribeByVillageId,
-          bind: { $village_id: villageId },
-          schema: tribeSchema,
-        })!;
+        const tribe = getVillageTribe(database, villageId);
 
         if (unit.tribe !== 'all' && unit.tribe !== tribe) {
           return ['Unit does not belong to village tribe'];

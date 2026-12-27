@@ -94,7 +94,6 @@ export const selectTroopTravelDurationInputsQuery = `
       AND e.tile_id IS NOT ${villageTile}
   )
   ${effectJson} AS effects,
-    (SELECT map_size FROM servers LIMIT 1) AS mapSize,
     (SELECT speed FROM heroes LIMIT 1) AS heroSpeed
   FROM relevant_effects e
     ${effectAttributes};

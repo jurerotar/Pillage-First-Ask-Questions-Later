@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { merchantsMap } from '@pillage-first/game-assets/merchants';
 import type { Resources } from '@pillage-first/types/models/resource';
-import { speedSchema } from '@pillage-first/types/models/server';
-import { tribeSchema } from '@pillage-first/types/models/tribe';
 import {
   nullableVillageIdSchema,
   type Village,
@@ -12,13 +10,14 @@ import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { calculateDistanceBetweenTiles } from '@pillage-first/utils/map';
 import { getEffectIds } from '../cache/effect-id-cache';
+import { getServer } from '../cache/server-cache';
 import {
   selectMarketplaceVillageByIdQuery,
-  selectMerchantMovementStatsByVillageIdQuery,
   selectTradeRouteContextQuery,
   selectVillageMerchantStatsByVillageIdQuery,
   selectVillageMerchantStatsWithTargetByTileIdQuery,
 } from '../queries/marketplace-queries';
+import { getVillageTribe } from './village';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
 import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
 
@@ -46,12 +45,6 @@ const tradeRouteContextSchema =
     sameOwner: coercedBooleanSchema,
     marketplaceLevel: numberSchema,
   });
-
-const merchantMovementStatsSchema = z.strictObject({
-  tribe: tribeSchema,
-  mapSize: numberSchema,
-  speed: speedSchema,
-});
 
 export const getMarketplaceVillage = (
   database: DbFacade,
@@ -97,13 +90,8 @@ export const getMerchantMovementDurationByVillageId = (
   originTileId: number,
   targetTileId: number,
 ) => {
-  const { tribe, mapSize, speed } = database.selectObject({
-    sql: selectMerchantMovementStatsByVillageIdQuery,
-    bind: {
-      $village_id: villageId,
-    },
-    schema: merchantMovementStatsSchema,
-  })!;
+  const { mapSize, speed } = getServer(database).configuration;
+  const tribe = getVillageTribe(database, villageId);
   const { merchantSpeed } = merchantsMap.get(tribe)!;
 
   const distance = calculateDistanceBetweenTiles(

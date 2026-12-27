@@ -17,7 +17,6 @@ import type { BuildingField } from '@pillage-first/types/models/building-field';
 import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
-import { tribeSchema } from '@pillage-first/types/models/tribe';
 import {
   type Village,
   villageSchema,
@@ -34,7 +33,6 @@ import {
 } from '../queries/effect-queries';
 import { selectActiveAndScheduledBuildingConstructionCountQuery } from '../queries/scheduled-building-upgrades-queries';
 import {
-  selectTribeByVillageId,
   selectVillageBuildingLevelQuery,
   selectVillageTileIdQuery,
 } from '../queries/village-queries';
@@ -47,6 +45,7 @@ import {
   demolishBuilding,
   getVillagePlayerId,
   getVillageTileId,
+  getVillageTribe,
 } from './village';
 import { nullableBuildingLevelSchema } from './zod/building-schemas';
 import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
@@ -250,11 +249,7 @@ export const createBuildingPlaceholder = (
     },
   });
 
-  const tribe = database.selectValue({
-    sql: selectTribeByVillageId,
-    bind: { $village_id: villageId },
-    schema: tribeSchema,
-  })!;
+  const tribe = getVillageTribe(database, villageId);
 
   const effects = getBuildingDefinition(buildingId).effects(tribe);
 
@@ -391,11 +386,7 @@ export const assessBuildingConstructionRequirements = (
     excludedScheduledBuildingUpgradeId?: number;
   } = {},
 ): ReturnType<typeof assessBuildingRequirements> => {
-  const tribe = database.selectValue({
-    sql: selectTribeByVillageId,
-    bind: { $village_id: villageId },
-    schema: tribeSchema,
-  })!;
+  const tribe = getVillageTribe(database, villageId);
 
   const buildingLevels = database.selectObjects({
     sql: `
@@ -594,11 +585,7 @@ export const applyBuildingLevelChange = (
   }
 
   // Update effects
-  const tribe = database.selectValue({
-    sql: selectTribeByVillageId,
-    bind: { $village_id: villageId },
-    schema: tribeSchema,
-  })!;
+  const tribe = getVillageTribe(database, villageId);
 
   const effects = getBuildingDefinition(buildingId).effects(tribe);
 

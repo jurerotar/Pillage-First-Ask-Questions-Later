@@ -3,11 +3,10 @@ import type { Building } from '@pillage-first/types/models/building';
 import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
 import type { TroopTrainingDurationEffectId } from '@pillage-first/types/models/effect';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import { tribeSchema } from '@pillage-first/types/models/tribe';
 import type { Unit } from '@pillage-first/types/models/unit';
 import type { Village } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { selectTribeByVillageId } from '../queries/village-queries';
+import { getVillageTribe } from './village';
 
 const infantryTrainingBuildingIds = new Set<Building['id']>([
   'BARRACKS',
@@ -66,13 +65,7 @@ export const isUnitInVillageTribe = (
     return true;
   }
 
-  const villageTribe = database.selectValue({
-    sql: selectTribeByVillageId,
-    bind: {
-      $village_id: villageId,
-    },
-    schema: tribeSchema,
-  })!;
+  const villageTribe = getVillageTribe(database, villageId);
 
   return unit.tribe === villageTribe;
 };

@@ -18,6 +18,7 @@ import {
 import type { Resource } from '@pillage-first/types/models/resource';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { getServer } from '../cache/server-cache';
 import {
   deleteHeroEffectsQuery,
   updateHeroVillageEffectsByVillageIdQuery,
@@ -170,6 +171,10 @@ export const getNextHeroHealthRegenerationAt = (
     : null;
 };
 
+const heroHealthRowSchema = heroHealthRegenerationRowSchema.omit({
+  speed: true,
+});
+
 export const getHeroHealthStateAt = (
   database: DbFacade,
   heroId: number,
@@ -178,15 +183,17 @@ export const getHeroHealthStateAt = (
   const row = database.selectObject({
     sql: `
       SELECT health, next_health_regeneration_at AS nextHealthRegenerationAt,
-        health_regeneration AS healthRegeneration, servers.speed
-      FROM heroes CROSS JOIN servers
+        health_regeneration AS healthRegeneration
+      FROM heroes
       WHERE heroes.id = $hero_id;
     `,
     bind: { $hero_id: heroId },
-    schema: heroHealthRegenerationRowSchema,
+    schema: heroHealthRowSchema,
   })!;
 
-  return resolveHeroHealthState(row, timestamp);
+  const { speed } = getServer(database).configuration;
+
+  return resolveHeroHealthState({ ...row, speed }, timestamp);
 };
 
 export const resolveHeroHealthState = (

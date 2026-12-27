@@ -7,55 +7,42 @@ import {
 } from '@pillage-first/game-assets/utils/adventures';
 import { heroSchema } from '@pillage-first/types/models/hero';
 import { heroAdventuresSchema } from '@pillage-first/types/models/hero-adventures';
-import { serverSchema, speedSchema } from '@pillage-first/types/models/server';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { getServer } from '../cache/server-cache';
 import { numberSchema } from './zod/primitive-schemas';
-
-const adventureDurationRowSchema = z.strictObject({
-  seed: serverSchema.shape.seed,
-  speed: speedSchema,
-  completed: heroAdventuresSchema.shape.completed,
-});
 
 export const calculateAdventureDuration = (
   database: DbFacade,
   isReturningFromAdventure: boolean,
 ): number => {
-  // To calculate return duration, check completed - 1, since this returns the duration players would have before
-  // completing current adventure
-  const completedAdventureCountModifier = isReturningFromAdventure ? 1 : 0;
+  const {
+    seed,
+    configuration: { speed },
+  } = getServer(database);
 
-  const { seed, speed, completed } = database.selectObject({
+  const completed = database.selectValue({
     sql: `
-      SELECT
-        seed, speed,
-        (
-          SELECT ha.completed - $completed_adventure_count_modifier
-          FROM
-            hero_adventures ha
-            JOIN heroes h ON ha.hero_id = h.id
-          WHERE
-            h.player_id = $player_id
-        ) AS completed
-      FROM servers
-      LIMIT 1
+      SELECT ha.completed
+      FROM hero_adventures ha
+      JOIN heroes h ON ha.hero_id = h.id
+      WHERE h.player_id = $player_id
     `,
     bind: {
       $player_id: PLAYER_ID,
-      $completed_adventure_count_modifier: completedAdventureCountModifier,
     },
-    schema: adventureDurationRowSchema,
+    schema: heroAdventuresSchema.shape.completed,
   })!;
 
-  return getAdventureDuration(seed, completed, speed);
+  // The return trip uses the same adventure index as the outbound trip.
+  const adventureIndex = isReturningFromAdventure ? completed - 1 : completed;
+
+  return getAdventureDuration(seed, adventureIndex, speed);
 };
 
 const heroAdventureStateSchema = z.strictObject({
   available: heroAdventuresSchema.shape.available,
   completed: heroAdventuresSchema.shape.completed,
   lastUpdatedAt: numberSchema,
-  createdAt: numberSchema,
-  speed: speedSchema,
 });
 
 const getHeroAdventureStateAt = (
@@ -66,16 +53,11 @@ const getHeroAdventureStateAt = (
   const state = database.selectObject({
     sql: `
       SELECT
-        ha.available,
-        ha.completed,
-        ha.last_updated_at AS lastUpdatedAt,
-        s.created_at AS createdAt,
-        s.speed
-      FROM
-        hero_adventures ha
-        CROSS JOIN servers s
-      WHERE
-        ha.hero_id = $hero_id
+        available,
+        completed,
+        last_updated_at AS lastUpdatedAt
+      FROM hero_adventures
+      WHERE hero_id = $hero_id
     `,
     bind: {
       $hero_id: heroId,
@@ -83,19 +65,24 @@ const getHeroAdventureStateAt = (
     schema: heroAdventureStateSchema,
   })!;
 
+  const {
+    createdAt,
+    configuration: { speed },
+  } = getServer(database);
+
   const earnedSinceLastUpdate = calculateAdventurePointsEarnedBetween(
-    state.createdAt,
-    state.speed,
+    createdAt,
+    speed,
     state.lastUpdatedAt,
     timestamp,
   );
 
   return {
-    ...state,
+    completed: state.completed,
     available: state.available + earnedSinceLastUpdate,
     nextAvailableAt: calculateNextAdventurePointIncreaseAt(
-      state.createdAt,
-      state.speed,
+      createdAt,
+      speed,
       timestamp,
     ),
   };
