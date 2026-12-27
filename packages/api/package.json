@@ -53,15 +53,9 @@
   },
   "knip": {
     "$schema": "https://unpkg.com/knip@6/schema.json",
-    "entry": [
-      "src/http/api-routes.ts"
-    ],
     "ignoreBinaries": [
       "biome",
       "oxlint"
-    ],
-    "project": [
-      "src/**/*.ts!"
     ]
   }
 }
