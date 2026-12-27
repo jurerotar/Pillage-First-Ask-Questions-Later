@@ -59,7 +59,6 @@
     "react-tooltip": "5.30.0",
     "react-window": "2.5.6",
     "sonner": "2.0.8",
-    "ts-seedrandom": "1.6.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -111,7 +110,7 @@
       "app/**/*layout.tsx!"
     ],
     "project": [
-      "app/**/*.{ts,tsx}!"
+      "app/**/*.{ts,tsx,css}!"
     ]
   }
 }
