@@ -313,6 +313,7 @@ test('a slot lost in transit prevents conquest even if the hero survives', async
   resolveOccupation(database);
 
   expect(getOwner(database, route.targetTileId)).toBeNull();
+  expect(getRepopulationCount(database, route.targetTileId)).toBe(1);
   expect(getReturnEvent(database).troops).toEqual({ HERO: 1 });
 });
 

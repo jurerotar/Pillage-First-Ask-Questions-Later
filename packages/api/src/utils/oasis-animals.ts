@@ -1,7 +1,10 @@
 import { prngMulberry32 } from 'ts-seedrandom';
 import { oasisTroopCombinations } from '@pillage-first/game-assets/oasis';
 import type { Resource } from '@pillage-first/types/models/resource';
-import type { TroopAmounts } from '@pillage-first/types/models/troop';
+import {
+  type TroopAmounts,
+  troopEntries,
+} from '@pillage-first/types/models/troop';
 import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
 
 export const getOasisBaselineTroops = (
@@ -23,6 +26,24 @@ export const getOasisBaselineTroops = (
     const amount = seededRandomIntFromInterval(prng, min, max);
 
     troops[unitId] = amount;
+  }
+
+  return troops;
+};
+
+export const getOasisRepopulationTroops = (
+  tileId: number,
+  {
+    seed,
+    resource,
+    clearCount,
+  }: { seed: string; resource: Resource; clearCount: number },
+) => {
+  const troops = getOasisBaselineTroops(seed, tileId, resource);
+  const multiplier = 1 + 0.1 * clearCount ** 0.8;
+
+  for (const [unitId, amount] of troopEntries(troops)) {
+    troops[unitId] = Math.round(amount * multiplier);
   }
 
   return troops;

@@ -188,6 +188,10 @@ export const fightForOasis = (
 
   return {
     survivors: result.survivors,
+    cleared:
+      ownerVillageId === null &&
+      conquest.failureReason !== null &&
+      !battle.defender.units.some(({ amountAfter }) => amountAfter > 0),
     reinforcementTileIds: context.participants.reinforcements.map(
       ({ tileId }) => tileId,
     ),

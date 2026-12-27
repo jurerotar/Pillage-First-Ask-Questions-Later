@@ -58,19 +58,21 @@ export const oasisOccupationMovementResolver =
         };
       }
 
-      const { survivors, reinforcementTileIds } = fightForOasis(
+      const { survivors, reinforcementTileIds, cleared } = fightForOasis(
         database,
         event,
         target.ownerVillageId,
       );
 
-      scheduleOasisRepopulationIfEligible(
-        createEvents,
-        database,
-        targetTileId,
-        resolvesAt,
-        'clear',
-      );
+      if (cleared) {
+        scheduleOasisRepopulationIfEligible(
+          createEvents,
+          database,
+          targetTileId,
+          resolvesAt,
+          'clear',
+        );
+      }
 
       createReturnMovement(database, createEvents, event, survivors);
 

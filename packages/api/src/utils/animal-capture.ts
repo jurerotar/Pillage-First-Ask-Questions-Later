@@ -65,11 +65,16 @@ export const captureOasisAnimals = (
     resolvesAt,
   }: GameEvent<'troopMovementAnimalCapture'>,
 ) => {
+  // The hero's equipment or the oasis may have changed since departure.
   const cages = getEquippedCages(database, villageId);
+
+  if (!cages?.amount) {
+    return null;
+  }
+
   const animals = getCapturableAnimals(database, targetTileId);
 
-  // The hero's equipment or the oasis may have changed since departure.
-  if (!cages?.amount || animals.length === 0) {
+  if (animals.length === 0) {
     return null;
   }
 
@@ -79,5 +84,5 @@ export const captureOasisAnimals = (
   setRemainingCages(database, cages.id, capture.remaining);
   recordCapturedAnimals(database, capture.animals, cages.playerId, resolvesAt);
 
-  return capture.animals;
+  return capture;
 };

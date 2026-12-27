@@ -34,5 +34,5 @@ export const resolveAnimalCapture = (
     );
   }
 
-  return { animals: captured, remaining };
+  return { animals: captured, remaining, cleared: available.length === 0 };
 };

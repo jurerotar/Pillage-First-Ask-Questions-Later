@@ -50,9 +50,9 @@ export const animalCaptureMovementResolver =
     (database, event, createEvents) => {
       const { villageId, targetTileId, originTileId, resolvesAt } = event;
 
-      const captured = captureOasisAnimals(database, event);
+      const capture = captureOasisAnimals(database, event);
 
-      if (captured) {
+      if (capture?.cleared) {
         scheduleOasisRepopulationIfEligible(
           createEvents,
           database,
@@ -64,7 +64,7 @@ export const animalCaptureMovementResolver =
 
       createReturnMovement(database, createEvents, event, {
         ...event.troops,
-        ...captured,
+        ...capture?.animals,
       });
 
       return {
