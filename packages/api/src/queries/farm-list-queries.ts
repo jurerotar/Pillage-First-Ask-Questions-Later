@@ -35,26 +35,15 @@ export const insertFarmListQuery = `
 
 export const selectFarmListQuery = `
   SELECT
-    id,
     name,
     village_id AS villageId,
     (
-      SELECT COUNT(*)
+      SELECT json_group_array(tile_id)
       FROM farm_list_tiles
       WHERE farm_list_id = $farm_list_id
-      ) AS targetCount
-  FROM
-    farm_lists
-  WHERE
-    id = $farm_list_id;
-`;
-
-export const selectFarmListTileIdsQuery = `
-  SELECT tile_id
-  FROM
-    farm_list_tiles
-  WHERE
-    farm_list_id = $farm_list_id;
+    ) AS tileIds
+  FROM farm_lists
+  WHERE id = $farm_list_id;
 `;
 
 export const deleteFarmListQuery = `

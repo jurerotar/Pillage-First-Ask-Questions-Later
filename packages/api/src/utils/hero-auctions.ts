@@ -10,6 +10,7 @@ import {
   getHeroAuctionBuyListingSchema,
   getHeroAuctionHistoryEntrySchema,
   getHeroAuctionSellListingSchema,
+  heroAuctionPurchaseSchema,
 } from '../http/controllers/schemas/hero-schemas';
 import {
   deleteCompletedHeroAuctionSellListingsQuery,
@@ -148,7 +149,7 @@ export const buyHeroAuctionListingById = (
       $listing_id: listingId,
       $now: now,
     },
-    schema: getHeroAuctionBuyListingSchema,
+    schema: heroAuctionPurchaseSchema,
   });
 
   if (!listing) {

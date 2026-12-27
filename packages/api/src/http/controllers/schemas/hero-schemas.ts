@@ -61,6 +61,10 @@ const baseHeroAuctionListingRowSchema = z.strictObject({
   item_id: baseHeroAuctionListingDtoSchema.shape.itemId,
 });
 
+export const heroAuctionPurchaseSchema = baseHeroAuctionListingRowSchema.omit({
+  id: true,
+});
+
 export const getHeroAuctionBuyListingSchema = z.strictObject({
   ...baseHeroAuctionListingRowSchema.shape,
   expires_at: heroAuctionBuyListingDtoSchema.shape.expiresAt,

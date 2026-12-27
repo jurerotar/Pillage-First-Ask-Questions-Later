@@ -47,6 +47,19 @@ describe('farm-list-controllers', () => {
 
     const farmListId = farmLists[0].id;
 
+    const emptyList = getFarmList(
+      database,
+      createControllerArgs<'/farm-lists/:farmListId'>({
+        path: { farmListId },
+      }),
+    );
+
+    expect(emptyList).toMatchObject({
+      id: farmListId,
+      targetCount: 0,
+      tileIds: [],
+    });
+
     // 3. Add tiles to farm list
     addTileToFarmList(
       database,
@@ -73,6 +86,7 @@ describe('farm-list-controllers', () => {
     );
 
     expect(farmList.name).toBe('My Farm List');
+    expect(farmList.targetCount).toBe(2);
     expect(farmList.tileIds).toContain(firstTileId);
     expect(farmList.tileIds).toContain(secondTileId);
     expect(farmList.tileIds).toHaveLength(2);
@@ -160,6 +174,15 @@ describe('farm-list-controllers', () => {
         path: { farmListId },
       }),
     );
+
+    expect(() =>
+      getFarmList(
+        database,
+        createControllerArgs<'/farm-lists/:farmListId'>({
+          path: { farmListId },
+        }),
+      ),
+    ).toThrow('Farm list not found');
 
     const farmListsAfterDelete = getFarmLists(
       database,

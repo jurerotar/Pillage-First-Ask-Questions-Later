@@ -9,14 +9,10 @@ import { calculateResourceSiteResourcesAt } from '../../utils/resource-site';
 import {
   getStorageBoundaryTime,
   getStorageDeliveries,
-  type StorageDeliveryEvent,
 } from '../../utils/storage-projection';
 import { getVillageTileId } from '../../utils/village';
-import {
-  baseEventRowSchema,
-  mapEventRowToTypedEvent,
-} from '../../utils/zod/event-schemas';
 import { createController } from '../controller';
+import { storageDeliveryRowSchema } from './schemas/storage-schemas';
 
 export const getVillageStorage = createController(
   '/villages/:villageId/storage',
@@ -33,12 +29,10 @@ export const getVillageStorage = createController(
   const rows = database.selectObjects({
     sql: selectVillageStorageDeliveriesQuery,
     bind: { $village_id: villageId, $tile_id: tileId, $now: calculatedAt },
-    schema: baseEventRowSchema,
+    schema: storageDeliveryRowSchema,
   });
 
-  const deliveries = getStorageDeliveries(
-    rows.map(mapEventRowToTypedEvent) as StorageDeliveryEvent[],
-  );
+  const deliveries = getStorageDeliveries(rows);
 
   const storedAmounts: Resources = {
     wood: site.currentWood,

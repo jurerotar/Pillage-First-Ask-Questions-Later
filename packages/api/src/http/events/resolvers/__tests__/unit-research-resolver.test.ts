@@ -197,18 +197,13 @@ describe('unit research', () => {
 
     unitResearchResolver.resolve(database, mockEvent, createEvents);
 
-    const research = database
-      .selectObjects({
-        sql: selectVillageResearchedUnitsQuery,
-        bind: { $village_id: villageId },
-        schema: z.strictObject({
-          unit_id: unitIdSchema,
-          village_id: z.number(),
-        }),
-      })
-      .find((row) => row.unit_id === unitId);
+    const researchedUnits = database.selectValues({
+      sql: selectVillageResearchedUnitsQuery,
+      bind: { $village_id: villageId },
+      schema: unitIdSchema,
+    });
 
-    expect(research).toBeDefined();
+    expect(researchedUnits).toContain(unitId);
 
     const report = database.selectObject({
       sql: `

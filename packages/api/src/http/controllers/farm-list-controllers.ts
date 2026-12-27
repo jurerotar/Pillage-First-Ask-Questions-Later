@@ -15,7 +15,6 @@ import {
   selectFarmListNameQuery,
   selectFarmListQuery,
   selectFarmListTileCountQuery,
-  selectFarmListTileIdsQuery,
   selectLastInsertedRowIdQuery,
   selectPlayerFarmListsQuery,
   selectVillageFarmListsQuery,
@@ -25,8 +24,8 @@ import {
 import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import {
+  farmListDetailsRowSchema,
   farmListSchema,
-  farmListTileRowSchema,
 } from './schemas/farm-list-schemas';
 
 export const getMeFarmLists = createController('/me/farm-lists', {
@@ -92,18 +91,17 @@ export const getFarmList = createController('/farm-lists/:farmListId', {
   const farmList = database.selectObject({
     sql: selectFarmListQuery,
     bind: { $farm_list_id: farmListId },
-    schema: farmListSchema,
-  })!;
-
-  const tileRows = database.selectObjects({
-    sql: selectFarmListTileIdsQuery,
-    bind: { $farm_list_id: farmListId },
-    schema: farmListTileRowSchema,
+    schema: farmListDetailsRowSchema,
   });
 
+  if (!farmList) {
+    throw new Error('Farm list not found');
+  }
+
   return {
+    id: farmListId,
     ...farmList,
-    tileIds: tileRows.map((r) => r.tile_id),
+    targetCount: farmList.tileIds.length,
   };
 });
 

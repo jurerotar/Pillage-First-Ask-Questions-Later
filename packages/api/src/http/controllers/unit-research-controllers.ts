@@ -2,8 +2,6 @@ import { z } from 'zod';
 import { researchedUnitDtoSchema } from '@pillage-first/types/dtos/unit';
 import { selectVillageResearchedUnitsQuery } from '../../queries/unit-queries';
 import { createController } from '../controller';
-import { mapResearchedUnitRowToDto } from './mappers/unit-mapper';
-import { getResearchedUnitsRowSchema } from './schemas/unit-research-schemas';
 
 export const getResearchedUnits = createController(
   '/villages/:villageId/researched-units',
@@ -17,11 +15,11 @@ export const getResearchedUnits = createController(
     response: z.array(researchedUnitDtoSchema),
   },
 )(({ database, path: { villageId } }) => {
-  const rows = database.selectObjects({
+  const unitIds = database.selectValues({
     sql: selectVillageResearchedUnitsQuery,
     bind: { $village_id: villageId },
-    schema: getResearchedUnitsRowSchema,
+    schema: researchedUnitDtoSchema.shape.unitId,
   });
 
-  return rows.map(mapResearchedUnitRowToDto);
+  return unitIds.map((unitId) => ({ unitId }));
 });

@@ -75,7 +75,7 @@ export const selectHeroAuctionBuyListingsQuery = `
 `;
 
 export const selectAvailableHeroAuctionBuyListingByIdQuery = `
-  SELECT id, item_id, amount, price, expires_at
+  SELECT item_id, amount, price
   FROM
     hero_auction_buy_listings
   WHERE
