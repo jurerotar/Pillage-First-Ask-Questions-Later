@@ -47,6 +47,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@pillage-first/mocks": "*",
     "knip": "6.57.0",
     "typescript": "7.1.2",
     "vitest": "5.1.2"

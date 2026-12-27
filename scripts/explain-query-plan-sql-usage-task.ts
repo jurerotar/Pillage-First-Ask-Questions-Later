@@ -4,13 +4,7 @@ import sqlite3InitModule, {
   type BindableValue,
   type Sqlite3Static,
 } from '@sqlite.org/sqlite-wasm';
-import { z } from 'zod';
-import { migrateAndSeed } from '@pillage-first/api/db';
-import { serverMock } from '@pillage-first/mocks/server';
-import {
-  createDbFacade,
-  type DbFacade,
-} from '@pillage-first/utils/facades/database';
+import { createSeededDbBuffer } from '@pillage-first/api/testing';
 
 const EXPORT_PATH = join('node_modules', '@pillage-first', 'dev');
 const STATEMENTS_EXPORT_PATH = join(EXPORT_PATH, 'statements.sql');
@@ -18,23 +12,6 @@ const RESULTS_EXPORT_PATH = join(
   EXPORT_PATH,
   'statements-explain-query-plan.md',
 );
-
-const queryPlanRowSchema = z.strictObject({
-  id: z.number(),
-  parent: z.number(),
-  notused: z.number(),
-  detail: z.string(),
-});
-
-const extractBindableParameters = (sql: string): string[] => {
-  return Array.from(
-    new Set(
-      Array.from(sql.matchAll(/\$[A-Za-z_][A-Za-z0-9_]*/gu), ([match]) => {
-        return match;
-      }),
-    ),
-  ).toSorted();
-};
 
 const jsonArrayParameters = new Set([
   '$animal_filters',
@@ -83,23 +60,6 @@ const stringParameterValues = new Map<string, string>([
   ['$unit_id', 'LEGIONNAIRE'],
 ]);
 
-const booleanParameters = new Set([
-  '$available',
-  '$exclude_no_loss',
-  '$exclude_own_trades',
-  '$include_adventure',
-  '$include_battle',
-  '$include_gathering_expedition',
-  '$include_hunting_party',
-  '$include_movement',
-  '$include_scouting',
-  '$include_trade',
-  '$is_raid',
-  '$only_unoccupied_oases',
-  '$show_occupied_tiles',
-  '$successful',
-]);
-
 const timestampParameters = new Set([
   '$collected_at',
   '$completed_at',
@@ -116,7 +76,7 @@ const timestampParameters = new Set([
 type QueryPlanResult =
   | {
       status: 'ok';
-      rows: z.infer<typeof queryPlanRowSchema>[];
+      details: string[];
     }
   | {
       status: 'error';
@@ -128,37 +88,6 @@ type SqliteDatabase = InstanceType<Sqlite3Static['oo1']['DB']>;
 type ExecutionResult = {
   vmInstructions: number | null;
   error?: string;
-};
-
-const createSeededDbBuffer = (sqlite3: Sqlite3Static): Uint8Array => {
-  const oo1Db = new sqlite3.oo1.DB(':memory:', 'c');
-  const database = createDbFacade(oo1Db);
-
-  try {
-    database.execMulti({
-      sql: `
-      PRAGMA page_size = 4096;
-      PRAGMA locking_mode = EXCLUSIVE;
-      PRAGMA journal_mode = OFF;
-      PRAGMA synchronous = OFF;
-      PRAGMA foreign_keys = OFF;
-      PRAGMA temp_store = MEMORY;
-      PRAGMA cache_spill = OFF;
-      PRAGMA count_changes = OFF;
-      PRAGMA cache_size = -2000;
-      PRAGMA secure_delete = OFF;
-    `,
-    });
-
-    migrateAndSeed(database, serverMock);
-
-    const cachedDb = sqlite3.capi.sqlite3_js_db_export(oo1Db.pointer!, 'main');
-
-    return cachedDb;
-  } finally {
-    database.close();
-    oo1Db.close();
-  }
 };
 
 const createDatabaseCopy = (
@@ -197,10 +126,6 @@ const bindValueForParameter = (parameter: string): BindableValue => {
     return stringValue;
   }
 
-  if (booleanParameters.has(parameter)) {
-    return 1;
-  }
-
   if (timestampParameters.has(parameter)) {
     return Date.now();
   }
@@ -208,17 +133,21 @@ const bindValueForParameter = (parameter: string): BindableValue => {
   return 1;
 };
 
-const createBind = (sql: string): Record<`$${string}`, BindableValue> => {
-  return Object.fromEntries(
-    extractBindableParameters(sql).map((parameter) => {
-      return [parameter, bindValueForParameter(parameter)];
-    }),
-  ) as Record<`$${string}`, BindableValue>;
-};
+type Bind = Record<string, BindableValue> | undefined;
 
-const stripSqlComments = (sql: string): string => {
+const splitSqlStatements = (sql: string) => {
+  const statements: { sql: string; bind: Bind }[] = [];
   let result = '';
-  let quotedString: '"' | "'" | null = null;
+  let bind: Bind;
+  const flush = () => {
+    const text = result.trim();
+    if (text && text !== ';') {
+      statements.push({ sql: text, bind });
+    }
+    result = '';
+    bind = undefined;
+  };
+  let quotedString: string | null = null;
   let isLineComment = false;
   let isBlockComment = false;
 
@@ -259,9 +188,14 @@ const stripSqlComments = (sql: string): string => {
       continue;
     }
 
-    if (character === '"' || character === "'") {
+    if (
+      character === '"' ||
+      character === "'" ||
+      character === '`' ||
+      character === '['
+    ) {
       result += character;
-      quotedString = character;
+      quotedString = character === '[' ? ']' : character;
       continue;
     }
 
@@ -273,61 +207,31 @@ const stripSqlComments = (sql: string): string => {
 
     if (character === '/' && nextCharacter === '*') {
       index += 1;
+      result += ' ';
       isBlockComment = true;
       continue;
     }
 
+    if (character === '$') {
+      const parameter = /^\$[A-Za-z_][A-Za-z0-9_]*/u.exec(
+        sql.slice(index),
+      )?.[0];
+      if (parameter) {
+        bind ??= {};
+        bind[parameter] ??= bindValueForParameter(parameter);
+        result += parameter;
+        index += parameter.length - 1;
+        continue;
+      }
+    }
+
     result += character;
-  }
-
-  return result;
-};
-
-const splitSqlStatements = (sql: string): string[] => {
-  const cleanedSql = stripSqlComments(sql);
-  const statements: string[] = [];
-  let statement = '';
-  let quotedString: '"' | "'" | null = null;
-
-  for (let index = 0; index < cleanedSql.length; index += 1) {
-    const character = cleanedSql[index];
-    const nextCharacter = cleanedSql[index + 1];
-
-    statement += character;
-
-    if (quotedString !== null) {
-      if (character === quotedString) {
-        if (nextCharacter === quotedString) {
-          statement += nextCharacter;
-          index += 1;
-        } else {
-          quotedString = null;
-        }
-      }
-      continue;
-    }
-
-    if (character === '"' || character === "'") {
-      quotedString = character;
-      continue;
-    }
-
     if (character === ';') {
-      const trimmedStatement = statement.trim();
-
-      if (trimmedStatement !== '') {
-        statements.push(trimmedStatement);
-      }
-
-      statement = '';
+      flush();
     }
   }
 
-  const trimmedStatement = statement.trim();
-  if (trimmedStatement !== '') {
-    statements.push(trimmedStatement);
-  }
-
+  flush();
   return statements;
 };
 
@@ -340,18 +244,16 @@ const errorToString = (error: unknown): string => {
 };
 
 const explainQueryPlan = (
-  database: DbFacade,
+  database: SqliteDatabase,
   sql: string,
-  bind = createBind(sql),
+  bind: Bind,
 ): QueryPlanResult => {
   try {
     return {
       status: 'ok',
-      rows: database.selectObjects({
-        sql: `EXPLAIN QUERY PLAN ${sql}`,
-        bind: Object.keys(bind).length > 0 ? bind : undefined,
-        schema: queryPlanRowSchema,
-      }),
+      details: database
+        .selectObjects(`EXPLAIN QUERY PLAN ${sql}`, bind)
+        .map(({ detail }) => detail as string),
     };
   } catch (error) {
     return { status: 'error', error: errorToString(error) };
@@ -362,7 +264,7 @@ const measureExecution = (
   sqlite3: Sqlite3Static,
   database: SqliteDatabase,
   sql: string,
-  bind: ReturnType<typeof createBind>,
+  bind: Bind,
 ): ExecutionResult => {
   let statement: ReturnType<SqliteDatabase['prepare']> | undefined;
   const instructions = (): number | null =>
@@ -376,7 +278,7 @@ const measureExecution = (
 
   try {
     statement = database.prepare(sql);
-    if (Object.keys(bind).length > 0) {
+    if (bind) {
       statement.bind(bind);
     }
     // Step through the C API so expected constraint failures are recorded in the
@@ -416,11 +318,7 @@ const formatResult = ({
   const plan =
     queryPlan.status === 'error'
       ? `ERROR: ${compactText(queryPlan.error)}`
-      : queryPlan.rows
-          .map((row) => {
-            return compactText(row.detail);
-          })
-          .join(' | ');
+      : queryPlan.details.map(compactText).join(' | ');
 
   const executionStatus = execution.error
     ? `ERROR: ${compactText(execution.error)}`
@@ -435,35 +333,49 @@ export const main = async (): Promise<void> => {
   const seededDbBuffer = createSeededDbBuffer(sqlite3);
   let errors = 0;
   let executionErrors = 0;
-  const results = statements.map((statement, index) => {
-    // Writes and schema changes must not alter the input for later measurements.
-    const rawDatabase = createDatabaseCopy(sqlite3, seededDbBuffer);
-    const database = createDbFacade(rawDatabase);
-    try {
-      const bind = createBind(statement);
-      const queryPlan = explainQueryPlan(database, statement, bind);
-      const execution = measureExecution(sqlite3, rawDatabase, statement, bind);
-      if (queryPlan.status === 'error') {
-        errors += 1;
+  const reader = createDatabaseCopy(sqlite3, seededDbBuffer);
+  const results: string[] = [];
+  try {
+    for (const [index, { sql: statement, bind }] of statements.entries()) {
+      // WITH can introduce a write. Only plain SELECTs share a database.
+      const rawDatabase = /^SELECT\b/iu.test(statement)
+        ? reader
+        : createDatabaseCopy(sqlite3, seededDbBuffer);
+      try {
+        const queryPlan = explainQueryPlan(rawDatabase, statement, bind);
+        const execution = measureExecution(
+          sqlite3,
+          rawDatabase,
+          statement,
+          bind,
+        );
+        if (queryPlan.status === 'error') {
+          errors += 1;
+        }
+        if (execution.error) {
+          executionErrors += 1;
+        }
+        results.push(
+          formatResult({
+            index: index + 1,
+            statement,
+            queryPlan,
+            execution,
+          }),
+        );
+      } finally {
+        if (rawDatabase !== reader) {
+          rawDatabase.close();
+        }
       }
-      if (execution.error) {
-        executionErrors += 1;
-      }
-      return formatResult({
-        index: index + 1,
-        statement,
-        queryPlan,
-        execution,
-      });
-    } finally {
-      database.close();
-      rawDatabase.close();
     }
-  });
+  } finally {
+    reader.close();
+  }
 
   const output = [
     `# SQLite EQP (${statements.length})`,
-    `# SQLite ${sqlite3.version.libVersion}; each query executes on a fresh seeded in-memory copy with foreign keys enabled.`,
+    `# SQLite ${sqlite3.version.libVersion}; plain SELECTs share a seeded database. Other statements use fresh copies. Foreign keys are enabled.`,
     `# ${errors} errors; static extraction cannot resolve every template or runtime temporary table.`,
     `# ${executionErrors} execution errors; VM counts on failed executions are partial, and N/A means preparation failed.`,
     '# Counts use example bindings and include execution of every result row; they are not production workload measurements.',

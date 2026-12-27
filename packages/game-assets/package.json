@@ -84,9 +84,6 @@
     "./utils/gatherers-hut": {
       "default": "./src/utils/gatherers-hut.ts"
     },
-    "./factories/unit-research": {
-      "default": "./src/factories/unit-research.ts"
-    },
     "./utils/loyalty": {
       "default": "./src/utils/loyalty.ts"
     }
@@ -102,10 +99,12 @@
     "type-check": "tsc"
   },
   "dependencies": {
+    "@pillage-first/types": "*",
     "@pillage-first/utils": "*",
     "ts-seedrandom": "1.6.0"
   },
   "devDependencies": {
+    "@pillage-first/mocks": "*",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
