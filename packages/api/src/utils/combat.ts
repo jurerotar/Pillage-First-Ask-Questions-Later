@@ -134,22 +134,16 @@ const getCombatHero = (
   };
 };
 
-const getCombatDefenses = (database: DbFacade, tileId: number) => {
+const getCombatDefenses = (database: DbFacade, event: OffensiveMovement) => {
+  if (event.type === 'troopMovementOasisOccupation') {
+    return { wallLevel: 0, residenceLevel: 0, stonemasonLevel: 0 };
+  }
+
   return database.selectObject({
     sql: selectCombatDefensesQuery,
-    bind: { $tile_id: tileId },
+    bind: { $tile_id: event.targetTileId },
     schema: combatDefensesSchema,
   })!;
-};
-
-export const getScoutingInput = (
-  database: DbFacade,
-  event: GameEvent<'troopMovementScouting'>,
-) => {
-  const participants = getCombatParticipants(database, event);
-  const { wallLevel } = getCombatDefenses(database, event.targetTileId);
-
-  return { ...participants, wallLevel };
 };
 
 export const getCombatContext = (
@@ -158,7 +152,7 @@ export const getCombatContext = (
 ) => {
   const participants = getCombatParticipants(database, event);
   const { attacker, defender, reinforcements } = participants;
-  const defenses = getCombatDefenses(database, event.targetTileId);
+  const defenses = getCombatDefenses(database, event);
 
   const heroes = new Map<number, BattleHeroState>();
 

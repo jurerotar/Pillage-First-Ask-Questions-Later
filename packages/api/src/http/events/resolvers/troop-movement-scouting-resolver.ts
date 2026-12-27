@@ -2,9 +2,12 @@ import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/u
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { troopEntries } from '@pillage-first/types/models/troop';
 import { resolveScouting } from '../../../combat-engine';
-import { getScoutingInput } from '../../../utils/combat';
+import { getCombatParticipants } from '../../../utils/combat';
 import { removeTroopWheatConsumption } from '../../../utils/reinforcements';
-import { reportScoutingMission } from '../../../utils/scouting';
+import {
+  getScoutingTarget,
+  reportScoutingMission,
+} from '../../../utils/scouting';
 import {
   createReturnMovement,
   getMovementDuration,
@@ -58,20 +61,26 @@ export const scoutingMovementResolver =
         affectedTileIds: [originTileId, targetTileId],
       };
 
+      const target = getScoutingTarget(database, event);
+
       // A village may have disappeared while the scouts were travelling.
-      if (!isVillageOrOasis(database, targetTileId)) {
+      if (!target) {
         createReturnMovement(database, createEvents, event, event.troops);
 
         return affected;
       }
 
-      const input = getScoutingInput(database, event);
-      const { attacker, survivors, casualties } = resolveScouting(input);
+      const participants = getCombatParticipants(database, event);
+      const { attacker, survivors, casualties } = resolveScouting({
+        ...participants,
+        wallLevel: target.wallLevel,
+      });
 
       const successful = Object.keys(survivors).length > 0;
       const detected = Object.keys(casualties).length > 0;
 
-      reportScoutingMission(database, event, input, {
+      reportScoutingMission(database, event, participants, {
+        target,
         attacker,
         successful,
         detected,

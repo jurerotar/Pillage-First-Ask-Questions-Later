@@ -1,25 +1,49 @@
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import { scoutingReportSchema } from '@pillage-first/types/models/report';
-import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import type { ScoutingResult } from '../combat-engine';
 import {
-  selectMovementTargetVillageIdByTileIdQuery,
-  selectScoutedDefensesQuery,
+  selectDefenseScoutingTargetQuery,
+  selectResourceScoutingTargetQuery,
 } from '../queries/troop-movement-queries';
 import type { getCombatParticipants } from './combat';
 import { insertScoutingReport } from './report';
 import { calculateResourceSiteResourcesAt } from './resource-site';
+import {
+  type ScoutingTargetRow,
+  scoutingTargetRowSchema,
+} from './zod/battle-schemas';
+
+export const getScoutingTarget = (
+  database: DbFacade,
+  {
+    targetTileId,
+    scoutingTarget,
+  }: Pick<
+    GameEvent<'troopMovementScouting'>,
+    'targetTileId' | 'scoutingTarget'
+  >,
+) => {
+  return database.selectObject({
+    sql:
+      scoutingTarget === 'resources'
+        ? selectResourceScoutingTargetQuery
+        : selectDefenseScoutingTargetQuery,
+    bind: { $tile_id: targetTileId },
+    schema: scoutingTargetRowSchema,
+  });
+};
 
 export const reportScoutingMission = (
   database: DbFacade,
   event: GameEvent<'troopMovementScouting'>,
   { defender, reinforcements }: ReturnType<typeof getCombatParticipants>,
   {
+    target,
     attacker,
     detected,
     successful,
   }: {
+    target: ScoutingTargetRow;
     attacker: ScoutingResult['attacker'];
     detected: boolean;
     successful: boolean;
@@ -46,21 +70,13 @@ export const reportScoutingMission = (
     },
   };
 
-  if (detected) {
-    const defenderVillageId = database.selectValue({
-      sql: selectMovementTargetVillageIdByTileIdQuery,
-      bind: { $tile_id: targetTileId },
-      schema: villageSchema.shape.id.nullable(),
+  if (detected && target.villageId !== null) {
+    insertScoutingReport(database, {
+      ...report,
+      villageId: target.villageId,
+      perspective: 'defender',
+      outcome: successful ? 'scoutDefenderSomeLoss' : 'scoutDefenderFullLoss',
     });
-
-    if (defenderVillageId != null) {
-      insertScoutingReport(database, {
-        ...report,
-        villageId: defenderVillageId,
-        perspective: 'defender',
-        outcome: successful ? 'scoutDefenderSomeLoss' : 'scoutDefenderFullLoss',
-      });
-    }
   }
 
   if (!successful) {
@@ -71,17 +87,6 @@ export const reportScoutingMission = (
     scoutingTarget === 'resources'
       ? calculateResourceSiteResourcesAt(database, targetTileId, resolvesAt)
       : null;
-
-  const defensiveStructures =
-    scoutingTarget === 'defensiveStructures'
-      ? database.selectObjects({
-          sql: selectScoutedDefensesQuery,
-          bind: { $tile_id: targetTileId },
-          schema:
-            scoutingReportSchema.shape.scouting.shape.defensiveStructures
-              .element,
-        })
-      : [];
 
   insertScoutingReport(database, {
     ...report,
@@ -96,6 +101,6 @@ export const reportScoutingMission = (
           wheat: resources.currentWheat,
         }
       : undefined,
-    defensiveStructures,
+    defensiveStructures: target.defensiveStructures,
   });
 };
