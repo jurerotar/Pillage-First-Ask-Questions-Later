@@ -39,19 +39,19 @@ export const selectAllRelevantEffectsQuery = `
   ${effectLookup};
 `;
 
-export const selectResourceSiteResourcesRelevantEffectsByTileIdQuery = `
-  WITH resource_effect_ids AS MATERIALIZED (
-    SELECT id FROM effect_ids WHERE effect IN (
-      'warehouseCapacity', 'granaryCapacity', 'woodProduction', 'clayProduction',
-      'ironProduction', 'wheatProduction', 'unitWheatConsumption'
-    )
-  ), relevant_effects AS (
+const resourceEffectIds = `
+  $warehouseCapacity, $granaryCapacity, $woodProduction, $clayProduction,
+  $ironProduction, $wheatProduction, $unitWheatConsumption
+`;
+
+export const selectResourceEffectsByTileIdQuery = `
+  WITH relevant_effects AS (
     SELECT * FROM effects
-    WHERE tile_id = $tile_id AND effect_id IN (SELECT id FROM resource_effect_ids)
+    WHERE tile_id = $tile_id AND effect_id IN (${resourceEffectIds})
     UNION ALL
     SELECT * FROM effects
     WHERE scope_id IN (1, 3) AND tile_id IS NOT $tile_id
-      AND effect_id IN (SELECT id FROM resource_effect_ids)
+      AND effect_id IN (${resourceEffectIds})
   )
   -- Keep the order aligned with resourceEffectsJsonSchema.
   SELECT json_group_array(json_array(

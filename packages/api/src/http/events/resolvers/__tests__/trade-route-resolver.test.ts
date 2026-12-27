@@ -15,6 +15,7 @@ import {
 import { reportOutcomeSchema } from '@pillage-first/types/models/report';
 import type { Resources } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { getEffectIds } from '../../../../cache/effect-id-cache';
 import { insertTradeRouteQuery } from '../../../../queries/trade-route-queries';
 import { insertEventFixture } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
@@ -105,6 +106,9 @@ describe('trade route', () => {
       transfers,
     }: { statements: number; wood: number; transfers: number },
   ) => {
+    // Count steady-state statements separately from the one-time effect ID lookup.
+    getEffectIds(database);
+
     const methods = [
       'selectObject',
       'selectObjects',

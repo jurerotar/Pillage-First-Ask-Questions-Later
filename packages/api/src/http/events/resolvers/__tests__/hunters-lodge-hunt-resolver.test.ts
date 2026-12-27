@@ -21,7 +21,7 @@ import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
-import { selectResourceSiteResourcesRelevantEffectsByTileIdQuery } from '../../../../queries/effect-queries';
+import { selectResourceEffectsByTileIdQuery } from '../../../../queries/effect-queries';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { insertEvents } from '../../../../utils/insert-events';
@@ -299,8 +299,7 @@ describe('createEvents', () => {
 
     expect(
       selectValue.mock.calls.filter(
-        ([args]) =>
-          args.sql === selectResourceSiteResourcesRelevantEffectsByTileIdQuery,
+        ([args]) => args.sql === selectResourceEffectsByTileIdQuery,
       ),
     ).toHaveLength(1);
 

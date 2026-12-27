@@ -7,7 +7,8 @@ import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { calculateCurrentAmount } from '@pillage-first/utils/game/calculate-current-resources';
-import { selectResourceSiteResourcesRelevantEffectsByTileIdQuery } from '../queries/effect-queries';
+import { getEffectIds } from '../cache/effect-id-cache';
+import { selectResourceEffectsByTileIdQuery } from '../queries/effect-queries';
 import {
   selectResourceSiteResourcesByTileIdQuery,
   updateResourceSiteResourcesByTileIdToValuesQuery,
@@ -44,10 +45,19 @@ export const calculateResourceSiteResourcesAt = (
   tileId: number,
   timestamp: number,
 ): CalculateResourceSiteResourcesAtReturn => {
+  const ids = getEffectIds(database);
+
   const effects = database.selectValue({
-    sql: selectResourceSiteResourcesRelevantEffectsByTileIdQuery,
+    sql: selectResourceEffectsByTileIdQuery,
     bind: {
       $tile_id: tileId,
+      $warehouseCapacity: ids.warehouseCapacity,
+      $granaryCapacity: ids.granaryCapacity,
+      $woodProduction: ids.woodProduction,
+      $clayProduction: ids.clayProduction,
+      $ironProduction: ids.ironProduction,
+      $wheatProduction: ids.wheatProduction,
+      $unitWheatConsumption: ids.unitWheatConsumption,
     },
     schema: resourceEffectsJsonSchema,
   })!;
