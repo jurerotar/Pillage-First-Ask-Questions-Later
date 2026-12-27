@@ -8,8 +8,8 @@ import {
   celebrationSchema,
   culturePointsCelebrationTypeSchema,
 } from '@pillage-first/types/models/celebration';
-import { speedSchema } from '@pillage-first/types/models/server';
 import { getDeveloperSettings } from '../../cache/developer-settings-cache';
+import { getServer } from '../../cache/server-cache';
 import { completeCelebrationQuestsQuery } from '../../queries/quest-queries';
 import { requireVillageBuildingLevel } from '../../utils/buildings';
 import { getActiveCelebration } from '../../utils/celebration';
@@ -100,10 +100,7 @@ export const startVillageCelebration = createController(
       }
 
       if (!isInstantCelebrationsEnabled) {
-        const speed = tx.selectValue({
-          sql: 'SELECT speed FROM servers LIMIT 1;',
-          schema: speedSchema,
-        })!;
+        const { speed } = getServer(tx).configuration;
 
         const duration = calculateCulturePointsCelebrationDuration({
           celebrationType,

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   createTestVillage,
   prepareTestDatabase,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import {
   ANIMAL_CAGE_BASE_DURATION,
@@ -71,10 +72,7 @@ describe('event duration', () => {
   test('animalCageProduction - should return per-cage duration based on server speed', async () => {
     using database = await prepareTestDatabase();
 
-    database.exec({
-      sql: 'UPDATE servers SET speed = $speed',
-      bind: { $speed: 2 },
-    });
+    setTestServerConfiguration(database, { speed: 2 });
 
     const event = createAnimalCageProductionEventMock({
       amount: 3,

@@ -4,6 +4,7 @@ import {
   createTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import {
   ANIMAL_CAGE_COST,
@@ -38,7 +39,8 @@ const setup = async (type: (typeof types)[number]) => {
     sql: 'DELETE FROM hero_inventory WHERE item_id = $item;',
     bind: { $item: ANIMAL_CAGE_ITEM_ID },
   });
-  database.exec({ sql: 'UPDATE servers SET speed = 2;' });
+
+  setTestServerConfiguration(database, { speed: 2 });
 
   setTestBuildingLevel(
     database,

@@ -5,6 +5,7 @@ import {
   prepareTestDatabase,
   setTestBuildingLevel,
   setTestIdleTroops,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { createTroopMovementOasisOccupationEventMock } from '@pillage-first/mocks/event';
@@ -208,7 +209,7 @@ test('a victorious hero occupies the oasis and returns with experience', async (
 
   const route = prepareOccupation(database);
 
-  database.exec({ sql: 'UPDATE servers SET speed = 1' });
+  setTestServerConfiguration(database, { speed: 1 });
 
   setTestIdleTroops(database, 'RAT', 1, route.targetTileId);
 

@@ -5,11 +5,11 @@ import {
   getHunterLodgeCatchableAnimals,
 } from '@pillage-first/game-assets/utils/hunters-lodge';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import { speedSchema } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { randomArrayElement } from '@pillage-first/utils/random';
 import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
+import { getServer } from '../../../cache/server-cache';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { selectVillageAndFirstOasisTileIdsQuery } from '../../../queries/map-queries';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
@@ -112,10 +112,7 @@ export const huntersLodgeHuntResolver = defineEventResolver<'huntersLodgeHunt'>(
         return 0;
       }
 
-      const speed = database.selectValue({
-        sql: 'SELECT speed FROM servers LIMIT 1;',
-        schema: speedSchema,
-      })!;
+      const { speed } = getServer(database).configuration;
 
       return calculateHuntersLodgeHuntDuration(event.huntingPartyLevel, speed);
     },

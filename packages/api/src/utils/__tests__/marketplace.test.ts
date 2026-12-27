@@ -1,6 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  prepareTestDatabase,
+  setTestServerConfiguration,
+} from '@pillage-first/api/testing';
 import { merchantsMap } from '@pillage-first/game-assets/merchants';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
@@ -39,9 +42,7 @@ describe('marketplace utils', () => {
     const { merchantSpeed } = merchantsMap.get(village.tribe)!;
     using selectObject = vi.spyOn(database, 'selectObject');
 
-    database.exec({
-      sql: 'UPDATE servers SET speed = 1;',
-    });
+    setTestServerConfiguration(database, { speed: 1 });
 
     const speedOneDuration = getMerchantMovementDurationByVillageId(
       database,
@@ -54,9 +55,7 @@ describe('marketplace utils', () => {
 
     selectObject.mockClear();
 
-    database.exec({
-      sql: 'UPDATE servers SET speed = 2;',
-    });
+    setTestServerConfiguration(database, { speed: 2 });
 
     const speedTwoDuration = getMerchantMovementDurationByVillageId(
       database,

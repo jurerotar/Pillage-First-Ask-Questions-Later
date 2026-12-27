@@ -11,3 +11,4 @@ export {
   getTestVillage,
   setTestVillageResources,
 } from './seed-test-village';
+export { setTestServerConfiguration } from './set-test-server-configuration';

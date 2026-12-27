@@ -6,6 +6,7 @@ import {
   prepareTestDatabase,
   seedTestAdventureReports,
   setTestBuildingLevel,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getHunterLodgeCatchableAnimals } from '@pillage-first/game-assets/utils/hunters-lodge';
@@ -125,10 +126,7 @@ describe('event duration', () => {
   test('huntersLodgeHunt - should return duration based on party level and server speed', async () => {
     using database = await prepareTestDatabase();
 
-    database.exec({
-      sql: 'UPDATE servers SET speed = $speed',
-      bind: { $speed: 2 },
-    });
+    setTestServerConfiguration(database, { speed: 2 });
 
     const result = getCreationRules(
       database,

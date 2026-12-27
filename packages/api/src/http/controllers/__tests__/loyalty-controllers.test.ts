@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   createTestVillage,
   prepareTestDatabase,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import {
   createBuildingDestructionEventMock,
@@ -37,7 +38,7 @@ describe('loyalty-controllers', () => {
   test('applies the previous Residence level before an upgrade or demolition', async () => {
     using database = await prepareTestDatabase();
 
-    database.exec({ sql: 'UPDATE servers SET created_at = 1000, speed = 2;' });
+    setTestServerConfiguration(database, { createdAt: 1000, speed: 2 });
 
     const { id: villageId, tileId } = createTestVillage(
       database,
@@ -100,7 +101,7 @@ describe('loyalty-controllers', () => {
   test('returns accrued loyalty and the next server tick for a tile without a Residence', async () => {
     using database = await prepareTestDatabase();
 
-    database.exec({ sql: 'UPDATE servers SET created_at = 1000, speed = 2;' });
+    setTestServerConfiguration(database, { createdAt: 1000, speed: 2 });
 
     const tileId = database.selectValue({
       sql: 'SELECT id FROM tiles WHERE NOT EXISTS (SELECT 1 FROM villages WHERE tile_id = tiles.id) LIMIT 1;',

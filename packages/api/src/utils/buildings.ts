@@ -17,7 +17,6 @@ import type { BuildingField } from '@pillage-first/types/models/building-field';
 import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
-import { speedSchema } from '@pillage-first/types/models/server';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import {
   type Village,
@@ -27,6 +26,7 @@ import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { assessBuildingRequirements } from '@pillage-first/utils/game/building-requirements';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { getDeveloperSettings } from '../cache/developer-settings-cache';
+import { getServer } from '../cache/server-cache';
 import type { EventCreationArgs } from '../http/events/resolver';
 import {
   selectAllRelevantEffectsByIdQuery,
@@ -186,10 +186,7 @@ export const getBuildingChangeDuration = (
   }
 
   if (isDowngrade) {
-    const speed = database.selectValue({
-      sql: 'SELECT speed FROM servers LIMIT 1;',
-      schema: speedSchema,
-    })!;
+    const { speed } = getServer(database).configuration;
 
     return calculateBuildingDestructionDuration(
       event.previousLevel - event.level,

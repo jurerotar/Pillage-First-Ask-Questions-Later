@@ -5,6 +5,7 @@ import {
   getTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getAdventureDuration } from '@pillage-first/game-assets/utils/adventures';
@@ -182,9 +183,7 @@ describe('insert side effects', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(9 * 60 * 60 * 1000));
 
-    database.exec({
-      sql: 'UPDATE servers SET created_at = 0',
-    });
+    setTestServerConfiguration(database, { createdAt: 0 });
 
     database.exec({
       sql: `
@@ -234,12 +233,9 @@ describe('adventure movement', () => {
   test('outbound and return trips match the preview at triple speed', async () => {
     using database = await prepareTestDatabase();
 
-    database.execMulti({
-      sql: `
-        UPDATE servers SET seed = 'adventure', speed = 3;
-        UPDATE hero_adventures SET completed = 4;
-      `,
-    });
+    setTestServerConfiguration(database, { seed: 'adventure', speed: 3 });
+
+    database.exec({ sql: 'UPDATE hero_adventures SET completed = 4;' });
 
     const duration = getAdventureDuration('adventure', 4, 3);
 

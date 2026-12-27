@@ -1,6 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  prepareTestDatabase,
+  setTestServerConfiguration,
+} from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import {
   createAnimalCageProductionEventMock,
@@ -82,9 +85,7 @@ describe('developer-tools-controllers', () => {
     test('settles elapsed loyalty ticks before applying another adjustment', async () => {
       using database = await prepareTestDatabase();
 
-      database.exec({
-        sql: 'UPDATE servers SET created_at = 1000, speed = 2;',
-      });
+      setTestServerConfiguration(database, { createdAt: 1000, speed: 2 });
 
       const tileId = database.selectValue({
         sql: 'SELECT tile_id FROM villages WHERE id = 1;',
@@ -581,12 +582,7 @@ describe('developer-tools-controllers', () => {
         schema: z.number(),
       })!;
 
-      database.exec({
-        sql: `
-          UPDATE servers
-          SET created_at = 0
-        `,
-      });
+      setTestServerConfiguration(database, { createdAt: 0 });
 
       database.exec({
         sql: `

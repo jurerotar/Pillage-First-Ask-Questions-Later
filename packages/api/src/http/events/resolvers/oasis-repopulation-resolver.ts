@@ -1,4 +1,4 @@
-import { speedSchema } from '@pillage-first/types/models/server';
+import { getServer } from '../../../cache/server-cache';
 import { selectOasisRepopulationContextQuery } from '../../../queries/oasis-queries';
 import { getOasisRepopulationTroops } from '../../../utils/oasis-animals';
 import { addTroops } from '../../../utils/troops';
@@ -10,10 +10,7 @@ export const oasisRepopulationResolver =
     (database) => ({
       validate: () => [],
       duration: () => {
-        const speed = database.selectValue({
-          sql: 'SELECT speed FROM servers',
-          schema: speedSchema,
-        })!;
+        const { speed } = getServer(database).configuration;
 
         return (12 * 60 * 60 * 1000) / speed;
       },

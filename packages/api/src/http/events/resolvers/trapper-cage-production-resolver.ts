@@ -6,8 +6,8 @@ import {
 import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { mapResourceBundle } from '@pillage-first/types/models/resource';
-import { speedSchema } from '@pillage-first/types/models/server';
 import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
+import { getServer } from '../../../cache/server-cache';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
 import { numberSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
@@ -107,10 +107,7 @@ export const trapperCageProductionResolver =
           return 0;
         }
 
-        const speed = database.selectValue({
-          sql: 'SELECT speed FROM servers LIMIT 1;',
-          schema: speedSchema,
-        })!;
+        const { speed } = getServer(database).configuration;
 
         return TRAPPER_CAGE_BASE_DURATION / speed;
       },

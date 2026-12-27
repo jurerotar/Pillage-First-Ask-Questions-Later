@@ -1,6 +1,10 @@
 import { expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '../../../../db/testing';
+import type { Server } from '@pillage-first/types/models/server';
+import {
+  prepareTestDatabase,
+  setTestServerConfiguration,
+} from '../../../../db/testing';
 import { createEvents } from '../../../../utils/create-event';
 import {
   occupyOasisForVillage,
@@ -8,13 +12,12 @@ import {
 } from '../../../../utils/oasis';
 import { resolveEvent } from '../../resolve-event';
 
-const verifyOasisRepopulation = async (speed: number) => {
+const verifyOasisRepopulation = async (
+  speed: Server['configuration']['speed'],
+) => {
   using db = await prepareTestDatabase();
 
-  db.exec({
-    sql: 'UPDATE servers SET speed = $speed',
-    bind: { $speed: speed },
-  });
+  setTestServerConfiguration(db, { speed });
 
   const tile = db.selectValue({
     sql: 'SELECT tile_id FROM oasis WHERE village_id IS NULL LIMIT 1',

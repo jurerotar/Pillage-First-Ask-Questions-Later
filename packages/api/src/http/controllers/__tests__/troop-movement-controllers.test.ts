@@ -7,6 +7,7 @@ import {
   prepareTestOasisWithAnimals,
   setTestBuildingLevel,
   setTestIdleTroops,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { ANIMAL_CAGE_ITEM_ID } from '@pillage-first/game-assets/utils/hunters-lodge';
@@ -183,7 +184,7 @@ describe('troop-movement-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(9 * 60 * 60 * 1000);
 
-    database.exec({ sql: 'UPDATE servers SET created_at = 0' });
+    setTestServerConfiguration(database, { createdAt: 0 });
     database.exec({
       sql: 'UPDATE hero_adventures SET available = 0, last_updated_at = 0',
     });
