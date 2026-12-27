@@ -60,39 +60,27 @@ export const selectResourceEffectsByTileIdQuery = `
   ${effectLookup};
 `;
 
-export const selectAllRelevantEffectsByIdQuery = `
-  WITH relevant_effects AS (
-    SELECT * FROM effects
-    WHERE tile_id = ${villageTile}
-      AND effect_id = (SELECT id FROM effect_ids WHERE effect = $effect_id)
-    UNION ALL
-    SELECT * FROM effects
-    WHERE scope_id IN (1, 3) AND tile_id IS NOT ${villageTile}
-      AND effect_id = (SELECT id FROM effect_ids WHERE effect = $effect_id)
-  )
-  ${effectJson}
-  ${effectLookup};
-`;
-
 export const selectVillageEffectsByTileIdQuery = `
   WITH relevant_effects AS (
-    SELECT * FROM effects
+    SELECT *, $effect_name AS effect_name FROM effects
     WHERE tile_id = $tile_id
-      AND effect_id = (SELECT id FROM effect_ids WHERE effect = $effect_id)
+      AND effect_id = $effect_id
     UNION ALL
-    SELECT * FROM effects
+    SELECT *, $effect_name AS effect_name FROM effects
     WHERE scope_id IN (1, 3) AND tile_id IS NOT $tile_id
-      AND effect_id = (SELECT id FROM effect_ids WHERE effect = $effect_id)
+      AND effect_id = $effect_id
   )
   ${effectJson}
-  ${effectLookup}
+  FROM relevant_effects e
+    ${effectAttributes}
   WHERE EXISTS (SELECT 1 FROM villages WHERE tile_id = $tile_id);
 `;
 
 export const selectTroopTravelDurationInputsQuery = `
-  WITH wanted_effects AS NOT MATERIALIZED (
-    SELECT id, effect AS effect_name FROM effect_ids
-    WHERE effect IN ('unitSpeed', 'unitSpeedAfter20Fields')
+  WITH wanted_effects(id, effect_name) AS NOT MATERIALIZED (
+    VALUES
+      ($unitSpeed, 'unitSpeed'),
+      ($unitSpeedAfter20Fields, 'unitSpeedAfter20Fields')
   ), relevant_effects AS (
     SELECT e.*, wanted.effect_name
     FROM wanted_effects wanted

@@ -11,6 +11,7 @@ import {
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { calculateDistanceBetweenTiles } from '@pillage-first/utils/map';
+import { getEffectIds } from '../cache/effect-id-cache';
 import {
   selectMarketplaceVillageByIdQuery,
   selectMarketplaceVillageByTileIdQuery,
@@ -190,6 +191,7 @@ export const getVillageMerchantStats = (
   const stats = database.selectObject({
     sql: selectVillageMerchantStatsByVillageIdQuery,
     bind: {
+      $merchantCapacity: getEffectIds(database).merchantCapacity,
       $village_id: villageId,
     },
     schema: marketplaceVillageMerchantStatsSchema,
@@ -205,6 +207,7 @@ export const getVillageMerchantStatsByTileId = (
   const stats = database.selectObject({
     sql: selectVillageMerchantStatsByTileIdQuery,
     bind: {
+      $merchantCapacity: getEffectIds(database).merchantCapacity,
       $tile_id: tileId,
     },
     schema: marketplaceVillageMerchantStatsSchema,
@@ -221,6 +224,7 @@ export const getVillageMerchantStatsWithTargetByTileId = (
   const row = database.selectObject({
     sql: selectVillageMerchantStatsWithTargetByTileIdQuery,
     bind: {
+      $merchantCapacity: getEffectIds(database).merchantCapacity,
       $tile_id: tileId,
       $target_tile_id: targetTileId,
     },

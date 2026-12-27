@@ -8,6 +8,7 @@ import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateTravelDuration } from '@pillage-first/utils/game/troop-movement-duration';
 import { getDeveloperSettings } from '../cache/developer-settings-cache';
+import { getEffectIds } from '../cache/effect-id-cache';
 import type { CreateEvents, EventCreationArgs } from '../http/events/resolver';
 import { selectTroopTravelDurationInputsQuery } from '../queries/effect-queries';
 import { selectMovementTargetIsVillageOrOasisQuery } from '../queries/troop-movement-queries';
@@ -90,11 +91,18 @@ export const getTravelDuration = (
 ) => {
   const { villageId, targetTileId, originTileId, troops } = event;
 
+  const { unitSpeed, unitSpeedAfter20Fields } = getEffectIds(database);
+
   const { effects, mapSize, heroSpeed } = database.selectObject({
     sql: selectTroopTravelDurationInputsQuery,
-    bind: { $village_id: villageId },
+    bind: {
+      $village_id: villageId,
+      $unitSpeed: unitSpeed,
+      $unitSpeedAfter20Fields: unitSpeedAfter20Fields,
+    },
     schema: troopTravelDurationInputsRowSchema,
   })!;
+
   return calculateTravelDuration({
     targetTileId,
     originTileId,

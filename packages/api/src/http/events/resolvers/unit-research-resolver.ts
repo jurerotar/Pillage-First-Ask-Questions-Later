@@ -7,16 +7,15 @@ import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
-import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { selectIsUnitResearchedQuery } from '../../../queries/unit-research-queries';
 import { selectVillageTileIdQuery } from '../../../queries/village-queries';
+import { getVillageEffects } from '../../../utils/effects';
 import { insertUnitResearchReport } from '../../../utils/report';
 import {
   areVillageBuildingRequirementsMet,
   isUnitInVillageTribe,
 } from '../../../utils/unit-event-validation';
-import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
@@ -121,14 +120,6 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
 
       const { villageId, unitId } = event;
 
-      const effects = database.selectValue({
-        sql: selectAllRelevantEffectsByIdQuery,
-        bind: {
-          $effect_id: 'unitResearchDuration',
-          $village_id: villageId,
-        },
-        schema: apiEffectsJsonSchema,
-      })!;
       const tileId = database.selectValue({
         sql: selectVillageTileIdQuery,
         bind: {
@@ -136,6 +127,11 @@ export const unitResearchResolver = defineEventResolver<'unitResearch'>(
         },
         schema: villageSchema.shape.tileId,
       })!;
+      const effects = getVillageEffects(
+        database,
+        tileId,
+        'unitResearchDuration',
+      );
 
       const { total: unitResearchDurationModifier } = calculateComputedEffect(
         'unitResearchDuration',

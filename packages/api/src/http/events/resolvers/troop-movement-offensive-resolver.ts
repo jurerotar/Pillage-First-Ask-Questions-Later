@@ -3,10 +3,10 @@ import { calculateTotalCarryCapacity } from '@pillage-first/game-assets/utils/tr
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
-import { selectVillageEffectsByTileIdQuery } from '../../../queries/effect-queries';
 import { selectMovementTargetExistsQuery } from '../../../queries/troop-movement-queries';
 import { selectPlayerVillageIdByTileIdQuery } from '../../../queries/village-queries';
 import { stealResourcesFromTarget } from '../../../utils/combat';
+import { getVillageEffects } from '../../../utils/effects';
 import { scheduleOasisRepopulationIfEligible } from '../../../utils/oasis';
 import {
   getMovementDuration,
@@ -15,7 +15,6 @@ import {
   validateTroopDeparture,
 } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
-import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
@@ -30,14 +29,7 @@ const resolveOffensiveMovement: Resolver<GameEvent<OffensiveMovementType>> = (
 
   let crannyCapacity = 0;
 
-  const effects = database.selectValue({
-    sql: selectVillageEffectsByTileIdQuery,
-    bind: {
-      $effect_id: 'crannyCapacity',
-      $tile_id: targetTileId,
-    },
-    schema: apiEffectsJsonSchema,
-  })!;
+  const effects = getVillageEffects(database, targetTileId, 'crannyCapacity');
 
   if (effects.some(({ type }) => type === 'base')) {
     const { total } = calculateComputedEffect(

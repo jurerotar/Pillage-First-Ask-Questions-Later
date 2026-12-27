@@ -14,16 +14,14 @@ import {
   isHospital,
 } from '@pillage-first/utils/guards/building';
 import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
-import {
-  selectAllRelevantEffectsByIdQuery,
-  updateWheatProductionByTroopsAndTileIdEffectQuery,
-} from '../../../queries/effect-queries';
+import { updateWheatProductionByTroopsAndTileIdEffectQuery } from '../../../queries/effect-queries';
 import { selectIsUnitResearchedQuery } from '../../../queries/unit-research-queries';
 import {
   selectTribeByVillageId,
   selectVillageTileIdQuery,
 } from '../../../queries/village-queries';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
+import { getVillageEffects } from '../../../utils/effects';
 import { assessQueuedTroopCountQuestCompletion } from '../../../utils/quests';
 import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import {
@@ -37,7 +35,6 @@ import {
   doesTroopTrainingDurationEffectMatchBuilding,
 } from '../../../utils/unit-event-validation';
 import { getVillagePlayerId, getVillageTileId } from '../../../utils/village';
-import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
@@ -232,14 +229,6 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
           return 0;
         }
 
-        const effects = database.selectValue({
-          sql: selectAllRelevantEffectsByIdQuery,
-          bind: {
-            $effect_id: durationEffectId,
-            $village_id: villageId,
-          },
-          schema: apiEffectsJsonSchema,
-        })!;
         const tileId = database.selectValue({
           sql: selectVillageTileIdQuery,
           bind: {
@@ -247,6 +236,7 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
           },
           schema: villageSchema.shape.tileId,
         })!;
+        const effects = getVillageEffects(database, tileId, durationEffectId);
 
         const { total } = calculateComputedEffect(
           durationEffectId,

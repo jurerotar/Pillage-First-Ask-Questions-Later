@@ -29,7 +29,6 @@ import { getDeveloperSettings } from '../cache/developer-settings-cache';
 import { getServer } from '../cache/server-cache';
 import type { EventCreationArgs } from '../http/events/resolver';
 import {
-  selectAllRelevantEffectsByIdQuery,
   updateBuildingEffectQuery,
   updatePopulationEffectQuery,
 } from '../queries/effect-queries';
@@ -40,6 +39,7 @@ import {
   selectVillageTileIdQuery,
 } from '../queries/village-queries';
 import { updatePlayerCulturePointsAt } from './culture-points';
+import { getVillageEffects } from './effects';
 import { materializeLoyaltyAt } from './loyalty';
 import { updateOasisEffectsForVillage } from './oasis';
 import { updateResourceSiteResourcesAt } from './resource-site';
@@ -49,7 +49,6 @@ import {
   getVillageTileId,
 } from './village';
 import { nullableBuildingLevelSchema } from './zod/building-schemas';
-import { apiEffectsJsonSchema } from './zod/effect-schemas';
 import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
 
 export const getVillageBuildingLevel = (
@@ -196,14 +195,6 @@ export const getBuildingChangeDuration = (
 
   const { villageId, buildingId, level } = event;
 
-  const effects = database.selectValue({
-    sql: selectAllRelevantEffectsByIdQuery,
-    bind: {
-      $effect_id: 'buildingDuration',
-      $village_id: villageId,
-    },
-    schema: apiEffectsJsonSchema,
-  })!;
   const tileId = database.selectValue({
     sql: selectVillageTileIdQuery,
     bind: {
@@ -211,6 +202,8 @@ export const getBuildingChangeDuration = (
     },
     schema: villageSchema.shape.tileId,
   })!;
+
+  const effects = getVillageEffects(database, tileId, 'buildingDuration');
 
   const { total } = calculateComputedEffect(
     'buildingDuration',

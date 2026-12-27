@@ -8,12 +8,11 @@ import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
-import { selectAllRelevantEffectsByIdQuery } from '../../../queries/effect-queries';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { selectVillageTileIdQuery } from '../../../queries/village-queries';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
+import { getVillageEffects } from '../../../utils/effects';
 import { insertUnitImprovementReport } from '../../../utils/report';
-import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
@@ -132,14 +131,6 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
 
       const { villageId, unitId, level } = event;
 
-      const effects = database.selectValue({
-        sql: selectAllRelevantEffectsByIdQuery,
-        bind: {
-          $effect_id: 'unitImprovementDuration',
-          $village_id: villageId,
-        },
-        schema: apiEffectsJsonSchema,
-      })!;
       const tileId = database.selectValue({
         sql: selectVillageTileIdQuery,
         bind: {
@@ -147,6 +138,11 @@ export const unitImprovementResolver = defineEventResolver<'unitImprovement'>(
         },
         schema: villageSchema.shape.tileId,
       })!;
+      const effects = getVillageEffects(
+        database,
+        tileId,
+        'unitImprovementDuration',
+      );
 
       const { total: unitImprovementDurationModifier } =
         calculateComputedEffect('unitImprovementDuration', effects, tileId);

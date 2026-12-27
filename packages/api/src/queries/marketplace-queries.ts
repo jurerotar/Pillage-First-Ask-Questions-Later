@@ -63,9 +63,6 @@ const usedMerchantAmount = `
   )
 `;
 
-const merchantCapacityEffectId =
-  "(SELECT id FROM effect_ids WHERE effect = 'merchantCapacity')";
-
 export const selectVillageMerchantStatsByVillageIdQuery = `
   SELECT
     v.id,
@@ -90,15 +87,15 @@ export const selectVillageMerchantStatsByVillageIdQuery = `
       WITH relevant_effects AS (
         SELECT * FROM effects
         WHERE tile_id = v.tile_id
-          AND effect_id = ${merchantCapacityEffectId}
+          AND effect_id = $merchantCapacity
         UNION ALL
         SELECT * FROM effects
-        WHERE effect_id = ${merchantCapacityEffectId}
+        WHERE effect_id = $merchantCapacity
           AND scope_id IN (1, 3)
           AND tile_id IS NOT v.tile_id
       )
       SELECT json_group_array(json_object(
-        'id', ei.effect,
+        'id', 'merchantCapacity',
         'value', e.value,
         'type', et.type,
         'scope', es.scope,
@@ -107,11 +104,9 @@ export const selectVillageMerchantStatsByVillageIdQuery = `
         'sourceSpecifier', e.source_specifier
       ))
       FROM relevant_effects e
-        CROSS JOIN effect_ids ei ON ei.id = e.effect_id
         JOIN effect_type_ids et ON et.id = e.type_id
         JOIN effect_scope_ids es ON es.id = e.scope_id
         JOIN effect_source_ids eso ON eso.id = e.source_id
-      WHERE ei.effect = 'merchantCapacity'
     ) AS effectsJson
   FROM
     villages v
@@ -145,15 +140,15 @@ export const selectVillageMerchantStatsByTileIdQuery = `
       WITH relevant_effects AS (
         SELECT * FROM effects
         WHERE tile_id = v.tile_id
-          AND effect_id = ${merchantCapacityEffectId}
+          AND effect_id = $merchantCapacity
         UNION ALL
         SELECT * FROM effects
-        WHERE effect_id = ${merchantCapacityEffectId}
+        WHERE effect_id = $merchantCapacity
           AND scope_id IN (1, 3)
           AND tile_id IS NOT v.tile_id
       )
       SELECT json_group_array(json_object(
-        'id', ei.effect,
+        'id', 'merchantCapacity',
         'value', e.value,
         'type', et.type,
         'scope', es.scope,
@@ -162,11 +157,9 @@ export const selectVillageMerchantStatsByTileIdQuery = `
         'sourceSpecifier', e.source_specifier
       ))
       FROM relevant_effects e
-        CROSS JOIN effect_ids ei ON ei.id = e.effect_id
         JOIN effect_type_ids et ON et.id = e.type_id
         JOIN effect_scope_ids es ON es.id = e.scope_id
         JOIN effect_source_ids eso ON eso.id = e.source_id
-      WHERE ei.effect = 'merchantCapacity'
     ) AS effectsJson
   FROM
     villages v
@@ -201,15 +194,15 @@ export const selectVillageMerchantStatsWithTargetByTileIdQuery = `
         WITH relevant_effects AS NOT MATERIALIZED (
           SELECT * FROM effects
           WHERE tile_id = v.tile_id
-            AND effect_id = ${merchantCapacityEffectId}
+            AND effect_id = $merchantCapacity
           UNION ALL
           SELECT * FROM effects
-          WHERE effect_id = ${merchantCapacityEffectId}
+          WHERE effect_id = $merchantCapacity
             AND scope_id IN (1, 3)
             AND tile_id IS NOT v.tile_id
         )
         SELECT json_group_array(json_object(
-          'id', ei.effect,
+          'id', 'merchantCapacity',
           'value', e.value,
           'type', et.type,
           'scope', es.scope,
@@ -218,11 +211,9 @@ export const selectVillageMerchantStatsWithTargetByTileIdQuery = `
           'sourceSpecifier', e.source_specifier
         ))
         FROM relevant_effects e
-          CROSS JOIN effect_ids ei ON ei.id = e.effect_id
           JOIN effect_type_ids et ON et.id = e.type_id
           JOIN effect_scope_ids es ON es.id = e.scope_id
           JOIN effect_source_ids eso ON eso.id = e.source_id
-        WHERE ei.effect = 'merchantCapacity'
       ) AS effectsJson
     FROM
       villages v
