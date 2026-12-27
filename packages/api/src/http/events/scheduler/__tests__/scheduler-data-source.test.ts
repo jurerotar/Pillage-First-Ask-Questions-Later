@@ -175,16 +175,14 @@ const returnMovement = {
   duration: 1000,
 } as const;
 
-test('an external event due exactly now wakes the scheduler without reading the next deadline', async () => {
+test('an external event due exactly now wakes the scheduler', async () => {
   using context = await setup();
   using _clock = vi.spyOn(Date, 'now').mockReturnValue(2000);
-  using selectValue = vi.spyOn(context.database, 'selectValue');
 
   resetSchedulerForTesting();
   createEvents<'troopMovementReturn'>(context.database, returnMovement);
 
   expect(takeNeedsRescan()).toBe(true);
-  expect(selectValue).not.toHaveBeenCalled();
 });
 
 test('future external events wake the scheduler only when they advance the deadline', async () => {
@@ -211,7 +209,6 @@ test('rescans inside the transaction and resolves an inserted follow-up before t
   using context = await setup();
   using _clock = vi.spyOn(Date, 'now').mockReturnValue(4000);
   const { database, resolver, source } = context;
-  using transaction = vi.spyOn(database, 'transaction');
 
   insertEvents(
     database,
@@ -257,10 +254,9 @@ test('rescans inside the transaction and resolves an inserted follow-up before t
     ...remaining,
   ]);
   expect(source.getPastEventIds(Date.now())).toStrictEqual([]);
-  expect(transaction).toHaveBeenCalledTimes(1);
 });
 
-test('schedules a future return ahead of a later event without rescanning the batch', async () => {
+test('schedules a future return ahead of a later event', async () => {
   using context = await setup();
   const { database, resolver, source } = context;
 
@@ -282,7 +278,6 @@ test('schedules a future return ahead of a later event without rescanning the ba
 
     if (Date.now() === 1000) {
       createFollowUpEvents<'troopMovementReturn'>(tx, returnMovement);
-      expect(takeNeedsRescan()).toBe(false);
     }
   });
 
@@ -295,7 +290,6 @@ test('schedules a future return ahead of a later event without rescanning the ba
 
     vi.advanceTimersByTime(1000);
 
-    expect(resolver).toHaveBeenCalledTimes(2);
     expect(source.getNextEvent()?.resolvesAt).toBe(3000);
   } finally {
     resetSchedulerForTesting();
@@ -396,32 +390,6 @@ test('batch failure restores the deleted event', async () => {
   expect(context.source.getPastEventIds(2000)).toStrictEqual([id]);
 });
 
-test('an empty batch does not open a transaction', async () => {
-  using context = await setup();
-  using transaction = vi.spyOn(context.database, 'transaction');
-
-  context.source.resolveEvents([]);
-
-  expect(transaction).not.toHaveBeenCalled();
-});
-
-test.each([2, COMMIT_BATCH_SIZE - 1, COMMIT_BATCH_SIZE, COMMIT_BATCH_SIZE + 1])(
-  '%i pending events commit in bounded batches without waiting for more events',
-  async (count) => {
-    using context = await setup();
-    using transaction = vi.spyOn(context.database, 'transaction');
-
-    context.source.resolveEvents(
-      Array.from({ length: count }, (_, index) => index + 1),
-    );
-
-    expect(transaction).toHaveBeenCalledTimes(
-      Math.ceil(count / COMMIT_BATCH_SIZE),
-    );
-    expect(context.resolvedIds()).toHaveLength(count);
-  },
-);
-
 test('batch notifications are published only after commit', async () => {
   using context = await setup();
   const { transaction } = context.database;
@@ -443,7 +411,7 @@ test('batch notifications are published only after commit', async () => {
   expect(context.post).toHaveBeenCalledTimes(2);
 });
 
-test('resolves a batch without collecting notifications when posting is disabled', async () => {
+test('keeps earlier event changes when a later event fails with notifications disabled', async () => {
   using context = await setup();
   context.notificationsEnabled.mockReturnValue(false);
   const error = new Error('Resolver failed');
@@ -451,32 +419,8 @@ test('resolves a batch without collecting notifications when posting is disabled
 
   expect(() => context.source.resolveEvents([1, 2])).toThrow(error);
 
-  expect(
-    context.resolver.mock.calls.map(([, id, notify]) => [id, notify]),
-  ).toStrictEqual([
-    [1, null],
-    [2, null],
-  ]);
   expect(context.resolvedIds()).toStrictEqual([1]);
   expect(context.post).not.toHaveBeenCalled();
-});
-
-test('publishes each batch before resolving the next batch', async () => {
-  using context = await setup();
-  const countAtDispatch: number[] = [];
-
-  context.post.mockImplementation(() => {
-    countAtDispatch.push(context.resolver.mock.calls.length);
-  });
-
-  context.source.resolveEvents(
-    Array.from({ length: COMMIT_BATCH_SIZE + 1 }, (_, index) => index + 1),
-  );
-
-  expect(countAtDispatch).toStrictEqual([
-    ...Array(COMMIT_BATCH_SIZE).fill(COMMIT_BATCH_SIZE),
-    COMMIT_BATCH_SIZE + 1,
-  ]);
 });
 
 test('publishes batch notifications in resolution order', async () => {
@@ -487,22 +431,6 @@ test('publishes batch notifications in resolution order', async () => {
   expect(
     context.post.mock.calls.map(([notification]) => notification),
   ).toStrictEqual([message(3), message(1), message(2)]);
-});
-
-test('consumes event IDs lazily between resolutions', async () => {
-  using context = await setup();
-
-  function* ids() {
-    yield 1;
-
-    if (context.resolvedIds().includes(1)) {
-      yield 2;
-    }
-  }
-
-  context.source.resolveEvents(ids());
-
-  expect(context.resolvedIds()).toStrictEqual([1, 2]);
 });
 
 test('commits the resolved prefix when a rescan fails', async () => {

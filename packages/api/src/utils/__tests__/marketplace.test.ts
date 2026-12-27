@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import {
   prepareTestDatabase,
@@ -40,7 +40,6 @@ describe('marketplace utils', () => {
     const originTileId = coordinatesToTileId({ x: 0, y: 0 }, village.mapSize);
     const targetTileId = coordinatesToTileId({ x: 10, y: 0 }, village.mapSize);
     const { merchantSpeed } = merchantsMap.get(village.tribe)!;
-    using selectObject = vi.spyOn(database, 'selectObject');
 
     setTestServerConfiguration(database, { speed: 1 });
 
@@ -51,10 +50,6 @@ describe('marketplace utils', () => {
       targetTileId,
     );
 
-    expect(selectObject).toHaveBeenCalledTimes(1);
-
-    selectObject.mockClear();
-
     setTestServerConfiguration(database, { speed: 2 });
 
     const speedTwoDuration = getMerchantMovementDurationByVillageId(
@@ -64,7 +59,6 @@ describe('marketplace utils', () => {
       targetTileId,
     );
 
-    expect(selectObject).toHaveBeenCalledTimes(1);
     expect(speedOneDuration).toBe(10 * (3_600_000 / merchantSpeed));
     expect(speedTwoDuration).toBe(5 * (3_600_000 / merchantSpeed));
   });

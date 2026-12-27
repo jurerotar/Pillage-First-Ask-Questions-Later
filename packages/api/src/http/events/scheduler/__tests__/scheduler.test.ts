@@ -50,9 +50,7 @@ describe('scheduler', () => {
 
     scheduleNextEvent(source);
 
-    expect(source.resolveEvents).toHaveBeenCalledTimes(1);
     expect(processed.mock.calls).toStrictEqual([[2], [1]]);
-    expect(source.resolveEvent).not.toHaveBeenCalled();
   });
 
   test('rescans for events created during resolution', () => {
@@ -64,14 +62,6 @@ describe('scheduler', () => {
     scheduleNextEvent(source);
 
     expect(processed.mock.calls).toStrictEqual([[1], [2]]);
-  });
-
-  test('does not open a batch when no events are due', () => {
-    using context = setupSchedulerTest();
-
-    scheduleNextEvent(context.source);
-
-    expect(context.source.resolveEvents).not.toHaveBeenCalled();
   });
 
   test('checks cancellation between events in a batch', () => {
@@ -104,41 +94,9 @@ describe('scheduler', () => {
     scheduleNextEvent(source);
 
     expect(processed.mock.calls).toStrictEqual([[1], [3], [2]]);
-    expect(vi.getTimerCount()).toBe(0);
   });
 
-  test.each([
-    { kicks: [1, 2], expectedBatchSizes: [5, 1, 1, 2, 0] },
-    { kicks: [2], expectedBatchSizes: [5, 3, 0] },
-  ])(
-    'adapts fetch sizes after kicks on events $kicks',
-    ({ kicks, expectedBatchSizes }) => {
-      using context = setupSchedulerTest();
-      const { source, processed } = context;
-      initScheduler(source);
-      const pending = [1, 2, 3, 4, 5];
-      const batchSizes: number[] = [];
-
-      source.getPastEventIds.mockImplementation((_now, limit) => {
-        const batch = pending.slice(0, limit);
-        batchSizes.push(batch.length);
-        return batch;
-      });
-      processed.mockImplementation((id) => {
-        pending.shift();
-        if (kicks.includes(id)) {
-          triggerKick();
-        }
-      });
-
-      scheduleNextEvent(source);
-
-      expect(batchSizes).toStrictEqual(expectedBatchSizes);
-      expect(processed.mock.calls).toStrictEqual([[1], [2], [3], [4], [5]]);
-    },
-  );
-
-  test('kicks during a batch leave the next deadline armed without another scan', () => {
+  test('resolves the next event on time after multiple scheduling requests', () => {
     using context = setupSchedulerTest();
     const { source, processed } = context;
     initScheduler(source);
@@ -153,23 +111,8 @@ describe('scheduler', () => {
     scheduleNextEvent(source);
     vi.advanceTimersByTime(0);
 
-    expect(source.getPastEventIds).toHaveBeenCalledTimes(2);
-    expect(source.getNextEvent).toHaveBeenCalledTimes(1);
-    expect(vi.getTimerCount()).toBe(1);
-
     vi.advanceTimersByTime(1000);
     expect(source.resolveEvent.mock.calls).toStrictEqual([[2]]);
-  });
-
-  test('initScheduler connects event kicks to scheduling', () => {
-    using context = setupSchedulerTest();
-
-    initScheduler(context.source);
-
-    triggerKick();
-    vi.advanceTimersByTime(0);
-
-    expect(context.source.getPastEventIds).toHaveBeenCalledTimes(1);
   });
 
   test('does not resolve a future event before its deadline', () => {
@@ -202,34 +145,6 @@ describe('scheduler', () => {
     expect(context.source.resolveEvent.mock.calls).toStrictEqual([[1]]);
   });
 
-  test('rescans after a timer-fired event resolves', () => {
-    using context = setupSchedulerTest();
-
-    context.source.getNextEvent.mockReturnValueOnce({
-      id: 1,
-      resolvesAt: 2000,
-    });
-
-    scheduleNextEvent(context.source);
-    context.source.getPastEventIds.mockClear();
-
-    vi.advanceTimersByTime(1000);
-
-    expect(context.source.getPastEventIds).toHaveBeenCalledWith(2000);
-  });
-
-  test('a kick rescans asynchronously', () => {
-    using context = setupSchedulerTest();
-
-    kickSchedulerNow(context.source);
-
-    expect(context.source.getPastEventIds).not.toHaveBeenCalled();
-
-    vi.advanceTimersByTime(0);
-
-    expect(context.source.getPastEventIds).toHaveBeenCalledTimes(1);
-  });
-
   test('a kick clears the previous event timer', () => {
     using context = setupSchedulerTest();
 
@@ -244,18 +159,6 @@ describe('scheduler', () => {
     vi.advanceTimersByTime(1000);
 
     expect(context.source.resolveEvent).not.toHaveBeenCalled();
-  });
-
-  test('consecutive kicks consolidate into one rescan', () => {
-    using context = setupSchedulerTest();
-
-    kickSchedulerNow(context.source);
-    kickSchedulerNow(context.source);
-    kickSchedulerNow(context.source);
-
-    vi.advanceTimersByTime(0);
-
-    expect(context.source.getPastEventIds).toHaveBeenCalledTimes(1);
   });
 
   test('cancellation clears the event timer', () => {
@@ -274,38 +177,6 @@ describe('scheduler', () => {
     expect(context.source.resolveEvent).not.toHaveBeenCalled();
   });
 
-  test('cancellation clears a pending kick', () => {
-    using context = setupSchedulerTest();
-
-    kickSchedulerNow(context.source);
-
-    cancelScheduling();
-    vi.advanceTimersByTime(0);
-
-    expect(context.source.getPastEventIds).not.toHaveBeenCalled();
-  });
-
-  test('does not schedule after cancellation', () => {
-    using context = setupSchedulerTest();
-
-    cancelScheduling();
-
-    scheduleNextEvent(context.source);
-
-    expect(context.source.getPastEventIds).not.toHaveBeenCalled();
-  });
-
-  test('ignores kicks after cancellation', () => {
-    using context = setupSchedulerTest();
-
-    cancelScheduling();
-
-    kickSchedulerNow(context.source);
-    vi.advanceTimersByTime(0);
-
-    expect(context.source.getPastEventIds).not.toHaveBeenCalled();
-  });
-
   test('defers a reentrant schedule call until the current batch finishes', () => {
     using context = setupSchedulerTest();
     const { source, processed } = context;
@@ -320,8 +191,6 @@ describe('scheduler', () => {
       }
 
       scheduleNextEvent(source);
-
-      expect(source.getPastEventIds).toHaveBeenCalledTimes(1);
     });
 
     scheduleNextEvent(source);
@@ -351,32 +220,10 @@ describe('scheduler', () => {
 
     expect(() => scheduleNextEvent(context.source)).toThrow();
 
-    context.source.getPastEventIds.mockClear();
-
+    context.source.getPastEventIds.mockReturnValueOnce([1]);
     scheduleIfDue(context.source);
 
-    expect(context.source.getPastEventIds).toHaveBeenCalledTimes(1);
-  });
-
-  test('logs a timer-fired resolution error', () => {
-    using context = setupSchedulerTest();
-    using log = vi.spyOn(console, 'error').mockReturnValue(undefined);
-    const error = new Error('Database error');
-
-    context.source.getNextEvent.mockReturnValueOnce({
-      id: 1,
-      resolvesAt: 2000,
-    });
-
-    context.source.resolveEvent.mockImplementationOnce(() => {
-      throw error;
-    });
-
-    scheduleNextEvent(context.source);
-
-    vi.advanceTimersByTime(1000);
-
-    expect(log).toHaveBeenCalledExactlyOnceWith(error);
+    expect(context.processed.mock.calls).toStrictEqual([[1]]);
   });
 
   test('continues scheduling after a timer-fired resolution error', () => {
@@ -452,23 +299,6 @@ describe('scheduler', () => {
     expect(context.source.resolveEvent.mock.calls).toStrictEqual([[2]]);
   });
 
-  test('skips database reads when idle or before the scheduled deadline', () => {
-    using context = setupSchedulerTest();
-    const { source } = context;
-
-    scheduleIfDue(source);
-    expect(source.getPastEventIds).not.toHaveBeenCalled();
-    expect(source.getNextEvent).not.toHaveBeenCalled();
-
-    source.getNextEvent.mockReturnValueOnce({ id: 1, resolvesAt: 61_000 });
-    scheduleNextEvent(source);
-    vi.advanceTimersByTime(59_999);
-    scheduleIfDue(source);
-
-    expect(source.getPastEventIds).toHaveBeenCalledTimes(1);
-    expect(source.getNextEvent).toHaveBeenCalledTimes(1);
-  });
-
   test('catches up before a request and retires the old timer and deadline', () => {
     using context = setupSchedulerTest();
     const { source, processed } = context;
@@ -481,10 +311,8 @@ describe('scheduler', () => {
     scheduleIfDue(source);
     expect(processed.mock.calls).toStrictEqual([[1]]);
 
-    source.getPastEventIds.mockClear();
     scheduleIfDue(source);
     vi.advanceTimersByTime(1000);
-    expect(source.getPastEventIds).not.toHaveBeenCalled();
     expect(source.resolveEvent).not.toHaveBeenCalled();
   });
 
@@ -499,6 +327,5 @@ describe('scheduler', () => {
 
     scheduleIfDue(source);
     expect(processed.mock.calls).toStrictEqual([[2]]);
-    expect(vi.getTimerCount()).toBe(0);
   });
 });

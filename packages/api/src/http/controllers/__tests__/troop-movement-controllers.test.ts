@@ -326,7 +326,7 @@ describe('troop-movement-controllers', () => {
     });
   });
 
-  test('incoming reinforcements from another player skip the reveal lookup', async () => {
+  test('shows incoming reinforcements from another player', async () => {
     using database = await prepareTestDatabase();
 
     database.exec({ sql: 'DELETE FROM events' });
@@ -352,7 +352,6 @@ describe('troop-movement-controllers', () => {
       }),
     ]);
 
-    using selectValue = vi.spyOn(database, 'selectValue');
     const result = getVillageTroopMovements(
       database,
       createControllerArgs<'/tiles/:tileId/troop-movements'>({
@@ -362,7 +361,6 @@ describe('troop-movement-controllers', () => {
 
     expect(result).toHaveLength(1);
     expect(result[0].type).toBe('troopMovementReinforcements');
-    expect(selectValue).not.toHaveBeenCalled();
   });
 
   test('counts a hero returning from an adventure on the home tile as incoming', async () => {

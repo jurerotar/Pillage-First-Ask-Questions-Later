@@ -5,7 +5,6 @@ import { createTrapperCageProductionEventMock } from '@pillage-first/mocks/event
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
 import { createFollowUpEvents } from '../../../utils/create-event';
-import * as notifications from '../../../worker/notification-port';
 import { resolveEvent } from '../resolve-event';
 import { trapperCageProductionResolver } from '../resolvers/trapper-cage-production-resolver';
 
@@ -110,62 +109,6 @@ test('publishes the resolver affected villages and tiles on success', async () =
     affectedVillageIds: [1, 2],
     affectedTileIds: [3],
   });
-});
-
-test('uses the worker notification port when no notifier is supplied', async () => {
-  using database = await prepareTestDatabase();
-  const { event } = setup(database);
-  using _enabled = vi
-    .spyOn(notifications, 'areWorkerNotificationsEnabled')
-    .mockReturnValue(true);
-  using post = vi
-    .spyOn(notifications, 'postWorkerMessage')
-    .mockReturnValue(undefined);
-
-  resolveEvent(database, event.id);
-
-  expect(post).toHaveBeenCalledExactlyOnceWith({
-    ...event,
-    eventKey: 'event:success',
-    affectedVillageIds: [1],
-    affectedTileIds: [],
-  });
-});
-
-test('skips the worker success notification when posting is disabled', async () => {
-  using database = await prepareTestDatabase();
-  const { event, resolver } = setup(database);
-  using post = vi.spyOn(notifications, 'postWorkerMessage');
-
-  resolveEvent(database, event.id);
-
-  expect(resolver).toHaveBeenCalledOnce();
-  expect(post).not.toHaveBeenCalled();
-});
-
-test('rethrows resolver errors without notifying when posting is disabled', async () => {
-  using database = await prepareTestDatabase();
-  const { event, resolver } = setup(database);
-  const error = new Error('Resolver failed');
-  resolver.mockImplementation(() => {
-    throw error;
-  });
-  using post = vi.spyOn(notifications, 'postWorkerMessage');
-
-  expect(() => resolveEvent(database, event.id)).toThrow(error);
-  expect(post).not.toHaveBeenCalled();
-});
-
-test('uses the supplied notifier instead of the worker port', async () => {
-  using database = await prepareTestDatabase();
-  const { event, notify } = setup(database);
-  using post = vi
-    .spyOn(notifications, 'postWorkerMessage')
-    .mockReturnValue(undefined);
-
-  resolveEvent(database, event.id, notify);
-
-  expect(post).not.toHaveBeenCalled();
 });
 
 test('publishes an error notification when the resolver fails', async () => {

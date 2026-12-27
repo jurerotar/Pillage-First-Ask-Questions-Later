@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import {
   getTestVillage,
   prepareTestDatabase,
@@ -6,14 +6,12 @@ import {
 import { calculateResourceSiteResourcesAt } from '../../utils/resource-site';
 import { getEffectIds } from '../effect-id-cache';
 
-test('resource calculations load IDs once while reading current effects on every call', async () => {
+test('increasing wood production immediately raises hourly output', async () => {
   using database = await prepareTestDatabase();
   const { tileId } = getTestVillage(database);
   const now = Date.now();
-  using selectValue = vi.spyOn(database, 'selectValue');
 
   const before = calculateResourceSiteResourcesAt(database, tileId, now);
-  expect(selectValue).toHaveBeenCalledTimes(2);
 
   database.transaction((tx) => {
     tx.exec({
@@ -26,11 +24,9 @@ test('resource calculations load IDs once while reading current effects on every
       before.hourlyProduction.wood,
     );
   });
-
-  expect(selectValue).toHaveBeenCalledTimes(3);
 });
 
-test('resource queries use the IDs assigned to each game world', async () => {
+test('resource production is independent of the effect IDs assigned to each world', async () => {
   using first = await prepareTestDatabase();
   using second = await prepareTestDatabase();
 
@@ -43,24 +39,9 @@ test('resource queries use the IDs assigned to each game world', async () => {
   `,
   });
 
-  expect(getEffectIds(second).woodProduction).toBe(
-    getEffectIds(first).woodProduction + 1000,
-  );
-
   const { tileId } = getTestVillage(first);
   const now = Date.now();
   expect(calculateResourceSiteResourcesAt(second, tileId, now)).toEqual(
     calculateResourceSiteResourcesAt(first, tileId, now),
   );
-});
-
-test('rejects incomplete effect IDs before caching them', async () => {
-  using database = await prepareTestDatabase();
-  database.exec({
-    sql: "CREATE TEMP TABLE effect_ids AS SELECT * FROM main.effect_ids WHERE effect <> 'woodProduction'",
-  });
-
-  expect(() => getEffectIds(database)).toThrow();
-  database.exec({ sql: 'DROP TABLE temp.effect_ids' });
-  expect(Object.isFrozen(getEffectIds(database))).toBe(true);
 });

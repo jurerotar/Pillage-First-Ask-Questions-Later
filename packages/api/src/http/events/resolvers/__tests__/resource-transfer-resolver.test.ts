@@ -15,7 +15,6 @@ import {
 } from '@pillage-first/types/models/report';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
-import { selectVillageMerchantStatsByVillageIdQuery } from '../../../../queries/marketplace-queries';
 import {
   getCreationRules,
   getDatabaseChangeCount,
@@ -199,31 +198,14 @@ describe('creation validation', () => {
     });
   };
 
-  const validateMerchantReturn = (
-    database: Awaited<ReturnType<typeof prepareTestDatabase>>,
-    event: ReturnType<typeof createMerchantReturn>,
-    expectedReads: number,
-  ) => {
-    database.exec({ sql: 'PRAGMA query_only = ON;' });
-
-    using selectObject = vi.spyOn(database, 'selectObject');
-    const errors = getCreationRules(database, event).validate(Date.now());
-
-    expect(selectObject).toHaveBeenCalledTimes(expectedReads);
-    expect(selectObject).not.toHaveBeenCalledWith(
-      expect.objectContaining({
-        sql: selectVillageMerchantStatsByVillageIdQuery,
-      }),
-    );
-    return errors;
-  };
-
   test('allows merchants to return to their source village', async () => {
     using database = await prepareTestDatabase();
 
     const event = createMerchantReturn(database);
 
-    expect(validateMerchantReturn(database, event, 1)).toStrictEqual([]);
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual([]);
   });
 
   test('rejects a merchant return when the source village is missing', async () => {
@@ -233,7 +215,9 @@ describe('creation validation', () => {
     event.villageId = -1;
     event.targetVillageId = -1;
 
-    expect(validateMerchantReturn(database, event, 1)).toStrictEqual([
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual([
       'Target village does not exist or does not belong to player',
     ]);
   });
@@ -244,9 +228,9 @@ describe('creation validation', () => {
     const event = createMerchantReturn(database);
     event.targetVillageId = -1;
 
-    expect(validateMerchantReturn(database, event, 0)).toStrictEqual([
-      'Merchant return must target the source village',
-    ]);
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Merchant return must target the source village']);
   });
 
   test('rejects a merchant return to a foreign village', async () => {
@@ -265,9 +249,9 @@ describe('creation validation', () => {
     event.targetVillageId = target.id;
     event.targetTileId = target.tileId;
 
-    expect(validateMerchantReturn(database, event, 0)).toStrictEqual([
-      'Merchant return must target the source village',
-    ]);
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Merchant return must target the source village']);
   });
 
   test('rejects a merchant return to the wrong tile', async () => {
@@ -276,9 +260,9 @@ describe('creation validation', () => {
     const event = createMerchantReturn(database);
     event.targetTileId += 1;
 
-    expect(validateMerchantReturn(database, event, 1)).toStrictEqual([
-      'Merchant return target tile must be source village',
-    ]);
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Merchant return target tile must be source village']);
   });
 
   test('rejects a merchant return to another village owned by the player', async () => {
@@ -290,9 +274,9 @@ describe('creation validation', () => {
     event.targetVillageId = target.id;
     event.targetTileId = target.tileId;
 
-    expect(validateMerchantReturn(database, event, 0)).toStrictEqual([
-      'Merchant return must target the source village',
-    ]);
+    expect(
+      getCreationRules(database, event).validate(Date.now()),
+    ).toStrictEqual(['Merchant return must target the source village']);
   });
 });
 

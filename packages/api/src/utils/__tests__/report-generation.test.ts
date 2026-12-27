@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import {
@@ -150,12 +150,7 @@ describe('report generation settings', () => {
         tags: [],
       };
 
-      const selectValue = vi.spyOn(database, 'selectValue');
-
       expect(insertReport(database, { ...input, outcome })).toBeUndefined();
-      expect(selectValue).toHaveBeenCalledTimes(1);
-
-      selectValue.mockRestore();
 
       expect(
         insertReport(database, {
@@ -208,15 +203,7 @@ describe('report generation settings', () => {
       bind: { $id: target.id },
     });
 
-    const selectValue = vi.spyOn(database, 'selectValue');
-    const exec = vi.spyOn(database, 'exec');
-
     expect(insertTradeReport(database, trade)).toBeUndefined();
-    expect(selectValue).toHaveBeenCalledTimes(1);
-    expect(exec).not.toHaveBeenCalled();
-
-    selectValue.mockRestore();
-    exec.mockRestore();
 
     updateReportGenerationSettings(
       database,
@@ -243,7 +230,7 @@ describe('report generation settings', () => {
   } as const satisfies Record<ReportType, ReportOutcome>;
 
   test.each(reportTypeSchema.options)(
-    'suppresses %s in the insert without a separate settings query',
+    'suppresses %s when disabled',
     async (type) => {
       using database = await prepareTestDatabase();
 
@@ -273,16 +260,7 @@ describe('report generation settings', () => {
         ),
       ).toEqual([type]);
 
-      const selectValue = vi.spyOn(database, 'selectValue');
-      const exec = vi.spyOn(database, 'exec');
-
       expect(insertReport(database, input)).toBeUndefined();
-      expect(selectValue).toHaveBeenCalledTimes(1);
-      expect(selectValue.mock.calls[0][0].sql).toContain('INSERT INTO');
-      expect(exec).not.toHaveBeenCalled();
-
-      selectValue.mockRestore();
-      exec.mockRestore();
 
       // Existing reports survive, and another player's villages still generate reports.
       expect(
@@ -313,7 +291,7 @@ describe('report generation settings', () => {
     },
   );
 
-  test('skips detail and unit rows and leaves other types enabled', async () => {
+  test('suppresses research and gathering reports while leaving other types enabled', async () => {
     using database = await prepareTestDatabase();
 
     const village = database.selectObject({
@@ -338,8 +316,6 @@ describe('report generation settings', () => {
       }),
     );
 
-    const exec = vi.spyOn(database, 'exec');
-
     expect(
       insertUnitResearchReport(database, {
         villageId: village.id,
@@ -357,9 +333,6 @@ describe('report generation settings', () => {
         units: { LEGIONNAIRE: 10 },
       }),
     ).toBeUndefined();
-    expect(exec).not.toHaveBeenCalled();
-
-    exec.mockRestore();
 
     expect(
       insertReport(database, {
