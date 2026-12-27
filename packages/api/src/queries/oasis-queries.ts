@@ -211,12 +211,10 @@ export const incrementEligibleOasisClearCountQuery = `
 
 export const selectOasisRepopulationContextQuery = `
   SELECT
-    s.seed,
     COALESCE(c.clear_count, 0) AS clearCount,
     COALESCE(MAX(CASE WHEN r.resource <> 'wheat' THEN r.resource END), 'wheat') AS resource
   FROM oasis o
   JOIN resource_ids r ON r.id = o.resource_id
-  CROSS JOIN servers s
   LEFT JOIN oasis_clear_counts c ON c.tile_id = o.tile_id
   WHERE o.tile_id = $tile
     AND o.bonus > 0

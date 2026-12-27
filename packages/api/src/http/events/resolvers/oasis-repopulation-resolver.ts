@@ -26,7 +26,11 @@ export const oasisRepopulationResolver =
         return { affectedVillageIds: [], affectedTileIds: [] };
       }
 
-      const troops = getOasisRepopulationTroops(oasisTileId, population);
+      const troops = getOasisRepopulationTroops(
+        getServer(database).seed,
+        oasisTileId,
+        population,
+      );
 
       addTroops(database, oasisTileId, oasisTileId, troops);
 

@@ -8,7 +8,6 @@ import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { villageTroopDtoSchema } from '@pillage-first/types/dtos/player';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { gatherersHutExpeditionsSchema } from '@pillage-first/types/models/gatherers-hut-expeditions';
-import { serverSchema, speedSchema } from '@pillage-first/types/models/server';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
 import {
   getTroopAmount,
@@ -16,6 +15,7 @@ import {
 } from '@pillage-first/types/models/troop';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
+import { getServer } from '../../../cache/server-cache';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
 import { assessGatheredResourceCountQuestCompletion } from '../../../utils/quests';
@@ -25,12 +25,6 @@ import { addTroops, removeTroops } from '../../../utils/troops';
 import { getVillageTileId } from '../../../utils/village';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
-
-const gatheringDurationRowSchema = z.strictObject({
-  seed: serverSchema.shape.seed,
-  speed: speedSchema,
-  completedGatheringTripCount: gatherersHutExpeditionsSchema.shape.completed,
-});
 
 const gatheringVillageTribeRowSchema = z.strictObject({
   villageTileId: villageSchema.shape.tileId,
@@ -246,26 +240,20 @@ export const gatherersHutGatheringTripResolver =
           return 0;
         }
 
-        const { completedGatheringTripCount, seed, speed } =
-          database.selectObject({
+        const {
+          seed,
+          configuration: { speed },
+        } = getServer(database);
+        const completedGatheringTripCount =
+          database.selectValue({
             sql: `
-              SELECT
-                seed, speed,
-                COALESCE((
-                  SELECT completed
-                  FROM
-                    gatherers_hut_expeditions
-                  WHERE
-                    village_id = $village_id
-                ), 0) AS completedGatheringTripCount
-              FROM servers
-              LIMIT 1;
+              SELECT completed
+              FROM gatherers_hut_expeditions
+              WHERE village_id = $village_id;
             `,
-            bind: {
-              $village_id: event.villageId,
-            },
-            schema: gatheringDurationRowSchema,
-          })!;
+            bind: { $village_id: event.villageId },
+            schema: gatherersHutExpeditionsSchema.shape.completed,
+          }) ?? 0;
 
         return calculateGatherersHutGatheringDuration(
           seed,

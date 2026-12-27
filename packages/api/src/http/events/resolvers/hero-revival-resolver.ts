@@ -7,10 +7,10 @@ import {
 } from '@pillage-first/game-assets/utils/hero';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { heroSchema } from '@pillage-first/types/models/hero';
-import { speedSchema } from '@pillage-first/types/models/server';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
+import { getServer } from '../../../cache/server-cache';
 import { insertHeroEffectsQuery } from '../../../queries/effect-queries';
 import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import { addTroops } from '../../../utils/troops';
@@ -20,11 +20,6 @@ import { defineEventResolver, type Resolver } from '../resolver';
 const heroRevivalTribeRowSchema = z.strictObject({
   experience: heroSchema.shape.stats.shape.experience,
   tribe: playableTribeSchema,
-});
-
-const heroRevivalSpeedRowSchema = z.strictObject({
-  experience: heroSchema.shape.stats.shape.experience,
-  speed: speedSchema,
 });
 
 const heroVillageRowSchema = z.strictObject({
@@ -74,77 +69,76 @@ const resolveHeroRevival: Resolver<GameEvent<'heroRevival'>> = (
 };
 
 export const heroRevivalResolver = defineEventResolver<'heroRevival'>(
-  (database) => ({
-    validate: () => {
-      const isHeroAlive = database.selectValue({
-        sql: 'SELECT health > 0 FROM heroes WHERE player_id = $player_id;',
-        bind: { $player_id: PLAYER_ID },
-        schema: coercedBooleanSchema,
-      });
+  (database) => {
+    let cachedExperience: number | undefined;
 
-      if (isHeroAlive) {
-        return ['Hero is already alive'];
-      }
+    return {
+      validate: () => {
+        const isHeroAlive = database.selectValue({
+          sql: 'SELECT health > 0 FROM heroes WHERE player_id = $player_id;',
+          bind: { $player_id: PLAYER_ID },
+          schema: coercedBooleanSchema,
+        });
 
-      const isReviving = database.selectValue({
-        sql: "SELECT EXISTS(SELECT 1 FROM events WHERE type = 'heroRevival')",
-        schema: coercedBooleanSchema,
-      });
+        if (isHeroAlive) {
+          return ['Hero is already alive'];
+        }
 
-      if (isReviving) {
-        return ['Hero is already being revived'];
-      }
+        const isReviving = database.selectValue({
+          sql: "SELECT EXISTS(SELECT 1 FROM events WHERE type = 'heroRevival')",
+          schema: coercedBooleanSchema,
+        });
 
-      return [];
-    },
-    cost: () => {
-      if (getDeveloperSettings(database).isFreeHeroReviveEnabled) {
-        return [0, 0, 0, 0];
-      }
+        if (isReviving) {
+          return ['Hero is already being revived'];
+        }
 
-      const { experience, tribe } = database.selectObject({
-        sql: `
-          SELECT
-            h.experience,
-            ti.tribe
-          FROM
-            heroes h
-            JOIN players p ON h.player_id = p.id
-            JOIN tribe_ids ti ON p.tribe_id = ti.id
-          WHERE
-            h.player_id = $player_id;
-        `,
-        bind: { $player_id: PLAYER_ID },
-        schema: heroRevivalTribeRowSchema,
-      })!;
+        return [];
+      },
+      cost: () => {
+        if (getDeveloperSettings(database).isFreeHeroReviveEnabled) {
+          return [0, 0, 0, 0];
+        }
 
-      const { level } = calculateHeroLevel(experience);
+        const { experience, tribe } = database.selectObject({
+          sql: `
+            SELECT
+              h.experience,
+              ti.tribe
+            FROM
+              heroes h
+              JOIN players p ON h.player_id = p.id
+              JOIN tribe_ids ti ON p.tribe_id = ti.id
+            WHERE
+              h.player_id = $player_id;
+          `,
+          bind: { $player_id: PLAYER_ID },
+          schema: heroRevivalTribeRowSchema,
+        })!;
 
-      return calculateHeroRevivalCost(tribe, level);
-    },
-    duration: () => {
-      if (getDeveloperSettings(database).isInstantHeroReviveEnabled) {
-        return 0;
-      }
+        cachedExperience = experience;
+        const { level } = calculateHeroLevel(experience);
 
-      const { experience, speed } = database.selectObject({
-        sql: `
-          SELECT
-            h.experience,
-            s.speed
-          FROM
-            heroes h
-            CROSS JOIN servers s
-          WHERE
-            h.player_id = $player_id;
-        `,
-        bind: { $player_id: PLAYER_ID },
-        schema: heroRevivalSpeedRowSchema,
-      })!;
-      const { level } = calculateHeroLevel(experience);
+        return calculateHeroRevivalCost(tribe, level);
+      },
+      duration: () => {
+        if (getDeveloperSettings(database).isInstantHeroReviveEnabled) {
+          return 0;
+        }
 
-      return calculateHeroRevivalTime(level) / speed;
-    },
-  }),
+        const { speed } = getServer(database).configuration;
+
+        cachedExperience ??= database.selectValue({
+          sql: 'SELECT experience FROM heroes WHERE player_id = $player_id;',
+          bind: { $player_id: PLAYER_ID },
+          schema: heroSchema.shape.stats.shape.experience,
+        })!;
+
+        const { level } = calculateHeroLevel(cachedExperience);
+
+        return calculateHeroRevivalTime(level) / speed;
+      },
+    };
+  },
   resolveHeroRevival,
 );

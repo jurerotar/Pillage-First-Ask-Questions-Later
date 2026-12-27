@@ -32,12 +32,9 @@ export const getOasisBaselineTroops = (
 };
 
 export const getOasisRepopulationTroops = (
+  seed: string,
   tileId: number,
-  {
-    seed,
-    resource,
-    clearCount,
-  }: { seed: string; resource: Resource; clearCount: number },
+  { resource, clearCount }: { resource: Resource; clearCount: number },
 ) => {
   const troops = getOasisBaselineTroops(seed, tileId, resource);
   const multiplier = 1 + 0.1 * clearCount ** 0.8;
