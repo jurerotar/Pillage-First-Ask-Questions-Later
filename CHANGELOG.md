@@ -2,6 +2,22 @@
 
 #### Dec 23, 2026
 
+- [Feature] Send only scouts to a village or oasis to scout its troops and either its resources or its
+  defensive buildings. Defending scouts can intercept yours. At least one of your scouts must survive
+  to bring back information.
+- [Feature] When you send your hero alone to an unoccupied oasis, you can choose to fight the animals
+  or use equipped cages to capture them. Captured animals count towards hunting quests.
+- [Feature] You now need a Rally Point to send troops or your hero, including on adventures.
+- [UIUXImprovement] You'll now see a warning before sending your hero on an adventure they won't survive.
+- [UIUXImprovement] You can now see which animals your hero is bringing home in the list of returning troops.
+- [UIUXImprovement] The map and Rally Point now use the same form for attacks and raids.
+- [UIUXImprovement] The combat simulator now explains the difference between attacks and raids and
+  shows hero controls on a separate row.
+- [UIUXImprovement] You can now see how much defence your walls and Residence provide in their building benefits.
+- [UIUXImprovement] Reputation badges now appear on player profiles and map tiles.
+- [UIUXImprovement] Statistics now show the age of your game world.
+- [BugFix] Corrected how Smithy upgrades affect unit strength in battles and scouting missions.
+- [BugFix] Fixed an issue where your hero could equip more items than you owned.
 - [BugFix] Fixed an issue where using multiple experience scrolls at once only removed one from your hero's inventory.
 - [BugFix] Fixed an issue where you could start reviving your hero twice.
 - [BugFix] Your hero now continues producing the resource you selected after being revived.
@@ -32,6 +48,10 @@
   and the wheat consumption of Ephors.
 - [BugFix] Added missing names and descriptions for the Defensive Wall, Thicket and Natarian Wall.
 - [BugFix] Corrected the descriptions of the Stonemason, Cranny, Academy, Rally Point and Earth Wall.
+- [Performance] Reduced repeated database lookups when calculating resource production, travel times,
+  hero revival and loyalty recovery.
+- [Performance] Reduced database work when processing troop movements, generating battle reports and
+  loading farm lists.
 
 ## Version 0.4.92
 
