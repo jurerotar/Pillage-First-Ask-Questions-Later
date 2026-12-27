@@ -59,7 +59,6 @@ export const getVillageTroopMovementsRowSchema = z.strictObject({
   type: troopMovementTypeSchema,
   category: troopMovementCategorySchema,
   starts_at: baseEventDtoSchema.shape.startsAt,
-  duration: baseEventDtoSchema.shape.duration,
   resolves_at: baseEventDtoSchema.shape.resolvesAt,
   meta: z
     .string()

@@ -1,19 +1,19 @@
 export const selectCombatParticipantsQuery = `
-  WITH participants(role, tile_id, troop_id, unit_id, amount) AS (
-    SELECT 'attacker', $origin_tile_id, NULL, u.id, a.value
+  WITH participants(role, tile_id, unit_id, amount) AS (
+    SELECT 'attacker', $origin_tile_id, u.id, a.value
     FROM jsonb_each($attackers) a
     JOIN unit_ids u ON u.unit = a.key
     UNION ALL
-    SELECT 'defender', $target_tile_id, NULL, NULL, NULL
+    SELECT 'defender', $target_tile_id, NULL, NULL
     UNION ALL
     SELECT
       CASE WHEN source_tile_id = $target_tile_id THEN 'defender' ELSE 'reinforcement' END,
-      source_tile_id, id, unit_id, amount
+      source_tile_id, unit_id, amount
     FROM troops
     WHERE tile_id = $target_tile_id
   )
   SELECT
-    c.role, c.tile_id, c.troop_id, c.amount, u.unit AS unit_id,
+    c.role, c.tile_id, c.amount, u.unit AS unit_id,
     p.id AS player_id, COALESCE(t.tribe, 'nature') AS tribe,
     COALESCE(i.level, 0) AS improvement
   FROM participants c
@@ -116,9 +116,6 @@ export const updateCompletedHeroAdventuresByHeroIdQuery = `
 
 export const selectNewVillageFoundationTileByTileIdAndPlayerIdQuery = `
   SELECT
-    t.id,
-    t.x,
-    t.y,
     rfc.resource_field_composition AS resourceFieldComposition,
     ti.tribe
   FROM
@@ -274,7 +271,6 @@ export const selectMovementTargetIsVillageOrOasisQuery = `
 
 export const selectFriendlyMovementTargetQuery = `
   SELECT
-    t.id AS tile_id,
     tt.type AS tile_type,
     cv.tile_id AS current_village_tile_id,
     CASE

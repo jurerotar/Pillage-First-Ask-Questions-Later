@@ -188,7 +188,6 @@ export const selectTroopMovementsByTileIdQuery = `
     e.type,
     ${villageTroopMovementCategory} AS category,
     e.starts_at,
-    e.duration,
     e.resolves_at,
     e.meta,
     v_origin.id AS originating_village_id,

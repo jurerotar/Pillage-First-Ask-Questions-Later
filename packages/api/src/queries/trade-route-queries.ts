@@ -9,7 +9,6 @@ const selectTradeRouteColumnsQuery = `
     r.minimum_resources AS minimumResources,
     r.minimum_merchants AS minimumMerchants,
     r.interval,
-    r.starts_at AS startsAt,
     r.paused
 `;
 
@@ -17,16 +16,6 @@ const selectTradeRouteJoinsQuery = `
   FROM trade_routes r
   JOIN villages origin ON origin.id = r.village_id
   JOIN villages target ON target.id = r.target_village_id
-`;
-
-const selectTradeRoutesQuery = `${selectTradeRouteColumnsQuery},
-    (
-      SELECT resolves_at
-      FROM events
-      WHERE type = 'tradeRoute'
-        AND JSON_EXTRACT(meta, '$.tradeRouteId') = r.id
-    ) AS nextAt
-  ${selectTradeRouteJoinsQuery}
 `;
 
 export const insertTradeRouteQuery = `
@@ -78,7 +67,7 @@ export const setTradeRoutePausedQuery =
 
 export const selectTradeRoutesByTileIdQuery = `
   WITH matching_routes AS MATERIALIZED (
-    ${selectTradeRouteColumnsQuery}
+    ${selectTradeRouteColumnsQuery}, r.starts_at AS startsAt
     ${selectTradeRouteJoinsQuery}
     WHERE origin.tile_id = $tile_id AND origin.player_id = $player_id
   ), batch_enabled AS MATERIALIZED (
@@ -107,12 +96,19 @@ export const selectTradeRoutesByTileIdQuery = `
 
 // Execution does not need nextAt; avoid searching the event queue for it.
 export const selectTradeRouteByIdQuery = `${selectTradeRouteColumnsQuery},
-    origin.player_id AS sourcePlayerId,
-    target.player_id AS targetPlayerId
+    origin.player_id = target.player_id AS sameOwner
   ${selectTradeRouteJoinsQuery}
   WHERE r.id = $route_id;
 `;
 
-export const selectPlayerTradeRouteByIdQuery = `${selectTradeRoutesQuery}
+export const selectPlayerTradeRouteByIdQuery = `
+  SELECT
+    r.village_id AS villageId,
+    origin.tile_id AS originTileId,
+    r.paused,
+    r.starts_at AS startsAt,
+    r.interval
+  FROM trade_routes r
+  JOIN villages origin ON origin.id = r.village_id
   WHERE r.id = $route_id AND origin.player_id = $player_id;
 `;

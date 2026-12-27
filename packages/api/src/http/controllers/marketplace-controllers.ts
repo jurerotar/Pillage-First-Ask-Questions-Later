@@ -14,11 +14,10 @@ import {
   getVillageMerchantStatsWithTargetByTileId,
 } from '../../utils/marketplace';
 import {
-  getTradeRoute,
   getTradeRoutes,
+  prepareTradeRoute,
   requireTradeRoute,
   scheduleTradeRoute,
-  validateTradeRoute,
 } from '../../utils/trade-routes';
 import { createController } from '../controller';
 import { triggerKick } from '../events/scheduler/scheduler-signal';
@@ -48,28 +47,29 @@ export const transferResources = createController(
     body: { targetTileId, resources, repeatCount = 1 },
   }) => {
     database.transaction((db) => {
-      const { village, merchant, targetVillage } =
-        getVillageMerchantStatsWithTargetByTileId(db, tileId, targetTileId);
+      const {
+        villageId,
+        playerId: ownerId,
+        merchantCapacity,
+        targetVillageId,
+      } = getVillageMerchantStatsWithTargetByTileId(db, tileId, targetTileId);
 
-      if (village.playerId !== playerId) {
+      if (ownerId !== playerId) {
         throw new Error('Source village does not belong to player');
       }
 
-      if (!targetVillage) {
+      if (targetVillageId === null) {
         throw new Error('Target village does not exist');
       }
 
-      const merchantAmount = getMerchantAmount(
-        resources,
-        merchant.merchantCapacity,
-      );
+      const merchantAmount = getMerchantAmount(resources, merchantCapacity);
 
       createEvents<'resourceTransfer'>(db, {
         type: 'resourceTransfer',
-        villageId: village.id,
-        targetVillageId: targetVillage.id,
-        originTileId: village.tileId,
-        targetTileId: targetVillage.tileId,
+        villageId,
+        targetVillageId,
+        originTileId: tileId,
+        targetTileId,
         resources,
         merchantAmount,
         repeatRemaining: repeatCount - 1,
@@ -105,25 +105,29 @@ export const createTradeRoute = createController(
   },
 )(({ database, context: { playerId }, path: { tileId }, body }) => {
   database.transaction((db) => {
-    const { startsAt, event } = getTradeRoute(db, tileId, body, playerId);
-
-    validateTradeRoute(db, { ...event, startsAt });
+    const prepared = prepareTradeRoute(db, tileId, body, playerId);
 
     const routeId = db.selectValue({
       sql: insertTradeRouteQuery,
       bind: {
-        $village_id: event.villageId,
-        $target_village_id: event.targetVillageId,
-        $resources: JSON.stringify(event.resources),
-        $minimum_resources: JSON.stringify(event.minimumResources),
-        $minimum_merchants: event.minimumMerchants,
-        $interval: event.interval,
-        $starts_at: startsAt,
+        $village_id: prepared.villageId,
+        $target_village_id: prepared.targetVillageId,
+        $resources: JSON.stringify(prepared.resources),
+        $minimum_resources: JSON.stringify(prepared.minimumResources),
+        $minimum_merchants: prepared.minimumMerchants,
+        $interval: prepared.interval,
+        $starts_at: prepared.startsAt,
       },
       schema: tradeRouteSchema.shape.id,
     })!;
 
-    scheduleTradeRoute(createEvents, db, routeId, event.villageId, startsAt);
+    scheduleTradeRoute(
+      createEvents,
+      db,
+      routeId,
+      prepared.villageId,
+      prepared.startsAt,
+    );
   });
 });
 
@@ -139,25 +143,18 @@ export const updateTradeRoute = createController(
   database.transaction((db) => {
     const route = requireTradeRoute(db, playerId, routeId);
 
-    const { startsAt, event } = getTradeRoute(
-      db,
-      route.originTileId,
-      body,
-      playerId,
-    );
-
-    validateTradeRoute(db, { ...event, startsAt });
+    const prepared = prepareTradeRoute(db, route.originTileId, body, playerId);
 
     db.exec({
       sql: updateTradeRouteQuery,
       bind: {
         $route_id: routeId,
-        $target_village_id: event.targetVillageId,
-        $resources: JSON.stringify(event.resources),
-        $minimum_resources: JSON.stringify(event.minimumResources),
-        $minimum_merchants: event.minimumMerchants,
-        $interval: event.interval,
-        $starts_at: startsAt,
+        $target_village_id: prepared.targetVillageId,
+        $resources: JSON.stringify(prepared.resources),
+        $minimum_resources: JSON.stringify(prepared.minimumResources),
+        $minimum_merchants: prepared.minimumMerchants,
+        $interval: prepared.interval,
+        $starts_at: prepared.startsAt,
       },
     });
 
@@ -167,7 +164,13 @@ export const updateTradeRoute = createController(
     });
 
     if (!route.paused) {
-      scheduleTradeRoute(createEvents, db, routeId, route.villageId, startsAt);
+      scheduleTradeRoute(
+        createEvents,
+        db,
+        routeId,
+        route.villageId,
+        prepared.startsAt,
+      );
     }
   });
 

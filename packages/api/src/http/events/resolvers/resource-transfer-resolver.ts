@@ -1,9 +1,9 @@
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { selectVillageIdByTileIdQuery } from '../../../queries/village-queries';
 import {
   getMarketplaceVillage,
-  getMarketplaceVillageByTileId,
   getMerchantAmount,
   getMerchantMovementDurationByVillageId,
   getTotalResourceAmount,
@@ -32,23 +32,27 @@ const resolveResourceTransfer: Resolver<GameEvent<'resourceTransfer'>> = (
 
   if (getTotalResourceAmount(resources) === 0) {
     if (repeatRemaining > 0) {
-      const nextTargetVillage = getMarketplaceVillageByTileId(
-        database,
-        originTileId,
-      );
+      const nextTargetVillageId = database.selectValue({
+        sql: selectVillageIdByTileIdQuery,
+        bind: { $tile_id: originTileId },
+        schema: villageSchema.shape.id,
+      });
 
-      if (nextTargetVillage) {
+      if (nextTargetVillageId != null) {
         try {
-          const { merchant } = getVillageMerchantStats(database, villageId);
+          const { merchantCapacity } = getVillageMerchantStats(
+            database,
+            villageId,
+          );
           const nextMerchantAmount = getMerchantAmount(
             repeatResources,
-            merchant.merchantCapacity,
+            merchantCapacity,
           );
 
           createEvents<'resourceTransfer'>(database, {
             type: 'resourceTransfer',
             villageId,
-            targetVillageId: nextTargetVillage.id,
+            targetVillageId: nextTargetVillageId,
             originTileId: targetTileId,
             targetTileId: originTileId,
             resources: repeatResources,
@@ -59,7 +63,7 @@ const resolveResourceTransfer: Resolver<GameEvent<'resourceTransfer'>> = (
           });
 
           return {
-            affectedVillageIds: [villageId, nextTargetVillage.id],
+            affectedVillageIds: [villageId, nextTargetVillageId],
             affectedTileIds: [originTileId, targetTileId],
           };
         } catch {
@@ -171,15 +175,20 @@ export const resourceTransferResolver = defineEventResolver<'resourceTransfer'>(
         return [];
       }
 
-      const { village, merchant, marketplaceLevel, usedMerchantAmount } =
-        getVillageMerchantStats(database, event.villageId);
+      const {
+        tileId,
+        playerId,
+        merchantCapacity,
+        marketplaceLevel,
+        usedMerchantAmount,
+      } = getVillageMerchantStats(database, event.villageId);
 
       const targetVillage = getMarketplaceVillage(
         database,
         event.targetVillageId,
       );
 
-      if (!targetVillage || targetVillage.playerId !== village.playerId) {
+      if (!targetVillage || targetVillage.playerId !== playerId) {
         return ['Target village does not exist or does not belong to player'];
       }
 
@@ -191,13 +200,13 @@ export const resourceTransferResolver = defineEventResolver<'resourceTransfer'>(
         return ['Target village must be different from source village'];
       }
 
-      if (village.tileId !== event.originTileId) {
+      if (tileId !== event.originTileId) {
         return ['Origin tile does not belong to source village'];
       }
 
       const merchantAmount = getMerchantAmount(
         event.resources,
-        merchant.merchantCapacity,
+        merchantCapacity,
       );
 
       if (event.merchantAmount !== merchantAmount) {

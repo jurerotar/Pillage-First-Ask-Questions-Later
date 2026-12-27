@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type {
   TroopMovementEvent,
   TroopMovementEventType,
@@ -11,11 +12,15 @@ import { getDeveloperSettings } from '../cache/developer-settings-cache';
 import { getEffectIds } from '../cache/effect-id-cache';
 import type { CreateEvents, EventCreationArgs } from '../http/events/resolver';
 import { selectTroopTravelDurationInputsQuery } from '../queries/effect-queries';
-import { selectMovementTargetIsVillageOrOasisQuery } from '../queries/troop-movement-queries';
+import {
+  selectFriendlyMovementTargetQuery,
+  selectMovementTargetIsVillageOrOasisQuery,
+} from '../queries/troop-movement-queries';
 import { getVillageBuildingLevel } from './buildings';
 import { hasAvailableTroops } from './reinforcements';
 import { apiEffectsJsonSchema } from './zod/effect-schemas';
 import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
+import { troopTargetRowSchema } from './zod/troop-movement-schemas';
 
 export const createReturnMovement = (
   database: DbFacade,
@@ -58,6 +63,51 @@ export const validateTroopDeparture = (
   }
 
   return [];
+};
+
+export const validateFriendlyMovement = (
+  database: DbFacade,
+  event: EventCreationArgs<
+    'troopMovementReinforcements' | 'troopMovementRelocation'
+  >,
+): string[] => {
+  const target = database.selectObject({
+    sql: selectFriendlyMovementTargetQuery,
+    bind: {
+      $target_tile_id: event.targetTileId,
+      $village_id: event.villageId,
+      $player_id: PLAYER_ID,
+    },
+    schema: troopTargetRowSchema,
+  });
+
+  if (!target) {
+    return ['Target tile does not exist'];
+  }
+
+  if (target.owning_village_id === null) {
+    return [
+      'Reinforcements and relocations can only be sent to your own villages or oases',
+    ];
+  }
+
+  const errors: string[] = [];
+  if (event.targetTileId === target.current_village_tile_id) {
+    errors.push('Target tile cannot be the current village');
+  }
+
+  if (!target.is_player_target) {
+    errors.push('Target tile must belong to you');
+  }
+
+  if (
+    event.type === 'troopMovementRelocation' &&
+    target.tile_type === 'oasis'
+  ) {
+    errors.push('Troops can not be relocated to oasis');
+  }
+
+  return errors.length > 0 ? errors : validateTroopDeparture(database, event);
 };
 
 export const getMovementDuration = (

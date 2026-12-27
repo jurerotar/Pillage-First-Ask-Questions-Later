@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { coordinatesSchema } from '@pillage-first/types/models/coordinates';
 import { heroSchema } from '@pillage-first/types/models/hero';
 import { playerSchema } from '@pillage-first/types/models/player';
 import { adventureReportSchema } from '@pillage-first/types/models/report';
@@ -14,7 +13,6 @@ import {
 import { coercedBooleanSchema, numberSchema } from './primitive-schemas';
 
 export const troopTargetRowSchema = z.strictObject({
-  tile_id: tileIdSchema,
   tile_type: tileTypeSchema,
   current_village_tile_id: villageSchema.shape.tileId,
   owning_village_id: nullableVillageIdSchema,
@@ -35,15 +33,11 @@ export const oasisOccupationSlotsRowSchema = z.strictObject({
 });
 
 export const reinforcementTargetRowSchema = z.strictObject({
-  tileId: tileIdSchema,
   tileType: z.enum(['free', 'oasis']),
   villageId: villageSchema.shape.id,
 });
 
 export const newVillageFoundationTileRowSchema = z.strictObject({
-  id: numberSchema,
-  x: coordinatesSchema.shape.x,
-  y: coordinatesSchema.shape.y,
   resourceFieldComposition: resourceFieldCompositionSchema,
   tribe: playableTribeSchema,
 });

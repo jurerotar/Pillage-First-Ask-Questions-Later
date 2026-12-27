@@ -49,8 +49,11 @@ describe('creation validation', () => {
     using database = await prepareTestDatabase();
 
     const event = createOutgoingTransfer(database);
-    const { merchant } = getVillageMerchantStats(database, event.villageId);
-    event.resources.clay = merchant.merchantCapacity - 1;
+    const { merchantCapacity } = getVillageMerchantStats(
+      database,
+      event.villageId,
+    );
+    event.resources.clay = merchantCapacity - 1;
 
     expect(
       getCreationRules(database, event).validate(Date.now()),
@@ -61,8 +64,11 @@ describe('creation validation', () => {
     using database = await prepareTestDatabase();
 
     const event = createOutgoingTransfer(database);
-    const { merchant } = getVillageMerchantStats(database, event.villageId);
-    event.resources.wood = merchant.merchantCapacity + 1;
+    const { merchantCapacity } = getVillageMerchantStats(
+      database,
+      event.villageId,
+    );
+    event.resources.wood = merchantCapacity + 1;
     event.merchantAmount = 2;
 
     expect(
@@ -176,8 +182,11 @@ describe('creation validation', () => {
     using database = await prepareTestDatabase();
 
     const event = createOutgoingTransfer(database);
-    const { merchant } = getVillageMerchantStats(database, event.villageId);
-    event.resources.wood = 2 * merchant.merchantCapacity + 1;
+    const { merchantCapacity } = getVillageMerchantStats(
+      database,
+      event.villageId,
+    );
+    event.resources.wood = 2 * merchantCapacity + 1;
     event.merchantAmount = 3;
     expect(
       getCreationRules(database, event).validate(Date.now()),

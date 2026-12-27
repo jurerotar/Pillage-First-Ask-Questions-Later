@@ -32,7 +32,7 @@ const resolveTradeRoute: Resolver<GameEvent<'tradeRoute'>> = (
 
   const { resolvesAt } = event;
 
-  if (route.sourcePlayerId === route.targetPlayerId) {
+  if (route.sameOwner) {
     const currentResources = calculateResourceSiteResourcesAt(
       database,
       originTileId,
@@ -62,12 +62,9 @@ const resolveTradeRoute: Resolver<GameEvent<'tradeRoute'>> = (
     };
 
     if (getTotalResourceAmount(resources) > 0) {
-      const { merchant, marketplaceLevel, usedMerchantAmount } =
+      const { merchantCapacity, marketplaceLevel, usedMerchantAmount } =
         getVillageMerchantStats(database, villageId);
-      const merchantAmount = getMerchantAmount(
-        resources,
-        merchant.merchantCapacity,
-      );
+      const merchantAmount = getMerchantAmount(resources, merchantCapacity);
 
       if (
         marketplaceLevel - usedMerchantAmount - merchantAmount >=
