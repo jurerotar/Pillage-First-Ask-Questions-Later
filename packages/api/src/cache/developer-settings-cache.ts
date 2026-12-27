@@ -6,27 +6,18 @@ import {
   developerSettingNameSchema,
   developerSettingsRowSchema,
 } from '../utils/zod/developer-settings-schemas';
+import { createDatabaseCache } from './create-database-cache';
 
-const settingsByDatabase = new WeakMap<DbFacade, Readonly<DeveloperSettings>>();
-
-export const getDeveloperSettings = (database: DbFacade) => {
-  const cached = settingsByDatabase.get(database);
-
-  if (cached) {
-    return cached;
-  }
-
+const settingsCache = createDatabaseCache((database) => {
   const row = database.selectObject({
     sql: selectDeveloperSettingsQuery,
     schema: developerSettingsRowSchema,
   })!;
 
-  const settings = Object.freeze(row);
+  return Object.freeze(row);
+});
 
-  settingsByDatabase.set(database, settings);
-
-  return settings;
-};
+export const getDeveloperSettings = settingsCache.get;
 
 export const setDeveloperSetting = (
   database: DbFacade,
@@ -40,5 +31,5 @@ export const setDeveloperSetting = (
     bind: { $value: Number(value) },
   });
 
-  settingsByDatabase.delete(database);
+  settingsCache.invalidate(database);
 };
