@@ -1,26 +1,12 @@
 import { z } from 'zod';
-import {
-  nonEmptyResourcesSchema,
-  resourcesSchema,
-} from '@pillage-first/types/models/resource';
-import {
-  tradeRouteIntervalCheck,
-  tradeRouteScheduleSchema,
-  tradeRouteSchema,
-} from '@pillage-first/types/models/trade-route';
+import { tradeRouteInputSchema } from '@pillage-first/types/models/trade-route';
 import { getTotalResources } from './resources';
 
-const tradeRouteFormSchema = z
-  .strictObject({
-    ...tradeRouteScheduleSchema.shape,
-    startMinute: tradeRouteScheduleSchema.shape.startMinute.unwrap(),
-    intervalMinutes: tradeRouteScheduleSchema.shape.intervalMinutes.unwrap(),
-    targetVillageId: z.number().int().positive(),
-    resources: nonEmptyResourcesSchema,
-    minimumResources: resourcesSchema,
-    minimumMerchants: tradeRouteSchema.shape.minimumMerchants,
-  })
-  .check(tradeRouteIntervalCheck);
+const tradeRouteFormSchema = tradeRouteInputSchema.safeExtend({
+  startMinute: tradeRouteInputSchema.shape.startMinute.unwrap(),
+  intervalMinutes: tradeRouteInputSchema.shape.intervalMinutes.unwrap(),
+  targetVillageId: z.number().int().positive(),
+});
 
 export type MarketplaceTradeRouteFormValues = z.infer<
   typeof tradeRouteFormSchema
