@@ -228,6 +228,52 @@ export const returnVillageReinforcements = (
   }
 };
 
+export const deleteTrappedTroops = (
+  database: DbFacade,
+  villageId: number,
+  timestamp: number,
+) => {
+  const bind = { $village: villageId };
+
+  const prisoners = database.selectObjects({
+    sql: `
+      SELECT u.unit AS unitId, COUNT(*) AS amount
+      FROM trapper_cages c
+      JOIN unit_ids u ON u.id = c.unit_id
+      WHERE c.source_village_id = $village
+      GROUP BY c.unit_id
+    `,
+    bind,
+    schema: z.object({ unitId: unitIdSchema, amount: z.number() }),
+  });
+
+  if (prisoners.length === 0) {
+    return;
+  }
+
+  let upkeep = 0;
+  for (const { unitId, amount } of prisoners) {
+    upkeep += getUnitWheatUpkeep(getUnitDefinition(unitId)) * amount;
+  }
+
+  if (upkeep > 0) {
+    removeTroopWheatConsumption(
+      database,
+      getVillageTileId(database, villageId),
+      upkeep,
+      timestamp,
+    );
+  }
+
+  database.exec({
+    sql: `
+      UPDATE trapper_cages SET unit_id = NULL, source_village_id = NULL
+      WHERE source_village_id = $village
+    `,
+    bind,
+  });
+};
+
 export const releaseTrappedTroops = (
   database: DbFacade,
   villageId: number,
@@ -313,6 +359,7 @@ export const cleanUpVillage = (
   handleHero(database, villageId, timestamp);
   cancelTroopMovements(database, villageId, timestamp);
   deleteStationedTroops(database, villageId, timestamp);
+  deleteTrappedTroops(database, villageId, timestamp);
   markIncomingTroopsForReturn(database, villageId);
   returnVillageReinforcements(database, villageId, timestamp);
   releaseTrappedTroops(database, villageId, timestamp);

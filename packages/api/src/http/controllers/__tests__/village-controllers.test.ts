@@ -625,6 +625,63 @@ describe('village-controllers', () => {
       },
     );
 
+    test('removes prisoners from the abandoned home across villages and stops their upkeep', async () => {
+      using database = await prepareTestDatabase();
+
+      const home = getTestVillage(database);
+      const first = createTestVillage(database, 'First prison');
+      const second = createTestVillage(database, 'Second prison');
+
+      database.exec({
+        sql: 'DELETE FROM troops WHERE source_tile_id = $tile',
+        bind: { $tile: home.tileId },
+      });
+
+      database.exec({
+        sql: `
+          INSERT INTO trapper_cages (village_id, source_village_id, unit_id)
+          SELECT $first, $home, id FROM unit_ids WHERE unit IN ('LEGIONNAIRE', 'EQUITES_IMPERATORIS')
+          UNION ALL SELECT $second, $home, id FROM unit_ids WHERE unit = 'LEGIONNAIRE'
+          UNION ALL SELECT $first, $second, id FROM unit_ids WHERE unit = 'LEGIONNAIRE'
+        `,
+        bind: { $first: first.id, $second: second.id, $home: home.id },
+      });
+
+      setTroopWheatProductionEffectValue(database, home.id, 5);
+
+      abandonVillage(database, request(home.id));
+
+      expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(0);
+
+      expect(
+        database.selectObjects({
+          sql: `
+          SELECT village_id AS prison, COUNT(*) AS total,
+            COUNT(*) FILTER (WHERE unit_id IS NULL AND source_village_id IS NULL) AS free,
+            COUNT(*) FILTER (WHERE unit_id IS NOT NULL AND source_village_id = $second) AS retained
+          FROM trapper_cages GROUP BY village_id ORDER BY village_id
+        `,
+          bind: { $second: second.id },
+          schema: z.object({
+            prison: z.number(),
+            total: z.number(),
+            free: z.number(),
+            retained: z.number(),
+          }),
+        }),
+      ).toEqual([
+        { prison: first.id, total: 3, free: 2, retained: 1 },
+        { prison: second.id, total: 1, free: 1, retained: 0 },
+      ]);
+
+      expect(
+        database.selectValue({
+          sql: "SELECT COUNT(*) FROM events WHERE type = 'troopMovementReturn'",
+          schema: z.number(),
+        }),
+      ).toBe(0);
+    });
+
     test('frees prisoners by home village without charging their wheat twice', async () => {
       using database = await prepareTestDatabase();
 
