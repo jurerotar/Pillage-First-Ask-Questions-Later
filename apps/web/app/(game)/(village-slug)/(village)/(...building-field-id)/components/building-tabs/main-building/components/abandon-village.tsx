@@ -14,10 +14,12 @@ import {
   currentVillageCacheKey,
   effectsCacheKey,
   eventsCacheKey,
+  gatherersHutExpeditionsCacheKey,
   playerVillagesCacheKey,
   sentReinforcementsCacheKey,
   tilesCacheKey,
   tileTroopsCacheKey,
+  troopMovementsCacheKey,
   unitResearchCacheKey,
   villageListingCacheKey,
   villageRankingsCacheKey,
@@ -76,6 +78,9 @@ const AbandonVillageConfirmation = ({
         [tileTroopsCacheKey],
         [villageTroopsCacheKey],
         [villageUnitCountCacheKey],
+        [troopMovementsCacheKey],
+        [gatherersHutExpeditionsCacheKey, villageId],
+        [eventsCacheKey, 'gatherersHutGatheringTrip', villageId],
         [sentReinforcementsCacheKey],
         [villageRankingsCacheKey],
         [tilesCacheKey],
@@ -97,7 +102,7 @@ const AbandonVillageConfirmation = ({
         open={isOpen}
         title={title}
         description={t(
-          'This will remove this village’s wounded troops, Academy research and all its troops stationed here, in other villages or at oases. It will also cancel pending research, Smithy improvements, troop training and healing. Completed Smithy improvements and the village itself will remain.',
+          'This village will lose its Academy research and all wounded, stationed and travelling troops, including those returning home or on gathering trips. It will also cancel pending research, Smithy improvements, troop training and healing. Completed Smithy improvements and the village itself will remain.',
         )}
         confirmLabel={t('Confirm village cleanup')}
         confirmDisabled={isPending}

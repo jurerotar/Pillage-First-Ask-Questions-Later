@@ -12,6 +12,9 @@ import {
   createBuildingConstructionEventMock,
   createBuildingDestructionEventMock,
   createBuildingLevelChangeEventMock,
+  createGatherersHutGatheringTripEventMock,
+  createTroopMovementAttackEventMock,
+  createTroopMovementReturnEventMock,
   createTroopTrainingEventMock,
   createUnitImprovementEventMock,
   createUnitResearchEventMock,
@@ -311,6 +314,58 @@ describe('village-controllers', () => {
       expect(getTroopWheatProductionEffectValue(database, host.id)).toBe(
         hostUpkeep,
       );
+    });
+
+    test('cancels outbound and returning troops by home village and removes their upkeep', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const other = createTestVillage(database, 'Second village');
+      const outbound = {
+        originTileId: home.tileId,
+        targetTileId: other.tileId,
+      };
+      const inbound = { originTileId: other.tileId, targetTileId: home.tileId };
+      database.exec({
+        sql: 'DELETE FROM troops WHERE source_tile_id = $tile',
+        bind: { $tile: home.tileId },
+      });
+      insertEvents(database, [
+        createTroopMovementAttackEventMock({
+          ...outbound,
+          villageId: home.id,
+          troops: { LEGIONNAIRE: 3 },
+        }),
+        createTroopMovementReturnEventMock({
+          ...inbound,
+          villageId: home.id,
+          troops: { EQUITES_IMPERATORIS: 2 },
+        }),
+        createGatherersHutGatheringTripEventMock({
+          villageId: home.id,
+          troops: { LEGIONNAIRE: 2 },
+        }),
+        createTroopMovementAttackEventMock({
+          ...inbound,
+          villageId: other.id,
+          troops: { LEGIONNAIRE: 1 },
+        }),
+        createTroopMovementReturnEventMock({
+          ...outbound,
+          villageId: other.id,
+          troops: { LEGIONNAIRE: 1 },
+        }),
+      ]);
+      setTroopWheatProductionEffectValue(database, home.id, 11);
+
+      abandonVillage(database, request(home.id));
+
+      expect(
+        database.selectValues({
+          sql: "SELECT village_id FROM events WHERE type IN ('troopMovementAttack', 'troopMovementReturn', 'gatherersHutGatheringTrip')",
+          schema: z.number(),
+        }),
+      ).toEqual([other.id, other.id]);
+      expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(0);
     });
 
     test('validates an owned village without deleting it when another exists', async () => {

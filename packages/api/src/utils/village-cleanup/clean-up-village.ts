@@ -1,9 +1,12 @@
 import { z } from 'zod';
+import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import {
   getUnitDefinition,
   getUnitWheatUpkeep,
 } from '@pillage-first/game-assets/utils/units';
+import { troopMovementTypeSchema } from '@pillage-first/types/models/game-event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { troopAmountsSchema } from '@pillage-first/types/models/troop';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { removeTroopWheatConsumption } from '../reinforcements';
@@ -62,6 +65,47 @@ export const deleteWoundedTroops = (database: DbFacade, villageId: number) => {
   });
 };
 
+const troopAmountsJsonSchema = z
+  .string()
+  .transform((value): unknown => JSON.parse(value))
+  .pipe(troopAmountsSchema);
+
+const movementTypes = [
+  ...troopMovementTypeSchema.options,
+  'gatherersHutGatheringTrip',
+];
+
+export const cancelTroopMovements = (
+  database: DbFacade,
+  villageId: number,
+  timestamp: number,
+) => {
+  // The event belongs to the home village even on the return journey.
+  const parties = database.selectValues({
+    sql: `
+      DELETE FROM events
+      WHERE village_id = $village_id AND type IN (SELECT value FROM json_each($types))
+      RETURNING meta -> '$.troops'
+    `,
+    bind: { $village_id: villageId, $types: JSON.stringify(movementTypes) },
+    schema: troopAmountsJsonSchema,
+  });
+
+  let upkeep = 0;
+  for (const troops of parties) {
+    upkeep += calculateTotalUnitWheatConsumption(troops);
+  }
+
+  if (upkeep > 0) {
+    removeTroopWheatConsumption(
+      database,
+      getVillageTileId(database, villageId),
+      upkeep,
+      timestamp,
+    );
+  }
+};
+
 export const deleteStationedTroops = (
   database: DbFacade,
   villageId: number,
@@ -118,5 +162,6 @@ export const cleanUpVillage = (
   cancelTroopTrainingEvents(database, villageId);
   deleteUnitResearch(database, villageId);
   deleteWoundedTroops(database, villageId);
+  cancelTroopMovements(database, villageId, timestamp);
   deleteStationedTroops(database, villageId, timestamp);
 };
