@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   catapultTargetsSchema,
+  reinforcementActionSchema,
   scoutingTargetSchema,
 } from '@pillage-first/types/models/game-event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
@@ -29,7 +30,7 @@ const targetSchema = z.strictObject({
 });
 
 type TroopSelectionForRefinement = {
-  units: { selected: number; available: number }[];
+  units: Pick<UnitSelection, 'selected' | 'available'>[];
 };
 
 export const troopFormChecks = [
@@ -83,7 +84,7 @@ export const foundNewVillageFormSchema = baseTroopFormSchema
 export const reinforcementRelocationFormSchema = z
   .strictObject({
     ...baseTroopFormSchema.shape,
-    action: z.enum(['reinforcement', 'relocation']),
+    action: reinforcementActionSchema,
   })
   .check(...troopFormChecks);
 

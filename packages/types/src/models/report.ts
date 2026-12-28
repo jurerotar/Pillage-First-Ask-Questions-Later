@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { battleReportBattleDtoSchema } from '../dtos/battle-report';
 import { battleSideSchema } from './battle';
 import { buildingIdSchema } from './building';
+import { combatModeSchema } from './combat';
 import { coordinatesSchema } from './coordinates';
+import { reinforcementActionSchema, scoutingTargetSchema } from './game-event';
 import { resourceBundleSchema } from './resource';
 import { tileIdSchema } from './tile';
 import { tribeSchema } from './tribe';
@@ -63,12 +65,14 @@ export const baseReportSchema = z.strictObject({
   tags: z.array(reportTagSchema),
 });
 
-export const battleReportSummarySchema = z.strictObject({
+const routeLocationsSchema = z.strictObject({
   originName: z.string(),
   originCoordinates: coordinatesSchema,
   targetName: z.string(),
   targetCoordinates: coordinatesSchema,
-  movementType: z.enum(['raid', 'attack']),
+});
+export const battleReportSummarySchema = routeLocationsSchema.extend({
+  movementType: combatModeSchema,
 });
 
 export const battleReportSchema = z.strictObject({
@@ -95,37 +99,33 @@ export const adventureReportSchema = z.strictObject({
   healthAfter: z.number(),
 });
 
+const routeReportSummarySchema = routeLocationsSchema.extend({
+  originPlayerName: z.string(),
+  originPlayerSlug: z.string(),
+  targetPlayerName: z.string(),
+  targetPlayerSlug: z.string(),
+});
+
+const routeTileShape = {
+  originTileId: tileIdSchema,
+  targetTileId: tileIdSchema,
+};
+
 export const tradeReportSchema = z.strictObject({
   ...baseReportSchema.shape,
   type: z.literal('trade'),
-  summary: z.strictObject({
-    originPlayerName: z.string(),
-    originPlayerSlug: z.string(),
-    originName: z.string(),
-    originCoordinates: coordinatesSchema,
-    targetPlayerName: z.string(),
-    targetPlayerSlug: z.string(),
-    targetName: z.string(),
-    targetCoordinates: coordinatesSchema,
-  }),
+  summary: routeReportSummarySchema,
   trade: z.strictObject({
     id: z.int(),
-    originTileId: tileIdSchema,
-    targetTileId: tileIdSchema,
+    ...routeTileShape,
     resources: resourceBundleSchema,
   }),
 });
 
-export const movementReportSummarySchema = z.strictObject({
-  originPlayerName: z.string(),
-  originPlayerSlug: z.string(),
-  originName: z.string(),
-  originCoordinates: coordinatesSchema,
-  targetPlayerName: z.string().nullable(),
-  targetPlayerSlug: z.string().nullable(),
-  targetName: z.string(),
-  targetCoordinates: coordinatesSchema,
-  movementType: z.enum(['reinforcement', 'relocation']),
+export const movementReportSummarySchema = routeReportSummarySchema.extend({
+  targetPlayerName: routeReportSummarySchema.shape.targetPlayerName.nullable(),
+  targetPlayerSlug: routeReportSummarySchema.shape.targetPlayerSlug.nullable(),
+  movementType: reinforcementActionSchema,
 });
 
 export const movementReportUnitSchema = z.strictObject({
@@ -140,9 +140,8 @@ export const movementReportSchema = z.strictObject({
   movement: z.strictObject({
     id: z.int(),
     tribe: tribeSchema,
-    originTileId: tileIdSchema,
-    targetTileId: tileIdSchema,
-    movementType: z.enum(['reinforcement', 'relocation']),
+    ...routeTileShape,
+    movementType: movementReportSummarySchema.shape.movementType,
     units: z.array(movementReportUnitSchema),
   }),
 });
@@ -169,20 +168,11 @@ export const gatheringExpeditionReportSchema = z.strictObject({
   loot: resourceBundleSchema,
 });
 
-export const scoutingReportSummarySchema = z.strictObject({
-  originPlayerName: z.string(),
-  originPlayerSlug: z.string(),
-  originName: z.string(),
-  originCoordinates: coordinatesSchema,
-  targetPlayerName: z.string(),
-  targetPlayerSlug: z.string(),
-  targetName: z.string(),
-  targetCoordinates: coordinatesSchema,
-});
+export const scoutingReportSummarySchema = routeReportSummarySchema;
 
 const scoutingTroopsSchema = z.strictObject({
   tribe: tribeSchema,
-  units: z.array(z.strictObject({ unitId: unitIdSchema, amount: z.int() })),
+  units: z.array(movementReportUnitSchema),
 });
 
 const scoutingAttackerTroopsSchema = z.strictObject({
@@ -210,7 +200,7 @@ export const scoutingReportSchema = z.strictObject({
     id: z.int(),
     perspective: battleSideSchema,
     successful: z.boolean(),
-    target: z.enum(['resources', 'defensiveStructures']),
+    target: scoutingTargetSchema,
     attacker: scoutingAttackerTroopsSchema,
     defender: z.strictObject({
       ...scoutingTroopsSchema.shape,
@@ -252,20 +242,20 @@ export const unitImprovementReportSchema = z.strictObject({
 export const villageFoundedReportSchema = z.strictObject({
   ...baseReportSchema.shape,
   type: z.literal('villageFounded'),
-  summary: z.strictObject({
-    originName: z.string(),
-    originCoordinates: coordinatesSchema,
-    targetName: z.string(),
-    targetCoordinates: coordinatesSchema,
-  }),
-  originTileId: tileIdSchema,
-  targetTileId: tileIdSchema,
+  summary: routeLocationsSchema,
+  ...routeTileShape,
 });
 
 export const scheduledConstructionCancellationReasonSchema = z.enum([
   'missing-resources',
   'missing-requirements',
 ]);
+
+const unmetBuildingRequirementSchema = z.strictObject({
+  buildingId: buildingIdSchema,
+  requiredLevel: z.int().positive(),
+  currentLevel: z.int().nonnegative().nullable(),
+});
 
 const scheduledConstructionCancellationReasonDetailSchema =
   z.discriminatedUnion('type', [
@@ -279,21 +269,11 @@ const scheduledConstructionCancellationReasonDetailSchema =
         z.discriminatedUnion('type', [
           z.strictObject({
             type: z.literal('or'),
-            requirements: z
-              .array(
-                z.strictObject({
-                  buildingId: buildingIdSchema,
-                  requiredLevel: z.int().positive(),
-                  currentLevel: z.int().nonnegative().nullable(),
-                }),
-              )
-              .min(1),
+            requirements: z.array(unmetBuildingRequirementSchema).min(1),
           }),
           z.strictObject({
             type: z.literal('building'),
-            buildingId: buildingIdSchema,
-            requiredLevel: z.int().positive(),
-            currentLevel: z.int().nonnegative().nullable(),
+            ...unmetBuildingRequirementSchema.shape,
           }),
           z.strictObject({
             type: z.literal('tribe'),
