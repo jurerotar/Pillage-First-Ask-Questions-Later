@@ -11,6 +11,7 @@ import {
   createBuildingDestructionEventMock,
   createBuildingLevelChangeEventMock,
   createTroopTrainingEventMock,
+  createUnitResearchEventMock,
 } from '@pillage-first/mocks/event';
 import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { effectIdSchema } from '@pillage-first/types/models/effect';
@@ -40,9 +41,28 @@ describe('village-controllers', () => {
     test('rejects the player’s only village', async () => {
       using database = await prepareTestDatabase();
       const { id } = getTestVillage(database);
+      database.exec({
+        sql: "INSERT OR IGNORE INTO unit_research (village_id, unit_id) SELECT $id, id FROM unit_ids WHERE unit = 'IMPERIAN'",
+        bind: { $id: id },
+      });
+      insertEvents(database, [createUnitResearchEventMock({ villageId: id })]);
       expect(() => abandonVillage(database, request(id))).toThrow(
         'Cannot abandon your last village',
       );
+      expect(
+        database.selectValue({
+          sql: "SELECT COUNT(*) FROM events WHERE village_id = $id AND type = 'unitResearch'",
+          bind: { $id: id },
+          schema: z.number(),
+        }),
+      ).toBe(1);
+      expect(
+        database.selectValue({
+          sql: "SELECT COUNT(*) FROM unit_research WHERE village_id = $id AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'IMPERIAN')",
+          bind: { $id: id },
+          schema: z.number(),
+        }),
+      ).toBe(1);
     });
 
     test('rejects a village belonging to another player', async () => {
@@ -56,6 +76,61 @@ describe('village-controllers', () => {
       expect(() => abandonVillage(database, request(id))).toThrow(
         'Village does not belong to player',
       );
+    });
+
+    test('removes Academy research only from the abandoned village', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+      for (const { id } of [home, target]) {
+        database.exec({
+          sql: `
+            INSERT OR IGNORE INTO unit_research (village_id, unit_id)
+            SELECT $id, id FROM unit_ids WHERE unit IN ('IMPERIAN', 'PRAETORIAN')
+          `,
+          bind: { $id: id },
+        });
+      }
+      const research = (id: number) =>
+        database.selectValues({
+          sql: 'SELECT unit_id FROM unit_research WHERE village_id = $id ORDER BY unit_id',
+          bind: { $id: id },
+          schema: z.number(),
+        });
+      const original = research(home.id);
+      expect(original.length).toBeGreaterThanOrEqual(2);
+      expect(research(target.id)).toHaveLength(2);
+
+      abandonVillage(database, request(target.id));
+
+      expect(research(target.id)).toEqual([]);
+      expect(research(home.id)).toEqual(original);
+    });
+
+    test('cancels only the abandoned village’s pending Academy research', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+      insertEvents(database, [
+        createUnitResearchEventMock({
+          villageId: target.id,
+          unitId: 'IMPERIAN',
+        }),
+        createUnitResearchEventMock({
+          villageId: target.id,
+          unitId: 'PRAETORIAN',
+        }),
+        createUnitResearchEventMock({ villageId: home.id, unitId: 'IMPERIAN' }),
+      ]);
+
+      abandonVillage(database, request(target.id));
+
+      expect(
+        database.selectValues({
+          sql: "SELECT village_id FROM events WHERE type = 'unitResearch'",
+          schema: villageSchema.shape.id,
+        }),
+      ).toEqual([home.id]);
     });
 
     test('validates an owned village without deleting it when another exists', async () => {

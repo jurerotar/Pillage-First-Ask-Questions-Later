@@ -1,41 +1,71 @@
 import { useMutation } from '@tanstack/react-query';
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import type { Village } from '@pillage-first/types/models/village';
 import {
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useGameNavigation } from 'app/(game)/(village-slug)/hooks/routes/use-game-navigation';
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
+import {
+  currentVillageCacheKey,
+  eventsCacheKey,
+  playerVillagesCacheKey,
+  tilesCacheKey,
+  unitResearchCacheKey,
+  villageListingCacheKey,
+  villageRankingsCacheKey,
+} from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
 import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
 import { useDialog } from 'app/hooks/use-dialog';
+import { invalidateQueries } from 'app/utils/react-query';
 
 type AbandonVillageConfirmationProps = {
   title: string;
   villageId: Village['id'];
+  nextVillageSlug: Village['slug'];
 };
 
 const AbandonVillageConfirmation = ({
   title,
   villageId,
+  nextVillageSlug,
 }: AbandonVillageConfirmationProps) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { getVillageBasePath } = useGameNavigation();
   const { apiClient } = use(ApiContext);
   const { isOpen, openModal, closeModal } = useDialog();
 
   const {
     mutate: abandonVillage,
     isPending,
-    isSuccess,
     isError,
   } = useMutation({
     mutationFn: async () => {
       await apiClient.delete('/villages/:villageId', { path: { villageId } });
+    },
+    onSuccess: async (_data, _vars, _onMutateResult, context) => {
+      await navigate(`${getVillageBasePath(nextVillageSlug)}/village`, {
+        replace: true,
+      });
+
+      await invalidateQueries(context, [
+        [currentVillageCacheKey],
+        [villageListingCacheKey],
+        [playerVillagesCacheKey],
+        [unitResearchCacheKey, villageId],
+        [eventsCacheKey, 'unitResearch', villageId],
+        [villageRankingsCacheKey],
+        [tilesCacheKey],
+      ]);
     },
   });
 
@@ -53,24 +83,14 @@ const AbandonVillageConfirmation = ({
         open={isOpen}
         title={title}
         description={t(
-          'This only checks whether you can abandon this village. No changes will be made.',
+          'This will delete all completed Academy research and cancel pending research in this village. The village will remain on the map.',
         )}
-        confirmLabel={t('Check eligibility')}
-        confirmVariant="default"
+        confirmLabel={t('Delete Academy research')}
         confirmDisabled={isPending}
         onClose={closeModal}
         onConfirm={() => abandonVillage()}
       />
-      {isSuccess && (
-        <Alert variant="info">
-          {t('You can abandon this village. No changes were made.')}
-        </Alert>
-      )}
-      {isError && (
-        <Alert>
-          {t('Could not verify whether you can abandon this village.')}
-        </Alert>
-      )}
+      {isError && <Alert>{t('Could not delete Academy research.')}</Alert>}
     </>
   );
 };
@@ -79,16 +99,18 @@ export const AbandonVillage = () => {
   const { t } = useTranslation();
   const { currentVillage } = useCurrentVillage();
   const { playerVillages } = usePlayerVillageListing();
+
   const {
     name,
     coordinates: { x, y },
   } = currentVillage;
+  const nextVillage = playerVillages.find(({ id }) => id !== currentVillage.id);
 
   return (
     <Section>
       <SectionContent>
         <Text as="h2">{t('Abandon village')}</Text>
-        {playerVillages.length <= 1 ? (
+        {!nextVillage ? (
           <Alert variant="info">
             {t(
               'You cannot abandon your only village. Found or conquer another village first.',
@@ -110,6 +132,7 @@ export const AbandonVillage = () => {
             <AbandonVillageConfirmation
               key={currentVillage.id}
               villageId={currentVillage.id}
+              nextVillageSlug={nextVillage.slug}
               title={t('Abandon {{name}} ({{x}} | {{y}})?', { name, x, y })}
             />
           </>

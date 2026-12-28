@@ -27,6 +27,7 @@ import {
   updatePlayerCulturePointsAt,
 } from '../../utils/culture-points';
 import { getVillagePlayerId } from '../../utils/village';
+import { cleanUpVillage } from '../../utils/village-cleanup/clean-up-village';
 import {
   coercedBooleanSchema,
   numberSchema,
@@ -92,6 +93,8 @@ export const abandonVillage = createController(
     if (!hasAnotherVillage) {
       throw new Error('Cannot abandon your last village');
     }
+
+    cleanUpVillage(tx, villageId);
   });
 });
 
