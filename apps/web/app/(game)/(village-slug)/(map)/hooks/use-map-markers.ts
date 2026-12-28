@@ -7,6 +7,12 @@ import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 
+export type MapMarkerProps = {
+  mapMarkersByTileId: ReadonlyMap<MapMarker['tileId'], MapMarker>;
+  createMapMarker: (marker: MapMarker) => void;
+  deleteMapMarker: (marker: Pick<MapMarker, 'tileId'>) => void;
+};
+
 export const useMapMarkers = () => {
   const { t } = useTranslation();
   const gameToast = useGameToast();
@@ -57,7 +63,7 @@ export const useMapMarkers = () => {
   });
 
   const { mutate: deleteMapMarker, isPending: isDeletingMapMarker } =
-    useMutation<void, Error, { tileId: number }>({
+    useMutation<void, Error, Pick<MapMarker, 'tileId'>>({
       mutationFn: async ({ tileId }) => {
         await apiClient.delete('/me/map-markers/:tileId', {
           path: {

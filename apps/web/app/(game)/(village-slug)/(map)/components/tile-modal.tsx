@@ -68,12 +68,9 @@ import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from 'app/components/ui/toggle-group';
 import { useIntl } from 'app/hooks/use-intl';
 import { CookieContext } from 'app/providers/cookie-context';
+import type { MapMarkerProps } from '../hooks/use-map-markers';
 
-type TileModalResourcesProps = {
-  tile: OccupiableTile;
-};
-
-const TileModalResources = ({ tile }: TileModalResourcesProps) => {
+const TileModalResources = ({ tile }: TileModalProps<OccupiableTile>) => {
   const resources = parseResourcesFromRFC(
     tile.attributes.resourceFieldComposition,
   );
@@ -88,8 +85,8 @@ const TileModalResources = ({ tile }: TileModalResourcesProps) => {
   );
 };
 
-type TileModalProps = {
-  tile: Tile;
+type TileModalProps<T extends Tile = Tile> = {
+  tile: T;
 };
 
 type TileModalActionsProps = {
@@ -99,33 +96,16 @@ type TileModalActionsProps = {
   onSendResources: (tile: OccupiedOccupiableTile) => void;
 };
 
-type TileModalMarkerProps = {
-  mapMarkersByTileId: ReadonlyMap<MapMarker['tileId'], MapMarker>;
-  createMapMarker: (args: {
-    tileId: number;
-    description: string;
-    color: MapMarker['color'];
-    icon: MapMarker['icon'];
-  }) => void;
-  deleteMapMarker: (args: { tileId: number }) => void;
-};
+type TileDialogProps = TileModalProps & MapMarkerProps & TileModalActionsProps;
 
-type TileDialogProps = TileModalProps &
-  TileModalMarkerProps &
-  TileModalActionsProps;
-
-type MapMarkerFormValues = {
-  description: string;
-  color: MapMarker['color'];
-  icon: MapMarker['icon'];
-};
+type MapMarkerFormValues = Omit<MapMarker, 'tileId'>;
 
 const TileModalMarker = ({
   tile,
   mapMarkersByTileId,
   createMapMarker,
   deleteMapMarker,
-}: TileModalProps & TileModalMarkerProps) => {
+}: TileModalProps & MapMarkerProps) => {
   const { t } = useTranslation();
   const marker = mapMarkersByTileId.get(tile.id);
   const form = useForm<MapMarkerFormValues>({
@@ -269,10 +249,8 @@ const TileModalMarker = ({
   );
 };
 
-type TileModalMarkerDescriptionProps = {
-  mapMarkersByTileId: ReadonlyMap<MapMarker['tileId'], MapMarker>;
-  tile: Tile;
-};
+type TileModalMarkerDescriptionProps = TileModalProps &
+  Pick<MapMarkerProps, 'mapMarkersByTileId'>;
 
 const TileModalMarkerDescription = ({
   mapMarkersByTileId,
@@ -365,11 +343,7 @@ type OasisTileModalProps = {
   onReinforceVillage: (tile: OasisTile) => void;
 };
 
-type OasisTileModalAnimalsProps = {
-  tile: OasisTile;
-};
-
-const OasisTileModalAnimals = ({ tile }: OasisTileModalAnimalsProps) => {
+const OasisTileModalAnimals = ({ tile }: TileModalProps<OasisTile>) => {
   const { t } = useTranslation();
   const { tileTroops } = useTileTroops(tile.id);
 
@@ -538,15 +512,10 @@ const OasisTileModal = ({
   );
 };
 
-type FoundNewVillageActionProps = {
-  tile: OccupiableTile;
-  onFoundNewVillage: (tile: OccupiableTile) => void;
-};
-
 const FoundNewVillageAction = ({
   tile,
   onFoundNewVillage,
-}: FoundNewVillageActionProps) => {
+}: OccupiableTileModalProps) => {
   const { t } = useTranslation();
   const { troopMovements } = useVillageTroopMovements();
   const tribe = useTribe();
@@ -609,9 +578,8 @@ const FoundNewVillageAction = ({
   );
 };
 
-type OccupiableTileModalProps = {
-  tile: OccupiableTile;
-} & Pick<TileModalActionsProps, 'onFoundNewVillage'>;
+type OccupiableTileModalProps = TileModalProps<OccupiableTile> &
+  Pick<TileModalActionsProps, 'onFoundNewVillage'>;
 
 const OccupiableTileModal = ({
   tile,
@@ -640,17 +608,16 @@ const OccupiableTileModal = ({
   );
 };
 
-type OccupiedOccupiableTileModalProps = {
-  tile: OccupiedOccupiableTile;
-} & Pick<
-  TileModalActionsProps,
-  'onAttackOrRaid' | 'onReinforceVillage' | 'onSendResources'
->;
+type OccupiedOccupiableTileModalProps = TileModalProps<OccupiedOccupiableTile> &
+  Pick<
+    TileModalActionsProps,
+    'onAttackOrRaid' | 'onReinforceVillage' | 'onSendResources'
+  >;
 
-type SendResourcesActionProps = {
-  tile: OccupiedOccupiableTile;
-  onSendResources: (tile: OccupiedOccupiableTile) => void;
-};
+type SendResourcesActionProps = Pick<
+  OccupiedOccupiableTileModalProps,
+  'tile' | 'onSendResources'
+>;
 
 const SendResourcesAction = ({
   tile,

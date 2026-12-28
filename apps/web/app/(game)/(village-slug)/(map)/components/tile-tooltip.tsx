@@ -28,8 +28,8 @@ import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
 import { Skeleton } from 'app/components/ui/skeleton';
 
-type TileTooltipProps = {
-  tile: Tile;
+type TileTooltipProps<T extends Tile = Tile> = {
+  tile: T;
 };
 
 type TileTooltipMarkerDescriptionProps = {
@@ -118,11 +118,7 @@ const TileTooltipPlayerInfo = ({ tile }: TileTooltipProps) => {
   );
 };
 
-type TileTooltipAnimalsProps = {
-  tile: OasisTile;
-};
-
-const TileTooltipAnimals = ({ tile }: TileTooltipAnimalsProps) => {
+const TileTooltipAnimals = ({ tile }: TileTooltipProps<OasisTile>) => {
   const { tileTroops } = useTileTroops(tile.id);
 
   return (
@@ -140,11 +136,7 @@ const TileTooltipAnimals = ({ tile }: TileTooltipAnimalsProps) => {
   );
 };
 
-type TileTooltipResourcesProps = {
-  tile: OccupiableTile;
-};
-
-const TileTooltipResources = ({ tile }: TileTooltipResourcesProps) => {
+const TileTooltipResources = ({ tile }: TileTooltipProps<OccupiableTile>) => {
   const resources = parseResourcesFromRFC(
     tile.attributes.resourceFieldComposition,
   );
@@ -159,11 +151,7 @@ const TileTooltipResources = ({ tile }: TileTooltipResourcesProps) => {
   );
 };
 
-type OasisTileTooltipProps = {
-  tile: OasisTile;
-};
-
-const OasisTileTooltip = ({ tile }: OasisTileTooltipProps) => {
+const OasisTileTooltip = ({ tile }: TileTooltipProps<OasisTile>) => {
   const { t } = useTranslation();
   const { oasisBonuses } = useOasisBonuses(tile.id);
 
@@ -200,11 +188,7 @@ const OasisTileTooltip = ({ tile }: OasisTileTooltipProps) => {
   );
 };
 
-type OccupiableTileTooltipProps = {
-  tile: OccupiableTile;
-};
-
-const OccupiableTileTooltip = ({ tile }: OccupiableTileTooltipProps) => {
+const OccupiableTileTooltip = ({ tile }: TileTooltipProps<OccupiableTile>) => {
   const { t } = useTranslation();
 
   return (
@@ -216,13 +200,9 @@ const OccupiableTileTooltip = ({ tile }: OccupiableTileTooltipProps) => {
   );
 };
 
-type OccupiedOccupiableTileTooltipProps = {
-  tile: OccupiedOccupiableTile;
-};
-
 const OccupiedOccupiableTileTooltip = ({
   tile,
-}: OccupiedOccupiableTileTooltipProps) => {
+}: TileTooltipProps<OccupiedOccupiableTile>) => {
   const { name } = tile.ownerVillage;
 
   return (

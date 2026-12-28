@@ -2,7 +2,6 @@ import { clsx } from 'clsx';
 import type { CellComponentProps } from 'react-window';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { MapFilters } from '@pillage-first/types/models/map-filters';
-import type { MapMarker } from '@pillage-first/types/models/map-marker';
 import type { Preferences } from '@pillage-first/types/models/preferences';
 import { decodeGraphicsProperty } from '@pillage-first/utils/map';
 import { BorderIndicator } from 'app/(game)/(village-slug)/components/border-indicator';
@@ -13,24 +12,17 @@ import {
 import type { useReputations } from 'app/(game)/(village-slug)/hooks/use-reputations';
 import { Icon } from 'app/components/icon';
 import { getOasisBonusIconType } from 'app/components/icons/utils/icons';
+import type { MapMarkerProps } from '../hooks/use-map-markers';
 import cellStyles from './cell.module.scss';
 
 type Tile = ReturnType<typeof useMap>['map'][0];
 
-type CellBaseProps = {
+type CellBaseProps = MapMarkerProps & {
   map: Tile[];
   gridSize: number;
   mapFilters: MapFilters;
   magnification: number;
   preferences: Preferences;
-  mapMarkersByTileId: ReadonlyMap<MapMarker['tileId'], MapMarker>;
-  createMapMarker: (args: {
-    tileId: number;
-    description: string;
-    color: MapMarker['color'];
-    icon: MapMarker['icon'];
-  }) => void;
-  deleteMapMarker: (args: { tileId: number }) => void;
   onClick: (tileId: number) => void;
   getReputation: ReturnType<typeof useReputations>['getReputation'];
 };
