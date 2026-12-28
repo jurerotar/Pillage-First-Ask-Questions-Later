@@ -103,7 +103,10 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
 
     let crannyCapacity = 0;
 
-    const effects = getVillageEffects(database, targetTileId, 'crannyCapacity');
+    const effects =
+      totalCarryCapacity > 0
+        ? getVillageEffects(database, targetTileId, 'crannyCapacity')
+        : [];
 
     if (effects.some(({ type }) => type === 'base')) {
       const { total } = calculateComputedEffect(
@@ -126,6 +129,7 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
     const defenders = [defender, ...reinforcements].flatMap(
       ({ units }) => units,
     );
+    const defenderLoss = getLossOutcome(defenders);
 
     insertBattleReports(
       database,
@@ -149,11 +153,11 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
         ? undefined
         : {
             villageId: target.villageId,
-            outcome: `defender${getLossOutcome(defenders)}`,
+            outcome: `defender${defenderLoss}`,
           },
     );
 
-    if (attacker.playerId !== null) {
+    if (attacker.playerId !== null && defenderLoss !== 'NoLoss') {
       assessBattleQuestCompletion(database, resolvesAt, attacker.playerId);
     }
 

@@ -25,6 +25,7 @@ import {
   createNewBattleReportSchema,
 } from '../http/controllers/schemas/report-schemas';
 import {
+  insertBattleReportRecipientsQuery,
   insertReportQuery,
   insertTradeReportQuery,
 } from '../queries/report-queries';
@@ -619,25 +620,22 @@ export const insertBattleReports = (
     }
   }
 
-  const recipients = defender
-    ? [report, battleRecipientSchema.parse(defender)]
-    : [report];
+  const recipient = defender && battleRecipientSchema.parse(defender);
 
-  const reportIds: number[] = [];
-
-  for (const { villageId, outcome } of recipients) {
-    const reportId = insertReport(database, {
-      villageId,
-      timestamp: report.timestamp,
-      type: 'battle',
-      outcome,
-      tags: [],
-    });
-
-    if (reportId !== undefined) {
-      reportIds.push(reportId);
-    }
-  }
+  const reportIds = database.selectValues({
+    sql: recipient ? insertBattleReportRecipientsQuery : insertReportQuery,
+    bind: {
+      $village_id: report.villageId,
+      $outcome: report.outcome,
+      ...(recipient && {
+        $defender_village_id: recipient.villageId,
+        $defender_outcome: recipient.outcome,
+      }),
+      $timestamp: report.timestamp,
+      $type: 'battle',
+    },
+    schema: baseReportSchema.shape.id,
+  });
 
   if (reportIds.length === 0) {
     return [];

@@ -1,8 +1,12 @@
-const createInsertReportQuery = (additionalFilter = '') => `
+const createInsertReportQuery = (
+  additionalFilter = '',
+  recipients = 'VALUES ($village_id, $outcome)',
+) => `
+  WITH recipients(village_id, outcome) AS (${recipients})
   INSERT INTO
     reports (village_id, timestamp, type_id, report_outcome_id)
   SELECT
-    $village_id,
+    recipients.village_id,
     $timestamp,
     (
       SELECT
@@ -18,17 +22,18 @@ const createInsertReportQuery = (additionalFilter = '') => `
       FROM
         report_outcome_ids
       WHERE
-        report_outcome = $outcome
+        report_outcome = recipients.outcome
     )
+  FROM recipients
   WHERE NOT EXISTS (
     SELECT 1 FROM report_generation_settings s
     JOIN villages v ON v.player_id = s.player_id
-    WHERE v.id = $village_id
+    WHERE v.id = recipients.village_id
       AND (
         s.filter = $type
         OR (
           s.filter = 'noLoss'
-          AND $outcome IN (
+          AND recipients.outcome IN (
             'attackerNoLoss',
             'defenderNoLoss',
             'scoutAttackerNoLoss',
@@ -42,6 +47,11 @@ ${additionalFilter}
 `;
 
 export const insertReportQuery = createInsertReportQuery();
+
+export const insertBattleReportRecipientsQuery = createInsertReportQuery(
+  '',
+  'VALUES ($village_id, $outcome), ($defender_village_id, $defender_outcome)',
+);
 
 export const insertTradeReportQuery = createInsertReportQuery(`
         OR (
