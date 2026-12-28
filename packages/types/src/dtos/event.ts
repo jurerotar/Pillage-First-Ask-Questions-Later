@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { buildingIdSchema } from '../models/building';
-import { effectIdSchema } from '../models/effect';
+import { troopTrainingDurationEffectIdSchema } from '../models/effect';
 import {
+  baseGameEventSchema,
   catapultTargetsSchema,
-  gameEventTypeSchema,
+  returnMovementTypeSchema,
   scoutingTargetSchema,
+  troopMovementTypeSchema,
 } from '../models/game-event';
 import { resourceBundleSchema, resourcesSchema } from '../models/resource';
 import {
@@ -15,18 +17,11 @@ import {
 import { unitIdSchema } from '../models/unit';
 
 // Base shape for API events; specific event types add extra fields via looseObject
-export const baseEventDtoSchema = z.looseObject({
-  id: z.number(),
-  type: gameEventTypeSchema,
-  startsAt: z.number(),
-  duration: z.number(),
-  resolvesAt: z.number(),
-  villageId: z.number().nullable(),
-});
+export const baseEventDtoSchema = z.looseObject(baseGameEventSchema.shape);
 
 const optionalTimingSchema = {
-  startsAt: z.number().optional(),
-  duration: z.number().nonnegative().optional(),
+  startsAt: baseGameEventSchema.shape.startsAt.optional(),
+  duration: baseGameEventSchema.shape.duration.nonnegative().optional(),
 };
 
 const villageEventSchema = {
@@ -42,11 +37,15 @@ const buildingEventSchema = {
   previousLevel: z.int().nonnegative(),
 };
 
-const troopMovementEventSchema = {
-  ...villageEventSchema,
+export const troopMovementPayloadSchema = z.strictObject({
   troops: troopAmountsSchema,
   originTileId: tileIdSchema,
   targetTileId: tileIdSchema,
+});
+
+const troopMovementEventSchema = {
+  ...villageEventSchema,
+  ...troopMovementPayloadSchema.shape,
   catapultTargets: catapultTargetsSchema.optional(),
 };
 
@@ -65,30 +64,10 @@ const resourceTransferEventSchema = {
   repeatResources: resourcesSchema,
 };
 
-const troopTrainingDurationEffectIdSchema = effectIdSchema.extract([
-  'residenceTrainingDuration',
-  'barracksTrainingDuration',
-  'greatBarracksTrainingDuration',
-  'stableTrainingDuration',
-  'greatStableTrainingDuration',
-  'workshopTrainingDuration',
-  'hospitalTrainingDuration',
-]);
-
-const returnMovementTypeSchema = gameEventTypeSchema
-  .extract([
-    'troopMovementReinforcements',
-    'troopMovementRelocation',
-    'troopMovementReturn',
-    'troopMovementFindNewVillage',
-    'troopMovementAttack',
-    'troopMovementRaid',
-    'troopMovementAnimalCapture',
-    'troopMovementScouting',
-    'troopMovementOasisOccupation',
-    'troopMovementAdventure',
-  ])
-  .or(z.literal('troopMovementReturnReinforcements'));
+const productionBatchShape = {
+  batchId: z.string().min(1),
+  amount: z.int().positive(),
+};
 
 export const createEventDtoSchema = z.discriminatedUnion('type', [
   z.strictObject({
@@ -106,8 +85,7 @@ export const createEventDtoSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('troopTraining'),
     ...villageEventSchema,
-    batchId: z.string().min(1),
-    amount: z.int().positive(),
+    ...productionBatchShape,
     unitId: unitIdSchema,
     durationEffectId: troopTrainingDurationEffectIdSchema,
     buildingId: buildingIdSchema,
@@ -126,14 +104,12 @@ export const createEventDtoSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('animalCageProduction'),
     ...villageEventSchema,
-    batchId: z.string().min(1),
-    amount: z.int().positive(),
+    ...productionBatchShape,
   }),
   z.strictObject({
     type: z.literal('trapperCageProduction'),
     ...villageEventSchema,
-    batchId: z.string().min(1),
-    amount: z.int().positive(),
+    ...productionBatchShape,
   }),
   z.strictObject({
     type: z.literal('huntersLodgeHunt'),
@@ -146,15 +122,9 @@ export const createEventDtoSchema = z.discriminatedUnion('type', [
     troops: nonEmptyTroopAmountsSchema,
   }),
   z.strictObject({
-    type: gameEventTypeSchema.extract([
-      'troopMovementReinforcements',
-      'troopMovementRelocation',
-      'troopMovementFindNewVillage',
-      'troopMovementAttack',
-      'troopMovementRaid',
-      'troopMovementAnimalCapture',
-      'troopMovementOasisOccupation',
-      'troopMovementAdventure',
+    type: troopMovementTypeSchema.exclude([
+      'troopMovementReturn',
+      'troopMovementScouting',
     ]),
     ...troopMovementEventSchema,
     troops: nonEmptyTroopAmountsSchema,
@@ -191,3 +161,5 @@ export const createEventDtoSchema = z.discriminatedUnion('type', [
     tradeRouteId: z.int().positive(),
   }),
 ]);
+
+export type CreateEventDto = z.infer<typeof createEventDtoSchema>;

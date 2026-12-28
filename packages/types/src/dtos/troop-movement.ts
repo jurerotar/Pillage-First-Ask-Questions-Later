@@ -68,16 +68,7 @@ export const troopMovementItemDtoSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({
     ...targetedMovementShape,
-    type: troopMovementTypeSchema.extract([
-      'troopMovementReinforcements',
-      'troopMovementRelocation',
-      'troopMovementFindNewVillage',
-      'troopMovementAttack',
-      'troopMovementRaid',
-      'troopMovementAnimalCapture',
-      'troopMovementScouting',
-      'troopMovementOasisOccupation',
-    ]),
+    type: villageTargetTroopMovementTypeSchema.exclude(['troopMovementReturn']),
   }),
   z.strictObject({
     ...targetedMovementShape,

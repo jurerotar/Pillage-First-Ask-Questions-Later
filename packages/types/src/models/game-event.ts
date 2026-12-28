@@ -1,108 +1,30 @@
 import { z } from 'zod';
-import { type Building, buildingIdSchema } from './building';
-import type { BuildingField } from './building-field';
-import type { TroopTrainingDurationEffectId } from './effect';
-import type { ResourceBundle, Resources } from './resource';
-import type { Tile } from './tile';
-import type { TroopAmounts } from './troop';
-import type { Unit } from './unit';
-import type { Village } from './village';
+import type { CreateEventDto } from '../dtos/event';
+import { buildingIdSchema } from './building';
 
-type BaseGameEvent = {
-  id: number;
-  type: GameEventType;
-  startsAt: number;
-  duration: number;
-  resolvesAt: number;
-  villageId: Village['id'] | null;
+type BaseGameEvent = z.infer<typeof baseGameEventSchema>;
+
+export type EventReference = {
+  eventId: GameEvent['id'];
 };
 
-type VillageGameEvent = Omit<BaseGameEvent, 'villageId'> & {
-  villageId: Village['id'];
-};
+export const troopMovementTypeSchema = z.enum([
+  'troopMovementReinforcements',
+  'troopMovementRelocation',
+  'troopMovementReturn',
+  'troopMovementFindNewVillage',
+  'troopMovementAttack',
+  'troopMovementRaid',
+  'troopMovementAnimalCapture',
+  'troopMovementScouting',
+  'troopMovementOasisOccupation',
+  'troopMovementAdventure',
+]);
+export type TroopMovementEventType = z.infer<typeof troopMovementTypeSchema>;
 
-type BaseBuildingEvent = {
-  buildingFieldId: BuildingField['id'];
-  buildingId: Building['id'];
-  level: number;
-  previousLevel: number;
-};
-
-type BuildingLevelChangeEvent = BaseBuildingEvent;
-type BuildingDestructionEvent = BaseBuildingEvent;
-
-type UnitResearchEvent = {
-  unitId: Unit['id'];
-};
-
-type UnitImprovementEvent = {
-  unitId: Unit['id'];
-  level: number;
-};
-
-type AnimalCageProductionEvent = {
-  batchId: string;
-  amount: number;
-};
-
-type TrapperCageProductionEvent = {
-  batchId: string;
-  amount: number;
-};
-
-type HuntersLodgeHuntEvent = {
-  huntingPartyLevel: number;
-};
-
-type GatherersHutGatheringTripEvent = {
-  troops: TroopAmounts;
-};
-
-type BaseUnitTrainingEvent = {
-  batchId: string;
-  amount: number;
-  unitId: Unit['id'];
-  durationEffectId: TroopTrainingDurationEffectId;
-  buildingId: Building['id'];
-};
-
-type BaseTroopMovementEvent = {
-  troops: TroopAmounts;
-  originTileId: Tile['id'];
-  targetTileId: Tile['id'];
-  catapultTargets?: CatapultTarget[];
-};
-
-type BaseMerchantRouteEvent = {
-  originTileId: Tile['id'];
-  targetTileId: Tile['id'];
-  targetVillageId: Village['id'];
-  resources: Resources;
-};
-
-type BaseMerchantMovementEvent = BaseMerchantRouteEvent & {
-  merchantAmount: number;
-  repeatRemaining: number;
-  repeatResources: Resources;
-};
-
-type TradeRouteEvent = {
-  tradeRouteId: number;
-};
-
-export type TroopMovementEventType = Extract<
-  GameEventType,
-  | 'troopMovementReinforcements'
-  | 'troopMovementRelocation'
-  | 'troopMovementReturn'
-  | 'troopMovementFindNewVillage'
-  | 'troopMovementAttack'
-  | 'troopMovementRaid'
-  | 'troopMovementAnimalCapture'
-  | 'troopMovementScouting'
-  | 'troopMovementOasisOccupation'
-  | 'troopMovementAdventure'
->;
+export const returnMovementTypeSchema = troopMovementTypeSchema.or(
+  z.literal('troopMovementReturnReinforcements'),
+);
 
 export const scoutingTargetSchema = z.enum([
   'resources',
@@ -120,28 +42,12 @@ export type CatapultTarget = z.infer<typeof catapultTargetSchema>;
 
 export const catapultTargetsSchema = z.array(catapultTargetSchema).max(2);
 
-export type ReturnTroopMovementEvent = BaseTroopMovementEvent & {
-  originalMovementType:
-    | TroopMovementEventType
-    | 'troopMovementReturnReinforcements';
-  loot?: ResourceBundle;
-};
-
 export const gameEventTypeSchema = z.enum([
   'buildingConstruction',
   'buildingLevelChange',
   'buildingDestruction',
   'troopTraining',
-  'troopMovementReinforcements',
-  'troopMovementRelocation',
-  'troopMovementReturn',
-  'troopMovementFindNewVillage',
-  'troopMovementAttack',
-  'troopMovementRaid',
-  'troopMovementAnimalCapture',
-  'troopMovementScouting',
-  'troopMovementOasisOccupation',
-  'troopMovementAdventure',
+  ...troopMovementTypeSchema.options,
   'unitResearch',
   'unitImprovement',
   'animalCageProduction',
@@ -154,62 +60,37 @@ export const gameEventTypeSchema = z.enum([
   'tradeRoute',
 ]);
 
-export const troopMovementTypeSchema = gameEventTypeSchema.extract([
-  'troopMovementReinforcements',
-  'troopMovementRelocation',
-  'troopMovementReturn',
-  'troopMovementFindNewVillage',
-  'troopMovementAttack',
-  'troopMovementRaid',
-  'troopMovementAnimalCapture',
-  'troopMovementScouting',
-  'troopMovementOasisOccupation',
-  'troopMovementAdventure',
-]);
+export const baseGameEventSchema = z.strictObject({
+  id: z.number(),
+  type: gameEventTypeSchema,
+  startsAt: z.number(),
+  duration: z.number(),
+  resolvesAt: z.number(),
+  villageId: z.number().nullable(),
+});
 
 export type GameEventType = z.infer<typeof gameEventTypeSchema>;
 
-export type GameEventTypeToEventArgsMap<T extends GameEventType> = {
-  buildingConstruction: BaseBuildingEvent & VillageGameEvent;
-  buildingLevelChange: BuildingLevelChangeEvent & VillageGameEvent;
-  buildingDestruction: BuildingDestructionEvent & VillageGameEvent;
-  troopTraining: BaseUnitTrainingEvent & VillageGameEvent;
-  unitResearch: UnitResearchEvent & VillageGameEvent;
-  unitImprovement: UnitImprovementEvent & VillageGameEvent;
-  animalCageProduction: AnimalCageProductionEvent & VillageGameEvent;
-  trapperCageProduction: TrapperCageProductionEvent & VillageGameEvent;
-  huntersLodgeHunt: HuntersLodgeHuntEvent & VillageGameEvent;
-  gatherersHutGatheringTrip: GatherersHutGatheringTripEvent & VillageGameEvent;
-  troopMovementReinforcements: BaseTroopMovementEvent & VillageGameEvent;
-  troopMovementRelocation: BaseTroopMovementEvent & VillageGameEvent;
-  troopMovementReturn: ReturnTroopMovementEvent & VillageGameEvent;
-  troopMovementFindNewVillage: BaseTroopMovementEvent & VillageGameEvent;
-  troopMovementAttack: BaseTroopMovementEvent & VillageGameEvent;
-  troopMovementRaid: BaseTroopMovementEvent & VillageGameEvent;
-  troopMovementAnimalCapture: BaseTroopMovementEvent & VillageGameEvent;
-  troopMovementScouting: {
-    scoutingTarget: ScoutingTarget;
-  } & BaseTroopMovementEvent &
-    VillageGameEvent;
-  troopMovementOasisOccupation: BaseTroopMovementEvent & VillageGameEvent;
-  troopMovementAdventure: BaseTroopMovementEvent & VillageGameEvent;
-  oasisRepopulation: { villageId: null; oasisTileId: Tile['id'] };
-  heroRevival: VillageGameEvent;
-  resourceTransfer: BaseMerchantMovementEvent & VillageGameEvent;
-  tradeRoute: TradeRouteEvent & VillageGameEvent;
-}[T];
+// A single request variant can represent several movement types. Index each
+// discriminator separately and let the stored event supply required timing.
+type EventPayloads = {
+  [Event in CreateEventDto as Event['type']]: Omit<
+    Event,
+    'type' | 'startsAt' | 'duration'
+  >;
+};
 
-export type TroopMovementEvent =
-  | GameEvent<'troopMovementReinforcements'>
-  | GameEvent<'troopMovementRelocation'>
-  | GameEvent<'troopMovementReturn'>
-  | GameEvent<'troopMovementFindNewVillage'>
-  | GameEvent<'troopMovementAttack'>
-  | GameEvent<'troopMovementRaid'>
-  | GameEvent<'troopMovementAnimalCapture'>
-  | GameEvent<'troopMovementScouting'>
-  | GameEvent<'troopMovementOasisOccupation'>
-  | GameEvent<'troopMovementAdventure'>;
+export type ReturnTroopMovementEvent = Omit<
+  EventPayloads['troopMovementReturn'],
+  'villageId'
+>;
+
+export type GameEventTypeToEventArgsMap<T extends GameEventType> =
+  T extends 'oasisRepopulation'
+    ? EventPayloads[T]
+    : EventPayloads[T] & BaseGameEvent;
+
+export type TroopMovementEvent = GameEvent<TroopMovementEventType>;
 
 export type BuildingEvent =
   | GameEvent<'buildingDestruction'>

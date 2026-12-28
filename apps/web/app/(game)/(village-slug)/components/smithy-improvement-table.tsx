@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import type { EventReference } from '@pillage-first/types/models/game-event';
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
@@ -24,7 +25,7 @@ export const SmithyImprovementTable = () => {
     openModal,
     closeModal,
     data,
-  } = useDialog<{ eventId: number }>();
+  } = useDialog<EventReference>();
   const { mutate: cancelUnitImprovement } = useCancelUnitImprovement();
   const { currentVillage } = useCurrentVillage();
   const { eventsByType: unitImprovementEvents } =

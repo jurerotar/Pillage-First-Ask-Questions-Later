@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { use } from 'react';
-import type { GameEvent } from '@pillage-first/types/models/game-event';
+import type { EventReference } from '@pillage-first/types/models/game-event';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import {
   currentVillageCacheKey,
@@ -15,7 +15,7 @@ export const useCancelConstruction = () => {
   const { apiClient } = use(ApiContext);
   const { currentVillage } = useCurrentVillage();
 
-  return useMutation<void, Error, { eventId: GameEvent['id'] }>({
+  return useMutation<void, Error, EventReference>({
     mutationFn: async ({ eventId }) => {
       await apiClient.delete('/events/:eventId', {
         path: {

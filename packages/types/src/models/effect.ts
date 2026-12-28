@@ -2,6 +2,16 @@ import { z } from 'zod';
 import type { Tile } from './tile';
 import { tileIdSchema } from './tile';
 
+export const troopTrainingDurationEffectIdSchema = z.enum([
+  'residenceTrainingDuration',
+  'barracksTrainingDuration',
+  'greatBarracksTrainingDuration',
+  'stableTrainingDuration',
+  'greatStableTrainingDuration',
+  'workshopTrainingDuration',
+  'hospitalTrainingDuration',
+]);
+
 export const effectIdSchema = z.enum([
   'attack',
   'defence',
@@ -27,27 +37,14 @@ export const effectIdSchema = z.enum([
   'clayProduction',
   'ironProduction',
   'wheatProduction',
-  'residenceTrainingDuration',
-  'barracksTrainingDuration',
-  'greatBarracksTrainingDuration',
-  'stableTrainingDuration',
-  'greatStableTrainingDuration',
-  'workshopTrainingDuration',
-  'hospitalTrainingDuration',
+  ...troopTrainingDurationEffectIdSchema.options,
   'buildingDurability',
 ]);
 
 export type EffectId = z.infer<typeof effectIdSchema>;
 
-export type TroopTrainingDurationEffectId = Extract<
-  EffectId,
-  | 'residenceTrainingDuration'
-  | 'barracksTrainingDuration'
-  | 'greatBarracksTrainingDuration'
-  | 'stableTrainingDuration'
-  | 'greatStableTrainingDuration'
-  | 'workshopTrainingDuration'
-  | 'hospitalTrainingDuration'
+export type TroopTrainingDurationEffectId = z.infer<
+  typeof troopTrainingDurationEffectIdSchema
 >;
 
 export type ResourceProductionEffectId = EffectId &

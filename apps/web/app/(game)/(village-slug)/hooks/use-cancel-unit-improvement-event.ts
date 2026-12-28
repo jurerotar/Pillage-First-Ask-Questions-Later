@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { use } from 'react';
-import type { GameEvent } from '@pillage-first/types/models/game-event';
+import type { EventReference } from '@pillage-first/types/models/game-event';
 import {
   currentVillageCacheKey,
   eventsCacheKey,
@@ -12,7 +12,7 @@ import { invalidateQueries } from 'app/utils/react-query';
 export const useCancelUnitImprovement = () => {
   const { apiClient } = use(ApiContext);
 
-  return useMutation<void, Error, { eventId: GameEvent['id'] }>({
+  return useMutation<void, Error, EventReference>({
     mutationFn: async ({ eventId }) => {
       await apiClient.delete('/events/unit-improvement-event/:eventId', {
         path: {

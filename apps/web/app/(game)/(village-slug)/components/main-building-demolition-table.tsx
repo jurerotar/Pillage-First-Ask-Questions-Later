@@ -1,6 +1,7 @@
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IoIosArrowRoundForward } from 'react-icons/io';
+import type { EventReference } from '@pillage-first/types/models/game-event';
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { useCancelDemolition } from 'app/(game)/(village-slug)/hooks/use-cancel-demolition';
@@ -24,7 +25,7 @@ export const MainBuildingDemolitionTable = () => {
     openModal,
     closeModal,
     data,
-  } = useDialog<{ eventId: number }>();
+  } = useDialog<EventReference>();
   const { buildingDowngradeEvents } = use(CurrentVillageBuildingQueueContext);
   const { mutate: cancelDemolition } = useCancelDemolition();
 

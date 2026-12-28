@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
+import {
+  baseEventDtoSchema,
+  troopMovementPayloadSchema,
+} from '@pillage-first/types/dtos/event';
 import {
   tileTroopMovementDtoSchema,
   troopMovementCategorySchema,
@@ -31,15 +34,11 @@ export const troopMovementValidationBodySchema = z
     z.strictObject({
       type: z.literal('troopMovementScouting'),
       scoutingTarget: scoutingTargetSchema,
-      originTileId: tileIdSchema,
-      targetTileId: tileIdSchema,
-      troops: troopAmountsSchema,
+      ...troopMovementPayloadSchema.shape,
     }),
     z.strictObject({
       type: troopMovementTypeSchema.exclude(['troopMovementScouting']),
-      originTileId: tileIdSchema,
-      targetTileId: tileIdSchema,
-      troops: troopAmountsSchema,
+      ...troopMovementPayloadSchema.shape,
     }),
   ])
   .refine(
