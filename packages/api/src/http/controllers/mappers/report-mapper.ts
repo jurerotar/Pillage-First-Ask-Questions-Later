@@ -3,6 +3,7 @@ import { unitsMap } from '@pillage-first/game-assets/units';
 import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
 import {
   type ReportDto,
+  type ReportListingDto,
   reportDtoSchema,
   reportListingDtoSchema,
 } from '@pillage-first/types/dtos/report';
@@ -29,11 +30,14 @@ import {
 import type {
   getReportListingsRowSchema,
   getReportsRowSchema,
+  scoutingAttackerUnitRowSchema,
+  scoutingDefenderRowSchema,
+  scoutingStructureRowSchema,
 } from '../schemas/report-schemas';
 
 type ReportRow = z.infer<typeof getReportsRowSchema>;
 type ReportListingRow = z.infer<typeof getReportListingsRowSchema>;
-type ReportListingDto = z.infer<typeof reportListingDtoSchema>;
+
 type BattleReportRow = Extract<ReportRow, { type: 'battle' }>;
 type AdventureReportRow = Extract<ReportRow, { type: 'adventure' }>;
 type MovementReportRow = Extract<ReportRow, { type: 'movement' }>;
@@ -472,24 +476,9 @@ export const mapGatheringExpeditionReportRowToDto = (
 
 export const mapScoutingReportRowToDto = (
   row: ScoutingReportRow,
-  attackerUnits: {
-    unitId: string;
-    amountBefore: number;
-    amountAfter: number;
-  }[],
-  units: {
-    role: 'defender' | 'reinforcement';
-    tileId: number;
-    unitId: string;
-    amount: number;
-    tribe: ScoutingReportRow['attacker_tribe'];
-    playerName: string;
-    playerSlug: string;
-    villageName: string;
-    x: number;
-    y: number;
-  }[],
-  defensiveStructures: { buildingId: string; level: number }[],
+  attackerUnits: z.infer<typeof scoutingAttackerUnitRowSchema>[],
+  units: z.infer<typeof scoutingDefenderRowSchema>[],
+  defensiveStructures: z.infer<typeof scoutingStructureRowSchema>[],
 ) => {
   const hideIntelligence = !row.successful;
 

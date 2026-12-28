@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { villageSortSchema } from '@pillage-first/types/models/preferences';
-import { numberSchema } from '../../../utils/zod/primitive-schemas';
+import {
+  numberSchema,
+  sqliteBooleanSchema,
+} from '../../../utils/zod/primitive-schemas';
 
 export const getPreferencesSchema = z.strictObject({
   is_accessibility_mode_enabled: numberSchema,
@@ -14,8 +17,7 @@ export const getPreferencesSchema = z.strictObject({
   village_sort: villageSortSchema,
 });
 
-const notificationChannelColumnSchema = z
-  .union([z.literal(0), z.literal(1)])
+const notificationChannelColumnSchema = sqliteBooleanSchema
   .transform((value) => value === 1)
   .nullable();
 

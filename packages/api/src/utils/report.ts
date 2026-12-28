@@ -1,13 +1,16 @@
 import { z } from 'zod';
-import type { Building } from '@pillage-first/types/models/building';
-import type { BuildingField } from '@pillage-first/types/models/building-field';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type {
   AdventureReport,
   BaseReport,
+  HuntingPartyReport,
   ReportOutcome,
-  ScheduledConstructionCancellationReason,
-  ScheduledConstructionCancellationReasonDetail,
+  ScheduledConstructionCancellationReport,
+  ScoutingReport,
+  TradeReport,
+  UnitImprovementReport,
+  UnitResearchReport,
+  VillageFoundedReport,
 } from '@pillage-first/types/models/report';
 import {
   baseReportSchema,
@@ -15,9 +18,8 @@ import {
   scoutingReportSchema,
 } from '@pillage-first/types/models/report';
 import type { Resources } from '@pillage-first/types/models/resource';
-import type { Tribe } from '@pillage-first/types/models/tribe';
+import { occupiedTileTypeSchema } from '@pillage-first/types/models/tile';
 import type { TroopAmounts } from '@pillage-first/types/models/troop';
-import type { UnitId } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
@@ -30,116 +32,70 @@ import {
 } from '../queries/report-queries';
 
 const reportRowIdSchema = z.int();
-const conquestTargetSchema = z.enum(['village', 'oasis']);
 
 export type CreateNewReport = Pick<
   BaseReport,
   'villageId' | 'timestamp' | 'type' | 'outcome' | 'tags'
 >;
 
-type CreateNewTradeReport = Pick<CreateNewReport, 'villageId' | 'timestamp'> & {
-  outcome: Extract<
-    ReportOutcome,
-    'incomingMerchantsArrived' | 'outgoingMerchantsArrived'
-  >;
-  originTileId: number;
-  targetTileId: number;
-  resources: Resources;
-};
+type ReportContext = Pick<CreateNewReport, 'villageId' | 'timestamp'>;
+type ReportRoute = Pick<TradeReport['trade'], 'originTileId' | 'targetTileId'>;
 
-export type CreateNewAdventureReport = Pick<
-  CreateNewReport,
-  'villageId' | 'timestamp'
-> &
+type CreateNewTradeReport = ReportContext &
+  ReportRoute & {
+    outcome: Extract<
+      ReportOutcome,
+      'incomingMerchantsArrived' | 'outgoingMerchantsArrived'
+    >;
+    resources: Resources;
+  };
+
+export type CreateNewAdventureReport = ReportContext &
   Pick<
     AdventureReport,
     'adventureId' | 'itemId' | 'itemAmount' | 'healthBefore' | 'healthAfter'
   >;
 
-export type CreateNewGatheringExpeditionReport = Pick<
-  CreateNewReport,
-  'villageId' | 'timestamp'
-> & {
+export type CreateNewGatheringExpeditionReport = ReportContext & {
   villageTileId: number;
   tribeId: number;
   loot: number[];
   units: TroopAmounts;
 };
 
-export type CreateNewHuntingPartyReport = Pick<
-  CreateNewReport,
-  'villageId' | 'timestamp'
-> & {
-  villageTileId: number;
-  unitId: UnitId;
-  amount: number;
-};
-
-export type CreateNewUnitResearchReport = Pick<
-  CreateNewReport,
-  'villageId' | 'timestamp'
-> & {
-  unitId: UnitId;
-};
-
-export type CreateNewUnitImprovementReport = Pick<
-  CreateNewReport,
-  'villageId' | 'timestamp'
-> & {
-  unitId: UnitId;
-  level: number;
-};
-
-export type CreateNewVillageFoundedReport = Pick<
-  CreateNewReport,
-  'villageId' | 'timestamp'
-> & {
-  originTileId: number;
-  targetTileId: number;
-};
-
-export type CreateNewScheduledConstructionCancellationReport = Pick<
-  CreateNewReport,
-  'villageId' | 'timestamp'
-> & {
-  buildingId: Building['id'];
-  buildingFieldId: BuildingField['id'];
-  level: number;
-  reason: ScheduledConstructionCancellationReason;
-  reasonDetail: ScheduledConstructionCancellationReasonDetail;
-};
-
-type CreateNewScoutingReport = Pick<
-  CreateNewReport,
-  'villageId' | 'timestamp' | 'outcome'
-> & {
-  originTileId: number;
-  targetTileId: number;
-  perspective: 'attacker' | 'defender';
-  successful: boolean;
-  target: 'resources' | 'defensiveStructures';
-  attacker: {
-    tribe: Tribe;
-    units: {
-      unitId: UnitId;
-      amountBefore: number;
-      amountAfter: number;
-    }[];
+export type CreateNewHuntingPartyReport = ReportContext &
+  HuntingPartyReport['units'][number] & {
+    villageTileId: number;
   };
-  defender: {
-    tribe: Tribe;
-    units: { unitId: UnitId; amount: number }[];
-    reinforcements?: {
-      tileId: number;
-      tribe: Tribe;
-      units: { unitId: UnitId; amount: number }[];
-    }[];
+
+export type CreateNewUnitResearchReport = ReportContext &
+  Pick<UnitResearchReport, 'unitId'>;
+export type CreateNewUnitImprovementReport = ReportContext &
+  Pick<UnitImprovementReport, 'unitId' | 'level'>;
+export type CreateNewVillageFoundedReport = ReportContext &
+  Pick<VillageFoundedReport, 'originTileId' | 'targetTileId'>;
+
+export type CreateNewScheduledConstructionCancellationReport = ReportContext &
+  Pick<
+    ScheduledConstructionCancellationReport,
+    'buildingId' | 'buildingFieldId' | 'level' | 'reason' | 'reasonDetail'
+  >;
+
+type Scouting = ScoutingReport['scouting'];
+type ScoutingTroops = Pick<Scouting['defender'], 'tribe' | 'units'>;
+
+type CreateNewScoutingReport = ReportContext &
+  ReportRoute &
+  Pick<ScoutingReport, 'outcome'> &
+  Pick<Scouting, 'perspective' | 'successful' | 'target' | 'attacker'> &
+  Partial<Pick<Scouting, 'itemId' | 'itemAmount' | 'defensiveStructures'>> & {
+    defender: ScoutingTroops & {
+      reinforcements?: (ScoutingTroops & {
+        tileId: ReportRoute['targetTileId'];
+      })[];
+    };
+    resources?: Resources;
   };
-  resources?: Resources;
-  itemId?: number | null;
-  itemAmount?: number | null;
-  defensiveStructures?: { buildingId: Building['id']; level: number }[];
-};
 
 export type CreateNewBattleReport = z.infer<typeof createNewBattleReportSchema>;
 
@@ -611,7 +567,7 @@ export const insertBattleReports = (
           t.id = $tile_id;
       `,
       bind: { $tile_id: report.targetTileId },
-      schema: conquestTargetSchema,
+      schema: occupiedTileTypeSchema,
     });
 
     if (target !== report.conquest.target) {

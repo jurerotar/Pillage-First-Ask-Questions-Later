@@ -14,6 +14,8 @@ const tileVillageSchema = z.strictObject({
   population: z.number(),
 });
 
+export const occupiedTileTypeSchema = z.enum(['village', 'oasis']);
+
 export const tileTypeSchema = z.enum(['free', 'oasis']);
 
 // 1 = 25%, 2 = 25% + 25%, 3 = 50%, null = no oasis bonus.

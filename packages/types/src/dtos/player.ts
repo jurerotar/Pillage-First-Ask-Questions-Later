@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { playerSchema } from '../models/player';
-import { tileTypeSchema } from '../models/tile';
+import { occupiedTileTypeSchema, tileTypeSchema } from '../models/tile';
 import { playableTribeSchema } from '../models/tribe';
 import { oasisDtoSchema } from './oasis';
 import { troopDtoSchema } from './troop';
@@ -48,7 +48,7 @@ export const woundedTroopDtoSchema = troopDtoSchema
 
 export const sentReinforcementDtoSchema = z.strictObject({
   canRelocate: z.boolean(),
-  targetType: z.enum(['village', 'oasis']),
+  targetType: occupiedTileTypeSchema,
   village: playerVillageDtoSchema,
   troops: z.array(villageTroopDtoSchema),
 });

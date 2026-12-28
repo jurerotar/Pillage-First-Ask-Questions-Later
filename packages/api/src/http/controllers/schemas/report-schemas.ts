@@ -27,14 +27,20 @@ import {
   resourceBundleSchema,
   resourcesSchema,
 } from '@pillage-first/types/models/resource';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import {
+  occupiedTileTypeSchema,
+  tileIdSchema,
+} from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import {
   integerVillageIdSchema,
   villageSchema,
 } from '@pillage-first/types/models/village';
-import { numberSchema } from '../../../utils/zod/primitive-schemas';
+import {
+  numberSchema,
+  sqliteBooleanSchema,
+} from '../../../utils/zod/primitive-schemas';
 
 export const getReportListingsRowSchema = z.strictObject({
   id: baseReportSchema.shape.id,
@@ -46,8 +52,8 @@ export const getReportListingsRowSchema = z.strictObject({
   tags_json: z.string(),
 });
 
-export const getReportTypeRowSchema = z.strictObject({
-  type: baseReportSchema.shape.type,
+export const getReportTypeRowSchema = getReportListingsRowSchema.pick({
+  type: true,
 });
 
 export const unreadReportCountSchema = z.int().nonnegative();
@@ -73,7 +79,7 @@ const nullableReportDetailColumns = z
     adventure_origin_y: z.int().nullable(),
     adventure_origin_tribe: tribeSchema.nullable(),
     movement_id: z.int().nullable(),
-    movement_type: z.enum(['reinforcement', 'relocation']).nullable(),
+    movement_type: movementReportSummarySchema.shape.movementType.nullable(),
     movement_tribe: tribeSchema.nullable(),
     movement_origin_tile_id: tileIdSchema.nullable(),
     movement_target_tile_id: tileIdSchema.nullable(),
@@ -107,19 +113,14 @@ const nullableReportDetailColumns = z
   })
   .partial().shape;
 
-const baseReportRowSchema = z.strictObject({
-  id: baseReportSchema.shape.id,
-  village_id: integerVillageIdSchema,
-  timestamp: baseReportSchema.shape.timestamp,
-  outcome: baseReportSchema.shape.outcome,
-  tags_json: z.string(),
-  ...nullableReportDetailColumns,
-});
+const baseReportRowSchema = getReportListingsRowSchema
+  .omit({ type: true, summary_json: true })
+  .extend(nullableReportDetailColumns);
 
 export const battleReportRowSchema = z.strictObject({
   ...baseReportRowSchema.shape,
   type: z.literal('battle'),
-  battle_is_raid: z.union([z.literal(0), z.literal(1)]),
+  battle_is_raid: sqliteBooleanSchema,
   battle_origin_name: villageSchema.shape.name,
   battle_origin_x: z.int(),
   battle_origin_y: z.int(),
@@ -137,15 +138,15 @@ export const battleReportRowSchema = z.strictObject({
   defender_points: battleStatisticsSchema.shape.points,
   loyalty_before: battleOutcomeSchema.shape.loyaltyBefore,
   loyalty_after: battleOutcomeSchema.shape.loyaltyAfter,
-  conquest_target: z.enum(['village', 'oasis']).nullable(),
-  conquest_succeeded: z.union([z.literal(0), z.literal(1)]).nullable(),
+  conquest_target: occupiedTileTypeSchema.nullable(),
+  conquest_succeeded: sqliteBooleanSchema.nullable(),
   conquest_failure_reason: z
     .union([
       villageConquestFailureReasonSchema,
       oasisCaptureFailureReasonSchema,
     ])
     .nullable(),
-  village_destroyed: z.union([z.literal(0), z.literal(1)]),
+  village_destroyed: sqliteBooleanSchema,
   traps_destroyed: battleOutcomeSchema.shape.trapsDestroyed,
   rescued_units_json: z.string(),
   captured_animals_json: z.string(),
@@ -156,7 +157,7 @@ export const battleReportRowSchema = z.strictObject({
   participant_tile_id: tileIdSchema,
   participant_role: battleSideSchema,
   participant_tribe: tribeSchema,
-  participant_is_reinforcement: z.union([z.literal(0), z.literal(1)]),
+  participant_is_reinforcement: sqliteBooleanSchema,
   participant_player_name: playerSchema.shape.name,
   participant_player_slug: playerSchema.shape.slug.nullable(),
   participant_village_id: integerVillageIdSchema.nullable(),
@@ -257,6 +258,15 @@ export const gatheringExpeditionReportRowSchema = z.strictObject({
   type: z.literal('gatheringExpedition'),
 });
 
+const reportLocationColumns = {
+  origin_name: villageSchema.shape.name,
+  origin_x: z.int(),
+  origin_y: z.int(),
+  target_name: villageSchema.shape.name,
+  target_x: z.int(),
+  target_y: z.int(),
+};
+
 export const scoutingReportRowSchema = z.strictObject({
   ...baseReportRowSchema.shape,
   type: z.literal('scouting'),
@@ -272,48 +282,38 @@ export const scoutingReportRowSchema = z.strictObject({
   item_amount: z.int().nullable(),
   origin_player_name: playerSchema.shape.name,
   origin_player_slug: playerSchema.shape.slug,
-  origin_name: villageSchema.shape.name,
-  origin_x: z.int(),
-  origin_y: z.int(),
   target_player_name: playerSchema.shape.name,
   target_player_slug: playerSchema.shape.slug,
-  target_name: villageSchema.shape.name,
-  target_x: z.int(),
-  target_y: z.int(),
+  ...reportLocationColumns,
   attacker_tribe: tribeSchema,
   defender_tribe: tribeSchema,
 });
+
+const reportVillageColumns = {
+  village_name: villageSchema.shape.name,
+  village_x: z.int(),
+  village_y: z.int(),
+};
 
 export const unitResearchReportRowSchema = z.strictObject({
   ...baseReportRowSchema.shape,
   type: z.literal('unitResearch'),
   unit_id: unitIdSchema,
-  village_name: villageSchema.shape.name,
-  village_x: z.int(),
-  village_y: z.int(),
+  ...reportVillageColumns,
 });
 
-export const unitImprovementReportRowSchema = z.strictObject({
-  ...baseReportRowSchema.shape,
-  type: z.literal('unitImprovement'),
-  unit_id: unitIdSchema,
-  level: z.int().positive(),
-  village_name: villageSchema.shape.name,
-  village_x: z.int(),
-  village_y: z.int(),
-});
+export const unitImprovementReportRowSchema =
+  unitResearchReportRowSchema.extend({
+    type: z.literal('unitImprovement'),
+    level: z.int().positive(),
+  });
 
 export const villageFoundedReportRowSchema = z.strictObject({
   ...baseReportRowSchema.shape,
   type: z.literal('villageFounded'),
   origin_tile_id: tileIdSchema,
   target_tile_id: tileIdSchema,
-  origin_name: villageSchema.shape.name,
-  origin_x: z.int(),
-  origin_y: z.int(),
-  target_name: villageSchema.shape.name,
-  target_x: z.int(),
-  target_y: z.int(),
+  ...reportLocationColumns,
 });
 
 export const scheduledConstructionCancellationReportRowSchema = z.strictObject({
@@ -327,9 +327,7 @@ export const scheduledConstructionCancellationReportRowSchema = z.strictObject({
     .string()
     .transform((value): unknown => JSON.parse(value))
     .pipe(scheduledConstructionCancellationReportSchema.shape.reasonDetail),
-  village_name: villageSchema.shape.name,
-  village_x: z.int(),
-  village_y: z.int(),
+  ...reportVillageColumns,
 });
 
 export const getReportsRowSchema = z.discriminatedUnion('type', [
@@ -346,12 +344,9 @@ export const getReportsRowSchema = z.discriminatedUnion('type', [
   scheduledConstructionCancellationReportRowSchema,
 ]);
 
-export const scoutingAttackerUnitRowSchema = z.strictObject({
-  unitId: unitIdSchema,
-  amountBefore: z.int(),
-  amountAfter: z.int(),
-});
-
+const scoutingDetails = scoutingReportSchema.shape.scouting.shape;
+export const scoutingAttackerUnitRowSchema =
+  scoutingDetails.attacker.shape.units.element;
 export const scoutingStructureRowSchema = z.strictObject({
   buildingId: buildingIdSchema,
   level: buildingFieldSchema.shape.level.int(),
