@@ -2,6 +2,8 @@ import { clsx } from 'clsx';
 import { camelCase } from 'moderndash';
 import type { JSX } from 'react';
 import type { IconBaseProps } from 'react-icons';
+import type { TroopMovementCategory } from '@pillage-first/types/dtos/troop-movement';
+import type { ReportOutcome } from '@pillage-first/types/models/report';
 import '@pillage-first/graphics/icons.css';
 import {
   BsFillPeopleFill,
@@ -116,30 +118,6 @@ import type { CamelCase } from '@pillage-first/utils/types';
 type UncategorizedIconType =
   'missingIcon' | 'positiveChange' | 'negativeChange';
 
-type ReportIconType =
-  | 'attackerNoLoss'
-  | 'attackerSomeLoss'
-  | 'attackerFullLoss'
-  | 'defenderNoLoss'
-  | 'defenderSomeLoss'
-  | 'defenderFullLoss'
-  | 'scoutAttackerNoLoss'
-  | 'scoutAttackerSomeLoss'
-  | 'scoutAttackerFullLoss'
-  | 'scoutDefenderNoLoss'
-  | 'scoutDefenderSomeLoss'
-  | 'scoutDefenderFullLoss'
-  | 'outgoingMerchantsArrived'
-  | 'incomingMerchantsArrived'
-  | 'heroAdventure'
-  | 'troopMovement'
-  | 'huntingParty'
-  | 'gatheringExpedition'
-  | 'unitResearched'
-  | 'unitImproved'
-  | 'villageFounded'
-  | 'scheduledConstructionCancelled';
-
 type MapFiltersIconType =
   | 'mapFiltersToggle'
   | 'mapMagnificationIncrease'
@@ -183,14 +161,7 @@ type NatureTroopIconType = CamelCase<NatureUnitId>;
 type UnitAttributeType = 'unitSpeed';
 
 type TroopMovementType =
-  | 'deploymentOutgoing'
-  | 'deploymentIncoming'
-  | 'offensiveMovementOutgoing'
-  | 'offensiveMovementIncoming'
-  | 'adventure'
-  | 'findNewVillage'
-  | 'huntingParty'
-  | 'gatheringTrip';
+  TroopMovementCategory | 'huntingParty' | 'gatheringTrip';
 
 type UnitIconType =
   | 'hero'
@@ -217,7 +188,7 @@ export type IconType =
   | UncategorizedIconType
   | CommonIconType
   | UnitAttributeType
-  | ReportIconType
+  | ReportOutcome
   | ResourceCombinationIconType
   | Resource
   | MapFiltersIconType

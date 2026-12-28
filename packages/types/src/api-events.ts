@@ -1,7 +1,5 @@
-import type { Building } from './models/building';
-import type { BuildingField } from './models/building-field';
 import type { GameEvent, GameEventType } from './models/game-event';
-import type { ScheduledConstructionCancellationReasonDetail } from './models/report';
+import type { ScheduledConstructionCancellationReport } from './models/report';
 import type { Tile } from './models/tile';
 import type { Village } from './models/village';
 
@@ -25,33 +23,29 @@ export type SerializedError = {
   context?: Record<string, string>;
 };
 
-export type DatabaseInitializationErrorEvent = {
-  eventKey: EventKey;
-  error: SerializedError;
-};
-
-export type ControllerErrorEvent = {
-  eventKey: EventKey;
-  error: SerializedError;
-};
+type ApiErrorEvent = ApiNotificationEvent & { error: SerializedError };
+export type DatabaseInitializationErrorEvent = ApiErrorEvent;
+export type ControllerErrorEvent = ApiErrorEvent;
 
 export type EventApiNotificationEvent<
   T extends GameEventType | undefined = undefined,
-> = GameEvent<T> & {
-  eventKey: EventKey;
-  affectedVillageIds: (Village['id'] | null)[];
-  affectedTileIds: Tile['id'][];
-};
+> = GameEvent<T> &
+  ApiNotificationEvent & {
+    affectedVillageIds: (Village['id'] | null)[];
+    affectedTileIds: Tile['id'][];
+  };
 
 export type ScheduledBuildingConstructionCancellationReason =
-  'missing-resources' | 'missing-requirements';
+  ScheduledConstructionCancellationReport['reason'];
 
-export type ScheduledBuildingConstructionCancelledNotificationEvent = {
+export type ScheduledBuildingConstructionCancelledNotificationEvent = Pick<
+  ScheduledConstructionCancellationReport,
+  | 'villageId'
+  | 'buildingId'
+  | 'buildingFieldId'
+  | 'level'
+  | 'reason'
+  | 'reasonDetail'
+> & {
   eventKey: 'scheduled-building-construction:cancelled';
-  villageId: Village['id'];
-  buildingId: Building['id'];
-  buildingFieldId: BuildingField['id'];
-  level: number;
-  reason: ScheduledBuildingConstructionCancellationReason;
-  reasonDetail: ScheduledConstructionCancellationReasonDetail;
 };
