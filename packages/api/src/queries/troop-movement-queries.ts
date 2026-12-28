@@ -34,6 +34,9 @@ export const selectCombatParticipantsQuery = `
 
 export const selectCombatDefensesQuery = `
   SELECT
+    (SELECT COUNT(*) FROM trapper_cages
+     WHERE village_id = (SELECT id FROM villages WHERE tile_id = $tile_id)
+       AND unit_id IS NULL) AS trapCount,
     COALESCE(MAX(bf.level) FILTER (WHERE bf.field_id = 40), 0) AS wallLevel,
     COALESCE(MAX(bf.level) FILTER (
       WHERE bi.building IN ('RESIDENCE', 'PALACE', 'COMMAND_CENTER')

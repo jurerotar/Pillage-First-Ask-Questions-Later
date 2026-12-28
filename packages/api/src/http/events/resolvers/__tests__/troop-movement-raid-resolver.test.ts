@@ -1,9 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import {
+  createTestVillage,
+  getTestVillage,
   prepareTestDatabase,
+  setTestIdleTroops,
   setTestVillageResources,
 } from '@pillage-first/api/testing';
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { createTroopMovementRaidEventMock } from '@pillage-first/mocks/event';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
@@ -12,10 +16,14 @@ import { getVillageTileId } from '../../../../utils/village';
 import { raidMovementResolver } from '../troop-movement-raid-resolver';
 import { returnMovementResolver } from '../troop-movement-return-resolver';
 import {
+  clearDefenders,
   getReturnEvent,
   getTileIdByCoordinates,
+  getTroopWheatProductionEffectValue,
   prepareEmptyTarget,
   prepareOasisMovement,
+  prepareSiegeMovement,
+  prepareTrapper,
 } from './troop-movement-helpers';
 
 describe('creation validation', () => {
@@ -64,6 +72,7 @@ describe('raid movement', () => {
       targetTileId: getTileIdByCoordinates(database, { x: 0, y: 1 }),
     });
 
+    clearDefenders(database, mockEvent.targetTileId);
     raidMovementResolver.resolve(database, mockEvent, createEvents);
 
     const returnEvent = getReturnEvent(database);
@@ -112,6 +121,7 @@ describe('raid movement', () => {
       troops: { LEGIONNAIRE: 4 },
     });
 
+    clearDefenders(database, mockEvent.targetTileId);
     raidMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({
@@ -278,6 +288,7 @@ describe('raid movement', () => {
       troops: { LEGIONNAIRE: 1 },
     });
 
+    clearDefenders(database, mockEvent.targetTileId);
     raidMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({
@@ -384,6 +395,7 @@ describe('raid movement', () => {
       troops: { LEGIONNAIRE: 1 },
     });
 
+    clearDefenders(database, mockEvent.targetTileId);
     raidMovementResolver.resolve(database, mockEvent, createEvents);
 
     const targetResources = database.selectObject({
@@ -403,4 +415,175 @@ describe('raid movement', () => {
 
     expect(returnEvent.loot).toStrictEqual([13, 13, 12, 12]);
   });
+});
+
+test('raid losses reduce both armies and limit loot to surviving troops', async () => {
+  using database = await prepareTestDatabase();
+  const { id: villageId, tileId: originTileId } = getTestVillage(database);
+
+  const target = createTestVillage(database, 'Defended', {
+    resourceSite: { updatedAt: 5500 },
+  });
+  setTestIdleTroops(database, 'PHALANX', 10, target.tileId);
+  setTestVillageResources(
+    database,
+    target.tileId,
+    { wood: 1000, clay: 0, iron: 0, wheat: 0 },
+    5500,
+  );
+
+  raidMovementResolver.resolve(
+    database,
+    createTroopMovementRaidEventMock({
+      startsAt: 5000,
+      duration: 500,
+      villageId,
+      originTileId,
+      targetTileId: target.tileId,
+      troops: { LEGIONNAIRE: 10 },
+    }),
+    createEvents,
+  );
+
+  const returning = getReturnEvent(database);
+  const survivors = returning.troops.LEGIONNAIRE!;
+
+  expect(survivors).toBeGreaterThan(0);
+
+  expect(survivors).toBeLessThan(10);
+
+  expect(returning.loot).toEqual([survivors * 50, 0, 0, 0]);
+
+  const remaining = database.selectValue({
+    sql: "SELECT amount FROM troops WHERE tile_id=$tile AND unit_id=(SELECT id FROM unit_ids WHERE unit='PHALANX')",
+    bind: { $tile: target.tileId },
+    schema: z.number(),
+  });
+
+  expect(remaining).toBeGreaterThan(0);
+
+  expect(remaining).toBeLessThan(10);
+});
+
+test('raid leaves the wall and targeted warehouse intact', async () => {
+  using database = await prepareTestDatabase();
+
+  const { args, target } = prepareSiegeMovement(database);
+
+  raidMovementResolver.resolve(
+    database,
+    createTroopMovementRaidEventMock(args),
+    createEvents,
+  );
+
+  expect(
+    database.selectValue({
+      sql: 'SELECT level FROM building_fields WHERE village_id=$id AND field_id=40',
+      bind: { $id: target.id },
+      schema: z.number(),
+    }),
+  ).toBe(3);
+
+  expect(
+    database.selectValue({
+      sql: 'SELECT count(*) FROM building_fields WHERE village_id=$id AND field_id=23 AND level>0',
+      bind: { $id: target.id },
+      schema: z.number(),
+    }),
+  ).toBe(1);
+});
+
+test('occupied cages cannot capture again and raids never free earlier prisoners', async () => {
+  using database = await prepareTestDatabase();
+
+  const home = getTestVillage(database);
+  const targetTileId = prepareTrapper(database);
+  const upkeep = getTroopWheatProductionEffectValue(database, home.id);
+
+  for (const { startsAt, troops } of [
+    { startsAt: 5004, troops: { LEGIONNAIRE: 1, PRAETORIAN: 3 } },
+    { startsAt: 5100, troops: { LEGIONNAIRE: 100 } },
+  ]) {
+    raidMovementResolver.resolve(
+      database,
+      createTroopMovementRaidEventMock({
+        villageId: home.id,
+        originTileId: home.tileId,
+        targetTileId,
+        startsAt,
+        duration: 500,
+        troops,
+      }),
+      createEvents,
+    );
+  }
+
+  expect(getReturnEvent(database).troops).toEqual({ LEGIONNAIRE: 100 });
+
+  expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(upkeep);
+
+  expect(
+    database.selectValues({
+      sql: `
+        SELECT unit_ids.unit
+        FROM trapper_cages
+        JOIN unit_ids ON unit_ids.id = trapper_cages.unit_id
+        WHERE source_village_id = $home
+        ORDER BY trapper_cages.id
+      `,
+      bind: { $home: home.id },
+      schema: z.string(),
+    }),
+  ).toEqual(['LEGIONNAIRE', 'PRAETORIAN', 'PRAETORIAN', 'PRAETORIAN']);
+});
+
+test('chiefs on a raid return without reducing loyalty', async () => {
+  using database = await prepareTestDatabase();
+
+  const home = getTestVillage(database);
+  const playerId = database.selectValue({
+    sql: 'SELECT player_id FROM villages WHERE player_id<>$player LIMIT 1',
+    bind: { $player: PLAYER_ID },
+    schema: z.number(),
+  })!;
+
+  const target = createTestVillage(database, 'Raid target', {
+    playerId,
+    resourceSite: { updatedAt: 5000 },
+  });
+
+  database.exec({
+    sql: 'UPDATE culture_points SET culture_points=1000000 WHERE player_id=$player',
+    bind: { $player: PLAYER_ID },
+  });
+
+  raidMovementResolver.resolve(
+    database,
+    createTroopMovementRaidEventMock({
+      villageId: home.id,
+      originTileId: home.tileId,
+      targetTileId: target.tileId,
+      startsAt: 5000,
+      duration: 500,
+      troops: { LEGIONNAIRE: 100, ROMAN_CHIEF: 5 },
+    }),
+    createEvents,
+  );
+
+  expect(getReturnEvent(database).troops.ROMAN_CHIEF).toBe(5);
+
+  expect(
+    database.selectValue({
+      sql: 'SELECT count(*) FROM loyalties WHERE tile_id=$tile',
+      bind: { $tile: target.tileId },
+      schema: z.number(),
+    }),
+  ).toBe(0);
+
+  expect(
+    database.selectValue({
+      sql: 'SELECT count(*) FROM battle_report_conquests',
+      schema: z.number(),
+    }),
+  ).toBe(0);
 });

@@ -22,6 +22,7 @@ export const combatDefensesSchema = z.strictObject({
   wallLevel: numberSchema,
   residenceLevel: numberSchema,
   stonemasonLevel: numberSchema,
+  trapCount: numberSchema,
 });
 
 export const combatHeroRowSchema = combatHeroStatsSchema

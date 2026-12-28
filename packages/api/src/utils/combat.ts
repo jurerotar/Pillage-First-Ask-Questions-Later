@@ -136,7 +136,12 @@ const getCombatHero = (
 
 const getCombatDefenses = (database: DbFacade, event: OffensiveMovement) => {
   if (event.type === 'troopMovementOasisOccupation') {
-    return { wallLevel: 0, residenceLevel: 0, stonemasonLevel: 0 };
+    return {
+      wallLevel: 0,
+      residenceLevel: 0,
+      stonemasonLevel: 0,
+      trapCount: 0,
+    };
   }
 
   return database.selectObject({
@@ -171,13 +176,13 @@ export const getCombatContext = (
     return { tribe, troops, heroStats: hero?.stats ?? null };
   };
 
-  // Active brewery celebrations and available traps are not tracked yet.
+  // Active brewery celebrations are not tracked yet.
   const input: CombatInput = {
     combatMode: event.type === 'troopMovementRaid' ? 'raid' : 'attack',
     attacker: { ...toParticipant(attacker), village: { breweryLevel: 0 } },
     defender: {
       ...toParticipant(defender),
-      village: { ...defenses, trapCount: 0 },
+      village: defenses,
       reinforcements: reinforcements.map((group) => ({
         ...toParticipant(group),
         id: String(group.tileId),
