@@ -24,18 +24,20 @@ const getPointerPosition = (event: ReactPointerEvent<HTMLElement>) => ({
   y: event.clientY,
 });
 
+type PointerPosition = ReturnType<typeof getPointerPosition>;
+
 export const useLongPress = (
   callback: (e: ReactPointerEvent<HTMLElement>) => void,
   ms = 1500,
 ): UseLongPressEvent => {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointerIdRef = useRef<number | null>(null);
-  const startPositionRef = useRef<{ x: number; y: number } | null>(null);
+  const startPositionRef = useRef<PointerPosition | null>(null);
   const isCallbackExecuted = useRef(false);
 
   const start = (
     e: ReactPointerEvent<HTMLElement>,
-    position: { x: number; y: number },
+    position: PointerPosition,
   ) => {
     if (isCallbackExecuted.current || timeoutRef.current !== null) {
       return;
@@ -61,7 +63,7 @@ export const useLongPress = (
     isCallbackExecuted.current = false;
   };
 
-  const cancelIfMoved = (position: { x: number; y: number }): void => {
+  const cancelIfMoved = (position: PointerPosition): void => {
     const startPosition = startPositionRef.current;
 
     if (startPosition === null) {

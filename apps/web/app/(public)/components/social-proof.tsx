@@ -123,13 +123,7 @@ const SocialProofCard = ({
   );
 };
 
-type TwitterSocialProofCardProps = {
-  author: string;
-  body: ReactNode;
-  className?: string;
-  href?: string;
-  meta?: ReactNode;
-};
+type PlatformCardProps = Omit<SocialProofCardProps, 'source' | 'tone' | 'icon'>;
 
 export const TwitterSocialProofCard = ({
   author,
@@ -137,7 +131,7 @@ export const TwitterSocialProofCard = ({
   className,
   href,
   meta,
-}: TwitterSocialProofCardProps) => {
+}: PlatformCardProps) => {
   return (
     <SocialProofCard
       author={author}
@@ -152,21 +146,13 @@ export const TwitterSocialProofCard = ({
   );
 };
 
-type DiscordSocialProofCardProps = {
-  author: string;
-  body: ReactNode;
-  className?: string;
-  href?: string;
-  meta?: ReactNode;
-};
-
 export const DiscordSocialProofCard = ({
   author,
   body,
   className,
   href = 'https://discord.gg/Ep7NKVXUZA',
   meta,
-}: DiscordSocialProofCardProps) => {
+}: PlatformCardProps) => {
   return (
     <SocialProofCard
       author={author}
