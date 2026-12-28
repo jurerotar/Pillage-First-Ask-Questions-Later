@@ -826,7 +826,7 @@ export const UnitRecruitment = () => {
 
   const totalCost = individualUnitRecruitmentCost.map((cost) => cost * amount);
 
-  const onSubmit = ({ amount }: { amount: number }) => {
+  const onSubmit: Parameters<typeof handleSubmit>[0] = ({ amount }) => {
     form.reset();
 
     createTroopTrainingEvent({
@@ -964,7 +964,7 @@ export const UnitHealing = ({ woundedAmount }: UnitHealingProps) => {
       );
   const totalCost = individualHealingCost.map((cost) => cost * amount);
 
-  const onSubmit = ({ amount }: { amount: number }) => {
+  const onSubmit: Parameters<typeof handleSubmit>[0] = ({ amount }) => {
     if (amount <= 0) {
       return;
     }

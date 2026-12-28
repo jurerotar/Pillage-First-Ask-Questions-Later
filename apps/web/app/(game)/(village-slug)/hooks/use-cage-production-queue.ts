@@ -1,14 +1,13 @@
+import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { useEventsByType } from './use-events-by-type';
 
 export type CageProductionEventType =
   'animalCageProduction' | 'trapperCageProduction';
 
-export type CageProductionBatch = {
-  batchId: string;
-  amount: number;
-  nextAt: number;
-  resolvesAt: number;
-};
+export type CageProductionBatch = Pick<
+  GameEvent<CageProductionEventType>,
+  'batchId' | 'amount' | 'resolvesAt'
+> & { nextAt: number };
 
 export const useCageProductionQueue = (type: CageProductionEventType) => {
   const { eventsByType } = useEventsByType(type);

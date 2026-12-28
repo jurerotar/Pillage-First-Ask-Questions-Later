@@ -8,7 +8,7 @@ import type {
   ResourceProductionEffectId,
   VillageBuildingEffect,
 } from '@pillage-first/types/models/effect';
-import type { TroopLike } from '@pillage-first/types/models/troop';
+import type { Troop, TroopLike } from '@pillage-first/types/models/troop';
 import {
   calculateComputedEffect,
   getEffectBreakdown,
@@ -59,11 +59,6 @@ type GroupedProductionEffects = {
   artifact: EffectBucket;
   oasis: EffectBucket;
   troop: EffectBucket;
-};
-
-type StationedTroopLike = TroopLike & {
-  tileId: number;
-  sourceTileId: number;
 };
 
 const createEffectBucket = <T extends Effect>(): EffectBucket<T> => ({
@@ -269,7 +264,7 @@ const applyUnitWheatConsumptionModifierToTroopEffects = (
 };
 
 const getReinforcementConsumption = (
-  troops: StationedTroopLike[],
+  troops: Troop[],
   currentVillageTileId: number,
   unitWheatConsumptionModifier: number,
 ): number => {

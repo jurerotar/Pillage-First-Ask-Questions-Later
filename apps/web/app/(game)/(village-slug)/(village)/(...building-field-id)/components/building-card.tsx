@@ -44,15 +44,7 @@ import { useDialog } from 'app/hooks/use-dialog';
 import { useIntl } from 'app/hooks/use-intl';
 import { formatTime } from 'app/utils/time';
 
-type BuildingCardContextState = {
-  buildingId: Building['id'];
-  building: Building;
-  buildingInstanceNumber?: number;
-  buildingConstructionReadinessAssessment?: ReturnType<
-    typeof assessBuildingRequirements
-  >;
-  shouldAllowUnmetRequirementsForScheduledConstruction?: boolean;
-};
+type BuildingCardContextState = BuildingCardProps & { building: Building };
 
 const BuildingCardContext = createContext<BuildingCardContextState>(
   {} as BuildingCardContextState,

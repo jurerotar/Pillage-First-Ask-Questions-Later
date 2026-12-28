@@ -58,7 +58,7 @@ export const HuntersLodgeAnimalCages = () => {
     : ANIMAL_CAGE_BASE_DURATION / serverSpeed;
   const totalDuration = durationPerCage * amount;
 
-  const onSubmit = ({ amount }: { amount: number }) => {
+  const onSubmit: Parameters<typeof handleSubmit>[0] = ({ amount }) => {
     form.reset();
 
     createEvent({

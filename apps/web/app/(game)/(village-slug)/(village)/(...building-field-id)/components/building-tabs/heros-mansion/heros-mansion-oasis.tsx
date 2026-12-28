@@ -143,15 +143,10 @@ const OccupiedOasisSlot = ({ occupiedOasis }: OccupiedOasisSlotProps) => {
   );
 };
 
-type OccupiableOasisSlotActionsProps = {
-  occupiableOasis: OccupiableOasis;
-  freeSlots: number;
-};
-
 const OccupiableOasisSlotActions = ({
   occupiableOasis,
   freeSlots,
-}: OccupiableOasisSlotActionsProps) => {
+}: OccupiableOasisSlotProps) => {
   const { oasis, player } = occupiableOasis;
 
   const { t } = useTranslation();

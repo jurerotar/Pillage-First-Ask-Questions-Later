@@ -5,9 +5,13 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { Resources } from '@pillage-first/types/models/resource';
+import type { Village } from '@pillage-first/types/models/village';
 import { calculateCurrentAmount } from '@pillage-first/utils/game/calculate-current-resources';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
-import { CurrentVillageComputedEffectsContext } from 'app/(game)/(village-slug)/providers/current-village-computed-effects-context';
+import {
+  CurrentVillageComputedEffectsContext,
+  type CurrentVillageComputedEffectsContextReturn,
+} from 'app/(game)/(village-slug)/providers/current-village-computed-effects-context';
 import {
   CurrentVillageLiveResourcesSnapshotContext,
   type CurrentVillageLiveResourcesStore,
@@ -15,16 +19,17 @@ import {
 } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { getCurrentTime, subscribeToTimer } from 'app/(game)/utils/timer';
 
-type LiveResourcesInput = {
-  resources: Resources;
-  lastUpdatedAt: number;
-  warehouseCapacity: number;
-  granaryCapacity: number;
-  hourlyWoodProduction: number;
-  hourlyClayProduction: number;
-  hourlyIronProduction: number;
-  hourlyWheatProduction: number;
-};
+type LiveResourcesInput = Pick<Village, 'resources' | 'lastUpdatedAt'> &
+  Pick<
+    CurrentVillageComputedEffectsContextReturn,
+    | 'hourlyWoodProduction'
+    | 'hourlyClayProduction'
+    | 'hourlyIronProduction'
+    | 'hourlyWheatProduction'
+  > & {
+    warehouseCapacity: number;
+    granaryCapacity: number;
+  };
 
 const createLiveResourcesStore = (
   input: LiveResourcesInput,
