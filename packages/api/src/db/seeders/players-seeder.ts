@@ -1,12 +1,6 @@
-import { z } from 'zod';
-import {
-  type Faction,
-  factionSchema,
-} from '@pillage-first/types/models/faction';
+import { type Player, playerSchema } from '@pillage-first/types/models/player';
 import type { Server } from '@pillage-first/types/models/server';
-import { tribeSchema } from '@pillage-first/types/models/tribe';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 import { generateNpcPlayers, playerFactory } from './factories/player-factory';
 
@@ -21,10 +15,7 @@ const slugifyPlayerName = (name: string): string => {
 export const playersSeeder = (database: DbFacade, server: Server): void => {
   const tribeIds = database.selectObjects({
     sql: 'SELECT id, tribe FROM tribe_ids',
-    schema: z.strictObject({
-      id: numberSchema,
-      tribe: tribeSchema,
-    }),
+    schema: playerSchema.pick({ id: true, tribe: true }),
   });
 
   const tribeMap = new Map<string, number>(
@@ -33,13 +24,10 @@ export const playersSeeder = (database: DbFacade, server: Server): void => {
 
   const factions = database.selectObjects({
     sql: 'SELECT id, faction FROM faction_ids',
-    schema: z.strictObject({
-      id: numberSchema,
-      faction: factionSchema,
-    }),
+    schema: playerSchema.pick({ id: true, faction: true }),
   });
 
-  const factionMap = new Map<Faction, number>(
+  const factionMap = new Map<Player['faction'], number>(
     factions.map((f) => [f.faction, f.id]),
   );
 

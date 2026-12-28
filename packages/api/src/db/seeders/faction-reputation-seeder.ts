@@ -1,8 +1,6 @@
-import { z } from 'zod';
 import { reputationLevels } from '@pillage-first/game-assets/reputation';
-import { factionSchema } from '@pillage-first/types/models/faction';
+import { playerSchema } from '@pillage-first/types/models/player';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 
 export const factionReputationSeeder = (
@@ -11,10 +9,7 @@ export const factionReputationSeeder = (
 ): void => {
   const rows = database.selectObjects({
     sql: 'SELECT faction, id FROM faction_ids;',
-    schema: z.strictObject({
-      faction: factionSchema,
-      id: numberSchema,
-    }),
+    schema: playerSchema.pick({ id: true, faction: true }),
   });
 
   const factionToIdMap = Object.fromEntries(

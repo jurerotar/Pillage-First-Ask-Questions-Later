@@ -6,7 +6,7 @@ import {
   resourceFieldCompositionSchema,
 } from '@pillage-first/types/models/resource-field-composition';
 import type { Server } from '@pillage-first/types/models/server';
-import { tileTypeSchema } from '@pillage-first/types/models/tile';
+import { type Tile, tileTypeSchema } from '@pillage-first/types/models/tile';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   calculateGridLayout,
@@ -23,14 +23,11 @@ import {
   generateOasisBonusesForTiles,
 } from '../utils/oasis-bonus-generator';
 
-type TileModel = {
-  id: number;
-  x: number;
-  y: number;
-  type: 'free' | 'oasis';
-  resource_field_composition: ResourceFieldComposition | null;
-  oasis_graphics: number | null;
-};
+type TileModel = Pick<Tile, 'id' | 'type'> &
+  Tile['coordinates'] & {
+    resource_field_composition: ResourceFieldComposition | null;
+    oasis_graphics: number | null;
+  };
 
 type PartialTileModel = Omit<TileModel, 'type'>;
 

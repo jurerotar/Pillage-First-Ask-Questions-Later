@@ -6,7 +6,7 @@ import {
 } from '@pillage-first/game-assets/village';
 import { playerSchema } from '@pillage-first/types/models/player';
 import type { Server } from '@pillage-first/types/models/server';
-import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { type Tile, tileIdSchema } from '@pillage-first/types/models/tile';
 import type { VillageSize } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { FenwickTree } from '@pillage-first/utils/fenwick-tree';
@@ -19,11 +19,7 @@ import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
 import { getVillageSize } from '../utils/village-size';
 
-type OccupiableField = {
-  id: number;
-  x: number;
-  y: number;
-};
+type OccupiableField = Pick<Tile, 'id'> & Tile['coordinates'];
 
 type VillageInsertRow = [
   name: string,
