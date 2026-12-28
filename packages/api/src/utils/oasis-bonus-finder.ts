@@ -1,5 +1,4 @@
 import type { z } from 'zod';
-import type { ResourceFieldComposition } from '@pillage-first/types/models/resource-field-composition';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   mapNearbyOasisRowToDto,
@@ -8,7 +7,7 @@ import {
 import {
   getTilesWithBonusesRowSchema,
   nearbyOasisRowSchema,
-  type oasisBonusSlotSchema,
+  type oasisBonusSearchSchema,
 } from '../http/controllers/schemas/oasis-bonus-finder-schemas';
 import {
   selectOccupiableOasesQuery,
@@ -18,20 +17,7 @@ import {
 
 type NearbyOasisRow = z.infer<typeof nearbyOasisRowSchema>;
 type TileWithBonusesRow = z.infer<typeof getTilesWithBonusesRowSchema>;
-type OasisBonusSearchSlot = z.infer<typeof oasisBonusSlotSchema>;
-
-type GetTilesWithBonusesArgs = {
-  x: number;
-  y: number;
-  resourceFieldComposition: ResourceFieldComposition | 'any-cropper';
-  bonuses: {
-    firstOasis: OasisBonusSearchSlot;
-    secondOasis: OasisBonusSearchSlot;
-    thirdOasis: OasisBonusSearchSlot;
-  };
-  showOccupiedTiles: boolean;
-  onlyUseUnoccupiedOases: boolean;
-};
+type GetTilesWithBonusesArgs = z.infer<typeof oasisBonusSearchSchema>;
 
 const createOasesByCoordinates = (oases: NearbyOasisRow[]) => {
   const oasesByCoordinates = new Map<string, NearbyOasisRow[]>();

@@ -1,6 +1,9 @@
 import { prngMulberry32 } from 'ts-seedrandom';
-import type { Resource } from '@pillage-first/types/models/resource';
 import type { Server } from '@pillage-first/types/models/server';
+import type {
+  OasisResourceBonus,
+  Tile,
+} from '@pillage-first/types/models/tile';
 import { decodeGraphicsProperty } from '@pillage-first/utils/map';
 import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
 
@@ -9,11 +12,7 @@ type OasisBonusSourceTile = {
   oasis_graphics: number;
 };
 
-export type GeneratedOasisBonus = {
-  tileId: number;
-  resource: Resource;
-  bonus: 25 | 50;
-};
+export type GeneratedOasisBonus = OasisResourceBonus & { tileId: Tile['id'] };
 
 export const generateOasisBonusesForTiles = (
   server: Server,

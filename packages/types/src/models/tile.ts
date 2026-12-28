@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { coordinatesSchema } from '@pillage-first/types/models/coordinates';
 import { playerSchema } from '@pillage-first/types/models/player';
 import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
+import { resourceSchema } from './resource';
 
 export const tileIdSchema = z.int().positive();
 
@@ -19,6 +20,13 @@ export const tileTypeSchema = z.enum(['free', 'oasis']);
 export const oasisBonusTypeSchema = z
   .union([z.literal(1), z.literal(2), z.literal(3)])
   .nullable();
+
+export const oasisBonusSchema = z.strictObject({
+  bonus: z.union([z.literal(25), z.literal(50)]),
+  resource: resourceSchema,
+});
+
+export type OasisResourceBonus = z.infer<typeof oasisBonusSchema>;
 
 export const baseTileSchema = z.strictObject({
   id: tileIdSchema,

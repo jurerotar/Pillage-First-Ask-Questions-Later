@@ -1,35 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
-import type { Resource } from '@pillage-first/types/models/resource';
-import type { ResourceFieldComposition } from '@pillage-first/types/models/resource-field-composition';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { getTilesWithBonuses } from '../oasis-bonus-finder-controllers';
+import type { oasisBonusSearchSchema } from '../schemas/oasis-bonus-finder-schemas';
 import { createControllerArgs } from './utils/controller-args';
 
 const occupiedTileRowSchema = z.strictObject({
   tile_id: tileIdSchema,
 });
 
-type OasisBonus = {
-  resource: Resource;
-  bonus: 25 | 50;
-};
-
 type TestDatabase = Awaited<ReturnType<typeof prepareTestDatabase>>;
 
-type SearchBody = {
-  x: number;
-  y: number;
-  resourceFieldComposition: ResourceFieldComposition | 'any-cropper';
-  bonuses: {
-    firstOasis: OasisBonus[];
-    secondOasis: OasisBonus[];
-    thirdOasis: OasisBonus[];
-  };
-  showOccupiedTiles: boolean;
-  onlyUseUnoccupiedOases: boolean;
-};
+type SearchBody = z.infer<typeof oasisBonusSearchSchema>;
 
 const createSearchBody = (
   bonuses: SearchBody['bonuses'],

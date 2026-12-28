@@ -3,6 +3,7 @@ import { coordinatesSchema } from '@pillage-first/types/models/coordinates';
 import { resourceSchema } from '@pillage-first/types/models/resource';
 import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
 import {
+  oasisBonusSchema,
   oasisBonusTypeSchema,
   tileIdSchema,
 } from '@pillage-first/types/models/tile';
@@ -12,12 +13,22 @@ import {
 } from '@pillage-first/types/models/village';
 import { numberSchema } from '../../../utils/zod/primitive-schemas';
 
-const oasisBonusSchema = z.strictObject({
-  bonus: z.union([z.literal(25), z.literal(50)]),
-  resource: resourceSchema,
-});
+const oasisBonusSlotSchema = z.array(oasisBonusSchema).max(2);
 
-export const oasisBonusSlotSchema = z.array(oasisBonusSchema).max(2);
+export const oasisBonusSearchSchema = z.strictObject({
+  x: numberSchema,
+  y: numberSchema,
+  resourceFieldComposition: resourceFieldCompositionSchema.or(
+    z.literal('any-cropper'),
+  ),
+  bonuses: z.strictObject({
+    firstOasis: oasisBonusSlotSchema,
+    secondOasis: oasisBonusSlotSchema,
+    thirdOasis: oasisBonusSlotSchema,
+  }),
+  showOccupiedTiles: z.boolean(),
+  onlyUseUnoccupiedOases: z.boolean(),
+});
 
 export const getTilesWithBonusesRowSchema = z.strictObject({
   tile_id: tileIdSchema,

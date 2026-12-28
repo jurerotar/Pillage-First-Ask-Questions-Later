@@ -7,6 +7,7 @@ import { FaTrash } from 'react-icons/fa6';
 import { Link, useSearchParams } from 'react-router';
 import { z } from 'zod';
 import { natureUnits } from '@pillage-first/game-assets/units';
+import { boundedCoordinatesSchema } from '@pillage-first/types/models/coordinates';
 import { natureUnitIdSchema } from '@pillage-first/types/models/unit';
 import { calculateGridLayout } from '@pillage-first/utils/map';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/(hero)/+types/page';
@@ -76,10 +77,7 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
   const { halfSize } = calculateGridLayout(mapSize);
 
   const formSchema = z.strictObject({
-    origin: z.strictObject({
-      x: z.number().min(-halfSize).max(halfSize),
-      y: z.number().min(-halfSize).max(halfSize),
-    }),
+    origin: boundedCoordinatesSchema(halfSize),
     animalFilters: z.array(animalFilterSchema).min(1),
   });
 

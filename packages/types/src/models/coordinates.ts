@@ -5,6 +5,12 @@ export const coordinatesSchema = z.strictObject({
   y: z.number(),
 });
 
+export const boundedCoordinatesSchema = (halfSize: number) =>
+  coordinatesSchema.extend({
+    x: coordinatesSchema.shape.x.min(-halfSize).max(halfSize),
+    y: coordinatesSchema.shape.y.min(-halfSize).max(halfSize),
+  });
+
 export const jsonCoordinatesSchema = z
   .string()
   .transform((value) => JSON.parse(value))

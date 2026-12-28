@@ -5,11 +5,13 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { z } from 'zod';
+import { boundedCoordinatesSchema } from '@pillage-first/types/models/coordinates';
 import type { Resource } from '@pillage-first/types/models/resource';
 import {
   type ResourceFieldComposition,
   resourceFieldCompositionSchema,
 } from '@pillage-first/types/models/resource-field-composition';
+import type { OasisResourceBonus } from '@pillage-first/types/models/tile';
 import {
   calculateGridLayout,
   parseResourcesFromRFC,
@@ -90,7 +92,7 @@ const NO_OASIS_BONUS_KEY = 'no-oasis-bonus';
 
 const parseOasisBonus = (
   oasisBonus: OasisBonus | typeof NO_OASIS_BONUS_KEY,
-): Array<{ bonus: 25 | 50; resource: Resource }> => {
+): OasisResourceBonus[] => {
   if (oasisBonus === NO_OASIS_BONUS_KEY) {
     return [];
   }
@@ -100,14 +102,14 @@ const parseOasisBonus = (
 
   const bonuses = [
     {
-      bonus: Number.parseInt(firstBonus, 10) as 25 | 50,
+      bonus: Number.parseInt(firstBonus, 10) as OasisResourceBonus['bonus'],
       resource: firstResource,
     },
   ];
 
   if (secondBonus && secondResource) {
     bonuses.push({
-      bonus: Number.parseInt(secondBonus, 10) as 25 | 50,
+      bonus: Number.parseInt(secondBonus, 10) as OasisResourceBonus['bonus'],
       resource: secondResource,
     });
   }
@@ -207,10 +209,7 @@ const OasisBonusFinderPage = ({ params }: Route.ComponentProps) => {
   const { halfSize } = calculateGridLayout(mapSize);
 
   const bonusFinderFormSchema = z.strictObject({
-    origin: z.strictObject({
-      x: z.number().min(-halfSize).max(halfSize),
-      y: z.number().min(-halfSize).max(halfSize),
-    }),
+    origin: boundedCoordinatesSchema(halfSize),
     resourceFieldComposition: extendedRFCSchema,
     firstOasisBonus: bonusSetSchema,
     secondOasisBonus: bonusSetSchema,
