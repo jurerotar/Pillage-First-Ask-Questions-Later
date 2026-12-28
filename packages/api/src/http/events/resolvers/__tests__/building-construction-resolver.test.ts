@@ -5,15 +5,23 @@ import {
   prepareTestDatabase,
   setTestVillageResources,
 } from '@pillage-first/api/testing';
+import { ANIMAL_CAGE_ITEM_ID } from '@pillage-first/game-assets/utils/hunters-lodge';
 import {
+  createAnimalCageProductionEventMock,
   createBuildingConstructionEventMock,
   createGameEventMock,
 } from '@pillage-first/mocks/event';
 import type { Building } from '@pillage-first/types/models/building';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import { captureWorkerNotifications } from '../../../../utils/__tests__/worker-notifications';
 import { createEvents } from '../../../../utils/create-event';
+import {
+  getHeroIdByPlayerId,
+  getHeroInventoryAmount,
+} from '../../../../utils/hero';
 import { insertEvents } from '../../../../utils/insert-events';
+import { getVillagePlayerId } from '../../../../utils/village';
 import {
   resetSchedulerForTesting,
   scheduleNextEvent,
@@ -432,24 +440,21 @@ describe('unaffordable construction', () => {
     ).toBeLessThan(700);
   });
 
-  test('drops an already stuck construction so later events resolve', async () => {
+  test('reports a stuck construction cancellation and resolves later events', async () => {
     const { database: db, villageId } = await setup(10);
     using database = db;
+    using notifications = captureWorkerNotifications();
 
-    const upgradedFieldId = 1;
+    const heroId = getHeroIdByPlayerId(
+      database,
+      getVillagePlayerId(database, villageId),
+    );
+
+    const cageCount = () =>
+      getHeroInventoryAmount(database, heroId, ANIMAL_CAGE_ITEM_ID);
+
+    const initialCages = cageCount();
     const now = Date.now();
-    const { buildingId: upgradedBuildingId, level } = database.selectObject({
-      sql: `
-        SELECT bi.building AS buildingId, bf.level
-        FROM building_fields bf JOIN building_ids bi ON bi.id = bf.building_id
-        WHERE bf.village_id = $village_id AND bf.field_id = $field_id;
-      `,
-      bind: { $village_id: villageId, $field_id: upgradedFieldId },
-      schema: z.strictObject({
-        buildingId: z.custom<Building['id']>(),
-        level: z.number(),
-      }),
-    })!;
 
     insertEvents(database, [
       createBuildingConstructionEventMock({
@@ -459,12 +464,8 @@ describe('unaffordable construction', () => {
         startsAt: now - 2000,
         duration: 0,
       }),
-      createGameEventMock('buildingLevelChange', {
+      createAnimalCageProductionEventMock({
         villageId,
-        buildingFieldId: upgradedFieldId,
-        buildingId: upgradedBuildingId,
-        previousLevel: level,
-        level: level + 1,
         startsAt: now - 1000,
         duration: 0,
       }),
@@ -480,8 +481,35 @@ describe('unaffordable construction', () => {
     expect(
       selectFieldLevel(database, villageId, buildingFieldId),
     ).toBeUndefined();
-    expect(selectFieldLevel(database, villageId, upgradedFieldId)).toBe(
-      level + 1,
-    );
+    expect(cageCount()).toBe(initialCages + 1);
+
+    const reasonDetail = {
+      type: 'missing-resources',
+      missingResources: [70, 90, 60, 10],
+    };
+
+    const reports = database.selectValues({
+      sql: `
+        SELECT reason_detail_json
+        FROM scheduled_construction_cancellation_reports
+        WHERE village_id = $village_id AND field_id = $field_id;
+      `,
+      bind: { $village_id: villageId, $field_id: buildingFieldId },
+      schema: z.string(),
+    });
+
+    expect(reports.map((detail) => JSON.parse(detail))).toStrictEqual([
+      reasonDetail,
+    ]);
+
+    expect(notifications.postMessage).toHaveBeenCalledWith({
+      eventKey: 'scheduled-building-construction:cancelled',
+      villageId,
+      buildingId,
+      buildingFieldId,
+      level: 1,
+      reason: 'missing-resources',
+      reasonDetail,
+    });
   });
 });

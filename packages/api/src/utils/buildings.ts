@@ -41,6 +41,7 @@ import { getVillageEffects } from './effects';
 import { materializeLoyaltyAt } from './loyalty';
 import { updateOasisEffectsForVillage } from './oasis';
 import {
+  assessResourceCost,
   calculateResourceSiteResourcesAt,
   updateResourceSiteResourcesAt,
 } from './resource-site';
@@ -497,30 +498,23 @@ export const getBuildingLevelChangeCost = (
   return calculateBuildingCostForLevel(buildingId, level);
 };
 
-export const canAffordBuildingLevelChange = (
+export const assessBuildingAffordability = (
   database: DbFacade,
   event: Pick<
     GameEvent<'buildingLevelChange'>,
     'villageId' | 'buildingId' | 'level' | 'previousLevel'
   >,
   timestamp: number,
-): boolean => {
-  const [woodCost, clayCost, ironCost, wheatCost] = getBuildingLevelChangeCost(
+) => {
+  const resources = calculateResourceSiteResourcesAt(
     database,
-    event,
+    getVillageTileId(database, event.villageId),
+    timestamp,
   );
-  const { currentWood, currentClay, currentIron, currentWheat } =
-    calculateResourceSiteResourcesAt(
-      database,
-      getVillageTileId(database, event.villageId),
-      timestamp,
-    );
 
-  return (
-    currentWood >= woodCost &&
-    currentClay >= clayCost &&
-    currentIron >= ironCost &&
-    currentWheat >= wheatCost
+  return assessResourceCost(
+    resources,
+    getBuildingLevelChangeCost(database, event),
   );
 };
 

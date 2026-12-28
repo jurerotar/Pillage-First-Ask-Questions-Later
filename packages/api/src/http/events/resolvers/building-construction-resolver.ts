@@ -1,10 +1,11 @@
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import {
+  assessBuildingAffordability,
   assessBuildingConstructionRequirements,
-  canAffordBuildingLevelChange,
   createBuildingPlaceholder,
   isBuildingQueueFull,
 } from '../../../utils/buildings';
+import { recordConstructionCancellation } from '../../../utils/scheduled-building-upgrades';
 import { getVillageTileId } from '../../../utils/village';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
@@ -26,9 +27,18 @@ const resolveBuildingConstruction: Resolver<
     affectedTileIds: [getVillageTileId(database, villageId)],
   };
 
-  // Throwing would roll this event back and leave it due forever, which stops
-  // the scheduler from resolving anything after it. Drop the event instead.
-  if (!canAffordBuildingLevelChange(database, args, startsAt)) {
+  const { canAfford, missingResources } = assessBuildingAffordability(
+    database,
+    args,
+    startsAt,
+  );
+
+  if (!canAfford) {
+    recordConstructionCancellation(database, args, startsAt, {
+      type: 'missing-resources',
+      missingResources,
+    });
+
     return result;
   }
 
@@ -93,7 +103,7 @@ export const buildingConstructionResolver =
 
         // The cost is charged by the follow-up level change event, so it has to
         // be checked here for the request itself to be rejected.
-        if (!canAffordBuildingLevelChange(database, event, now)) {
+        if (!assessBuildingAffordability(database, event, now).canAfford) {
           return ['Not enough resources'];
         }
 

@@ -18,7 +18,6 @@ import { resourcesSchema } from '@pillage-first/types/models/resource';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { setDeveloperSetting } from '../../cache/developer-settings-cache';
 import { createSchedulerDataSource } from '../../http/events/scheduler/scheduler-data-source';
-import * as notificationPort from '../../worker/notification-port';
 import { createBuildingPlaceholder } from '../buildings';
 import { createEvents } from '../create-event';
 import { insertEvents } from '../insert-events';
@@ -28,6 +27,7 @@ import {
   selectScheduledBuildingUpgrades,
 } from '../scheduled-building-upgrades';
 import { getVillageTileId } from '../village';
+import { captureWorkerNotifications } from './worker-notifications';
 
 const expectAtMostOneActiveConstructionPerLane = (
   database: DbFacade,
@@ -85,10 +85,8 @@ describe('scheduled building upgrades', () => {
     'reports unmet %s alternatives as one OR group',
     async (buildingId, regularBuildingId) => {
       using database = await prepareTestDatabase();
-      using _enabled = vi
-        .spyOn(notificationPort, 'areWorkerNotificationsEnabled')
-        .mockReturnValue(true);
-      using postWorkerMessage = vi.spyOn(notificationPort, 'postWorkerMessage');
+      using notifications = captureWorkerNotifications();
+
       const villageId = 1;
       const buildingFieldId = 37;
 
@@ -142,7 +140,7 @@ describe('scheduled building upgrades', () => {
       });
 
       expect(JSON.parse(persistedDetail!)).toStrictEqual(reasonDetail);
-      expect(postWorkerMessage).toHaveBeenCalledWith(
+      expect(notifications.postMessage).toHaveBeenCalledWith(
         expect.objectContaining({
           eventKey: 'scheduled-building-construction:cancelled',
           reasonDetail,
@@ -153,10 +151,8 @@ describe('scheduled building upgrades', () => {
 
   test('uses a JSON-safe unlimited amount in cancellation reports and notifications', async () => {
     using database = await prepareTestDatabase();
-    using _enabled = vi
-      .spyOn(notificationPort, 'areWorkerNotificationsEnabled')
-      .mockReturnValue(true);
-    using postWorkerMessage = vi.spyOn(notificationPort, 'postWorkerMessage');
+    using notifications = captureWorkerNotifications();
+
     const villageId = 1;
     const buildingFieldId = 38;
 
@@ -215,7 +211,7 @@ describe('scheduled building upgrades', () => {
     });
 
     expect(JSON.parse(persistedDetail!)).toStrictEqual(reasonDetail);
-    expect(postWorkerMessage).toHaveBeenCalledWith(
+    expect(notifications.postMessage).toHaveBeenCalledWith(
       expect.objectContaining({
         eventKey: 'scheduled-building-construction:cancelled',
         reasonDetail,
@@ -784,7 +780,8 @@ describe('scheduled building upgrades', () => {
 
   test('removes an unaffordable upgrade and all dependent levels', async () => {
     using database = await prepareTestDatabase();
-    using postWorkerMessage = vi.spyOn(notificationPort, 'postWorkerMessage');
+    using notifications = captureWorkerNotifications(false);
+
     const villageId = 1;
     const field = database.selectObject({
       sql: `
@@ -893,7 +890,7 @@ describe('scheduled building upgrades', () => {
       level: field.level + 1,
       reason: 'missing-resources',
     });
-    expect(postWorkerMessage).not.toHaveBeenCalled();
+    expect(notifications.postMessage).not.toHaveBeenCalled();
   });
 
   test('removes an invalid head candidate and promotes the next candidate', async () => {
