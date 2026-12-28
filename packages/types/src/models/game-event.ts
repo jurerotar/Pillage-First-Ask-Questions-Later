@@ -67,6 +67,8 @@ type BaseUnitTrainingEvent = {
 };
 
 type BaseTroopMovementEvent = {
+  // Set by abandonment to skip the mission and send troops home on arrival.
+  onArrival?: 'return';
   troops: TroopAmounts;
   originTileId: Tile['id'];
   targetTileId: Tile['id'];

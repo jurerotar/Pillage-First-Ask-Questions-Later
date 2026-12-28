@@ -12,6 +12,7 @@ import {
   getMovementDuration,
   getTravelDuration,
   isVillageOrOasis,
+  returnTroopsOnArrival,
   validateTroopDeparture,
 } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
@@ -25,6 +26,10 @@ const resolveOffensiveMovement: Resolver<GameEvent<OffensiveMovementType>> = (
   args,
   createEvents,
 ) => {
+  if (args.onArrival === 'return') {
+    return returnTroopsOnArrival(database, createEvents, args);
+  }
+
   const { villageId, resolvesAt, troops, originTileId, targetTileId } = args;
 
   let crannyCapacity = 0;

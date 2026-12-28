@@ -228,6 +228,24 @@ export const returnVillageReinforcements = (
   }
 };
 
+export const markIncomingTroopsForReturn = (
+  database: DbFacade,
+  villageId: number,
+) => {
+  // Mark the journeys themselves so resettling the tile cannot redirect them.
+  database.exec({
+    sql: `
+      UPDATE events
+      SET meta = json_set(meta, '$.onArrival', 'return')
+      WHERE type IN (
+        'troopMovementReinforcements', 'troopMovementRelocation',
+        'troopMovementAttack', 'troopMovementRaid', 'troopMovementScouting'
+      ) AND meta ->> '$.targetTileId' = $tile
+    `,
+    bind: { $tile: getVillageTileId(database, villageId) },
+  });
+};
+
 export const cleanUpVillage = (
   database: DbFacade,
   villageId: number,
@@ -241,5 +259,6 @@ export const cleanUpVillage = (
   handleHero(database, villageId, timestamp);
   cancelTroopMovements(database, villageId, timestamp);
   deleteStationedTroops(database, villageId, timestamp);
+  markIncomingTroopsForReturn(database, villageId);
   returnVillageReinforcements(database, villageId, timestamp);
 };

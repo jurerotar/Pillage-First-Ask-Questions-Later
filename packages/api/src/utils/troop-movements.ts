@@ -44,6 +44,19 @@ export const createReturnMovement = (
   });
 };
 
+export const returnTroopsOnArrival = (
+  database: DbFacade,
+  createEvents: CreateEvents,
+  event: TroopMovementEvent,
+) => {
+  createReturnMovement(database, createEvents, event, event.troops);
+
+  return {
+    affectedVillageIds: [event.villageId],
+    affectedTileIds: [event.originTileId, event.targetTileId],
+  };
+};
+
 export const validateTroopDeparture = (
   database: DbFacade,
   {

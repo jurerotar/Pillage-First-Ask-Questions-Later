@@ -12,6 +12,7 @@ import {
   createBuildingConstructionEventMock,
   createBuildingDestructionEventMock,
   createBuildingLevelChangeEventMock,
+  createGameEventMock,
   createGatherersHutGatheringTripEventMock,
   createHeroRevivalEventMock,
   createTroopMovementAttackEventMock,
@@ -56,15 +57,20 @@ describe('village-controllers', () => {
 
     test('rejects the player’s only village', async () => {
       using database = await prepareTestDatabase();
+
       const { id } = getTestVillage(database);
+
       database.exec({
         sql: "INSERT OR IGNORE INTO unit_research (village_id, unit_id) SELECT $id, id FROM unit_ids WHERE unit = 'IMPERIAN'",
         bind: { $id: id },
       });
+
       insertEvents(database, [createUnitResearchEventMock({ villageId: id })]);
+
       expect(() => abandonVillage(database, request(id))).toThrow(
         'Cannot abandon your last village',
       );
+
       expect(
         database.selectValue({
           sql: "SELECT COUNT(*) FROM events WHERE village_id = $id AND type = 'unitResearch'",
@@ -72,6 +78,7 @@ describe('village-controllers', () => {
           schema: z.number(),
         }),
       ).toBe(1);
+
       expect(
         database.selectValue({
           sql: "SELECT COUNT(*) FROM unit_research WHERE village_id = $id AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'IMPERIAN')",
@@ -83,12 +90,15 @@ describe('village-controllers', () => {
 
     test('rejects a village belonging to another player', async () => {
       using database = await prepareTestDatabase();
+
       createTestVillage(database, 'Second village');
+
       const id = database.selectValue({
         sql: 'SELECT id FROM villages WHERE player_id <> $player_id LIMIT 1',
         bind: { $player_id: PLAYER_ID },
         schema: villageSchema.shape.id,
       })!;
+
       expect(() => abandonVillage(database, request(id))).toThrow(
         'Village does not belong to player',
       );
@@ -96,8 +106,10 @@ describe('village-controllers', () => {
 
     test('removes Academy research only from the abandoned village', async () => {
       using database = await prepareTestDatabase();
+
       const home = getTestVillage(database);
       const target = createTestVillage(database, 'Second village');
+
       for (const { id } of [home, target]) {
         database.exec({
           sql: `
@@ -107,13 +119,16 @@ describe('village-controllers', () => {
           bind: { $id: id },
         });
       }
+
       const research = (id: number) =>
         database.selectValues({
           sql: 'SELECT unit_id FROM unit_research WHERE village_id = $id ORDER BY unit_id',
           bind: { $id: id },
           schema: z.number(),
         });
+
       const original = research(home.id);
+
       expect(original.length).toBeGreaterThanOrEqual(2);
       expect(research(target.id)).toHaveLength(2);
 
@@ -125,8 +140,10 @@ describe('village-controllers', () => {
 
     test('cancels only the abandoned village’s pending Academy research', async () => {
       using database = await prepareTestDatabase();
+
       const home = getTestVillage(database);
       const target = createTestVillage(database, 'Second village');
+
       insertEvents(database, [
         createUnitResearchEventMock({
           villageId: target.id,
@@ -151,8 +168,10 @@ describe('village-controllers', () => {
 
     test('cancels only the abandoned village’s Smithy queue and preserves completed improvements', async () => {
       using database = await prepareTestDatabase();
+
       const home = getTestVillage(database);
       const target = createTestVillage(database, 'Second village');
+
       database.exec({
         sql: `
           INSERT INTO unit_improvements (player_id, unit_id, level)
@@ -161,6 +180,7 @@ describe('village-controllers', () => {
         `,
         bind: { $player: PLAYER_ID },
       });
+
       insertEvents(database, [
         createUnitImprovementEventMock({
           villageId: target.id,
@@ -184,6 +204,7 @@ describe('village-controllers', () => {
           schema: villageSchema.shape.id,
         }),
       ).toEqual([home.id]);
+
       expect(
         database.selectValue({
           sql: `
@@ -198,15 +219,19 @@ describe('village-controllers', () => {
 
     test('cancels training and healing without recording cancelled units in history', async () => {
       using database = await prepareTestDatabase();
+
       const target = getTestVillage(database);
       const other = createTestVillage(database, 'Second village');
+
       const training = createTroopTrainingEventMock({
         villageId: target.id,
         batchId: 'partially-trained',
         unitId: 'LEGIONNAIRE',
         buildingId: 'BARRACKS',
       });
+
       resolveEvent(database, insertEventFixture(database, training), null);
+
       insertEvents(database, [
         training,
         createTroopTrainingEventMock({
@@ -235,6 +260,7 @@ describe('village-controllers', () => {
           schema: villageSchema.shape.id,
         }),
       ).toEqual([other.id]);
+
       expect(
         database.selectValues({
           sql: 'SELECT amount FROM unit_training_history WHERE village_id = $id',
@@ -246,9 +272,11 @@ describe('village-controllers', () => {
 
     test('removes all wounded units only from the abandoned village', async () => {
       using database = await prepareTestDatabase();
+
       const home = getTestVillage(database);
       const target = createTestVillage(database, 'Second village');
       const now = Date.now();
+
       setTestWoundedTroopAmount(database, target.id, 'LEGIONNAIRE', 5, now);
       setTestWoundedTroopAmount(database, target.id, 'IMPERIAN', 3, now);
       setTestWoundedTroopAmount(database, home.id, 'LEGIONNAIRE', 7, now);
@@ -261,23 +289,27 @@ describe('village-controllers', () => {
           bind: { $id: id },
           schema: z.number(),
         });
+
       expect(woundedAmounts(target.id)).toEqual([]);
       expect(woundedAmounts(home.id)).toEqual([7]);
     });
 
     test('removes troops by origin and reduces upkeep where they were fed', async () => {
       using database = await prepareTestDatabase();
+
       const host = getTestVillage(database);
       const target = createTestVillage(database, 'Second village', {
         resourceSite: { updatedAt: Date.now() },
       });
       const oasis = prepareTestOasisWithAnimals(database, 'RAT', 4);
+
       addTroops(database, target.tileId, target.tileId, { LEGIONNAIRE: 5 });
       addTroops(database, oasis, target.tileId, { EQUITES_IMPERATORIS: 2 });
       addTroops(database, host.tileId, target.tileId, {
         LEGIONNAIRE: 2,
         EQUITES_IMPERATORIS: 1,
       });
+
       addTroops(database, target.tileId, host.tileId, {
         LEGIONNAIRE: 4,
         EQUITES_IMPERATORIS: 1,
@@ -294,6 +326,7 @@ describe('village-controllers', () => {
         `,
         bind: { $target: target.tileId, $host: host.tileId },
       });
+
       const hostUpkeep = getTroopWheatProductionEffectValue(database, host.id);
       setTroopWheatProductionEffectValue(database, host.id, hostUpkeep + 5);
 
@@ -306,6 +339,7 @@ describe('village-controllers', () => {
           schema: z.number(),
         }),
       ).toBe(0);
+
       expect(
         database.selectValues({
           sql: 'SELECT amount FROM troops WHERE tile_id IN ($target, $oasis) ORDER BY amount',
@@ -313,12 +347,14 @@ describe('village-controllers', () => {
           schema: z.number(),
         }),
       ).toEqual([4]);
+
       expect(getReturnEvent(database)).toMatchObject({
         villageId: host.id,
         originTileId: target.tileId,
         targetTileId: host.tileId,
         troops: { LEGIONNAIRE: 4, EQUITES_IMPERATORIS: 1 },
       });
+
       expect(getTroopWheatProductionEffectValue(database, target.id)).toBe(0);
       expect(getTroopWheatProductionEffectValue(database, host.id)).toBe(
         hostUpkeep + 7,
@@ -327,17 +363,21 @@ describe('village-controllers', () => {
 
     test('cancels outbound and returning troops by home village and removes their upkeep', async () => {
       using database = await prepareTestDatabase();
+
       const home = getTestVillage(database);
       const other = createTestVillage(database, 'Second village');
+
       const outbound = {
         originTileId: home.tileId,
         targetTileId: other.tileId,
       };
       const inbound = { originTileId: other.tileId, targetTileId: home.tileId };
+
       database.exec({
         sql: 'DELETE FROM troops WHERE source_tile_id = $tile',
         bind: { $tile: home.tileId },
       });
+
       insertEvents(database, [
         createTroopMovementAttackEventMock({
           ...outbound,
@@ -364,6 +404,7 @@ describe('village-controllers', () => {
           troops: { LEGIONNAIRE: 1 },
         }),
       ]);
+
       setTroopWheatProductionEffectValue(database, home.id, 11);
 
       abandonVillage(database, request(home.id));
@@ -374,20 +415,24 @@ describe('village-controllers', () => {
           schema: z.number(),
         }),
       ).toEqual([other.id, other.id]);
+
       expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(0);
     });
 
     test('kills a hero stationed away and assigns the oldest remaining home', async () => {
       using database = await prepareTestDatabase();
+
       const home = getTestVillage(database);
       const oldest = createTestVillage(database, 'Second village');
       const host = createTestVillage(database, 'Third village');
+
       moveStationedTroops(
         database,
         { HERO: 1 },
         { tileId: home.tileId, sourceTileId: home.tileId },
         { tileId: host.tileId, sourceTileId: home.tileId },
       );
+
       database.exec({
         sql: 'UPDATE heroes SET health = 80, next_health_regeneration_at = 123, experience = 500 WHERE village_id = $home',
         bind: { $home: home.id },
@@ -407,6 +452,7 @@ describe('village-controllers', () => {
           }),
         }),
       ).toEqual({ health: 0, home: oldest.id, regen: null, experience: 500 });
+
       expect(
         database.selectValue({
           sql: "SELECT COUNT(*) FROM troops WHERE source_tile_id = $tile AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'HERO')",
@@ -418,12 +464,15 @@ describe('village-controllers', () => {
 
     test('cancels a pending revival when the dead hero loses their home', async () => {
       using database = await prepareTestDatabase();
+
       const home = getTestVillage(database);
       const other = createTestVillage(database, 'Second village');
+
       database.exec({
         sql: 'UPDATE heroes SET health = 0 WHERE village_id = $home',
         bind: { $home: home.id },
       });
+
       insertEvents(database, [
         createHeroRevivalEventMock({ villageId: other.id }),
       ]);
@@ -440,14 +489,18 @@ describe('village-controllers', () => {
 
     test('returns each reinforcement group separately and keeps the visiting hero alive', async () => {
       using database = await prepareTestDatabase();
+
       const home = getTestVillage(database);
       const host = createTestVillage(database, 'Second village', {
         resourceSite: { updatedAt: Date.now() },
       });
+
       const other = createTestVillage(database, 'Third village', {
         resourceSite: { updatedAt: Date.now() },
       });
+
       addTroops(database, host.tileId, other.tileId, { LEGIONNAIRE: 2 });
+
       moveStationedTroops(
         database,
         { HERO: 1 },
@@ -471,6 +524,7 @@ describe('village-controllers', () => {
         { home: home.id, target: home.tileId, troops: { HERO: 1 } },
         { home: other.id, target: other.tileId, troops: { LEGIONNAIRE: 2 } },
       ]);
+
       expect(
         database.selectValue({
           sql: 'SELECT health FROM heroes WHERE village_id = $home',
@@ -480,10 +534,104 @@ describe('village-controllers', () => {
       ).toBe(100);
     });
 
+    test.each([
+      'troopMovementReinforcements',
+      'troopMovementRelocation',
+      'troopMovementAttack',
+      'troopMovementRaid',
+      'troopMovementScouting',
+    ] as const)(
+      'returns %s on arrival even after resettlement without changing upkeep',
+      async (type) => {
+        using database = await prepareTestDatabase();
+
+        const home = getTestVillage(database);
+        const target = createTestVillage(database, 'Target');
+
+        // Keep SQLite from reusing the abandoned village's ID.
+        createTestVillage(database, 'Third village');
+
+        const homeLegionnaires = () =>
+          database.selectValue({
+            sql: "SELECT COALESCE(SUM(amount), 0) FROM troops WHERE tile_id = $tile AND source_tile_id = $tile AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'LEGIONNAIRE')",
+            bind: { $tile: home.tileId },
+            schema: z.number(),
+          });
+
+        const before = homeLegionnaires()!;
+        const upkeep = getTroopWheatProductionEffectValue(database, home.id);
+
+        const movement = createGameEventMock(type, {
+          villageId: home.id,
+          originTileId: home.tileId,
+          targetTileId: target.tileId,
+          troops: { LEGIONNAIRE: 3 },
+          duration: 60000,
+          ...(type === 'troopMovementScouting'
+            ? { scoutingTarget: 'resources' as const }
+            : {}),
+        });
+
+        const id = insertEventFixture(database, movement);
+
+        abandonVillage(database, request(target.id));
+
+        expect(
+          database.selectValue({
+            sql: 'SELECT resolves_at FROM events WHERE id = $id AND type = $type',
+            bind: { $id: id, $type: type },
+            schema: z.number(),
+          }),
+        ).toBe(movement.resolvesAt);
+
+        expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(
+          upkeep,
+        );
+
+        database.exec({
+          sql: 'DELETE FROM villages WHERE id = $id',
+          bind: { $id: target.id },
+        });
+
+        const replacement = createTestVillage(database, 'Replacement');
+
+        expect(replacement.tileId).toBe(target.tileId);
+        expect(replacement.id).not.toBe(target.id);
+
+        resolveEvent(database, id, null);
+
+        const returning = getReturnEvent(database);
+
+        expect(returning).toMatchObject({
+          originalMovementType: type,
+          startsAt: movement.resolvesAt,
+          villageId: home.id,
+          originTileId: target.tileId,
+          targetTileId: home.tileId,
+          troops: movement.troops,
+        });
+        expect(returning.duration).toBeGreaterThan(0);
+        expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(
+          upkeep,
+        );
+        expect(homeLegionnaires()).toBe(before);
+
+        resolveEvent(database, returning.id, null);
+
+        expect(homeLegionnaires()).toBe(before + 3);
+        expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(
+          upkeep,
+        );
+      },
+    );
+
     test('validates an owned village without deleting it when another exists', async () => {
       using database = await prepareTestDatabase();
+
       const { id } = createTestVillage(database, 'Second village');
+
       abandonVillage(database, request(id));
+
       expect(
         database.selectValue({
           sql: 'SELECT player_id FROM villages WHERE id = $id',
@@ -594,14 +742,17 @@ describe('village-controllers', () => {
       'preserves levels when rotating %i occupied fields',
       async (count) => {
         using database = await prepareTestDatabase();
+
         const villageId = database.selectValue({
           sql: 'SELECT id FROM villages LIMIT 1',
           schema: villageSchema.shape.id,
         })!;
+
         database.exec({
           sql: 'DELETE FROM building_fields WHERE village_id = $village AND field_id BETWEEN 19 AND 38',
           bind: { $village: villageId },
         });
+
         for (let i = 0; i < count; i += 1) {
           database.exec({
             sql: `INSERT INTO building_fields (village_id, field_id, building_id, level)
@@ -622,6 +773,7 @@ describe('village-controllers', () => {
             sourceBuildingFieldId: null,
           })),
         ];
+
         const rearrange = () =>
           rearrangeBuildingFields(
             database,
@@ -633,11 +785,13 @@ describe('village-controllers', () => {
               body,
             }),
           );
+
         body[0].sourceBuildingFieldId = null;
 
         expect(rearrange).toThrow('Invalid rearranged building source field');
 
         body[0].sourceBuildingFieldId = 20;
+
         rearrange();
 
         expect(
@@ -829,6 +983,7 @@ describe('village-controllers', () => {
       })!;
 
       const eventStartsAt = 123_456_789;
+
       const buildingEvents = [
         createBuildingConstructionEventMock,
         createBuildingLevelChangeEventMock,
@@ -941,6 +1096,7 @@ describe('village-controllers', () => {
       });
 
       const base = { villageId, duration: 100, level: 2, previousLevel: 1 };
+
       const eventsToInsert = [
         // Unrelated event metadata must survive a building move.
         {
@@ -1007,9 +1163,12 @@ describe('village-controllers', () => {
       });
 
       expect(events).toHaveLength(eventsToInsert.length);
+
       expect(events[0]).toMatchObject({ buildingFieldId: 19 });
+
       expect(events[1]).toMatchObject({ buildingFieldId: 19 });
       expect(events[1].villageId).toBe(otherVillageId);
+
       expect(events[2]).toMatchObject({ buildingFieldId: 20 });
       expect(events[3]).toMatchObject({ buildingFieldId: 21 });
     });
@@ -1173,8 +1332,10 @@ describe('village-controllers', () => {
 
       expect(field19.building_id).toBe('MAIN_BUILDING');
       expect(field19.level).toBe(10);
+
       expect(field20.building_id).toBe('BARRACKS');
       expect(field20.level).toBe(7);
+
       expect(field21).toBeUndefined();
     });
 
@@ -1258,8 +1419,10 @@ describe('village-controllers', () => {
 
       expect(field18.building_id).toBe('WOODCUTTER');
       expect(field18.level).toBe(9);
+
       expect(field39.building_id).toBe('RALLY_POINT');
       expect(field39.level).toBe(3);
+
       expect(event).toMatchObject({ buildingFieldId: 18 });
     });
 
@@ -1311,6 +1474,7 @@ describe('village-controllers', () => {
       })!;
 
       expect(field19).toBeUndefined();
+
       expect(field38.building_id).toBe('MAIN_BUILDING');
       expect(field38.level).toBe(13);
     });

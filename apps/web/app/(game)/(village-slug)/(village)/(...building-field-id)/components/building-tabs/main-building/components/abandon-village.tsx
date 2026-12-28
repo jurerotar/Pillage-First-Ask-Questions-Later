@@ -105,7 +105,7 @@ const AbandonVillageConfirmation = ({
         open={isOpen}
         title={title}
         description={t(
-          'This village will lose its Academy research and all wounded, stationed and travelling troops, including those returning home or on gathering trips. It will also cancel pending research, Smithy improvements, troop training and healing. If this is your hero’s home, your hero will die and any pending revival will be cancelled. Your oldest remaining village will become their new home. Reinforcements from other villages, including visiting heroes, will return home. Completed Smithy improvements and the village itself will remain.',
+          'This village will lose its Academy research and all wounded, stationed and travelling troops, including those returning home or on gathering trips. It will also cancel pending research, Smithy improvements, troop training and healing. If this is your hero’s home, your hero will die and any pending revival will be cancelled. Your oldest remaining village will become their new home. Reinforcements from other villages, including visiting heroes, will return home. Troops already heading here will turn back on arrival, even if the tile has been resettled. Completed Smithy improvements and the village itself will remain.',
         )}
         confirmLabel={t('Confirm village cleanup')}
         confirmDisabled={isPending}

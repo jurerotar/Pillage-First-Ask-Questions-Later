@@ -7,6 +7,7 @@ import { insertMovementReport } from '../../../utils/report';
 import {
   getMovementDuration,
   getTravelDuration,
+  returnTroopsOnArrival,
   validateFriendlyMovement,
 } from '../../../utils/troop-movements';
 import { addTroops, removeTroops } from '../../../utils/troops';
@@ -14,7 +15,11 @@ import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveRelocationMovement: Resolver<
   GameEvent<'troopMovementRelocation'>
-> = (database, args) => {
+> = (database, args, createEvents) => {
+  if (args.onArrival === 'return') {
+    return returnTroopsOnArrival(database, createEvents, args);
+  }
+
   const { originTileId, targetTileId, troops, resolvesAt, villageId } = args;
 
   const targetVillageId = database.selectValue({
