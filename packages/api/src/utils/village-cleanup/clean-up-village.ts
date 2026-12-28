@@ -382,6 +382,28 @@ export const cancelMerchantRepeats = (
   });
 };
 
+export const setMerchantArrivalActions = (
+  database: DbFacade,
+  villageId: number,
+) => {
+  // A return targets its own home. A second abandonment can also remove both endpoints.
+  database.exec({
+    sql: `
+      UPDATE events
+      SET meta = json_set(meta, '$.onArrival', CASE
+        WHEN village_id = $village AND meta ->> '$.targetVillageId' = $village THEN 'disband'
+        WHEN village_id = $village AND meta ->> '$.onArrival' = 'returnWithCargo' THEN 'disband'
+        WHEN village_id = $village THEN 'deliverAndDisband'
+        WHEN village_id IS NULL OR meta ->> '$.onArrival' IN ('deliverAndDisband', 'disband') THEN 'disband'
+        ELSE 'returnWithCargo'
+      END)
+      WHERE type = 'resourceTransfer'
+        AND (village_id = $village OR meta ->> '$.targetVillageId' = $village)
+    `,
+    bind: { $village: villageId },
+  });
+};
+
 export const cleanUpVillage = (
   database: DbFacade,
   villageId: number,
@@ -401,4 +423,5 @@ export const cleanUpVillage = (
   releaseTrappedTroops(database, villageId, timestamp);
   deleteTradeRoutes(database, villageId);
   cancelMerchantRepeats(database, villageId);
+  setMerchantArrivalActions(database, villageId);
 };

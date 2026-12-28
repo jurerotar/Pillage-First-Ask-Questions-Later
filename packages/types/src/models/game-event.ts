@@ -83,6 +83,8 @@ type BaseMerchantRouteEvent = {
 };
 
 type BaseMerchantMovementEvent = BaseMerchantRouteEvent & {
+  // Abandonment override for this leg only. Omit for normal transfers.
+  onArrival?: 'returnWithCargo' | 'deliverAndDisband' | 'disband';
   merchantAmount: number;
   repeatRemaining: number;
   repeatResources: Resources;

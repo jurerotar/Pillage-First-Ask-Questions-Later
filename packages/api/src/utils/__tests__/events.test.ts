@@ -7,6 +7,7 @@ import {
 import {
   createBuildingLevelChangeEventMock,
   createGatherersHutGatheringTripEventMock,
+  createResourceTransferEventMock,
   createTroopMovementAttackEventMock,
   createTroopMovementFindNewVillageEventMock,
   createTroopMovementRaidEventMock,
@@ -23,6 +24,15 @@ import {
 } from './event-resolver-helpers';
 
 describe('createEventDtoSchema', () => {
+  test('merchant creation rejects arrival overrides', () => {
+    const { id, resolvesAt, ...body } = createResourceTransferEventMock({
+      villageId: 1,
+    });
+    const args = { ...body, onArrival: 'disband' };
+    expect(createEventDtoSchema.safeParse(body).success).toBe(true);
+    expect(createEventDtoSchema.safeParse(args).success).toBe(false);
+  });
+
   test('founding and gathering mocks provide valid troop selections', () => {
     const founding = createTroopMovementFindNewVillageEventMock();
     const gathering = createGatherersHutGatheringTripEventMock();

@@ -42,7 +42,8 @@ export const selectAllVillageResourceTransferEventsQuery = `
   WHERE type = 'resourceTransfer'
     AND (
       village_id = $village_id
-      OR JSON_EXTRACT(meta, '$.targetVillageId') = $village_id
+      OR (JSON_EXTRACT(meta, '$.targetVillageId') = $village_id
+          AND COALESCE(meta ->> '$.onArrival', '') NOT IN ('returnWithCargo', 'disband'))
     )
   ORDER BY resolves_at;
 `;

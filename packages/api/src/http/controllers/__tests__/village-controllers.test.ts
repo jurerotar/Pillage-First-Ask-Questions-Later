@@ -5,6 +5,7 @@ import {
   getTestVillage,
   prepareTestDatabase,
   prepareTestOasisWithAnimals,
+  setTestVillageResources,
   setTestWoundedTroopAmount,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
@@ -35,6 +36,7 @@ import {
   mapEventRowToTypedEvent,
 } from '../../../utils/zod/event-schemas';
 import { resolveEvent } from '../../events/resolve-event';
+import { getVillageResources } from '../../events/resolvers/__tests__/marketplace-helpers';
 import {
   getReturnEvent,
   getTroopWheatProductionEffectValue,
@@ -859,12 +861,153 @@ describe('village-controllers', () => {
       abandonVillage(database, request(target.id));
 
       expect(transfers()).toEqual([
-        ...before
-          .slice(0, 4)
-          .map((event) => ({ ...event, repeatRemaining: 0 })),
+        { ...before[0], repeatRemaining: 0, onArrival: 'returnWithCargo' },
+        { ...before[1], repeatRemaining: 0, onArrival: 'deliverAndDisband' },
+        { ...before[2], repeatRemaining: 0 },
+        {
+          ...before[3],
+          repeatRemaining: 0,
+          onArrival: 'disband',
+        },
         before[4],
       ]);
     });
+
+    test.each(['destination', 'home'] as const)(
+      'handles a merchant delivery after its %s is abandoned and resettled',
+      async (endpoint) => {
+        using database = await prepareTestDatabase();
+
+        const survivor = getTestVillage(database);
+        const abandoned = createTestVillage(database, 'Abandoned');
+
+        const refund = endpoint === 'destination';
+        const from = refund ? survivor : abandoned;
+        const to = refund ? abandoned : survivor;
+        const startsAt = Date.now();
+        const duration = 5000;
+        const initial = { wood: 100, clay: 100, iron: 100, wheat: 100 };
+
+        setTestVillageResources(
+          database,
+          survivor.tileId,
+          initial,
+          startsAt + (refund ? 2 : 1) * duration,
+        );
+
+        const transfer = createResourceTransferEventMock({
+          villageId: from.id,
+          targetVillageId: to.id,
+          originTileId: from.tileId,
+          targetTileId: to.tileId,
+          resources: { wood: 10, clay: 20, iron: 30, wheat: 40 },
+          startsAt,
+          duration,
+          repeatRemaining: 2,
+        });
+
+        const id = insertEventFixture(database, transfer);
+
+        abandonVillage(database, request(abandoned.id));
+
+        database.exec({
+          sql: 'DELETE FROM villages WHERE id = $id',
+          bind: { $id: abandoned.id },
+        });
+
+        const replacement = createTestVillage(database, 'Replacement', {
+          resourceSite: { resources: initial, updatedAt: startsAt },
+        });
+
+        expect(replacement.tileId).toBe(abandoned.tileId);
+
+        resolveEvent(database, id, null);
+
+        if (refund) {
+          expect(getVillageResources(database, survivor.tileId)).toEqual(
+            initial,
+          );
+
+          const row = database.selectObject({
+            sql: "SELECT id, type, starts_at, duration, resolves_at, village_id, meta FROM events WHERE type = 'resourceTransfer'",
+            schema: baseEventRowSchema,
+          })!;
+
+          expect(mapEventRowToTypedEvent(row)).toMatchObject({
+            villageId: survivor.id,
+            targetVillageId: survivor.id,
+            originTileId: abandoned.tileId,
+            targetTileId: survivor.tileId,
+            resources: transfer.resources,
+            startsAt: transfer.resolvesAt,
+            duration,
+            repeatRemaining: 0,
+          });
+
+          resolveEvent(database, row.id, null);
+        }
+
+        expect(getVillageResources(database, survivor.tileId)).toEqual({
+          wood: 110,
+          clay: 120,
+          iron: 130,
+          wheat: 140,
+        });
+        expect(getVillageResources(database, replacement.tileId)).toEqual(
+          initial,
+        );
+        expect(
+          database.selectValue({
+            sql: "SELECT COUNT(*) FROM events WHERE type = 'resourceTransfer'",
+            schema: z.number(),
+          }),
+        ).toBe(0);
+      },
+    );
+
+    test.each(['home', 'destination'] as const)(
+      'disbands merchants when both villages are abandoned, %s first',
+      async (first) => {
+        using database = await prepareTestDatabase();
+        const home = createTestVillage(database, 'Merchant home');
+        const target = createTestVillage(database, 'Merchant target');
+
+        const id = insertEventFixture(
+          database,
+          createResourceTransferEventMock({
+            villageId: home.id,
+            originTileId: home.tileId,
+            targetVillageId: target.id,
+            targetTileId: target.tileId,
+          }),
+        );
+
+        const villages = first === 'home' ? [home, target] : [target, home];
+
+        for (const village of villages) {
+          abandonVillage(database, request(village.id));
+
+          database.exec({
+            sql: 'DELETE FROM villages WHERE id = $id',
+            bind: { $id: village.id },
+          });
+        }
+        expect(
+          database.selectValue({
+            sql: "SELECT meta ->> '$.onArrival' FROM events WHERE id = $id",
+            bind: { $id: id },
+            schema: z.string(),
+          }),
+        ).toBe('disband');
+        resolveEvent(database, id, null);
+        expect(
+          database.selectValue({
+            sql: "SELECT COUNT(*) FROM events WHERE type = 'resourceTransfer'",
+            schema: z.number(),
+          }),
+        ).toBe(0);
+      },
+    );
 
     test('validates an owned village without deleting it when another exists', async () => {
       using database = await prepareTestDatabase();

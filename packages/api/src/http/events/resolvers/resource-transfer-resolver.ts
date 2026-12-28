@@ -2,6 +2,7 @@ import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { selectVillageIdByTileIdQuery } from '../../../queries/village-queries';
+import { insertEvents } from '../../../utils/insert-events';
 import {
   getMarketplaceVillage,
   getMerchantAmount,
@@ -29,6 +30,31 @@ const resolveResourceTransfer: Resolver<GameEvent<'resourceTransfer'>> = (
     repeatResources,
     resolvesAt,
   } = event;
+
+  const disbandAfterDelivery = event.onArrival === 'deliverAndDisband';
+  const affectedTileIds = [originTileId, targetTileId];
+
+  if (event.onArrival === 'disband') {
+    return { affectedVillageIds: [], affectedTileIds };
+  }
+
+  if (event.onArrival === 'returnWithCargo') {
+    // The cargo was paid for at departure. A new shipment would charge it again.
+    const { onArrival, ...outbound } = event;
+    const returning: GameEvent<'resourceTransfer'> = {
+      ...outbound,
+      originTileId: targetTileId,
+      targetTileId: originTileId,
+      targetVillageId: villageId,
+      startsAt: resolvesAt,
+      resolvesAt: resolvesAt + event.duration,
+      repeatRemaining: 0,
+    };
+
+    insertEvents(database, [returning]);
+
+    return { affectedVillageIds: [villageId], affectedTileIds };
+  }
 
   if (getTotalResourceAmount(resources) === 0) {
     if (repeatRemaining > 0) {
@@ -85,6 +111,11 @@ const resolveResourceTransfer: Resolver<GameEvent<'resourceTransfer'>> = (
     resources.wheat,
   ]);
 
+  // A loaded transfer back to its own village is a refund, not a fresh delivery.
+  if (targetVillageId === villageId) {
+    return { affectedVillageIds: [villageId], affectedTileIds };
+  }
+
   const playerVillageIds = database.selectValues({
     sql: `
       SELECT id FROM villages
@@ -92,7 +123,7 @@ const resolveResourceTransfer: Resolver<GameEvent<'resourceTransfer'>> = (
         AND player_id = $player_id;
     `,
     bind: {
-      $origin_village_id: villageId,
+      $origin_village_id: disbandAfterDelivery ? null : villageId,
       $target_village_id: targetVillageId,
       $player_id: PLAYER_ID,
     },
@@ -125,6 +156,10 @@ const resolveResourceTransfer: Resolver<GameEvent<'resourceTransfer'>> = (
       targetTileId,
       resources,
     });
+  }
+
+  if (disbandAfterDelivery) {
+    return { affectedVillageIds: [targetVillageId], affectedTileIds };
   }
 
   createEvents<'resourceTransfer'>(database, {
