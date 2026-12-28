@@ -100,18 +100,20 @@ const escapeXml = (s: string): string => {
     .replaceAll("'", '&apos;');
 };
 
+type RssItem = {
+  id: string;
+  title: string;
+  link: string;
+  description: string;
+  pubDate: Date;
+};
+
 export const toRssXml = (options: {
   title: string;
   link: string; // absolute site link
   description: string;
   language?: string;
-  items: {
-    id: string;
-    title: string;
-    link: string;
-    description: string;
-    pubDate: Date;
-  }[];
+  items: RssItem[];
 }): string => {
   const { title, link, description, language, items } = options;
   const lastBuildDate = items[0]?.pubDate ?? new Date();
@@ -223,22 +225,10 @@ export const buildItemsFromChangelog = (
   entries: ChangelogEntry[],
   baseUrl: string,
   maxItems = 20,
-): {
-  id: string;
-  title: string;
-  link: string;
-  description: string;
-  pubDate: Date;
-}[] => {
+): RssItem[] => {
   // Use shared makeSectionId for consistency across renderer and feeds
 
-  const items: {
-    id: string;
-    title: string;
-    link: string;
-    description: string;
-    pubDate: Date;
-  }[] = [];
+  const items: RssItem[] = [];
 
   for (const entry of entries) {
     // Build one feed item per release, bundling all groups inside the description

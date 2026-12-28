@@ -76,19 +76,20 @@ type Add<Left extends number, Right extends number> = [
 ]['length'] &
   number;
 
+type WeightedEntry = Pick<LootTableEntry<LootTableResult>, 'percentage'>;
+
 type SumPercentages<
-  Entries extends readonly { percentage: number }[],
+  Entries extends readonly WeightedEntry[],
   Total extends number = 0,
 > = Entries extends readonly [
-  infer Head extends { percentage: number },
-  ...infer Tail extends readonly { percentage: number }[],
+  infer Head extends WeightedEntry,
+  ...infer Tail extends readonly WeightedEntry[],
 ]
   ? SumPercentages<Tail, Add<Total, Head['percentage']>>
   : Total;
 
-type TotalPercentageAtMost100<
-  Entries extends readonly { percentage: number }[],
-> = TupleOf<101>[SumPercentages<Entries>] extends undefined ? never : unknown;
+type TotalPercentageAtMost100<Entries extends readonly WeightedEntry[]> =
+  TupleOf<101>[SumPercentages<Entries>] extends undefined ? never : unknown;
 
 export const defineLootTable = <
   const Entries extends readonly LootTableEntry<LootTableResult>[],
