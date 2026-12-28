@@ -63,6 +63,7 @@ const AbandonVillageConfirmation = ({
         [playerVillagesCacheKey],
         [unitResearchCacheKey, villageId],
         [eventsCacheKey, 'unitResearch', villageId],
+        [eventsCacheKey, 'unitImprovement', villageId],
         [villageRankingsCacheKey],
         [tilesCacheKey],
       ]);
@@ -83,14 +84,16 @@ const AbandonVillageConfirmation = ({
         open={isOpen}
         title={title}
         description={t(
-          'This will delete all completed Academy research and cancel pending research in this village. The village will remain on the map.',
+          'This will delete Academy research and cancel pending Academy research and Smithy improvements in this village. Completed Smithy improvements and the village itself will remain.',
         )}
-        confirmLabel={t('Delete Academy research')}
+        confirmLabel={t('Delete research and cancel queues')}
         confirmDisabled={isPending}
         onClose={closeModal}
         onConfirm={() => abandonVillage()}
       />
-      {isError && <Alert>{t('Could not delete Academy research.')}</Alert>}
+      {isError && (
+        <Alert>{t('Could not delete research and cancel queues.')}</Alert>
+      )}
     </>
   );
 };

@@ -11,6 +11,7 @@ import {
   createBuildingDestructionEventMock,
   createBuildingLevelChangeEventMock,
   createTroopTrainingEventMock,
+  createUnitImprovementEventMock,
   createUnitResearchEventMock,
 } from '@pillage-first/mocks/event';
 import { buildingIdSchema } from '@pillage-first/types/models/building';
@@ -131,6 +132,53 @@ describe('village-controllers', () => {
           schema: villageSchema.shape.id,
         }),
       ).toEqual([home.id]);
+    });
+
+    test('cancels only the abandoned village’s Smithy queue and preserves completed improvements', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+      database.exec({
+        sql: `
+          INSERT INTO unit_improvements (player_id, unit_id, level)
+          SELECT $player, id, 3 FROM unit_ids WHERE unit = 'IMPERIAN'
+          ON CONFLICT(player_id, unit_id) DO UPDATE SET level = excluded.level
+        `,
+        bind: { $player: PLAYER_ID },
+      });
+      insertEvents(database, [
+        createUnitImprovementEventMock({
+          villageId: target.id,
+          unitId: 'IMPERIAN',
+        }),
+        createUnitImprovementEventMock({
+          villageId: target.id,
+          unitId: 'PRAETORIAN',
+        }),
+        createUnitImprovementEventMock({
+          villageId: home.id,
+          unitId: 'LEGIONNAIRE',
+        }),
+      ]);
+
+      abandonVillage(database, request(target.id));
+
+      expect(
+        database.selectValues({
+          sql: "SELECT village_id FROM events WHERE type = 'unitImprovement'",
+          schema: villageSchema.shape.id,
+        }),
+      ).toEqual([home.id]);
+      expect(
+        database.selectValue({
+          sql: `
+          SELECT level FROM unit_improvements
+          WHERE player_id = $player AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'IMPERIAN')
+        `,
+          bind: { $player: PLAYER_ID },
+          schema: z.number(),
+        }),
+      ).toBe(3);
     });
 
     test('validates an owned village without deleting it when another exists', async () => {
