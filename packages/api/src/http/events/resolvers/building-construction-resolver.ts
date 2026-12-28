@@ -1,6 +1,7 @@
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import {
   assessBuildingConstructionRequirements,
+  canAffordBuildingLevelChange,
   createBuildingPlaceholder,
   isBuildingQueueFull,
 } from '../../../utils/buildings';
@@ -20,6 +21,17 @@ const resolveBuildingConstruction: Resolver<
     startsAt,
   } = args;
 
+  const result = {
+    affectedVillageIds: [villageId],
+    affectedTileIds: [getVillageTileId(database, villageId)],
+  };
+
+  // Throwing would roll this event back and leave it due forever, which stops
+  // the scheduler from resolving anything after it. Drop the event instead.
+  if (!canAffordBuildingLevelChange(database, args, startsAt)) {
+    return result;
+  }
+
   createBuildingPlaceholder(database, villageId, buildingFieldId, buildingId);
 
   createEvents<'buildingLevelChange'>(database, {
@@ -32,16 +44,13 @@ const resolveBuildingConstruction: Resolver<
     type: 'buildingLevelChange',
   });
 
-  return {
-    affectedVillageIds: [villageId],
-    affectedTileIds: [getVillageTileId(database, villageId)],
-  };
+  return result;
 };
 
 export const buildingConstructionResolver =
   defineEventResolver<'buildingConstruction'>(
     (database, event) => ({
-      validate: () => {
+      validate: (now) => {
         const { villageId, buildingFieldId, buildingId } = event;
 
         if (isBuildingQueueFull(database, villageId, buildingFieldId)) {
@@ -80,6 +89,12 @@ export const buildingConstructionResolver =
 
         if (!canBuild) {
           return ['Building requirements are not met'];
+        }
+
+        // The cost is charged by the follow-up level change event, so it has to
+        // be checked here for the request itself to be rejected.
+        if (!canAffordBuildingLevelChange(database, event, now)) {
+          return ['Not enough resources'];
         }
 
         return [];
