@@ -10,12 +10,7 @@ import { villageSchema } from '@pillage-first/types/models/village';
 import { numberSchema } from '../../../utils/zod/primitive-schemas';
 
 // DB row shape — do not camelCase here; mapping happens in controller mappers
-export const getPlayerRankingsRowSchema = z.strictObject({
-  id: playerSchema.shape.id,
-  name: playerSchema.shape.name,
-  slug: playerSchema.shape.slug,
-  tribe: tribeSchema,
-  faction: factionSchema,
+export const getPlayerRankingsRowSchema = playerSchema.extend({
   total_population: playerRankingItemDtoSchema.shape.totalPopulation,
   village_count: numberSchema,
 });
@@ -37,10 +32,10 @@ export const playersStatsRowSchema = z.strictObject({
   player_count: numberSchema,
 });
 
-export const villagesStatsRowSchema = z.strictObject({
-  tribe: tribeSchema,
-  faction: factionSchema,
-  village_count: numberSchema,
+export const villagesStatsRowSchema = getPlayerRankingsRowSchema.pick({
+  tribe: true,
+  faction: true,
+  village_count: true,
 });
 
 export const getServerOverviewStatisticsRowSchema = z.strictObject({

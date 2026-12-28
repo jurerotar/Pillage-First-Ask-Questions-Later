@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { coordinatesSchema } from '../models/coordinates';
+import { playerSchema } from '../models/player';
 import { resourceSchema } from '../models/resource';
 import { oasisBonusTypeSchema } from '../models/tile';
-
 export const oasisDtoSchema = z.strictObject({
   id: z.number(),
   coordinates: coordinatesSchema,
@@ -13,19 +13,8 @@ export const oasisDtoSchema = z.strictObject({
 
 export const occupiableOasisDtoSchema = z.strictObject({
   oasis: oasisDtoSchema,
-  village: z
-    .strictObject({
-      id: villageSchema.shape.id,
-      name: villageSchema.shape.name,
-      slug: villageSchema.shape.slug,
-      coordinates: villageSchema.shape.coordinates,
-    })
+  village: villageSchema
+    .pick({ id: true, name: true, slug: true, coordinates: true })
     .nullable(),
-  player: z
-    .strictObject({
-      id: z.number(),
-      name: z.string(),
-      slug: z.string(),
-    })
-    .nullable(),
+  player: playerSchema.pick({ id: true, name: true, slug: true }).nullable(),
 });

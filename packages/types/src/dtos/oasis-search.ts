@@ -1,25 +1,22 @@
 import { z } from 'zod';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { coordinatesSchema } from '../models/coordinates';
-import { resourceSchema } from '../models/resource';
 import { resourceFieldCompositionSchema } from '../models/resource-field-composition';
-import { oasisBonusTypeSchema } from '../models/tile';
 import { natureUnitIdSchema } from '../models/unit';
+import { villageSchema } from '../models/village';
+import { oasisDtoSchema } from './oasis';
 
-export const oasisByBonusSearchResultOasisDtoSchema = z.strictObject({
-  tileId: tileIdSchema,
-  coordinates: coordinatesSchema,
-  resource: resourceSchema,
-  bonusType: oasisBonusTypeSchema,
+const searchOasisSchema = oasisDtoSchema
+  .omit({ id: true })
+  .extend({ tileId: tileIdSchema });
+
+export const oasisByBonusSearchResultOasisDtoSchema = searchOasisSchema.extend({
   isOccupied: z.boolean(),
 });
 
-export const oasisByBonusSearchResultOwnerVillageDtoSchema = z.strictObject({
-  id: z.number(),
-  name: z.string(),
-  slug: z.string().nullable(),
-  coordinates: coordinatesSchema,
-});
+export const oasisByBonusSearchResultOwnerVillageDtoSchema = villageSchema
+  .pick({ id: true, name: true, coordinates: true })
+  .extend({ slug: villageSchema.shape.slug.nullable() });
 
 export const oasisByBonusSearchResultItemDtoSchema = z.strictObject({
   tileId: tileIdSchema,
@@ -30,16 +27,14 @@ export const oasisByBonusSearchResultItemDtoSchema = z.strictObject({
   distance: z.number(),
 });
 
-export const oasisByAnimalsSearchResultItemDtoSchema = z.strictObject({
-  tileId: tileIdSchema,
-  coordinates: coordinatesSchema,
-  resource: resourceSchema,
-  bonusType: oasisBonusTypeSchema,
-  animals: z.array(
-    z.strictObject({
-      unitId: natureUnitIdSchema,
-      amount: z.number(),
-    }),
-  ),
-  distance: z.number(),
-});
+export const oasisByAnimalsSearchResultItemDtoSchema = searchOasisSchema.extend(
+  {
+    animals: z.array(
+      z.strictObject({
+        unitId: natureUnitIdSchema,
+        amount: z.number(),
+      }),
+    ),
+    distance: z.number(),
+  },
+);

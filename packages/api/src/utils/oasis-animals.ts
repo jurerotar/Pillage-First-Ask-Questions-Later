@@ -1,4 +1,5 @@
 import { prngMulberry32 } from 'ts-seedrandom';
+import type { z } from 'zod';
 import { oasisTroopCombinations } from '@pillage-first/game-assets/oasis';
 import type { Resource } from '@pillage-first/types/models/resource';
 import {
@@ -6,6 +7,7 @@ import {
   troopEntries,
 } from '@pillage-first/types/models/troop';
 import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
+import type { oasisPopulationRowSchema } from '../http/controllers/schemas/oasis-schemas';
 
 export const getOasisBaselineTroops = (
   seed: string,
@@ -34,7 +36,7 @@ export const getOasisBaselineTroops = (
 export const getOasisRepopulationTroops = (
   seed: string,
   tileId: number,
-  { resource, clearCount }: { resource: Resource; clearCount: number },
+  { resource, clearCount }: z.infer<typeof oasisPopulationRowSchema>,
 ) => {
   const troops = getOasisBaselineTroops(seed, tileId, resource);
   const multiplier = 1 + 0.1 * clearCount ** 0.8;
