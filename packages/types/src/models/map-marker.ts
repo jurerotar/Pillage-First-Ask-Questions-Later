@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Tile } from './tile';
+import { tileIdSchema } from './tile';
 
 export const mapMarkerIconSchema = z.enum([
   'mapMarker',
@@ -21,11 +21,12 @@ export const mapMarkerColorPresets = [
   '#9333ea',
 ] as const;
 
-export type MapMarkerColor = string;
+export const mapMarkerSchema = z.strictObject({
+  icon: mapMarkerIconSchema,
+  tileId: tileIdSchema,
+  description: z.string(),
+  color: z.string().regex(/^#[\dA-Fa-f]{6}$/u, 'Expected a hex color value'),
+});
 
-export type MapMarker = {
-  tileId: Tile['id'];
-  description: string;
-  color: MapMarkerColor;
-  icon: z.infer<typeof mapMarkerIconSchema>;
-};
+export type MapMarkerColor = MapMarker['color'];
+export type MapMarker = z.infer<typeof mapMarkerSchema>;

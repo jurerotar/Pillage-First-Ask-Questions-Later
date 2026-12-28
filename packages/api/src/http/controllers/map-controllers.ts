@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import {
-  mapMarkerDtoSchema,
   mapTileDtoSchema,
   mapTileOasisBonusDtoSchema,
-  mapTileTroopDtoSchema,
 } from '@pillage-first/types/dtos/map';
+import { troopDtoSchema } from '@pillage-first/types/dtos/troop';
+import { mapMarkerSchema } from '@pillage-first/types/models/map-marker';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { calculateGridLayout } from '@pillage-first/utils/map';
 import { getServer } from '../../cache/server-cache';
@@ -25,7 +25,6 @@ import {
 } from './mappers/map-mapper';
 import {
   getMapMarkersSchema,
-  getTileOasisBonusesSchema,
   getTilesJsonSchema,
   type getTilesSchema,
   getTileTroopsSchema,
@@ -33,7 +32,7 @@ import {
 
 export const getMapMarkers = createController('/me/map-markers', {
   summary: 'Get map markers',
-  response: z.array(mapMarkerDtoSchema),
+  response: z.array(mapMarkerSchema),
 })(({ database, context: { playerId } }) => {
   const rows = database.selectObjects({
     sql: selectPlayerMapMarkersQuery,
@@ -48,12 +47,7 @@ export const getMapMarkers = createController('/me/map-markers', {
 
 export const addMapMarker = createController('/me/map-markers', 'post', {
   summary: 'Add map marker',
-  requestBody: z.strictObject({
-    tileId: tileIdSchema,
-    description: z.string(),
-    color: mapMarkerDtoSchema.shape.color,
-    icon: mapMarkerDtoSchema.shape.icon,
-  }),
+  requestBody: mapMarkerSchema,
 })(
   ({
     database,
@@ -136,7 +130,7 @@ export const getTileTroops = createController('/tiles/:tileId/troops', {
       tileId: z.coerce.number().pipe(tileIdSchema),
     }),
   },
-  response: z.array(mapTileTroopDtoSchema),
+  response: z.array(troopDtoSchema),
 })(({ database, path: { tileId } }) => {
   const rows = database.selectObjects({
     sql: selectTileTroopsQuery,
@@ -163,7 +157,7 @@ export const getTileOasisBonuses = createController('/tiles/:tileId/bonuses', {
     bind: {
       $tile_id: tileId,
     },
-    schema: getTileOasisBonusesSchema,
+    schema: mapTileOasisBonusDtoSchema,
   });
 
   return rows.map(mapTileOasisBonus);

@@ -1,13 +1,12 @@
 import type { z } from 'zod';
 import type {
-  mapMarkerDtoSchema,
   mapTileDtoSchema,
   mapTileOasisBonusDtoSchema,
-  mapTileTroopDtoSchema,
 } from '@pillage-first/types/dtos/map';
+import type { troopDtoSchema } from '@pillage-first/types/dtos/troop';
+import type { mapMarkerSchema } from '@pillage-first/types/models/map-marker';
 import type {
   getMapMarkersSchema,
-  getTileOasisBonusesSchema,
   getTilesSchema,
   getTileTroopsSchema,
 } from '../schemas/map-schemas';
@@ -69,7 +68,7 @@ export const mapTile = (
 
 export const mapTileTroop = (
   row: z.infer<typeof getTileTroopsSchema>,
-): z.infer<typeof mapTileTroopDtoSchema> => {
+): z.infer<typeof troopDtoSchema> => {
   return {
     unitId: row.unit_id,
     amount: row.amount,
@@ -79,7 +78,7 @@ export const mapTileTroop = (
 };
 
 export const mapTileOasisBonus = (
-  row: z.infer<typeof getTileOasisBonusesSchema>,
+  row: z.infer<typeof mapTileOasisBonusDtoSchema>,
 ): z.infer<typeof mapTileOasisBonusDtoSchema> => {
   return {
     resource: row.resource,
@@ -89,7 +88,7 @@ export const mapTileOasisBonus = (
 
 export const mapMarker = (
   row: z.infer<typeof getMapMarkersSchema>,
-): z.infer<typeof mapMarkerDtoSchema> => {
+): z.infer<typeof mapMarkerSchema> => {
   return {
     icon: row.icon,
     tileId: row.tile_id,

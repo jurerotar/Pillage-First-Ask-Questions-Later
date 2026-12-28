@@ -12,6 +12,9 @@
     "directory": "packages/types"
   },
   "exports": {
+    "./dtos/troop": {
+      "default": "./src/dtos/troop.ts"
+    },
     "./dtos/combat": {
       "default": "./src/dtos/combat.ts"
     },

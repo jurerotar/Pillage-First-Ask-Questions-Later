@@ -1,9 +1,8 @@
 import { z } from 'zod';
 import { coordinatesSchema } from '@pillage-first/types/models/coordinates';
 import { factionSchema } from '@pillage-first/types/models/faction';
-import { mapMarkerIconSchema } from '@pillage-first/types/models/map-marker';
+import { mapMarkerSchema } from '@pillage-first/types/models/map-marker';
 import { playerSchema } from '@pillage-first/types/models/player';
-import { resourceSchema } from '@pillage-first/types/models/resource';
 import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
 import {
   oasisBonusTypeSchema,
@@ -84,14 +83,8 @@ export const getTileTroopsSchema = z.strictObject({
   source_tile_id: tileIdSchema,
 });
 
-export const getTileOasisBonusesSchema = z.strictObject({
-  resource: resourceSchema,
-  bonus: numberSchema,
-});
-
-export const getMapMarkersSchema = z.strictObject({
-  icon: mapMarkerIconSchema,
-  tile_id: tileIdSchema,
-  description: z.string(),
-  color: z.string().regex(/^#[\dA-Fa-f]{6}$/u),
-});
+export const getMapMarkersSchema = mapMarkerSchema
+  .omit({ tileId: true })
+  .extend({
+    tile_id: mapMarkerSchema.shape.tileId,
+  });

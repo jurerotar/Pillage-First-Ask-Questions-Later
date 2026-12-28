@@ -36,7 +36,7 @@ export const baseTileSchema = z.strictObject({
   ownerVillage: tileVillageSchema.nullable(),
 });
 
-const baseOccupiableTileSchema = z.strictObject({
+export const baseOccupiableTileSchema = z.strictObject({
   ...baseTileSchema.shape,
   type: z.literal('free'),
   attributes: z.strictObject({
@@ -56,7 +56,7 @@ const unoccupiedOccupiableTileSchema = z.strictObject({
   ownerVillage: z.literal(null),
 });
 
-const baseOasisTileSchema = z.strictObject({
+export const baseOasisTileSchema = z.strictObject({
   ...baseTileSchema.shape,
   type: z.literal('oasis'),
   attributes: z.strictObject({
