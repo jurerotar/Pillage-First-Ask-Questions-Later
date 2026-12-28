@@ -94,7 +94,7 @@ export const abandonVillage = createController(
       throw new Error('Cannot abandon your last village');
     }
 
-    cleanUpVillage(tx, villageId);
+    cleanUpVillage(tx, villageId, Date.now());
   });
 });
 

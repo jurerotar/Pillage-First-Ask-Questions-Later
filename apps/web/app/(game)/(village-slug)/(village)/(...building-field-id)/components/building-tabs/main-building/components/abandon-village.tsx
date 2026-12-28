@@ -12,12 +12,17 @@ import { useGameNavigation } from 'app/(game)/(village-slug)/hooks/routes/use-ga
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
 import {
   currentVillageCacheKey,
+  effectsCacheKey,
   eventsCacheKey,
   playerVillagesCacheKey,
+  sentReinforcementsCacheKey,
   tilesCacheKey,
+  tileTroopsCacheKey,
   unitResearchCacheKey,
   villageListingCacheKey,
   villageRankingsCacheKey,
+  villageTroopsCacheKey,
+  villageUnitCountCacheKey,
   woundedTroopsCacheKey,
 } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
@@ -67,6 +72,11 @@ const AbandonVillageConfirmation = ({
         [eventsCacheKey, 'unitImprovement', villageId],
         [eventsCacheKey, 'troopTraining', villageId],
         [woundedTroopsCacheKey, villageId],
+        [effectsCacheKey],
+        [tileTroopsCacheKey],
+        [villageTroopsCacheKey],
+        [villageUnitCountCacheKey],
+        [sentReinforcementsCacheKey],
         [villageRankingsCacheKey],
         [tilesCacheKey],
       ]);
@@ -87,7 +97,7 @@ const AbandonVillageConfirmation = ({
         open={isOpen}
         title={title}
         description={t(
-          'This will remove all wounded troops and Academy research from this village. It will also cancel pending research, Smithy improvements, troop training and healing. Completed Smithy improvements and the village itself will remain.',
+          'This will remove this village’s wounded troops, Academy research and all its troops stationed here, in other villages or at oases. It will also cancel pending research, Smithy improvements, troop training and healing. Completed Smithy improvements and the village itself will remain.',
         )}
         confirmLabel={t('Confirm village cleanup')}
         confirmDisabled={isPending}

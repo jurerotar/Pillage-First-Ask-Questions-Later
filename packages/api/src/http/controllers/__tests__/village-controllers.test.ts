@@ -4,6 +4,7 @@ import {
   createTestVillage,
   getTestVillage,
   prepareTestDatabase,
+  prepareTestOasisWithAnimals,
   setTestWoundedTroopAmount,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
@@ -20,11 +21,16 @@ import { effectIdSchema } from '@pillage-first/types/models/effect';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
 import { insertEvents } from '../../../utils/insert-events';
+import { addTroops } from '../../../utils/troops';
 import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,
 } from '../../../utils/zod/event-schemas';
 import { resolveEvent } from '../../events/resolve-event';
+import {
+  getTroopWheatProductionEffectValue,
+  setTroopWheatProductionEffectValue,
+} from '../../events/resolvers/__tests__/troop-movement-helpers';
 import { getTrapperCageStats } from '../trapper-controllers';
 import {
   abandonVillage,
@@ -251,6 +257,60 @@ describe('village-controllers', () => {
         });
       expect(woundedAmounts(target.id)).toEqual([]);
       expect(woundedAmounts(home.id)).toEqual([7]);
+    });
+
+    test('removes troops by origin and reduces upkeep where they were fed', async () => {
+      using database = await prepareTestDatabase();
+      const host = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village', {
+        resourceSite: { updatedAt: Date.now() },
+      });
+      const oasis = prepareTestOasisWithAnimals(database, 'RAT', 4);
+      addTroops(database, target.tileId, target.tileId, { LEGIONNAIRE: 5 });
+      addTroops(database, oasis, target.tileId, { EQUITES_IMPERATORIS: 2 });
+      addTroops(database, host.tileId, target.tileId, {
+        LEGIONNAIRE: 2,
+        EQUITES_IMPERATORIS: 1,
+      });
+      addTroops(database, target.tileId, host.tileId, {
+        LEGIONNAIRE: 4,
+        EQUITES_IMPERATORIS: 1,
+      });
+
+      // Home pays 5 for idle troops, 6 for oasis troops and 7 for incoming reinforcements.
+      database.exec({
+        sql: `
+          INSERT INTO effects (effect_id, value, type_id, scope_id, source_id, tile_id, source_specifier)
+          SELECT effect_id, 18, type_id, scope_id, source_id, $target, source_specifier
+          FROM effects WHERE tile_id = $host
+            AND source_id = (SELECT id FROM effect_source_ids WHERE source = 'troops')
+            AND effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
+        `,
+        bind: { $target: target.tileId, $host: host.tileId },
+      });
+      const hostUpkeep = getTroopWheatProductionEffectValue(database, host.id);
+      setTroopWheatProductionEffectValue(database, host.id, hostUpkeep + 5);
+
+      abandonVillage(database, request(target.id));
+
+      expect(
+        database.selectValue({
+          sql: 'SELECT COUNT(*) FROM troops WHERE source_tile_id = $source',
+          bind: { $source: target.tileId },
+          schema: z.number(),
+        }),
+      ).toBe(0);
+      expect(
+        database.selectValues({
+          sql: 'SELECT amount FROM troops WHERE tile_id IN ($target, $oasis) ORDER BY amount',
+          bind: { $target: target.tileId, $oasis: oasis },
+          schema: z.number(),
+        }),
+      ).toEqual([1, 4, 4]);
+      expect(getTroopWheatProductionEffectValue(database, target.id)).toBe(7);
+      expect(getTroopWheatProductionEffectValue(database, host.id)).toBe(
+        hostUpkeep,
+      );
     });
 
     test('validates an owned village without deleting it when another exists', async () => {
