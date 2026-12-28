@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  createTestVillage,
+  getTestVillage,
+  prepareTestDatabase,
+} from '@pillage-first/api/testing';
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import {
   createBuildingConstructionEventMock,
   createBuildingDestructionEventMock,
@@ -17,6 +22,7 @@ import {
 } from '../../../utils/zod/event-schemas';
 import { getTrapperCageStats } from '../trapper-controllers';
 import {
+  abandonVillage,
   getGatherersHutExpeditions,
   getOccupiableOasisInRange,
   getVillageBySlug,
@@ -25,6 +31,47 @@ import {
 import { createControllerArgs } from './utils/controller-args';
 
 describe('village-controllers', () => {
+  describe('abandonVillage', () => {
+    const request = (villageId: number) =>
+      createControllerArgs<'/villages/:villageId', 'delete'>({
+        path: { villageId },
+      });
+
+    test('rejects the player’s only village', async () => {
+      using database = await prepareTestDatabase();
+      const { id } = getTestVillage(database);
+      expect(() => abandonVillage(database, request(id))).toThrow(
+        'Cannot abandon your last village',
+      );
+    });
+
+    test('rejects a village belonging to another player', async () => {
+      using database = await prepareTestDatabase();
+      createTestVillage(database, 'Second village');
+      const id = database.selectValue({
+        sql: 'SELECT id FROM villages WHERE player_id <> $player_id LIMIT 1',
+        bind: { $player_id: PLAYER_ID },
+        schema: villageSchema.shape.id,
+      })!;
+      expect(() => abandonVillage(database, request(id))).toThrow(
+        'Village does not belong to player',
+      );
+    });
+
+    test('validates an owned village without deleting it when another exists', async () => {
+      using database = await prepareTestDatabase();
+      const { id } = createTestVillage(database, 'Second village');
+      abandonVillage(database, request(id));
+      expect(
+        database.selectValue({
+          sql: 'SELECT player_id FROM villages WHERE id = $id',
+          bind: { $id: id },
+          schema: villageSchema.shape.playerId,
+        }),
+      ).toBe(PLAYER_ID);
+    });
+  });
+
   test('getVillageBySlug should return village details by slug', async () => {
     using database = await prepareTestDatabase();
 

@@ -149,6 +149,7 @@ import {
 import { getUnitImprovements } from './controllers/unit-improvement-controllers';
 import { getResearchedUnits } from './controllers/unit-research-controllers';
 import {
+  abandonVillage,
   getGatherersHutExpeditions,
   getOccupiableOasisInRange,
   getVillageBySlug,
@@ -254,6 +255,7 @@ export const apiRoutes = [
   createRoute(getVillageEvents),
   createRoute(getVillageEventsByType),
   createRoute(renameVillage),
+  createRoute(abandonVillage),
   createRoute(relocateReinforcements),
   createRoute(returnReinforcements),
   createRoute(relocateSentReinforcements),
