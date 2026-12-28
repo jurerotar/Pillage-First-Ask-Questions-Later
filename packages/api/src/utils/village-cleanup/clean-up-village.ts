@@ -46,9 +46,17 @@ export const deleteUnitResearch = (database: DbFacade, villageId: number) => {
   });
 };
 
+export const deleteWoundedTroops = (database: DbFacade, villageId: number) => {
+  database.exec({
+    sql: 'DELETE FROM wounded_troops WHERE village_id = $village_id',
+    bind: { $village_id: villageId },
+  });
+};
+
 export const cleanUpVillage = (database: DbFacade, villageId: number) => {
   cancelUnitResearchEvents(database, villageId);
   cancelUnitImprovementEvents(database, villageId);
   cancelTroopTrainingEvents(database, villageId);
   deleteUnitResearch(database, villageId);
+  deleteWoundedTroops(database, villageId);
 };

@@ -4,6 +4,7 @@ import {
   createTestVillage,
   getTestVillage,
   prepareTestDatabase,
+  setTestWoundedTroopAmount,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import {
@@ -229,6 +230,27 @@ describe('village-controllers', () => {
           schema: z.number(),
         }),
       ).toEqual([1]);
+    });
+
+    test('removes all wounded units only from the abandoned village', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+      const now = Date.now();
+      setTestWoundedTroopAmount(database, target.id, 'LEGIONNAIRE', 5, now);
+      setTestWoundedTroopAmount(database, target.id, 'IMPERIAN', 3, now);
+      setTestWoundedTroopAmount(database, home.id, 'LEGIONNAIRE', 7, now);
+
+      abandonVillage(database, request(target.id));
+
+      const woundedAmounts = (id: number) =>
+        database.selectValues({
+          sql: 'SELECT amount FROM wounded_troops WHERE village_id = $id',
+          bind: { $id: id },
+          schema: z.number(),
+        });
+      expect(woundedAmounts(target.id)).toEqual([]);
+      expect(woundedAmounts(home.id)).toEqual([7]);
     });
 
     test('validates an owned village without deleting it when another exists', async () => {

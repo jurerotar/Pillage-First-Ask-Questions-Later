@@ -18,6 +18,7 @@ import {
   unitResearchCacheKey,
   villageListingCacheKey,
   villageRankingsCacheKey,
+  woundedTroopsCacheKey,
 } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { Text } from 'app/components/text';
@@ -65,6 +66,7 @@ const AbandonVillageConfirmation = ({
         [eventsCacheKey, 'unitResearch', villageId],
         [eventsCacheKey, 'unitImprovement', villageId],
         [eventsCacheKey, 'troopTraining', villageId],
+        [woundedTroopsCacheKey, villageId],
         [villageRankingsCacheKey],
         [tilesCacheKey],
       ]);
@@ -85,16 +87,14 @@ const AbandonVillageConfirmation = ({
         open={isOpen}
         title={title}
         description={t(
-          'This will delete Academy research and cancel all pending research, Smithy improvements, troop training and healing in this village. Completed Smithy improvements and the village itself will remain.',
+          'This will remove all wounded troops and Academy research from this village. It will also cancel pending research, Smithy improvements, troop training and healing. Completed Smithy improvements and the village itself will remain.',
         )}
-        confirmLabel={t('Delete research and cancel queues')}
+        confirmLabel={t('Confirm village cleanup')}
         confirmDisabled={isPending}
         onClose={closeModal}
         onConfirm={() => abandonVillage()}
       />
-      {isError && (
-        <Alert>{t('Could not delete research and cancel queues.')}</Alert>
-      )}
+      {isError && <Alert>{t('Could not complete village cleanup.')}</Alert>}
     </>
   );
 };
