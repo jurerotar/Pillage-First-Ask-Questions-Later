@@ -5,15 +5,12 @@ import type {
 } from '@pillage-first/types/models/effect';
 import type {
   ArtifactId,
+  ArtifactRarity,
   HeroEquipmentItem,
   HeroItem,
 } from '@pillage-first/types/models/hero-item';
 
 // All artifacts begin with the 10_ prefix
-type ArtifactRarity = Extract<
-  HeroItem['rarity'],
-  'common' | 'uncommon' | 'rare'
->;
 
 type ArtifactTier = {
   rarity: ArtifactRarity;

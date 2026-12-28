@@ -1,23 +1,22 @@
 import { z } from 'zod';
+import { resourceSchema } from './resource';
 import { tileIdSchema } from './tile';
 
 export const heroResourceToProduceSchema = z.enum([
-  'wood',
-  'clay',
-  'iron',
-  'wheat',
+  ...resourceSchema.options,
   'shared',
 ]);
 
 export type HeroResourceToProduce = z.infer<typeof heroResourceToProduceSchema>;
 
+export const heroMovementTypeSchema = z.enum(['adventure', 'travel']);
 export const heroStatusSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.enum(['stationed', 'reinforcing']),
     tileId: tileIdSchema,
   }),
   z.strictObject({
-    type: z.enum(['adventure', 'travel']),
+    type: heroMovementTypeSchema,
     endsAt: z.number(),
   }),
   z.strictObject({

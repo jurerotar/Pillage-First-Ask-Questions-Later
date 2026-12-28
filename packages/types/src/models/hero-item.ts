@@ -1,20 +1,13 @@
 import { z } from 'zod';
 import type { Effect } from './effect';
+import type { HeroLoadoutSlot } from './hero-loadout';
+import type { Resource } from './resource';
 
 export type HeroItemRarity = 'common' | 'uncommon' | 'rare' | 'epic';
 
 type HeroItemCategory = 'consumable' | 'currency' | 'wearable' | 'artifact';
 
-export type HeroItemSlot =
-  | 'head'
-  | 'torso'
-  | 'legs'
-  | 'boots'
-  | 'right-hand'
-  | 'left-hand'
-  | 'horse'
-  | 'consumable'
-  | 'non-equipable';
+export type HeroItemSlot = HeroLoadoutSlot | 'non-equipable';
 
 type UppercaseHeroItemRarity<
   Item extends string,
@@ -33,20 +26,21 @@ type HeroConsumableItemId =
   | 'ADVENTURE_MAP'
   | 'LOYALTY_SEAL';
 
-type ArtifactRarity = Uppercase<
-  Extract<HeroItemRarity, 'common' | 'uncommon' | 'rare'>
+export type ArtifactRarity = Extract<
+  HeroItemRarity,
+  'common' | 'uncommon' | 'rare'
 >;
 
-type ResourceArtifactResource = 'WOOD' | 'CLAY' | 'IRON' | 'WHEAT';
+type ResourceArtifactResource = Uppercase<Resource>;
 
 type ResourceArtifactId =
-  `${ArtifactRarity}_ARTIFACT_${ResourceArtifactResource}_PRODUCTION${'' | '_BONUS'}`;
+  `${Uppercase<ArtifactRarity>}_ARTIFACT_${ResourceArtifactResource}_PRODUCTION${'' | '_BONUS'}`;
 
 type MilitaryArtifactId =
-  `${ArtifactRarity}_ARTIFACT_${'TROOP_TRAINING_REDUCTION' | 'UNIT_SPEED' | 'UNIT_SPEED_AFTER_20_FIELDS'}`;
+  `${Uppercase<ArtifactRarity>}_ARTIFACT_${'TROOP_TRAINING_REDUCTION' | 'UNIT_SPEED' | 'UNIT_SPEED_AFTER_20_FIELDS'}`;
 
 type CivilArtifactId =
-  `${ArtifactRarity}_ARTIFACT_${'BUILD_TIME_REDUCTION' | 'CRANNY_CAPACITY' | 'REVEALED_INCOMING_TROOPS' | 'MERCHANT_CAPACITY' | 'UNIT_IMPROVEMENT_DURATION'}`;
+  `${Uppercase<ArtifactRarity>}_ARTIFACT_${'BUILD_TIME_REDUCTION' | 'CRANNY_CAPACITY' | 'REVEALED_INCOMING_TROOPS' | 'MERCHANT_CAPACITY' | 'UNIT_IMPROVEMENT_DURATION'}`;
 
 export type ArtifactId =
   ResourceArtifactId | MilitaryArtifactId | CivilArtifactId;

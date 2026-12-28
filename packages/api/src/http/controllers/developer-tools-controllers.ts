@@ -3,6 +3,7 @@ import { calculateHeroLevel } from '@pillage-first/game-assets/utils/hero';
 import { developerSettingsSchema } from '@pillage-first/types/models/developer-settings';
 import type { GameEventType } from '@pillage-first/types/models/game-event';
 import { heroSchema } from '@pillage-first/types/models/hero';
+import { heroItemAmountSchema } from '@pillage-first/types/models/hero-loadout';
 import { resourceSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import {
@@ -185,10 +186,7 @@ export const spawnHeroItem = createController(
         heroId: z.coerce.number(),
       }),
     },
-    requestBody: z.strictObject({
-      itemId: numberSchema,
-      amount: numberSchema,
-    }),
+    requestBody: heroItemAmountSchema,
   },
 )(({ database, body: { itemId, amount }, path: { heroId } }) => {
   database.exec({

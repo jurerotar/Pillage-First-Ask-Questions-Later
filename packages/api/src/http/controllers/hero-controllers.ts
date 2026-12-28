@@ -14,7 +14,11 @@ import {
   heroSchema,
 } from '@pillage-first/types/models/hero';
 import { heroAdventuresSchema } from '@pillage-first/types/models/hero-adventures';
-import { heroLoadoutSlotSchema } from '@pillage-first/types/models/hero-loadout';
+import {
+  heroItemAmountSchema,
+  heroLoadoutSchema,
+  heroLoadoutSlotSchema,
+} from '@pillage-first/types/models/hero-loadout';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
@@ -233,16 +237,18 @@ export const startHeroAdventure = createController(
   });
 });
 
+const attributePointsSchema = numberSchema.int().min(0).max(100);
+
 export const changeHeroAttributes = createController(
   '/me/hero/attributes',
   'patch',
   {
     summary: 'Change hero attributes',
     requestBody: z.strictObject({
-      attackPower: numberSchema.int().min(0).max(100),
-      resourceProduction: numberSchema.int().min(0).max(100),
-      attackBonus: numberSchema.int().min(0).max(100),
-      defenceBonus: numberSchema.int().min(0).max(100),
+      attackPower: attributePointsSchema,
+      resourceProduction: attributePointsSchema,
+      attackBonus: attributePointsSchema,
+      defenceBonus: attributePointsSchema,
     }),
     response: heroProductionUpdateDtoSchema,
   },
@@ -438,9 +444,7 @@ export const equipHeroItem = createController(
   'patch',
   {
     summary: 'Equip hero item',
-    requestBody: z.strictObject({
-      itemId: numberSchema,
-      slot: heroLoadoutSlotSchema,
+    requestBody: heroLoadoutSchema.extend({
       amount: z.int().positive(),
     }),
   },
@@ -611,10 +615,7 @@ export const unequipHeroItem = createController(
 
 export const useHeroItem = createController('/me/hero/item', 'post', {
   summary: 'Use hero item',
-  requestBody: z.strictObject({
-    itemId: numberSchema,
-    amount: numberSchema,
-  }),
+  requestBody: heroItemAmountSchema,
 })(({ database, context: { playerId }, body: { itemId, amount } }) => {
   database.transaction(() => {
     const heroId = database.selectValue({

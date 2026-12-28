@@ -8,6 +8,7 @@ import {
   heroProductionUpdateDtoSchema,
 } from '@pillage-first/types/dtos/hero';
 import {
+  heroMovementTypeSchema,
   heroResourceToProduceSchema,
   heroSchema,
 } from '@pillage-first/types/models/hero';
@@ -41,7 +42,7 @@ export const getHeroSchema = z.strictObject({
   resource_to_produce: heroResourceToProduceSchema,
   home_tile_id: villageSchema.shape.tileId,
   stationed_tile_id: tileIdSchema.nullable(),
-  movement_type: z.enum(['adventure', 'travel']).nullable(),
+  movement_type: heroMovementTypeSchema.nullable(),
   movement_ends_at: numberSchema.nullable(),
 });
 
@@ -51,8 +52,11 @@ export const getHeroLoadoutSchema = z.strictObject({
   amount: heroLoadoutSchema.shape.amount,
 });
 
-export const getHeroInventorySchema = z.strictObject({
+export const equippedHeroItemRowSchema = z.strictObject({
   item_id: heroInventoryEntryDtoSchema.shape.id,
+  amount: heroInventoryEntryDtoSchema.shape.amount,
+});
+export const getHeroInventorySchema = equippedHeroItemRowSchema.extend({
   amount: numberSchema.int().positive(),
 });
 
@@ -91,16 +95,7 @@ export const heroSelectableAttributesRowSchema = z.strictObject({
   id: heroSchema.shape.id,
   tribe: tribeSchema,
   experience: heroSchema.shape.stats.shape.experience,
-  attackPower: heroSchema.shape.selectableAttributes.shape.attackPower,
-  resourceProduction:
-    heroSchema.shape.selectableAttributes.shape.resourceProduction,
-  attackBonus: heroSchema.shape.selectableAttributes.shape.attackBonus,
-  defenceBonus: heroSchema.shape.selectableAttributes.shape.defenceBonus,
-});
-
-export const equippedHeroItemRowSchema = z.strictObject({
-  item_id: heroInventoryEntryDtoSchema.shape.id,
-  amount: heroInventoryEntryDtoSchema.shape.amount,
+  ...heroSchema.shape.selectableAttributes.shape,
 });
 
 export const heroAdventureVillageRowSchema = z.strictObject({
