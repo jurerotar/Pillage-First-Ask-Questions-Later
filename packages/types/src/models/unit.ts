@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Building } from './building';
+import type { BuildingLevelBuildingRequirement } from './building';
 import type { Tribe } from './tribe';
 
 export const romanUnitIdSchema = z.enum([
@@ -188,15 +188,13 @@ export const unitTierSchema = z.enum([
 
 export type UnitId = z.infer<typeof unitIdSchema>;
 
-export type UnitResearchRequirement = {
-  buildingId: Building['id'];
-  level: number;
-};
+type UnitBuildingRequirement = Pick<
+  BuildingLevelBuildingRequirement,
+  'buildingId' | 'level'
+>;
 
-export type UnitRecruitmentRequirement = {
-  buildingId: Building['id'];
-  level: number;
-};
+export type UnitResearchRequirement = UnitBuildingRequirement;
+export type UnitRecruitmentRequirement = UnitBuildingRequirement;
 
 type SettlerUnitId =
   | RomanSettlerUnitId
