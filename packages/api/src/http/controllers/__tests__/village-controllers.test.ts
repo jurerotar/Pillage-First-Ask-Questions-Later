@@ -17,11 +17,13 @@ import {
 import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { effectIdSchema } from '@pillage-first/types/models/effect';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
 import { insertEvents } from '../../../utils/insert-events';
 import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,
 } from '../../../utils/zod/event-schemas';
+import { resolveEvent } from '../../events/resolve-event';
 import { getTrapperCageStats } from '../trapper-controllers';
 import {
   abandonVillage,
@@ -179,6 +181,54 @@ describe('village-controllers', () => {
           schema: z.number(),
         }),
       ).toBe(3);
+    });
+
+    test('cancels training and healing without recording cancelled units in history', async () => {
+      using database = await prepareTestDatabase();
+      const target = getTestVillage(database);
+      const other = createTestVillage(database, 'Second village');
+      const training = createTroopTrainingEventMock({
+        villageId: target.id,
+        batchId: 'partially-trained',
+        unitId: 'LEGIONNAIRE',
+        buildingId: 'BARRACKS',
+      });
+      resolveEvent(database, insertEventFixture(database, training), null);
+      insertEvents(database, [
+        training,
+        createTroopTrainingEventMock({
+          villageId: target.id,
+          batchId: 'healing',
+          buildingId: 'HOSPITAL',
+          unitId: 'LEGIONNAIRE',
+        }),
+        createTroopTrainingEventMock({
+          villageId: target.id,
+          batchId: 'spartan-healing',
+          buildingId: 'ASCLEPEION',
+          unitId: 'HOPLITE',
+        }),
+        createTroopTrainingEventMock({
+          villageId: other.id,
+          batchId: 'other-village',
+        }),
+      ]);
+
+      abandonVillage(database, request(target.id));
+
+      expect(
+        database.selectValues({
+          sql: "SELECT village_id FROM events WHERE type = 'troopTraining'",
+          schema: villageSchema.shape.id,
+        }),
+      ).toEqual([other.id]);
+      expect(
+        database.selectValues({
+          sql: 'SELECT amount FROM unit_training_history WHERE village_id = $id',
+          bind: { $id: target.id },
+          schema: z.number(),
+        }),
+      ).toEqual([1]);
     });
 
     test('validates an owned village without deleting it when another exists', async () => {

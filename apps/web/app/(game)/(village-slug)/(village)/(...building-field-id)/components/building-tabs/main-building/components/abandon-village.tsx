@@ -64,6 +64,7 @@ const AbandonVillageConfirmation = ({
         [unitResearchCacheKey, villageId],
         [eventsCacheKey, 'unitResearch', villageId],
         [eventsCacheKey, 'unitImprovement', villageId],
+        [eventsCacheKey, 'troopTraining', villageId],
         [villageRankingsCacheKey],
         [tilesCacheKey],
       ]);
@@ -84,7 +85,7 @@ const AbandonVillageConfirmation = ({
         open={isOpen}
         title={title}
         description={t(
-          'This will delete Academy research and cancel pending Academy research and Smithy improvements in this village. Completed Smithy improvements and the village itself will remain.',
+          'This will delete Academy research and cancel all pending research, Smithy improvements, troop training and healing in this village. Completed Smithy improvements and the village itself will remain.',
         )}
         confirmLabel={t('Delete research and cancel queues')}
         confirmDisabled={isPending}

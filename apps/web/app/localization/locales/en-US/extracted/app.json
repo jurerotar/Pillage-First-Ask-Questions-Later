@@ -928,7 +928,7 @@
   "This village has already completed {{count}} gathering expeditions._one": "This village has already completed {{count}} gathering expeditions.",
   "This village has already completed {{count}} gathering expeditions._other": "This village has already completed {{count}} gathering expeditions.",
   "This village has not completed any gathering expeditions yet.": "This village has not completed any gathering expeditions yet.",
-  "This will delete Academy research and cancel pending Academy research and Smithy improvements in this village. Completed Smithy improvements and the village itself will remain.": "This will delete Academy research and cancel pending Academy research and Smithy improvements in this village. Completed Smithy improvements and the village itself will remain.",
+  "This will delete Academy research and cancel all pending research, Smithy improvements, troop training and healing in this village. Completed Smithy improvements and the village itself will remain.": "This will delete Academy research and cancel all pending research, Smithy improvements, troop training and healing in this village. Completed Smithy improvements and the village itself will remain.",
   "Tile information": "Tile information",
   "tiles": "tiles",
   "Time left": "Time left",
