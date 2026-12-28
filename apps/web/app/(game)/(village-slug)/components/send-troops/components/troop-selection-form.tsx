@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { SubmitHandler, UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import type { TroopCount } from '@pillage-first/types/models/troop';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { Button } from 'app/components/ui/button';
 import {
@@ -17,7 +18,7 @@ import { UnitSelector } from './unit-selector';
 
 export type TroopSelectionFormUnitsOptions = {
   disabledUnitTiers?: UnitSelection['tier'][];
-  maxUnits?: { unitId: UnitSelection['unitId']; amount: number }[];
+  maxUnits?: TroopCount[];
   maxTotalUnits?: number;
 };
 

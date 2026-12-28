@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { woundedTroopDtoSchema } from '@pillage-first/types/dtos/player';
-import type { Troop, TroopAmounts } from '@pillage-first/types/models/troop';
+import type {
+  Troop,
+  TroopAmounts,
+  TroopCount,
+} from '@pillage-first/types/models/troop';
 import type { Unit } from '@pillage-first/types/models/unit';
+import type { Village } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 
 const woundedTroopStateRowSchema = z.strictObject({
@@ -17,11 +22,7 @@ const woundedTroopRowSchema = z.strictObject({
 const WOUNDED_TROOP_DECAY_RATE_PER_DAY = 0.1;
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 
-type WoundedTroopUpdate = {
-  villageId: number;
-  unitId: Unit['id'];
-  amount: number;
-};
+type WoundedTroopUpdate = TroopCount & { villageId: Village['id'] };
 
 export const getTroopBindings = (
   tileId: number,

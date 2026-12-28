@@ -9,7 +9,7 @@ import {
 } from 'react-hook-form';
 import { useSearchParams } from 'react-router';
 import { z } from 'zod';
-import type { Unit } from '@pillage-first/types/models/unit';
+import type { TroopCount } from '@pillage-first/types/models/troop';
 import { useValidateTroopMovement } from 'app/(game)/(village-slug)/components/send-troops/hooks/use-validate-troop-movement';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
@@ -27,11 +27,11 @@ import {
 } from '../utils/troop-form';
 
 export type TroopFormOptions<T extends FieldValues> = {
-  defaultUnits?: { unitId: Unit['id']; amount: number }[];
+  defaultUnits?: TroopCount[];
   defaultValues: DefaultValues<T>;
 };
 
-const defaultTroopFormUnits: { unitId: Unit['id']; amount: number }[] = [];
+const defaultTroopFormUnits: TroopCount[] = [];
 
 export const useTroopForm = <T extends FieldValues & BaseTroopFormValues>(
   schema: z.core.$ZodType<T>,

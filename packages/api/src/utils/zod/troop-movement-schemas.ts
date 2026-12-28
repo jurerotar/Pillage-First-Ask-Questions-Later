@@ -5,7 +5,6 @@ import { adventureReportSchema } from '@pillage-first/types/models/report';
 import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
 import { tileIdSchema, tileTypeSchema } from '@pillage-first/types/models/tile';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
-import { natureUnitIdSchema } from '@pillage-first/types/models/unit';
 import {
   nullableVillageIdSchema,
   villageSchema,
@@ -33,7 +32,7 @@ export const oasisOccupationSlotsRowSchema = z.strictObject({
 });
 
 export const reinforcementTargetRowSchema = z.strictObject({
-  tileType: z.enum(['free', 'oasis']),
+  tileType: tileTypeSchema,
   villageId: villageSchema.shape.id,
 });
 
@@ -52,10 +51,5 @@ export const heroAdventureContextRowSchema = z.strictObject({
 export const equippedAnimalCagesRowSchema = z.object({
   id: heroSchema.shape.id,
   playerId: playerSchema.shape.id,
-  amount: z.number(),
-});
-
-export const capturableOasisAnimalsRowSchema = z.object({
-  unit: natureUnitIdSchema,
   amount: z.number(),
 });

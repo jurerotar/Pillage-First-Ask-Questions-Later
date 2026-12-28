@@ -4,20 +4,17 @@ import {
 } from '@pillage-first/game-assets/utils/units';
 import type { Tile } from '@pillage-first/types/models/tile';
 import type { Tribe } from '@pillage-first/types/models/tribe';
-import type { TroopAmounts } from '@pillage-first/types/models/troop';
-import type { Unit } from '@pillage-first/types/models/unit';
+import type {
+  TroopAmounts,
+  TroopCount,
+} from '@pillage-first/types/models/troop';
 import {
   coordinatesToTileId,
   tileIdToCoordinates,
 } from '@pillage-first/utils/map';
 import type { BaseTroopFormValues, UnitSelection } from './schema';
 
-type UnitAmount = {
-  unitId: Unit['id'];
-  amount: number;
-};
-
-type TroopFormTarget = Partial<BaseTroopFormValues['target']>;
+export type TroopFormTarget = Partial<BaseTroopFormValues['target']>;
 
 const getTroopFormUnitDefinitions = (tribe: Tribe) => [
   ...getUnitsByTribe(tribe),
@@ -39,7 +36,7 @@ export const createTroopFormTargetFromTileId = (
 };
 
 export const createTroopFormTargetFromCoordinates = (
-  target: { x?: number; y?: number },
+  target: Pick<TroopFormTarget, 'x' | 'y'>,
   mapSize: number,
 ): TroopFormTarget => {
   const { x, y } = target;
@@ -77,9 +74,9 @@ export const createUnitSelections = ({
   tribe,
   troops,
 }: {
-  defaultUnits?: UnitAmount[];
+  defaultUnits?: TroopCount[];
   tribe: Tribe;
-  troops: UnitAmount[];
+  troops: TroopCount[];
 }): UnitSelection[] => {
   const availableAmountByUnitId = new Map(
     troops.map(({ unitId, amount }) => [unitId, amount] as const),

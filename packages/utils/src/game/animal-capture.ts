@@ -1,12 +1,8 @@
+import type { CapturableAnimal } from '@pillage-first/types/models/troop';
 import type { NatureUnitId } from '@pillage-first/types/models/unit';
 
-type OasisAnimal = {
-  unit: NatureUnitId;
-  amount: number;
-};
-
 export const resolveAnimalCapture = (
-  animals: readonly OasisAnimal[],
+  animals: readonly CapturableAnimal[],
   cages: number,
 ) => {
   const captured: Partial<Record<NatureUnitId, number>> = {};

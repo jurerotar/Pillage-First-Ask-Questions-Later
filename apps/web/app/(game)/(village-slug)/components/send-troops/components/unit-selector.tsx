@@ -6,6 +6,8 @@ import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
 import { FormControl, FormField, FormItem } from 'app/components/ui/form';
 import { Input } from 'app/components/ui/input';
+import type { BaseTroopFormValues } from '../utils/schema';
+import type { TroopSelectionFormUnitsOptions } from './troop-selection-form';
 
 const displayGroups: Unit['category'][] = [
   'infantry',
@@ -14,29 +16,16 @@ const displayGroups: Unit['category'][] = [
   'administration',
 ];
 
-type UnitSelectorProps = {
-  disabledUnitTiers?: Unit['tier'][];
-  maxUnits?: { unitId: Unit['id']; amount: number }[];
-  maxTotalUnits?: number;
-};
-
 const EMPTY_DISABLED_UNIT_TIERS: Unit['tier'][] = [];
-const EMPTY_MAX_UNITS: NonNullable<UnitSelectorProps['maxUnits']> = [];
+const EMPTY_MAX_UNITS: NonNullable<TroopSelectionFormUnitsOptions['maxUnits']> =
+  [];
 
 export const UnitSelector = ({
   disabledUnitTiers = EMPTY_DISABLED_UNIT_TIERS,
   maxUnits = EMPTY_MAX_UNITS,
   maxTotalUnits,
-}: UnitSelectorProps) => {
-  const { control, setValue } = useFormContext<{
-    units: {
-      unitId: Unit['id'];
-      selected: number;
-      available: number;
-      tier: Unit['tier'];
-      category: Unit['category'];
-    }[];
-  }>();
+}: TroopSelectionFormUnitsOptions) => {
+  const { control, setValue } = useFormContext<BaseTroopFormValues>();
 
   const units = useWatch({ control, name: 'units' }) || [];
 

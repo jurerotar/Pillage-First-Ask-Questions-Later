@@ -1,16 +1,12 @@
 import { natureUnits } from '@pillage-first/game-assets/units';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
+import type { TroopCount } from '@pillage-first/types/models/troop';
 import type { UnitId } from '@pillage-first/types/models/unit';
 
 const NATURE_UNIT_IDS = new Set<UnitId>(natureUnits.map(({ id }) => id));
 
 const DEFENDER_TRIBE_PARAM = 'defenderTribe';
 const DEFENDER_TROOPS_PARAM = 'defenderTroops';
-
-type OasisTroopCount = {
-  unitId: UnitId;
-  amount: number;
-};
 
 export type CombatSimulatorPrefill = {
   defenderTribe: 'nature';
@@ -27,7 +23,7 @@ const normalizeTroopCount = (amount: number): number => {
 
 export const buildOasisSimulatorUrl = (
   rallyPointFieldId: BuildingField['id'],
-  troops: ReadonlyArray<OasisTroopCount>,
+  troops: ReadonlyArray<TroopCount>,
 ): string => {
   const params = new URLSearchParams({
     tab: 'simulator',

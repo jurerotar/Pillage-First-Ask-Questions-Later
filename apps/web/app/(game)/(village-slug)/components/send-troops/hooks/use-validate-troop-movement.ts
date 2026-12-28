@@ -1,23 +1,13 @@
 import { useMutation } from '@tanstack/react-query';
 import { use } from 'react';
-import { z } from 'zod';
-import type { TroopAmounts } from '@pillage-first/types/models/troop';
+import type { ApiRoutesByMethod } from '@pillage-first/api/api-route-types';
 import type { TroopMission } from 'app/(game)/(village-slug)/hooks/use-village-troops';
 import { ApiContext } from 'app/(game)/providers/api-context';
 
-type ValidateTroopMovementArgs = TroopMission & {
-  troops: TroopAmounts;
-  targetTileId: number;
-  originTileId: number;
-};
-
-const validateTroopMovementSchema = z.strictObject({
-  errors: z.array(z.string()),
-});
-
-type ValidateTroopMovementResponse = z.infer<
-  typeof validateTroopMovementSchema
->;
+type ValidateMovement =
+  ApiRoutesByMethod['post']['/troop-movements/validate']['operation'];
+type ValidateTroopMovementArgs = ValidateMovement['requestBody'] & TroopMission;
+type ValidateTroopMovementResponse = ValidateMovement['response'];
 
 export const useValidateTroopMovement = () => {
   const { apiClient } = use(ApiContext);

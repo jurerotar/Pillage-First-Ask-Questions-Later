@@ -14,15 +14,10 @@ import {
 import {
   createTroopFormTargetFromCoordinates,
   parseOptionalInteger,
+  type TroopFormTarget,
 } from '../utils/troop-form';
 
-type TargetFormValues = {
-  target: {
-    tileId?: number;
-    x?: number;
-    y?: number;
-  };
-};
+type TargetFormValues = { target: TroopFormTarget };
 
 type PlayerVillageSelectorProps = {
   disabled?: boolean;

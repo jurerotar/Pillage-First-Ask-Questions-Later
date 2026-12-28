@@ -6,6 +6,7 @@ import { coordinatesSchema } from './coordinates';
 import { resourceBundleSchema } from './resource';
 import { tileIdSchema } from './tile';
 import { tribeSchema } from './tribe';
+import { troopCountSchema } from './troop';
 import { unitIdSchema } from './unit';
 
 export const reportTypeSchema = z.enum([
@@ -151,17 +152,12 @@ const expeditionReportSummarySchema = z.strictObject({
   villageCoordinates: coordinatesSchema,
 });
 
-const expeditionUnitSchema = z.strictObject({
-  unitId: unitIdSchema,
-  amount: z.int().positive(),
-});
-
 export const huntingPartyReportSchema = z.strictObject({
   ...baseReportSchema.shape,
   type: z.literal('huntingParty'),
   summary: expeditionReportSummarySchema,
   tribe: z.literal('nature'),
-  units: z.array(expeditionUnitSchema),
+  units: z.array(troopCountSchema),
 });
 
 export const gatheringExpeditionReportSchema = z.strictObject({
@@ -169,7 +165,7 @@ export const gatheringExpeditionReportSchema = z.strictObject({
   type: z.literal('gatheringExpedition'),
   summary: expeditionReportSummarySchema,
   tribe: tribeSchema,
-  units: z.array(expeditionUnitSchema),
+  units: z.array(troopCountSchema),
   loot: resourceBundleSchema,
 });
 

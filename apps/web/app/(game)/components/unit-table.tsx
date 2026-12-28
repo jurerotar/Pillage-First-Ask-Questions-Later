@@ -13,6 +13,7 @@ import {
   getUnitsByTribe,
   getUnitsByTribeWithHero,
 } from '@pillage-first/game-assets/utils/units';
+import type { TroopMovementItemDto } from '@pillage-first/types/dtos/troop-movement';
 import type { Coordinates } from '@pillage-first/types/models/coordinates';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
 import type { Tribe } from '@pillage-first/types/models/tribe';
@@ -160,7 +161,7 @@ export const UnitTableUnitIcons = () => {
 
 type UnitTableRowProps = {
   label: ReactNode;
-  troops: { unitId: TroopLike['unitId']; amount: number | '?' }[];
+  troops: TroopMovementItemDto['troops'];
   textColor?: string;
 };
 

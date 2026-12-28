@@ -1,18 +1,28 @@
 import { z } from 'zod';
 import { tileIdSchema } from './tile';
-import { unitIdSchema } from './unit';
+import { natureUnitIdSchema, unitIdSchema } from './unit';
 
-export const troopSchema = z.strictObject({
+export const capturableAnimalSchema = z.object({
+  unit: natureUnitIdSchema,
+  amount: z.number(),
+});
+export type CapturableAnimal = z.infer<typeof capturableAnimalSchema>;
+
+export const troopCountSchema = z.strictObject({
   unitId: unitIdSchema,
   amount: z.int().positive(),
+});
+
+export type TroopCount = z.infer<typeof troopCountSchema>;
+
+export const troopSchema = troopCountSchema.extend({
   tileId: tileIdSchema,
   sourceTileId: tileIdSchema,
 });
 
 export type Troop = z.infer<typeof troopSchema>;
 
-export type TroopLike = Pick<Troop, 'unitId' | 'amount'> &
-  Record<string, unknown>;
+export type TroopLike = TroopCount & Record<string, unknown>;
 
 export const troopAmountsSchema = z.partialRecord(
   unitIdSchema,

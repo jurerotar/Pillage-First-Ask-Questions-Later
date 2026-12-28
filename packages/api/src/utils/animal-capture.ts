@@ -1,5 +1,6 @@
 import { ANIMAL_CAGE_ITEM_ID } from '@pillage-first/game-assets/utils/hunters-lodge';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
+import { capturableAnimalSchema } from '@pillage-first/types/models/troop';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { resolveAnimalCapture } from '@pillage-first/utils/game/animal-capture';
 import {
@@ -8,10 +9,7 @@ import {
 } from '../queries/troop-movement-queries';
 import { recordCapturedAnimals } from './hunting-history';
 import { removeTroops } from './troops';
-import {
-  capturableOasisAnimalsRowSchema,
-  equippedAnimalCagesRowSchema,
-} from './zod/troop-movement-schemas';
+import { equippedAnimalCagesRowSchema } from './zod/troop-movement-schemas';
 
 export const getEquippedCages = (database: DbFacade, villageId: number) => {
   return database.selectObject({
@@ -25,7 +23,7 @@ export const getCapturableAnimals = (database: DbFacade, tileId: number) => {
   return database.selectObjects({
     sql: selectCapturableOasisAnimalsQuery,
     bind: { $tile: tileId },
-    schema: capturableOasisAnimalsRowSchema,
+    schema: capturableAnimalSchema,
   });
 };
 
