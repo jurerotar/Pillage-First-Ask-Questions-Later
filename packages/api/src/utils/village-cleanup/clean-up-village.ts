@@ -9,8 +9,13 @@ import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { troopAmountsSchema } from '@pillage-first/types/models/troop';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { createEvents } from '../create-event';
 import { onHeroDeath } from '../hero';
-import { removeTroopWheatConsumption } from '../reinforcements';
+import {
+  moveTroopWheatConsumption,
+  removeTroopWheatConsumption,
+  returnStationedTroops,
+} from '../reinforcements';
 import { getVillageTileId } from '../village';
 
 export const cancelUnitResearchEvents = (
@@ -187,6 +192,42 @@ export const handleHero = (
   }
 };
 
+export const returnVillageReinforcements = (
+  database: DbFacade,
+  villageId: number,
+  timestamp: number,
+) => {
+  const tileId = getVillageTileId(database, villageId);
+  const parties = database.selectObjects({
+    sql: `
+      SELECT t.source_tile_id AS homeTileId, json_group_object(u.unit, t.amount) AS troops
+      FROM troops t
+      JOIN unit_ids u ON u.id = t.unit_id
+      JOIN villages home ON home.tile_id = t.source_tile_id
+      WHERE t.tile_id = $tile AND t.source_tile_id <> $tile
+      GROUP BY t.source_tile_id
+    `,
+    bind: { $tile: tileId },
+    schema: z.object({
+      homeTileId: tileIdSchema,
+      troops: troopAmountsJsonSchema,
+    }),
+  });
+
+  for (const { homeTileId, troops } of parties) {
+    returnStationedTroops(
+      createEvents,
+      database,
+      tileId,
+      homeTileId,
+      troops,
+      timestamp,
+    );
+
+    moveTroopWheatConsumption(database, troops, tileId, homeTileId, timestamp);
+  }
+};
+
 export const cleanUpVillage = (
   database: DbFacade,
   villageId: number,
@@ -200,4 +241,5 @@ export const cleanUpVillage = (
   handleHero(database, villageId, timestamp);
   cancelTroopMovements(database, villageId, timestamp);
   deleteStationedTroops(database, villageId, timestamp);
+  returnVillageReinforcements(database, villageId, timestamp);
 };

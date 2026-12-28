@@ -33,6 +33,7 @@ import {
 } from '../../../utils/zod/event-schemas';
 import { resolveEvent } from '../../events/resolve-event';
 import {
+  getReturnEvent,
   getTroopWheatProductionEffectValue,
   setTroopWheatProductionEffectValue,
 } from '../../events/resolvers/__tests__/troop-movement-helpers';
@@ -311,10 +312,16 @@ describe('village-controllers', () => {
           bind: { $target: target.tileId, $oasis: oasis },
           schema: z.number(),
         }),
-      ).toEqual([1, 4, 4]);
-      expect(getTroopWheatProductionEffectValue(database, target.id)).toBe(7);
+      ).toEqual([4]);
+      expect(getReturnEvent(database)).toMatchObject({
+        villageId: host.id,
+        originTileId: target.tileId,
+        targetTileId: host.tileId,
+        troops: { LEGIONNAIRE: 4, EQUITES_IMPERATORIS: 1 },
+      });
+      expect(getTroopWheatProductionEffectValue(database, target.id)).toBe(0);
       expect(getTroopWheatProductionEffectValue(database, host.id)).toBe(
-        hostUpkeep,
+        hostUpkeep + 7,
       );
     });
 
@@ -429,6 +436,48 @@ describe('village-controllers', () => {
           schema: z.number(),
         }),
       ).toBe(0);
+    });
+
+    test('returns each reinforcement group separately and keeps the visiting hero alive', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const host = createTestVillage(database, 'Second village', {
+        resourceSite: { updatedAt: Date.now() },
+      });
+      const other = createTestVillage(database, 'Third village', {
+        resourceSite: { updatedAt: Date.now() },
+      });
+      addTroops(database, host.tileId, other.tileId, { LEGIONNAIRE: 2 });
+      moveStationedTroops(
+        database,
+        { HERO: 1 },
+        { tileId: home.tileId, sourceTileId: home.tileId },
+        { tileId: host.tileId, sourceTileId: home.tileId },
+      );
+
+      abandonVillage(database, request(host.id));
+
+      expect(
+        database.selectObjects({
+          sql: `SELECT village_id AS home, meta ->> '$.targetTileId' AS target, meta -> '$.troops' AS troops
+              FROM events WHERE type = 'troopMovementReturn' ORDER BY village_id`,
+          schema: z.object({
+            home: z.number(),
+            target: z.number(),
+            troops: z.string().transform((value): unknown => JSON.parse(value)),
+          }),
+        }),
+      ).toEqual([
+        { home: home.id, target: home.tileId, troops: { HERO: 1 } },
+        { home: other.id, target: other.tileId, troops: { LEGIONNAIRE: 2 } },
+      ]);
+      expect(
+        database.selectValue({
+          sql: 'SELECT health FROM heroes WHERE village_id = $home',
+          bind: { $home: home.id },
+          schema: z.number(),
+        }),
+      ).toBe(100);
     });
 
     test('validates an owned village without deleting it when another exists', async () => {
