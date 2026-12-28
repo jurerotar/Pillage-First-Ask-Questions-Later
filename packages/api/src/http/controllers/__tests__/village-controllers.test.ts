@@ -15,6 +15,7 @@ import {
   createGameEventMock,
   createGatherersHutGatheringTripEventMock,
   createHeroRevivalEventMock,
+  createTradeRouteEventMock,
   createTroopMovementAttackEventMock,
   createTroopMovementReturnEventMock,
   createTroopTrainingEventMock,
@@ -755,6 +756,60 @@ describe('village-controllers', () => {
           schema: z.number(),
         }),
       ).toBe(1);
+    });
+
+    test('deletes incoming and outgoing trade routes and only their schedules', async () => {
+      using database = await prepareTestDatabase();
+
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Abandoned village');
+      const other = createTestVillage(database, 'Other village');
+
+      const addRoute = (from: number, to: number, paused = false) => {
+        const id = database.selectValue({
+          sql: `
+            INSERT INTO trade_routes (village_id, target_village_id, resources, interval, starts_at, paused)
+            VALUES ($from, $to, '{}', 3600000, $start, $paused) RETURNING id
+          `,
+          bind: {
+            $from: from,
+            $to: to,
+            $start: Date.now(),
+            $paused: Number(paused),
+          },
+          schema: z.number(),
+        })!;
+
+        if (!paused) {
+          insertEvents(database, [
+            createTradeRouteEventMock({ villageId: from, tradeRouteId: id }),
+          ]);
+        }
+
+        return id;
+      };
+
+      addRoute(home.id, target.id);
+      addRoute(target.id, other.id);
+      addRoute(other.id, target.id, true);
+
+      const retained = addRoute(home.id, other.id);
+
+      abandonVillage(database, request(target.id));
+
+      expect(
+        database.selectValues({
+          sql: 'SELECT id FROM trade_routes',
+          schema: z.number(),
+        }),
+      ).toEqual([retained]);
+
+      expect(
+        database.selectValues({
+          sql: "SELECT meta ->> '$.tradeRouteId' FROM events WHERE type = 'tradeRoute'",
+          schema: z.number(),
+        }),
+      ).toEqual([retained]);
     });
 
     test('validates an owned village without deleting it when another exists', async () => {

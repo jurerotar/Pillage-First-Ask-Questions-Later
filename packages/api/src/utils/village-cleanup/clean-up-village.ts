@@ -346,6 +346,26 @@ export const markIncomingTroopsForReturn = (
   });
 };
 
+export const deleteTradeRoutes = (database: DbFacade, villageId: number) => {
+  const bind = { $village: villageId };
+
+  database.exec({
+    sql: `
+      DELETE FROM events
+      WHERE type = 'tradeRoute' AND meta ->> '$.tradeRouteId' IN (
+        SELECT id FROM trade_routes
+        WHERE village_id = $village OR target_village_id = $village
+      )
+    `,
+    bind,
+  });
+
+  database.exec({
+    sql: 'DELETE FROM trade_routes WHERE village_id = $village OR target_village_id = $village',
+    bind,
+  });
+};
+
 export const cleanUpVillage = (
   database: DbFacade,
   villageId: number,
@@ -363,4 +383,5 @@ export const cleanUpVillage = (
   markIncomingTroopsForReturn(database, villageId);
   returnVillageReinforcements(database, villageId, timestamp);
   releaseTrappedTroops(database, villageId, timestamp);
+  deleteTradeRoutes(database, villageId);
 };
