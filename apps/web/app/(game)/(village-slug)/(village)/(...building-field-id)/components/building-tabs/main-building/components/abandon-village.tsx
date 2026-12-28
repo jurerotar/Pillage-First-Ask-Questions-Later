@@ -15,6 +15,7 @@ import {
   effectsCacheKey,
   eventsCacheKey,
   gatherersHutExpeditionsCacheKey,
+  heroCacheKey,
   playerVillagesCacheKey,
   sentReinforcementsCacheKey,
   tilesCacheKey,
@@ -75,6 +76,8 @@ const AbandonVillageConfirmation = ({
         [eventsCacheKey, 'troopTraining', villageId],
         [woundedTroopsCacheKey, villageId],
         [effectsCacheKey],
+        [heroCacheKey],
+        [eventsCacheKey, 'heroRevival'],
         [tileTroopsCacheKey],
         [villageTroopsCacheKey],
         [villageUnitCountCacheKey],
@@ -102,7 +105,7 @@ const AbandonVillageConfirmation = ({
         open={isOpen}
         title={title}
         description={t(
-          'This village will lose its Academy research and all wounded, stationed and travelling troops, including those returning home or on gathering trips. It will also cancel pending research, Smithy improvements, troop training and healing. Completed Smithy improvements and the village itself will remain.',
+          'This village will lose its Academy research and all wounded, stationed and travelling troops, including those returning home or on gathering trips. It will also cancel pending research, Smithy improvements, troop training and healing. If this is your hero’s home, your hero will die and any pending revival will be cancelled. Your oldest remaining village will become their new home. Completed Smithy improvements and the village itself will remain.',
         )}
         confirmLabel={t('Confirm village cleanup')}
         confirmDisabled={isPending}

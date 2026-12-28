@@ -13,6 +13,7 @@ import {
   createBuildingDestructionEventMock,
   createBuildingLevelChangeEventMock,
   createGatherersHutGatheringTripEventMock,
+  createHeroRevivalEventMock,
   createTroopMovementAttackEventMock,
   createTroopMovementReturnEventMock,
   createTroopTrainingEventMock,
@@ -24,6 +25,7 @@ import { effectIdSchema } from '@pillage-first/types/models/effect';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
 import { insertEvents } from '../../../utils/insert-events';
+import { moveStationedTroops } from '../../../utils/reinforcements';
 import { addTroops } from '../../../utils/troops';
 import {
   baseEventRowSchema,
@@ -366,6 +368,67 @@ describe('village-controllers', () => {
         }),
       ).toEqual([other.id, other.id]);
       expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(0);
+    });
+
+    test('kills a hero stationed away and assigns the oldest remaining home', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const oldest = createTestVillage(database, 'Second village');
+      const host = createTestVillage(database, 'Third village');
+      moveStationedTroops(
+        database,
+        { HERO: 1 },
+        { tileId: home.tileId, sourceTileId: home.tileId },
+        { tileId: host.tileId, sourceTileId: home.tileId },
+      );
+      database.exec({
+        sql: 'UPDATE heroes SET health = 80, next_health_regeneration_at = 123, experience = 500 WHERE village_id = $home',
+        bind: { $home: home.id },
+      });
+
+      abandonVillage(database, request(home.id));
+
+      expect(
+        database.selectObject({
+          sql: 'SELECT health, village_id AS home, next_health_regeneration_at AS regen, experience FROM heroes WHERE player_id = $player',
+          bind: { $player: PLAYER_ID },
+          schema: z.object({
+            health: z.number(),
+            home: z.number(),
+            regen: z.null(),
+            experience: z.number(),
+          }),
+        }),
+      ).toEqual({ health: 0, home: oldest.id, regen: null, experience: 500 });
+      expect(
+        database.selectValue({
+          sql: "SELECT COUNT(*) FROM troops WHERE source_tile_id = $tile AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'HERO')",
+          bind: { $tile: home.tileId },
+          schema: z.number(),
+        }),
+      ).toBe(0);
+    });
+
+    test('cancels a pending revival when the dead hero loses their home', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const other = createTestVillage(database, 'Second village');
+      database.exec({
+        sql: 'UPDATE heroes SET health = 0 WHERE village_id = $home',
+        bind: { $home: home.id },
+      });
+      insertEvents(database, [
+        createHeroRevivalEventMock({ villageId: other.id }),
+      ]);
+
+      abandonVillage(database, request(home.id));
+
+      expect(
+        database.selectValue({
+          sql: "SELECT COUNT(*) FROM events WHERE type = 'heroRevival'",
+          schema: z.number(),
+        }),
+      ).toBe(0);
     });
 
     test('validates an owned village without deleting it when another exists', async () => {

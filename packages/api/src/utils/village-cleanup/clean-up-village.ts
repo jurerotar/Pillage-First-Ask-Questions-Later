@@ -9,6 +9,7 @@ import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { troopAmountsSchema } from '@pillage-first/types/models/troop';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { onHeroDeath } from '../hero';
 import { removeTroopWheatConsumption } from '../reinforcements';
 import { getVillageTileId } from '../village';
 
@@ -152,6 +153,40 @@ export const deleteStationedTroops = (
   });
 };
 
+export const handleHero = (
+  database: DbFacade,
+  villageId: number,
+  timestamp: number,
+) => {
+  const playerId = database.selectValue({
+    sql: 'SELECT player_id FROM heroes WHERE village_id = $village',
+    bind: { $village: villageId },
+    schema: z.number(),
+  });
+
+  if (playerId != null) {
+    // Settle production and remove effects before changing the hero's home.
+    onHeroDeath(database, timestamp, playerId);
+
+    database.exec({
+      sql: `
+        DELETE FROM events WHERE type = 'heroRevival'
+          AND village_id IN (SELECT id FROM villages WHERE player_id = $player)
+      `,
+      bind: { $player: playerId },
+    });
+
+    database.exec({
+      sql: `
+        UPDATE heroes SET health = 0, village_id = (
+          SELECT MIN(id) FROM villages WHERE player_id = $player AND id <> $village
+        ) WHERE village_id = $village
+      `,
+      bind: { $player: playerId, $village: villageId },
+    });
+  }
+};
+
 export const cleanUpVillage = (
   database: DbFacade,
   villageId: number,
@@ -162,6 +197,7 @@ export const cleanUpVillage = (
   cancelTroopTrainingEvents(database, villageId);
   deleteUnitResearch(database, villageId);
   deleteWoundedTroops(database, villageId);
+  handleHero(database, villageId, timestamp);
   cancelTroopMovements(database, villageId, timestamp);
   deleteStationedTroops(database, villageId, timestamp);
 };
