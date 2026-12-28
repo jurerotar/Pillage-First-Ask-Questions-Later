@@ -13,9 +13,10 @@ import { tradeRouteResolver } from './resolvers/trade-route-resolver';
 import { trapperCageProductionResolver } from './resolvers/trapper-cage-production-resolver';
 import { adventureMovementResolver } from './resolvers/troop-movement-adventure-resolver';
 import { animalCaptureMovementResolver } from './resolvers/troop-movement-animal-capture-resolver';
+import { attackMovementResolver } from './resolvers/troop-movement-attack-resolver';
 import { findNewVillageMovementResolver } from './resolvers/troop-movement-find-new-village-resolver';
 import { oasisOccupationMovementResolver } from './resolvers/troop-movement-oasis-occupation-resolver';
-import { offensiveMovementResolver } from './resolvers/troop-movement-offensive-resolver';
+import { raidMovementResolver } from './resolvers/troop-movement-raid-resolver';
 import { reinforcementMovementResolver } from './resolvers/troop-movement-reinforcements-resolver';
 import { relocationMovementResolver } from './resolvers/troop-movement-relocation-resolver';
 import { returnMovementResolver } from './resolvers/troop-movement-return-resolver';
@@ -37,8 +38,8 @@ const gameEventResolvers: GameEventResolverMap = {
   troopMovementRelocation: relocationMovementResolver,
   troopMovementReturn: returnMovementResolver,
   troopMovementFindNewVillage: findNewVillageMovementResolver,
-  troopMovementAttack: offensiveMovementResolver,
-  troopMovementRaid: offensiveMovementResolver,
+  troopMovementAttack: attackMovementResolver,
+  troopMovementRaid: raidMovementResolver,
   troopMovementAnimalCapture: animalCaptureMovementResolver,
   troopMovementScouting: scoutingMovementResolver,
   troopMovementOasisOccupation: oasisOccupationMovementResolver,

@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import { z } from 'zod';
+import { getTestVillage, setTestIdleTroops } from '@pillage-first/api/testing';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
@@ -113,4 +114,27 @@ export const getRepopulationCount = (
     bind: { $tile: targetTileId },
     schema: z.number(),
   });
+};
+
+export const prepareEmptyTarget = (database: DbFacade) => {
+  database.exec({
+    sql: 'DELETE FROM villages WHERE tile_id = (SELECT id FROM tiles WHERE x = 2 AND y = 2)',
+  });
+
+  database.exec({
+    sql: 'DELETE FROM oasis WHERE tile_id = (SELECT id FROM tiles WHERE x = 2 AND y = 2)',
+  });
+  return getTileIdByCoordinates(database, { x: 2, y: 2 });
+};
+
+export const prepareOasisMovement = (database: DbFacade) => {
+  const { id: villageId, tileId: originTileId } = getTestVillage(database);
+
+  setTestIdleTroops(database, 'LEGIONNAIRE', 10, originTileId);
+
+  const targetTileId = database.selectValue({
+    sql: 'SELECT tile_id FROM oasis WHERE village_id IS NULL LIMIT 1',
+    schema: z.number(),
+  })!;
+  return { villageId, originTileId, targetTileId };
 };

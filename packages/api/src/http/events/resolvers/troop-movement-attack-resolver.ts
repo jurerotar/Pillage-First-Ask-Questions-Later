@@ -1,6 +1,5 @@
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { calculateTotalCarryCapacity } from '@pillage-first/game-assets/utils/troops';
-import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { selectMovementTargetExistsQuery } from '../../../queries/troop-movement-queries';
@@ -9,6 +8,7 @@ import { stealResourcesFromTarget } from '../../../utils/combat';
 import { getVillageEffects } from '../../../utils/effects';
 import { scheduleOasisRepopulationIfEligible } from '../../../utils/oasis';
 import {
+  createReturnMovement,
   getMovementDuration,
   getTravelDuration,
   isVillageOrOasis,
@@ -17,76 +17,10 @@ import {
 } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
-import { defineEventResolver, type Resolver } from '../resolver';
+import { defineEventResolver } from '../resolver';
 
-type OffensiveMovementType = 'troopMovementAttack' | 'troopMovementRaid';
-
-const resolveOffensiveMovement: Resolver<GameEvent<OffensiveMovementType>> = (
-  database,
-  args,
-  createEvents,
-) => {
-  if (args.onArrival === 'return') {
-    return returnTroopsOnArrival(database, createEvents, args);
-  }
-
-  const { villageId, resolvesAt, troops, originTileId, targetTileId } = args;
-
-  let crannyCapacity = 0;
-
-  const effects = getVillageEffects(database, targetTileId, 'crannyCapacity');
-
-  if (effects.some(({ type }) => type === 'base')) {
-    const { total } = calculateComputedEffect(
-      'crannyCapacity',
-      effects,
-      targetTileId,
-    );
-
-    crannyCapacity = total;
-  }
-
-  const loot = stealResourcesFromTarget(
-    database,
-    targetTileId,
-    resolvesAt,
-    calculateTotalCarryCapacity(troops),
-    crannyCapacity,
-  );
-
-  scheduleOasisRepopulationIfEligible(
-    createEvents,
-    database,
-    targetTileId,
-    resolvesAt,
-    'clear',
-  );
-
-  createEvents<'troopMovementReturn'>(database, {
-    villageId,
-    troops,
-    startsAt: resolvesAt,
-    targetTileId: originTileId,
-    originTileId: targetTileId,
-    type: 'troopMovementReturn',
-    originalMovementType: args.type,
-    loot,
-  });
-
-  const targetVillageIds = database.selectValues({
-    sql: selectPlayerVillageIdByTileIdQuery,
-    bind: { $tile_id: targetTileId, $player_id: PLAYER_ID },
-    schema: villageSchema.shape.id,
-  });
-
-  return {
-    affectedVillageIds: [villageId, ...targetVillageIds],
-    affectedTileIds: [originTileId, targetTileId],
-  };
-};
-
-export const offensiveMovementResolver =
-  defineEventResolver<OffensiveMovementType>(
+export const attackMovementResolver =
+  defineEventResolver<'troopMovementAttack'>(
     (database, event) => ({
       validate: () => {
         const { targetTileId } = event;
@@ -120,5 +54,56 @@ export const offensiveMovementResolver =
         removeTroops(database, originTileId, originTileId, troops);
       },
     }),
-    resolveOffensiveMovement,
+    (database, event, createEvents) => {
+      if (event.onArrival === 'return') {
+        return returnTroopsOnArrival(database, createEvents, event);
+      }
+
+      let crannyCapacity = 0;
+
+      const effects = getVillageEffects(
+        database,
+        event.targetTileId,
+        'crannyCapacity',
+      );
+
+      if (effects.some(({ type }) => type === 'base')) {
+        const { total } = calculateComputedEffect(
+          'crannyCapacity',
+          effects,
+          event.targetTileId,
+        );
+
+        crannyCapacity = total;
+      }
+
+      const loot = stealResourcesFromTarget(
+        database,
+        event.targetTileId,
+        event.resolvesAt,
+        calculateTotalCarryCapacity(event.troops),
+        crannyCapacity,
+      );
+
+      scheduleOasisRepopulationIfEligible(
+        createEvents,
+        database,
+        event.targetTileId,
+        event.resolvesAt,
+        'clear',
+      );
+
+      createReturnMovement(database, createEvents, event, event.troops, loot);
+
+      const targetVillageIds = database.selectValues({
+        sql: selectPlayerVillageIdByTileIdQuery,
+        bind: { $tile_id: event.targetTileId, $player_id: PLAYER_ID },
+        schema: villageSchema.shape.id,
+      });
+
+      return {
+        affectedVillageIds: [event.villageId, ...targetVillageIds],
+        affectedTileIds: [event.originTileId, event.targetTileId],
+      };
+    },
   );
