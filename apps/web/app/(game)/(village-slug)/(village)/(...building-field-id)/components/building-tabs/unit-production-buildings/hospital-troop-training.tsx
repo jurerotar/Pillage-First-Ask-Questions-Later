@@ -38,7 +38,7 @@ export const HospitalTroopTraining = () => {
     <Section>
       <SectionContent>
         <SectionHeader title={<Text as="h2">{t('Heal wounded troops')}</Text>}>
-          <Bookmark tab="train" />
+          <Bookmark tab="heal" />
           <InformationPopover ariaLabel={t('Heal units')}>
             <div className="flex flex-col gap-2">
               <Text>
