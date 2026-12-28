@@ -15,6 +15,7 @@ import {
   createGameEventMock,
   createGatherersHutGatheringTripEventMock,
   createHeroRevivalEventMock,
+  createResourceTransferEventMock,
   createTradeRouteEventMock,
   createTroopMovementAttackEventMock,
   createTroopMovementReturnEventMock,
@@ -810,6 +811,59 @@ describe('village-controllers', () => {
           schema: z.number(),
         }),
       ).toEqual([retained]);
+    });
+
+    test('stops merchant repeats in both directions without interrupting active journeys', async () => {
+      using database = await prepareTestDatabase();
+
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Abandoned village');
+      const other = createTestVillage(database, 'Other village');
+
+      const transfer = (
+        from: typeof target,
+        to: typeof target,
+        returning = false,
+      ) =>
+        createResourceTransferEventMock({
+          villageId: from.id,
+          targetVillageId: returning ? from.id : to.id,
+          originTileId: returning ? to.tileId : from.tileId,
+          targetTileId: returning ? from.tileId : to.tileId,
+          repeatRemaining: 2,
+          duration: 60000,
+          ...(returning && {
+            resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
+          }),
+        });
+
+      insertEvents(database, [
+        transfer(home, target),
+        transfer(target, home),
+        transfer(home, target, true),
+        transfer(target, home, true),
+        transfer(home, other),
+      ]);
+
+      const transfers = () =>
+        database
+          .selectObjects({
+            sql: `SELECT id, type, starts_at, duration, resolves_at, village_id, meta
+              FROM events WHERE type = 'resourceTransfer' ORDER BY id`,
+            schema: baseEventRowSchema,
+          })
+          .map(mapEventRowToTypedEvent);
+
+      const before = transfers();
+
+      abandonVillage(database, request(target.id));
+
+      expect(transfers()).toEqual([
+        ...before
+          .slice(0, 4)
+          .map((event) => ({ ...event, repeatRemaining: 0 })),
+        before[4],
+      ]);
     });
 
     test('validates an owned village without deleting it when another exists', async () => {

@@ -366,6 +366,22 @@ export const deleteTradeRoutes = (database: DbFacade, villageId: number) => {
   });
 };
 
+export const cancelMerchantRepeats = (
+  database: DbFacade,
+  villageId: number,
+) => {
+  // Return trips reverse the tiles and list the merchant's home as both villages.
+  database.exec({
+    sql: `
+      UPDATE events
+      SET meta = json_set(meta, '$.repeatRemaining', 0)
+      WHERE type = 'resourceTransfer' AND meta ->> '$.repeatRemaining' > 0
+        AND (meta ->> '$.originTileId' = $tile OR meta ->> '$.targetTileId' = $tile)
+    `,
+    bind: { $tile: getVillageTileId(database, villageId) },
+  });
+};
+
 export const cleanUpVillage = (
   database: DbFacade,
   villageId: number,
@@ -384,4 +400,5 @@ export const cleanUpVillage = (
   returnVillageReinforcements(database, villageId, timestamp);
   releaseTrappedTroops(database, villageId, timestamp);
   deleteTradeRoutes(database, villageId);
+  cancelMerchantRepeats(database, villageId);
 };
