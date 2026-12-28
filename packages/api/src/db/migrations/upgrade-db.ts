@@ -998,6 +998,15 @@ export const upgradeDb = (
     });
   });
 
+  migrate('0.4.94', (db) => {
+    db.exec({
+      sql: `
+        ALTER TABLE trapper_cages ADD COLUMN source_village_id INTEGER
+          REFERENCES villages (id) ON DELETE SET NULL ON UPDATE CASCADE
+      `,
+    });
+  });
+
   // If all migrations passed, bump it to current version
   if (databaseVersion !== targetDatabaseVersion) {
     database.exec({

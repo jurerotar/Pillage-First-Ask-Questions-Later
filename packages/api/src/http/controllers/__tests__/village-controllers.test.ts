@@ -625,6 +625,81 @@ describe('village-controllers', () => {
       },
     );
 
+    test('frees prisoners by home village without charging their wheat twice', async () => {
+      using database = await prepareTestDatabase();
+
+      const home = getTestVillage(database);
+      const prison = createTestVillage(database, 'Prison');
+      const other = createTestVillage(database, 'Other home');
+
+      database.exec({
+        sql: `
+          INSERT INTO trapper_cages (village_id, source_village_id, unit_id)
+          SELECT $prison, $home, id FROM unit_ids WHERE unit IN ('LEGIONNAIRE', 'EQUITES_IMPERATORIS')
+          UNION ALL SELECT $prison, $home, id FROM unit_ids WHERE unit = 'LEGIONNAIRE'
+          UNION ALL SELECT $prison, $other, id FROM unit_ids WHERE unit = 'IMPERIAN'
+          UNION ALL SELECT $prison, NULL, id FROM unit_ids WHERE unit = 'IMPERIAN'
+          UNION ALL SELECT $other, $home, id FROM unit_ids WHERE unit = 'LEGIONNAIRE'
+        `,
+        bind: { $prison: prison.id, $home: home.id, $other: other.id },
+      });
+
+      const upkeep = getTroopWheatProductionEffectValue(database, home.id) + 6;
+      setTroopWheatProductionEffectValue(database, home.id, upkeep);
+
+      abandonVillage(database, request(prison.id));
+
+      expect(
+        database.selectValues({
+          sql: 'SELECT village_id FROM trapper_cages WHERE unit_id IS NOT NULL OR source_village_id IS NOT NULL',
+          schema: z.number(),
+        }),
+      ).toEqual([other.id]);
+
+      const returns = database
+        .selectObjects({
+          sql: `SELECT id, type, starts_at, duration, resolves_at, village_id, meta
+          FROM events WHERE type = 'troopMovementReturn' ORDER BY village_id`,
+          schema: baseEventRowSchema,
+        })
+        .map(mapEventRowToTypedEvent);
+
+      expect(returns).toMatchObject([
+        {
+          villageId: home.id,
+          originTileId: prison.tileId,
+          targetTileId: home.tileId,
+          troops: { LEGIONNAIRE: 2, EQUITES_IMPERATORIS: 1 },
+        },
+        {
+          villageId: other.id,
+          originTileId: prison.tileId,
+          targetTileId: other.tileId,
+          troops: { IMPERIAN: 1 },
+        },
+      ]);
+
+      expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(
+        upkeep,
+      );
+
+      for (const event of returns) {
+        resolveEvent(database, event.id, null);
+      }
+
+      expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(
+        upkeep,
+      );
+
+      expect(
+        database.selectValue({
+          sql: "SELECT amount FROM troops WHERE tile_id = $tile AND source_tile_id = $tile AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'IMPERIAN')",
+          bind: { $tile: other.tileId },
+          schema: z.number(),
+        }),
+      ).toBe(1);
+    });
+
     test('validates an owned village without deleting it when another exists', async () => {
       using database = await prepareTestDatabase();
 

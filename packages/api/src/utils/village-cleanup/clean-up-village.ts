@@ -228,6 +228,60 @@ export const returnVillageReinforcements = (
   }
 };
 
+export const releaseTrappedTroops = (
+  database: DbFacade,
+  villageId: number,
+  timestamp: number,
+) => {
+  const bind = { $village: villageId };
+
+  const parties = database.selectObjects({
+    sql: `
+      SELECT home.id AS homeId, home.tile_id AS homeTileId,
+             json_group_object(units.unit, prisoners.amount) AS troops
+      FROM (
+        SELECT source_village_id, unit_id, COUNT(*) AS amount
+        FROM trapper_cages
+        WHERE village_id = $village AND source_village_id <> $village
+        GROUP BY source_village_id, unit_id
+      ) prisoners
+      JOIN villages home ON home.id = prisoners.source_village_id
+      JOIN unit_ids units ON units.id = prisoners.unit_id
+      GROUP BY home.id
+    `,
+    bind,
+    schema: z.object({
+      homeId: z.number(),
+      homeTileId: tileIdSchema,
+      troops: troopAmountsJsonSchema,
+    }),
+  });
+
+  // Older saves have no recorded home. Empty those cages without guessing a destination.
+  database.exec({
+    sql: `
+      UPDATE trapper_cages SET unit_id = NULL, source_village_id = NULL
+      WHERE village_id = $village AND unit_id IS NOT NULL
+    `,
+    bind,
+  });
+
+  // The home village feeds its troops both in captivity and on the way back.
+  const tileId = getVillageTileId(database, villageId);
+
+  for (const { homeId, homeTileId, troops } of parties) {
+    createEvents<'troopMovementReturn'>(database, {
+      type: 'troopMovementReturn',
+      originalMovementType: 'troopMovementReturnReinforcements',
+      villageId: homeId,
+      startsAt: timestamp,
+      originTileId: tileId,
+      targetTileId: homeTileId,
+      troops,
+    });
+  }
+};
+
 export const markIncomingTroopsForReturn = (
   database: DbFacade,
   villageId: number,
@@ -261,4 +315,5 @@ export const cleanUpVillage = (
   deleteStationedTroops(database, villageId, timestamp);
   markIncomingTroopsForReturn(database, villageId);
   returnVillageReinforcements(database, villageId, timestamp);
+  releaseTrappedTroops(database, villageId, timestamp);
 };

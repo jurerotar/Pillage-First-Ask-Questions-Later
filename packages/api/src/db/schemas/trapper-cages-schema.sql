@@ -3,6 +3,7 @@ CREATE TABLE trapper_cages
   id INTEGER PRIMARY KEY,
   village_id INTEGER NOT NULL,
   unit_id INTEGER,
+  source_village_id INTEGER REFERENCES villages (id) ON DELETE SET NULL ON UPDATE CASCADE,
 
   FOREIGN KEY (village_id) REFERENCES villages (id)
     ON DELETE CASCADE
