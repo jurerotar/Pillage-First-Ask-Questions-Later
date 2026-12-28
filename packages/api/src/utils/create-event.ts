@@ -12,11 +12,11 @@ import {
   triggerKick,
 } from '../http/events/scheduler/scheduler-signal';
 import { selectNextEventResolutionQuery } from '../queries/event-queries';
+import { postWorkerMessage } from '../worker/notification-port';
 import {
-  areWorkerNotificationsEnabled,
-  postWorkerMessage,
-} from '../worker/notification-port';
-import { subtractResourceSiteResourcesAt } from './resource-site';
+  assessResourceCost,
+  subtractResourceSiteResourcesAt,
+} from './resource-site';
 import { getVillageTileId } from './village';
 import { numberSchema } from './zod/primitive-schemas';
 
@@ -55,19 +55,13 @@ const createEventsInternal = <T extends GameEventType>(
     const eventResourceSubtractionTimestamp = resolver.chargeAt(startsAt);
 
     const { villageId } = parsedArgs;
-    const [woodCost, clayCost, ironCost, wheatCost] = eventCost;
 
     subtractResourceSiteResourcesAt(
       database,
       getVillageTileId(database, villageId!),
       eventResourceSubtractionTimestamp,
-      ({ currentWood, currentClay, currentIron, currentWheat }) => {
-        if (
-          woodCost > currentWood ||
-          clayCost > currentClay ||
-          ironCost > currentIron ||
-          wheatCost > currentWheat
-        ) {
+      (resources) => {
+        if (!assessResourceCost(resources, eventCost).canAfford) {
           throw new Error('Not enough resources');
         }
 
@@ -92,15 +86,13 @@ const createEventsInternal = <T extends GameEventType>(
 
   const [earliestEvent] = resolver.insert(startsAt, duration, now);
 
-  if (areWorkerNotificationsEnabled()) {
-    postWorkerMessage({
-      eventKey: 'event:created',
-      ...(earliestEvent as GameEvent),
-      // Creating events doesn't require this, because cache invalidation is already done by the frontend
-      affectedVillageIds: [],
-      affectedTileIds: [],
-    } satisfies EventApiNotificationEvent);
-  }
+  postWorkerMessage({
+    eventKey: 'event:created',
+    ...(earliestEvent as GameEvent),
+    // Creating events doesn't require this, because cache invalidation is already done by the frontend
+    affectedVillageIds: [],
+    affectedTileIds: [],
+  } satisfies EventApiNotificationEvent);
 
   if (source === 'followUp') {
     // A due follow-up can precede the remaining IDs in the current batch.

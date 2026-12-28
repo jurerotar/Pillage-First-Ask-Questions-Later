@@ -40,7 +40,11 @@ import { updatePlayerCulturePointsAt } from './culture-points';
 import { getVillageEffects } from './effects';
 import { materializeLoyaltyAt } from './loyalty';
 import { updateOasisEffectsForVillage } from './oasis';
-import { updateResourceSiteResourcesAt } from './resource-site';
+import {
+  assessResourceCost,
+  calculateResourceSiteResourcesAt,
+  updateResourceSiteResourcesAt,
+} from './resource-site';
 import {
   demolishBuilding,
   getVillagePlayerId,
@@ -492,6 +496,26 @@ export const getBuildingLevelChangeCost = (
 
   const { buildingId, level } = event;
   return calculateBuildingCostForLevel(buildingId, level);
+};
+
+export const assessBuildingAffordability = (
+  database: DbFacade,
+  event: Pick<
+    GameEvent<'buildingLevelChange'>,
+    'villageId' | 'buildingId' | 'level' | 'previousLevel'
+  >,
+  timestamp: number,
+) => {
+  const resources = calculateResourceSiteResourcesAt(
+    database,
+    getVillageTileId(database, event.villageId),
+    timestamp,
+  );
+
+  return assessResourceCost(
+    resources,
+    getBuildingLevelChangeCost(database, event),
+  );
 };
 
 export const trimTrapperCages = (

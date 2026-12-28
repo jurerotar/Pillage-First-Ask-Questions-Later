@@ -21,20 +21,15 @@ import {
   selectNextScheduledBuildingUpgradeQuery,
   selectScheduledBuildingUpgradesQuery,
 } from '../queries/scheduled-building-upgrades-queries';
-import {
-  areWorkerNotificationsEnabled,
-  postWorkerMessage,
-} from '../worker/notification-port';
+import { postWorkerMessage } from '../worker/notification-port';
 import {
   assertBuildingConstructionRequirementsAreMet,
+  assessBuildingAffordability,
   assessBuildingConstructionRequirements,
-  getBuildingLevelChangeCost,
   hasActiveConstruction,
   removeBuildingPlaceholder,
 } from './buildings';
 import { insertScheduledConstructionCancellationReport } from './report';
-import { calculateResourceSiteResourcesAt } from './resource-site';
-import { getVillageTileId } from './village';
 import { numberSchema } from './zod/primitive-schemas';
 
 const villageBuildingLevelRowSchema = z.strictObject({
@@ -141,74 +136,45 @@ const getScheduledConstructionCancellationReason = (
   return;
 };
 
-const postScheduledConstructionCancelledNotification = (
-  scheduledUpgrade: ScheduledBuildingUpgradeRow,
-  reason: ScheduledBuildingConstructionCancellationReason,
-  reasonDetail: ScheduledConstructionCancellationReasonDetail,
-): void => {
-  if (!areWorkerNotificationsEnabled()) {
-    return;
-  }
-
-  postWorkerMessage({
-    eventKey: 'scheduled-building-construction:cancelled',
-    villageId: scheduledUpgrade.villageId,
-    buildingId: scheduledUpgrade.buildingId,
-    buildingFieldId: scheduledUpgrade.buildingFieldId,
-    level: scheduledUpgrade.level,
-    reason,
-    reasonDetail,
-  } satisfies ScheduledBuildingConstructionCancelledNotificationEvent);
-};
-
-const insertScheduledConstructionCancellationHistory = (
+export const recordConstructionCancellation = (
   database: DbFacade,
-  scheduledUpgrade: ScheduledBuildingUpgradeRow,
+  {
+    villageId,
+    buildingFieldId,
+    buildingId,
+    level,
+  }: Omit<ScheduledBuildingUpgradeRow, 'id'>,
+  timestamp: number,
+  reasonDetail: ScheduledConstructionCancellationReasonDetail,
 ): void => {
   database.exec({
     sql: insertScheduledConstructionCancellationHistoryQuery,
     bind: {
-      $village_id: scheduledUpgrade.villageId,
-      $field_id: scheduledUpgrade.buildingFieldId,
-      $building_id: scheduledUpgrade.buildingId,
-      $level: scheduledUpgrade.level,
+      $village_id: villageId,
+      $field_id: buildingFieldId,
+      $building_id: buildingId,
+      $level: level,
     },
   });
-};
 
-const getMissingResourcesCancellationDetail = (
-  database: DbFacade,
-  scheduledUpgrade: ScheduledBuildingUpgradeRow,
-  timestamp: number,
-): Extract<
-  ScheduledConstructionCancellationReasonDetail,
-  { type: 'missing-resources' }
-> => {
-  const [woodCost, clayCost, ironCost, wheatCost] = getBuildingLevelChangeCost(
-    database,
-    {
-      buildingId: scheduledUpgrade.buildingId,
-      previousLevel: scheduledUpgrade.level - 1,
-      level: scheduledUpgrade.level,
-    },
-  );
-
-  const { currentWood, currentClay, currentIron, currentWheat } =
-    calculateResourceSiteResourcesAt(
-      database,
-      getVillageTileId(database, scheduledUpgrade.villageId),
-      timestamp,
-    );
-
-  return {
-    type: 'missing-resources',
-    missingResources: [
-      Math.max(0, woodCost - currentWood),
-      Math.max(0, clayCost - currentClay),
-      Math.max(0, ironCost - currentIron),
-      Math.max(0, wheatCost - currentWheat),
-    ],
+  const cancellation = {
+    villageId,
+    buildingFieldId,
+    buildingId,
+    level,
+    reason: reasonDetail.type,
+    reasonDetail,
   };
+
+  insertScheduledConstructionCancellationReport(database, {
+    ...cancellation,
+    timestamp,
+  });
+
+  postWorkerMessage({
+    eventKey: 'scheduled-building-construction:cancelled',
+    ...cancellation,
+  } satisfies ScheduledBuildingConstructionCancelledNotificationEvent);
 };
 
 const getMissingRequirementsCancellationDetail = (
@@ -315,11 +281,13 @@ const getScheduledConstructionCancellationReasonDetail = (
   timestamp: number,
 ): ScheduledConstructionCancellationReport['reasonDetail'] => {
   if (reason === 'missing-resources') {
-    return getMissingResourcesCancellationDetail(
+    const { missingResources } = assessBuildingAffordability(
       database,
-      scheduledUpgrade,
+      { ...scheduledUpgrade, previousLevel: scheduledUpgrade.level - 1 },
       timestamp,
     );
+
+    return { type: 'missing-resources', missingResources };
   }
 
   return getMissingRequirementsCancellationDetail(database, scheduledUpgrade);
@@ -416,22 +384,10 @@ export const promoteNextScheduledBuildingUpgrade = (
         timestamp,
       );
 
-      insertScheduledConstructionCancellationHistory(
+      recordConstructionCancellation(
         database,
         scheduledUpgrade,
-      );
-      insertScheduledConstructionCancellationReport(database, {
-        villageId: scheduledUpgrade.villageId,
         timestamp,
-        buildingId: scheduledUpgrade.buildingId,
-        buildingFieldId: scheduledUpgrade.buildingFieldId,
-        level: scheduledUpgrade.level,
-        reason: cancellationReason,
-        reasonDetail,
-      });
-      postScheduledConstructionCancelledNotification(
-        scheduledUpgrade,
-        cancellationReason,
         reasonDetail,
       );
     }

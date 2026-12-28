@@ -3,16 +3,48 @@ import { z } from 'zod';
 import {
   getTestVillage,
   prepareTestDatabase,
+  setTestVillageResources,
 } from '@pillage-first/api/testing';
+import { ANIMAL_CAGE_ITEM_ID } from '@pillage-first/game-assets/utils/hunters-lodge';
 import {
+  createAnimalCageProductionEventMock,
   createBuildingConstructionEventMock,
   createGameEventMock,
 } from '@pillage-first/mocks/event';
 import type { Building } from '@pillage-first/types/models/building';
+import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import { captureWorkerNotifications } from '../../../../utils/__tests__/worker-notifications';
 import { createEvents } from '../../../../utils/create-event';
+import {
+  getHeroIdByPlayerId,
+  getHeroInventoryAmount,
+} from '../../../../utils/hero';
 import { insertEvents } from '../../../../utils/insert-events';
+import { getVillagePlayerId } from '../../../../utils/village';
+import {
+  resetSchedulerForTesting,
+  scheduleNextEvent,
+} from '../../scheduler/scheduler';
+import { createSchedulerDataSource } from '../../scheduler/scheduler-data-source';
 import { buildingConstructionResolver } from '../building-construction-resolver';
+
+const selectEventTypes = (database: DbFacade) =>
+  database.selectValues({
+    sql: 'SELECT type FROM events ORDER BY id;',
+    schema: z.string(),
+  });
+
+const selectFieldLevel = (
+  database: DbFacade,
+  villageId: number,
+  fieldId: number,
+) =>
+  database.selectValue({
+    sql: 'SELECT level FROM building_fields WHERE village_id = $village_id AND field_id = $field_id;',
+    bind: { $village_id: villageId, $field_id: fieldId },
+    schema: z.number(),
+  });
 
 describe('creation validation', () => {
   test('buildingConstruction - returns an error if building field is already occupied', async () => {
@@ -315,5 +347,169 @@ describe('building construction', () => {
 
     // Main Building level 0 population is 3
     expect(populationEffect).toBe(-3);
+  });
+});
+
+describe('unaffordable construction', () => {
+  const buildingFieldId = 25;
+  const buildingId: Building['id'] = 'GRANARY';
+
+  const setup = async (amount: number) => {
+    const database = await prepareTestDatabase();
+    const { id: villageId, tileId } = getTestVillage(database);
+
+    database.exec({ sql: 'DELETE FROM events;' });
+    database.exec({
+      sql: `
+        DELETE FROM building_fields
+        WHERE
+          village_id = $village_id
+          AND (
+            field_id = $field_id
+            OR building_id = (SELECT id FROM building_ids WHERE building = $building_id)
+          );
+      `,
+      bind: {
+        $village_id: villageId,
+        $field_id: buildingFieldId,
+        $building_id: buildingId,
+      },
+    });
+    setTestVillageResources(
+      database,
+      tileId,
+      { wood: amount, clay: amount, iron: amount, wheat: amount },
+      Date.now(),
+    );
+
+    return { database, villageId, tileId };
+  };
+
+  const requestConstruction = (database: DbFacade, villageId: number) =>
+    createEvents<'buildingConstruction'>(database, {
+      type: 'buildingConstruction',
+      villageId,
+      buildingFieldId,
+      buildingId,
+      level: 1,
+      previousLevel: 0,
+    });
+
+  test('rejects the request without queueing anything', async () => {
+    const { database: db, villageId } = await setup(10);
+    using database = db;
+
+    expect(() => requestConstruction(database, villageId)).toThrow(
+      'Not enough resources',
+    );
+    expect(selectEventTypes(database)).toStrictEqual([]);
+  });
+
+  test('accepts the request when free building construction is enabled', async () => {
+    const { database: db, villageId } = await setup(0);
+    using database = db;
+
+    database.exec({
+      sql: 'UPDATE developer_settings SET is_free_building_construction_enabled = 1;',
+    });
+
+    requestConstruction(database, villageId);
+
+    expect(selectEventTypes(database)).toStrictEqual(['buildingConstruction']);
+  });
+
+  test('still starts and charges an affordable construction', async () => {
+    const { database: db, villageId, tileId } = await setup(700);
+    using database = db;
+
+    requestConstruction(database, villageId);
+    try {
+      scheduleNextEvent(createSchedulerDataSource(database));
+    } finally {
+      resetSchedulerForTesting();
+    }
+
+    expect(selectEventTypes(database)).toStrictEqual(['buildingLevelChange']);
+    expect(selectFieldLevel(database, villageId, buildingFieldId)).toBe(0);
+    expect(
+      database.selectValue({
+        sql: 'SELECT wood FROM resource_sites WHERE tile_id = $tile_id;',
+        bind: { $tile_id: tileId },
+        schema: z.number(),
+      }),
+    ).toBeLessThan(700);
+  });
+
+  test('reports a stuck construction cancellation and resolves later events', async () => {
+    const { database: db, villageId } = await setup(10);
+    using database = db;
+    using notifications = captureWorkerNotifications();
+
+    const heroId = getHeroIdByPlayerId(
+      database,
+      getVillagePlayerId(database, villageId),
+    );
+
+    const cageCount = () =>
+      getHeroInventoryAmount(database, heroId, ANIMAL_CAGE_ITEM_ID);
+
+    const initialCages = cageCount();
+    const now = Date.now();
+
+    insertEvents(database, [
+      createBuildingConstructionEventMock({
+        villageId,
+        buildingFieldId,
+        buildingId,
+        startsAt: now - 2000,
+        duration: 0,
+      }),
+      createAnimalCageProductionEventMock({
+        villageId,
+        startsAt: now - 1000,
+        duration: 0,
+      }),
+    ]);
+
+    try {
+      scheduleNextEvent(createSchedulerDataSource(database));
+    } finally {
+      resetSchedulerForTesting();
+    }
+
+    expect(selectEventTypes(database)).toStrictEqual([]);
+    expect(
+      selectFieldLevel(database, villageId, buildingFieldId),
+    ).toBeUndefined();
+    expect(cageCount()).toBe(initialCages + 1);
+
+    const reasonDetail = {
+      type: 'missing-resources',
+      missingResources: [70, 90, 60, 10],
+    };
+
+    const reports = database.selectValues({
+      sql: `
+        SELECT reason_detail_json
+        FROM scheduled_construction_cancellation_reports
+        WHERE village_id = $village_id AND field_id = $field_id;
+      `,
+      bind: { $village_id: villageId, $field_id: buildingFieldId },
+      schema: z.string(),
+    });
+
+    expect(reports.map((detail) => JSON.parse(detail))).toStrictEqual([
+      reasonDetail,
+    ]);
+
+    expect(notifications.postMessage).toHaveBeenCalledWith({
+      eventKey: 'scheduled-building-construction:cancelled',
+      villageId,
+      buildingId,
+      buildingFieldId,
+      level: 1,
+      reason: 'missing-resources',
+      reasonDetail,
+    });
   });
 });
