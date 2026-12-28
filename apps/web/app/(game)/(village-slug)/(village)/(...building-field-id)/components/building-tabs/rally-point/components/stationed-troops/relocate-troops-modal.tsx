@@ -1,6 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import type { Tribe } from '@pillage-first/types/models/tribe';
-import type { Troop } from '@pillage-first/types/models/troop';
 import { useTroopSelectionForm } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/stationed-troops/hooks/use-troop-selection-form';
 import { TroopSelectionForm } from 'app/(game)/(village-slug)/components/send-troops/components/troop-selection-form';
 import type { BaseTroopFormValues } from 'app/(game)/(village-slug)/components/send-troops/utils/schema';
@@ -16,21 +14,14 @@ import {
   DialogTitle,
 } from 'app/components/ui/dialog';
 import { useIntl } from 'app/hooks/use-intl';
+import type { ReinforcementModalProps } from './reinforcement-types';
 
-type RelocateTroopsModalBaseProps = {
-  isOpen: boolean;
-  onClose: () => void;
-  title: string;
-  tribe: Tribe;
-  troops: Troop[];
-};
-
-type IncomingRelocateTroopsModalProps = RelocateTroopsModalBaseProps & {
+type IncomingRelocateTroopsModalProps = ReinforcementModalProps & {
   mode?: 'incoming';
   sourceTileId: number;
 };
 
-type OutgoingRelocateTroopsModalProps = RelocateTroopsModalBaseProps & {
+type OutgoingRelocateTroopsModalProps = ReinforcementModalProps & {
   mode: 'outgoing';
   stationedTileId: number;
   stationedVillageName?: string;

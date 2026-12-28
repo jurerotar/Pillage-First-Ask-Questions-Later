@@ -3,15 +3,15 @@ import {
   type AttackRaidFormContentProps,
 } from 'app/(game)/(village-slug)/components/send-troops/components/attack-raid-form-content';
 import { Dialog, DialogContent } from 'app/components/ui/dialog';
+import type { ModalProps } from 'app/hooks/use-dialog';
 
 type AttackRaidModalProps = Pick<
   AttackRaidFormContentProps,
   'type' | 'isActionSelectionEnabled'
-> & {
-  isOpen: boolean;
-  onClose: () => void;
-  targetTileId: NonNullable<AttackRaidFormContentProps['targetTileId']>;
-};
+> &
+  ModalProps & {
+    targetTileId: NonNullable<AttackRaidFormContentProps['targetTileId']>;
+  };
 
 export const AttackRaidModal = ({
   type,

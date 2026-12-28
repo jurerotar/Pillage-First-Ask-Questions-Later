@@ -1,5 +1,10 @@
 import { startTransition, useCallback, useState } from 'react';
 
+export type ModalProps = {
+  isOpen: boolean;
+  onClose: () => void;
+};
+
 export const useDialog = <TArgs = unknown>(isOpenInitially = false) => {
   const [state, setState] = useState<{
     isOpen: boolean;

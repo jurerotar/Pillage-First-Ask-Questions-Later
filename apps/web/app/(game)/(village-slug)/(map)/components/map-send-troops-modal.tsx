@@ -8,6 +8,7 @@ import { useFoundNewVillageTroopForm } from 'app/(game)/(village-slug)/component
 import { useReinforcementRelocationTroopForm } from 'app/(game)/(village-slug)/components/send-troops/hooks/use-reinforcement-relocation-troop-form';
 import type { BattleType } from 'app/(game)/(village-slug)/components/send-troops/utils/attack-raid-form';
 import { Dialog, DialogContent } from 'app/components/ui/dialog';
+import type { ModalProps } from 'app/hooks/use-dialog';
 
 export type MapSendTroopsAction = {
   mode: 'attack-or-raid' | 'found-new-village' | 'reinforcement';
@@ -17,15 +18,11 @@ export type MapSendTroopsAction = {
   targetTileId: Tile['id'];
 };
 
-type MapSendTroopsModalProps = {
+type MapSendTroopsModalProps = ModalProps & {
   action: MapSendTroopsAction | null;
-  isOpen: boolean;
-  onClose: () => void;
 };
 
-type FoundNewVillageModalProps = {
-  isOpen: boolean;
-  onClose: () => void;
+type FoundNewVillageModalProps = ModalProps & {
   targetTileId: Tile['id'];
 };
 
@@ -83,10 +80,8 @@ const FoundNewVillageModal = ({
   );
 };
 
-type ReinforcementRelocationModalProps = {
-  isOpen: boolean;
+type ReinforcementRelocationModalProps = ModalProps & {
   isRelocationEnabled?: boolean;
-  onClose: () => void;
   targetTileId: Tile['id'];
 };
 

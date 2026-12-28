@@ -1,6 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import type { Tribe } from '@pillage-first/types/models/tribe';
-import type { Troop } from '@pillage-first/types/models/troop';
 import { natureUnitIdSchema } from '@pillage-first/types/models/unit';
 import { useTroopSelectionForm } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/components/stationed-troops/hooks/use-troop-selection-form';
 import { TroopMovementConfirmationContent } from 'app/(game)/(village-slug)/components/send-troops/components/confirmation-modal';
@@ -17,16 +15,15 @@ import {
   DialogTitle,
 } from 'app/components/ui/dialog';
 import { useDialog } from 'app/hooks/use-dialog';
+import type {
+  ReinforcementDialogData,
+  ReinforcementModalProps,
+} from './reinforcement-types';
 
-type ReturnReinforcementsModalProps = {
-  isOpen: boolean;
-  onClose: () => void;
-  title: string;
-  tribe: Tribe;
-  mode?: 'incoming' | 'outgoing';
-  tileId: number;
-  troops: Troop[];
-};
+type ReturnReinforcementsModalProps = ReinforcementModalProps &
+  ReinforcementDialogData & {
+    mode?: 'incoming' | 'outgoing';
+  };
 
 export const ReturnReinforcementsModal = ({
   isOpen,

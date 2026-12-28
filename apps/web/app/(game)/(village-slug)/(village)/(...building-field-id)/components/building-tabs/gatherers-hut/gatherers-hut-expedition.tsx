@@ -63,7 +63,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
-import { useDialog } from 'app/hooks/use-dialog';
+import { type ModalProps, useDialog } from 'app/hooks/use-dialog';
 import { useIntl } from 'app/hooks/use-intl';
 import { getFormErrorBag } from 'app/utils/forms';
 import { formatTime } from 'app/utils/time';
@@ -139,9 +139,7 @@ const ActiveGatheringPartyTable = ({
   );
 };
 
-type GatheringExpeditionConfirmationModalProps = {
-  isOpen: boolean;
-  onClose: () => void;
+type GatheringExpeditionConfirmationModalProps = ModalProps & {
   onConfirm: () => void;
   formData: GatheringExpeditionConfirmationData;
 };

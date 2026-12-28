@@ -31,13 +31,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from 'app/components/ui/dialog';
+import type { ModalProps } from 'app/hooks/use-dialog';
 import { formatTime } from 'app/utils/time';
-import type { BaseTroopFormValues, UnitSelection } from '../utils/schema';
+import type { BaseTroopFormValues } from '../utils/schema';
 import { ArrivalTime } from './arrival-time';
 
-type TroopConfirmationFormData = {
-  units: UnitSelection[];
-};
+type TroopConfirmationFormData = Pick<BaseTroopFormValues, 'units'>;
 
 type TroopConfirmationContextState = {
   onBack: () => void;
@@ -54,45 +53,21 @@ const TroopConfirmationContext = createContext<TroopConfirmationContextState>(
   {} as TroopConfirmationContextState,
 );
 
-type TroopMovementConfirmationModalProps = {
-  isOpen: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
+type TroopConfirmationContentProps =
+  PropsWithChildren<TroopConfirmationContextState>;
+
+type TroopMovementConfirmationContentProps = Omit<
+  TroopConfirmationContextState,
+  'formData'
+> & {
   formData: BaseTroopFormValues;
-  title: string;
-  tribe: Tribe;
   originTileId?: number;
-  backLabel?: string;
   hideMovementDetails?: boolean;
   details?: ReactNode;
-  isConfirmDisabled?: boolean;
-  unitTableDetails?: ReactNode;
 };
 
-type TroopConfirmationContentProps = PropsWithChildren<{
-  onBack: () => void;
-  onConfirm: () => void;
-  formData: TroopConfirmationFormData;
-  title: string;
-  tribe: Tribe;
-  backLabel?: string;
-  isConfirmDisabled?: boolean;
-  unitTableDetails?: ReactNode;
-}>;
-
-type TroopMovementConfirmationContentProps = {
-  onBack: () => void;
-  onConfirm: () => void;
-  formData: BaseTroopFormValues;
-  title: string;
-  tribe: Tribe;
-  originTileId?: number;
-  backLabel?: string;
-  hideMovementDetails?: boolean;
-  details?: ReactNode;
-  isConfirmDisabled?: boolean;
-  unitTableDetails?: ReactNode;
-};
+type TroopMovementConfirmationModalProps = ModalProps &
+  Omit<TroopMovementConfirmationContentProps, 'onBack'>;
 
 export const TroopConfirmationContent = ({
   onBack,

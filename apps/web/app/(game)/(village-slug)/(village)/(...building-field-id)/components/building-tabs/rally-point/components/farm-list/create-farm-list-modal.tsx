@@ -28,15 +28,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'app/components/ui/select';
+import type { ModalProps } from 'app/hooks/use-dialog';
 import {
   type FarmListFormValues,
   farmListFormSchema,
 } from './farm-list-form-schema';
 
-type CreateFarmListModalProps = {
-  isOpen: boolean;
-  onClose: () => void;
-};
+type CreateFarmListModalProps = ModalProps;
 
 export const CreateFarmListModal = ({
   isOpen,

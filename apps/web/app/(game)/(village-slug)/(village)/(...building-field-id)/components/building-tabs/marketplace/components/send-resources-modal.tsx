@@ -4,6 +4,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from 'app/components/ui/dialog';
+import type { ModalProps } from 'app/hooks/use-dialog';
 import { useSendResourcesForm } from '../hooks/use-send-resources-form';
 import type { VillageOption } from '../utils/villages';
 import {
@@ -11,11 +12,9 @@ import {
   SendResourcesFormContent,
 } from './send-resources-form';
 
-type SendResourcesModalProps = {
+type SendResourcesModalProps = ModalProps & {
   initialTargetVillage?: VillageOption;
-  isOpen: boolean;
   isTargetVillageSelectorDisabled?: boolean;
-  onClose: () => void;
   onSuccess?: () => void;
   title?: string;
 };

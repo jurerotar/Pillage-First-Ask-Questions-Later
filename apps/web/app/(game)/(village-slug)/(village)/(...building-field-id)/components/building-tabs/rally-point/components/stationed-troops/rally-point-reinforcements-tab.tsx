@@ -29,10 +29,7 @@ import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { Pagination } from 'app/components/ui/pagination';
 import { useDialog } from 'app/hooks/use-dialog';
-
-type ReinforcementDialogData = {
-  tileId: number;
-};
+import type { ReinforcementDialogData } from './reinforcement-types';
 
 export const RallyPointReinforcementsTab = () => {
   const { t } = useTranslation();
