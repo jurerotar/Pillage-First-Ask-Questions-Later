@@ -1,11 +1,4 @@
-import type { Building } from '@pillage-first/types/models/building';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
-
-export type RearrangeBuildingField = {
-  buildingFieldId: BuildingField['id'];
-  buildingId: Building['id'] | null;
-  sourceBuildingFieldId: BuildingField['id'] | null;
-};
 
 export const villageViewBuildingFieldIds = Array.from(
   { length: 22 },

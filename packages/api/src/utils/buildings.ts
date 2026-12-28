@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import {
   calculateBuildingCostForLevel,
   calculateBuildingDestructionDuration,
@@ -9,12 +8,13 @@ import {
   MAX_BUILDING_QUEUE_LENGTH,
 } from '@pillage-first/game-assets/utils/buildings';
 import { calculateTrapperCapacity } from '@pillage-first/game-assets/utils/trapper';
+import type { ScheduledBuildingUpgradeDto } from '@pillage-first/types/dtos/village';
 import {
   type Building,
   buildingIdSchema,
 } from '@pillage-first/types/models/building';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
-import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
+import { buildingLevelSchema } from '@pillage-first/types/models/building-field';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
 import {
@@ -372,19 +372,16 @@ export const removeBuildingPlaceholder = (
   demolishBuilding(database, villageId, buildingFieldId);
 };
 
-const buildingLevelRowSchema = z.strictObject({
-  buildingId: buildingFieldSchema.shape.buildingId,
-  level: buildingFieldSchema.shape.level,
-});
+type ConstructionRequirementOptions = {
+  buildingFieldId?: BuildingField['id'];
+  excludedScheduledBuildingUpgradeId?: ScheduledBuildingUpgradeDto['id'];
+};
 
 export const assessBuildingConstructionRequirements = (
   database: DbFacade,
   villageId: Village['id'],
   buildingId: Building['id'],
-  options: {
-    buildingFieldId?: number;
-    excludedScheduledBuildingUpgradeId?: number;
-  } = {},
+  options: ConstructionRequirementOptions = {},
 ): ReturnType<typeof assessBuildingRequirements> => {
   const tribe = getVillageTribe(database, villageId);
 
@@ -408,7 +405,7 @@ export const assessBuildingConstructionRequirements = (
       $village_id: villageId,
       $building_field_id: options.buildingFieldId ?? null,
     },
-    schema: buildingLevelRowSchema,
+    schema: buildingLevelSchema,
   });
 
   const queuedBuildingIds = database.selectValues({
@@ -458,10 +455,7 @@ export const assertBuildingConstructionRequirementsAreMet = (
   database: DbFacade,
   villageId: Village['id'],
   buildingId: Building['id'],
-  options: {
-    buildingFieldId?: number;
-    excludedScheduledBuildingUpgradeId?: number;
-  } = {},
+  options: ConstructionRequirementOptions = {},
 ): void => {
   const { canBuild } = assessBuildingConstructionRequirements(
     database,

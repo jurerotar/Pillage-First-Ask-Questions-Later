@@ -1,9 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { use } from 'react';
-import {
-  isSwappableBuildingField,
-  type RearrangeBuildingField,
-} from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/main-building/components/utils/building-field-rearrangement';
+import type { RearrangeBuildingField } from '@pillage-first/types/dtos/village';
+import { isSwappableBuildingField } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/main-building/components/utils/building-field-rearrangement';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import {
   currentVillageCacheKey,

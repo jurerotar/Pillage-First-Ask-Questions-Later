@@ -1,11 +1,15 @@
-import { z } from 'zod';
 import type {
   ScheduledBuildingConstructionCancellationReason,
   ScheduledBuildingConstructionCancelledNotificationEvent,
 } from '@pillage-first/types/api-events';
-import type { Building } from '@pillage-first/types/models/building';
-import type { BuildingField } from '@pillage-first/types/models/building-field';
-import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
+import {
+  type ScheduledBuildingUpgradeDto,
+  scheduledBuildingUpgradeSchema,
+} from '@pillage-first/types/dtos/village';
+import {
+  type BuildingField,
+  buildingLevelSchema,
+} from '@pillage-first/types/models/building-field';
 import type {
   ScheduledConstructionCancellationReasonDetail,
   ScheduledConstructionCancellationReport,
@@ -35,24 +39,9 @@ import {
 import { insertScheduledConstructionCancellationReport } from './report';
 import { calculateResourceSiteResourcesAt } from './resource-site';
 import { getVillageTileId } from './village';
-import { numberSchema } from './zod/primitive-schemas';
 
-const villageBuildingLevelRowSchema = z.strictObject({
-  buildingId: buildingFieldSchema.shape.buildingId,
-  level: buildingFieldSchema.shape.level,
-});
-
-const scheduledBuildingUpgradeRowSchema = z.strictObject({
-  id: numberSchema,
-  buildingId: buildingFieldSchema.shape.buildingId,
-  villageId: numberSchema,
-  buildingFieldId: buildingFieldSchema.shape.id,
-  level: buildingFieldSchema.shape.level,
-});
-
-export type ScheduledBuildingUpgradeRow = z.infer<
-  typeof scheduledBuildingUpgradeRowSchema
->;
+export type ScheduledBuildingUpgradeRow = ScheduledBuildingUpgradeDto;
+type NewScheduledBuildingUpgrade = Omit<ScheduledBuildingUpgradeRow, 'id'>;
 
 export const selectScheduledBuildingUpgrades = (
   database: DbFacade,
@@ -61,7 +50,7 @@ export const selectScheduledBuildingUpgrades = (
   database.selectObjects({
     sql: selectScheduledBuildingUpgradesQuery,
     bind: { $village_id: villageId },
-    schema: scheduledBuildingUpgradeRowSchema,
+    schema: scheduledBuildingUpgradeSchema,
   });
 
 const selectNextScheduledBuildingUpgrade = (
@@ -75,17 +64,12 @@ const selectNextScheduledBuildingUpgrade = (
       $village_id: villageId,
       $building_field_id: buildingFieldId ?? null,
     },
-    schema: scheduledBuildingUpgradeRowSchema,
+    schema: scheduledBuildingUpgradeSchema,
   });
 
 export const insertScheduledBuildingUpgrade = (
   database: DbFacade,
-  args: {
-    villageId: Village['id'];
-    buildingId: Building['id'];
-    buildingFieldId: BuildingField['id'];
-    level: number;
-  },
+  args: NewScheduledBuildingUpgrade,
 ): void => {
   database.exec({
     sql: insertScheduledBuildingUpgradeQuery,
@@ -105,11 +89,8 @@ export const removeScheduledBuildingUpgradeChain = (
     buildingId,
     buildingFieldId,
     fromLevel,
-  }: {
-    villageId: Village['id'];
-    buildingId: Building['id'];
-    buildingFieldId: BuildingField['id'];
-    fromLevel: number;
+  }: Omit<NewScheduledBuildingUpgrade, 'level'> & {
+    fromLevel: NewScheduledBuildingUpgrade['level'];
   },
 ): void => {
   database.exec({
@@ -231,7 +212,7 @@ const getMissingRequirementsCancellationDetail = (
       GROUP BY bi.building;
     `,
     bind: { $village_id: scheduledUpgrade.villageId },
-    schema: villageBuildingLevelRowSchema,
+    schema: buildingLevelSchema,
   });
 
   const currentLevelByBuildingId = new Map(

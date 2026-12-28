@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
+import { buildingFieldRowSchema } from '@pillage-first/types/models/building-field';
 import { playerSchema } from '@pillage-first/types/models/player';
 import { resourceSchema } from '@pillage-first/types/models/resource';
 import {
@@ -11,12 +11,6 @@ import {
   villageSchema,
 } from '@pillage-first/types/models/village';
 import { numberSchema } from '../../../utils/zod/primitive-schemas';
-
-const buildingFieldRowSchema = z.strictObject({
-  field_id: buildingFieldSchema.shape.id,
-  building_id: buildingFieldSchema.shape.buildingId,
-  level: buildingFieldSchema.shape.level,
-});
 
 // Note: response schemas have moved to @pillage-first/types/dtos. This file should
 // define only raw DB/result-set validation for controllers.

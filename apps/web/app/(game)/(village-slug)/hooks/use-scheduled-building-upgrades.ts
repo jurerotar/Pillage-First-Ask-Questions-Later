@@ -1,8 +1,6 @@
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { use } from 'react';
-import type { Building } from '@pillage-first/types/models/building';
-import type { BuildingField } from '@pillage-first/types/models/building-field';
-import type { Village } from '@pillage-first/types/models/village';
+import type { ScheduledBuildingUpgradeDto } from '@pillage-first/types/dtos/village';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import {
   currentVillageCacheKey,
@@ -13,14 +11,9 @@ import {
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 
-export type ScheduledBuildingUpgrade = {
+export type ScheduledBuildingUpgrade = ScheduledBuildingUpgradeDto & {
   type: 'scheduledBuildingUpgrade';
-  id: number;
-  buildingId: Building['id'];
-  villageId: Village['id'];
-  buildingFieldId: BuildingField['id'];
-  level: number;
-  previousLevel: number;
+  previousLevel: ScheduledBuildingUpgradeDto['level'];
 };
 
 export const useScheduledBuildingUpgrades = () => {
@@ -51,11 +44,10 @@ export const useScheduledBuildingUpgrades = () => {
   const { mutate: scheduleBuildingUpgrade } = useMutation<
     void,
     Error,
-    {
-      buildingId: Building['id'];
-      buildingFieldId: BuildingField['id'];
-      level: number;
-    }
+    Pick<
+      ScheduledBuildingUpgradeDto,
+      'buildingId' | 'buildingFieldId' | 'level'
+    >
   >({
     mutationFn: async (body) => {
       await apiClient.post('/villages/:villageId/scheduled-building-upgrades', {
@@ -76,7 +68,7 @@ export const useScheduledBuildingUpgrades = () => {
   const { mutate: cancelScheduledBuildingUpgrade } = useMutation<
     void,
     Error,
-    { scheduledUpgradeId: number }
+    { scheduledUpgradeId: ScheduledBuildingUpgradeDto['id'] }
   >({
     mutationFn: async ({ scheduledUpgradeId }) => {
       await apiClient.delete(
@@ -102,7 +94,7 @@ export const useScheduledBuildingUpgrades = () => {
   const { mutate: reorderScheduledBuildingUpgrades } = useMutation<
     void,
     Error,
-    { scheduledUpgradeIds: number[] }
+    { scheduledUpgradeIds: ScheduledBuildingUpgradeDto['id'][] }
   >({
     mutationFn: async (body) => {
       await apiClient.patch(

@@ -1,4 +1,5 @@
 import type { Building } from '@pillage-first/types/models/building';
+import type { BuildingFieldRow } from '@pillage-first/types/models/building-field';
 import type { ResourceFieldComposition } from '@pillage-first/types/models/resource-field-composition';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { VillageSize } from '@pillage-first/types/models/village';
@@ -114,11 +115,7 @@ export const npcVillageNameNouns: string[] = [
   'Nook',
 ];
 
-export type BuildingField = {
-  field_id: number;
-  building_id: Building['id'];
-  level: number;
-};
+export type BuildingField = BuildingFieldRow;
 
 type ResourceFieldMap = Map<number, Building['id']>;
 

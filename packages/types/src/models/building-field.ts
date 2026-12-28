@@ -15,4 +15,17 @@ export const buildingFieldSchema = z.strictObject({
   level: z.number(),
 });
 
+export const buildingLevelSchema = buildingFieldSchema.pick({
+  buildingId: true,
+  level: true,
+});
+
+export const buildingFieldRowSchema = z.strictObject({
+  field_id: buildingFieldSchema.shape.id,
+  building_id: buildingFieldSchema.shape.buildingId,
+  level: buildingFieldSchema.shape.level,
+});
+
+export type BuildingFieldRow = z.infer<typeof buildingFieldRowSchema>;
+
 export type BuildingField = z.infer<typeof buildingFieldSchema>;

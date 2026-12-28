@@ -41,6 +41,22 @@ export const rearrangeBuildingFieldsDtoSchema = z
     { message: 'Duplicate rearranged building source field' },
   );
 
+export type RearrangeBuildingField = z.infer<
+  typeof rearrangeBuildingFieldsDtoSchema
+>[number];
+
+export const scheduledBuildingUpgradeSchema = z.strictObject({
+  id: z.number(),
+  buildingId: buildingIdSchema,
+  villageId: z.number(),
+  buildingFieldId: z.number(),
+  level: z.number(),
+});
+
+export type ScheduledBuildingUpgradeDto = z.infer<
+  typeof scheduledBuildingUpgradeSchema
+>;
+
 export const villageStorageResourceDtoSchema = z.strictObject({
   resource: resourceSchema,
   incoming: z.strictObject({

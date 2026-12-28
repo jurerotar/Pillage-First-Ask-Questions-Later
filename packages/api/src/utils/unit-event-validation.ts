@@ -1,6 +1,5 @@
-import { z } from 'zod';
 import type { Building } from '@pillage-first/types/models/building';
-import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
+import { buildingLevelSchema } from '@pillage-first/types/models/building-field';
 import type { TroopTrainingDurationEffectId } from '@pillage-first/types/models/effect';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { Unit } from '@pillage-first/types/models/unit';
@@ -50,11 +49,6 @@ const troopTrainingDurationEffectIdByBuildingId = new Map<
   ['HOSPITAL', 'hospitalTrainingDuration'],
   ['ASCLEPEION', 'hospitalTrainingDuration'],
 ]);
-
-const villageBuildingLevelRequirementSchema = z.strictObject({
-  buildingId: buildingFieldSchema.shape.buildingId,
-  level: buildingFieldSchema.shape.level,
-});
 
 export const isUnitInVillageTribe = (
   database: DbFacade,
@@ -107,7 +101,7 @@ export const areVillageBuildingRequirementsMet = (
       $village_id: villageId,
       $building_ids: JSON.stringify(requiredBuildingIds),
     },
-    schema: villageBuildingLevelRequirementSchema,
+    schema: buildingLevelSchema,
   });
 
   const levelByBuildingId = new Map(

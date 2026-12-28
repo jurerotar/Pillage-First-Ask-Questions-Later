@@ -1,20 +1,13 @@
 import { z } from 'zod';
 import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
-import { buildingIdSchema } from '@pillage-first/types/models/building';
-import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
-import { numberSchema } from '../../../utils/zod/primitive-schemas';
+import { scheduledBuildingUpgradeSchema } from '@pillage-first/types/dtos/village';
 
-export const scheduledBuildingUpgradeSchema = z.strictObject({
-  id: numberSchema,
-  buildingId: buildingIdSchema,
-  villageId: numberSchema,
-  buildingFieldId: numberSchema,
-  level: numberSchema,
-});
+export { buildingLevelSchema as scheduledUpgradeBuildingRowSchema } from '@pillage-first/types/models/building-field';
+export { scheduledBuildingUpgradeSchema };
 
 export const scheduleBuildingUpgradeSchema = z
   .strictObject({
-    buildingId: buildingIdSchema,
+    buildingId: scheduledBuildingUpgradeSchema.shape.buildingId,
     buildingFieldId: z.int().positive(),
     level: z.int().nonnegative(),
   })
@@ -33,13 +26,9 @@ export const reorderScheduledBuildingUpgradesSchema = z.strictObject({
     }),
 });
 
-export const scheduledUpgradeBuildingRowSchema = z.strictObject({
-  buildingId: buildingFieldSchema.shape.buildingId,
-  level: buildingFieldSchema.shape.level,
-});
-
-export const scheduledUpgradeCancellationRowSchema = z.strictObject({
-  buildingId: buildingFieldSchema.shape.buildingId,
-  buildingFieldId: buildingFieldSchema.shape.id,
-  level: buildingFieldSchema.shape.level,
-});
+export const scheduledUpgradeCancellationRowSchema =
+  scheduledBuildingUpgradeSchema.pick({
+    buildingId: true,
+    buildingFieldId: true,
+    level: true,
+  });
