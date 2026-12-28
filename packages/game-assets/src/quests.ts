@@ -1,5 +1,6 @@
 import type { Building } from '@pillage-first/types/models/building';
 import type {
+  BuildingQuestRequirement,
   GlobalQuest,
   VillageQuest,
 } from '@pillage-first/types/models/quest';
@@ -12,15 +13,8 @@ import { units } from './units';
 import { getHunterLodgeCatchableAnimals } from './utils/hunters-lodge';
 import { getUnitsByTribe } from './utils/units';
 
-type VillageQuestDefinition = {
-  id: VillageQuest['id'];
-  scope: 'village';
-};
-
-type GlobalQuestDefinition = {
-  id: GlobalQuest['id'];
-  scope: 'global';
-};
+type VillageQuestDefinition = Pick<VillageQuest, 'id' | 'scope'>;
+type GlobalQuestDefinition = Pick<GlobalQuest, 'id' | 'scope'>;
 
 const createQueuedTroopCountQuest = (count: number): GlobalQuestDefinition => {
   return {
@@ -187,7 +181,7 @@ export const createQueuedTroopCountByIdQuests = (
 export const createBuildingQuest = (
   buildingId: Building['id'],
   level: number,
-  matcher: 'oneOf' | 'every' = 'oneOf',
+  matcher: BuildingQuestRequirement['matcher'] = 'oneOf',
 ): VillageQuestDefinition => {
   return {
     id: `${matcher}-${buildingId}-${level}`,

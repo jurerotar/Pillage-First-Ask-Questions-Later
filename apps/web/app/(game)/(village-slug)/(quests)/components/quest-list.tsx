@@ -162,9 +162,9 @@ const QuestProgressMeter = ({ stages, label }: QuestProgressMeterProps) => {
   );
 };
 
-type QuestListItemProps = {
-  quest: Quest;
-  questGroup: QuestGroup;
+type GroupedQuest = { quest: Quest; questGroup: QuestGroup };
+
+type QuestListItemProps = GroupedQuest & {
   showRewards: boolean;
   onComplete: (questId: Quest['id']) => void;
 };
@@ -307,7 +307,7 @@ export const QuestList = ({ quests }: QuestListProps) => {
       return 0;
     });
 
-    const questGroupsToShow: { quest: Quest; questGroup: QuestGroup }[] = [];
+    const questGroupsToShow: GroupedQuest[] = [];
 
     for (const sortedGroup of sortedGroups) {
       const firstUncollectedQuest = sortedGroup.quests.find(
@@ -325,10 +325,7 @@ export const QuestList = ({ quests }: QuestListProps) => {
     return questGroupsToShow;
   }, [quests]);
 
-  const pagination = usePagination<{ quest: Quest; questGroup: QuestGroup }>(
-    questGroupsToShow,
-    10,
-  );
+  const pagination = usePagination<GroupedQuest>(questGroupsToShow, 10);
 
   return (
     <>

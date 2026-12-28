@@ -1,26 +1,19 @@
 import { z } from 'zod';
-import { type Building, buildingIdSchema } from './building';
+import {
+  type BuildingLevelBuildingRequirement,
+  buildingIdSchema,
+} from './building';
 import { type NatureUnitId, natureUnitIdSchema, unitIdSchema } from './unit';
 
-export type ResourceQuestReward = {
-  type: 'resources';
-  amount: number;
-};
+type Reward<T extends string> = { type: T; amount: number };
 
-export type HeroExperienceQuestReward = {
-  type: 'hero-exp';
-  amount: number;
-};
+export type ResourceQuestReward = Reward<'resources'>;
 
-export type HeroItemQuestReward = {
-  type: 'hero-item';
-  amount: number;
-};
+export type HeroExperienceQuestReward = Reward<'hero-exp'>;
 
-export type CulturePointsQuestReward = {
-  type: 'culture-points';
-  amount: number;
-};
+export type HeroItemQuestReward = Reward<'hero-item'>;
+
+export type CulturePointsQuestReward = Reward<'culture-points'>;
 
 export type QuestReward =
   | CulturePointsQuestReward
@@ -28,58 +21,41 @@ export type QuestReward =
   | HeroExperienceQuestReward
   | HeroItemQuestReward;
 
-type Matcher = 'oneOf' | 'every';
-
-export type BuildingQuestRequirement = {
-  type: 'building';
-  buildingId: Building['id'];
-  level: number;
-  matcher: Matcher;
+export type BuildingQuestRequirement = Pick<
+  BuildingLevelBuildingRequirement,
+  'type' | 'buildingId' | 'level'
+> & {
+  matcher: z.infer<typeof matcherSchema>;
 };
 
-export type AdventureCountQuestRequirement = {
-  type: 'adventure-count';
-  count: number;
-};
+type CountRequirement<T extends string> = { type: T; count: number };
 
-export type QueuedTroopCountQuestRequirement = {
-  type: 'queued-troop-count';
-  count: number;
-};
+export type AdventureCountQuestRequirement =
+  CountRequirement<'adventure-count'>;
 
-export type QueuedTroopCountByIdQuestRequirement = {
-  type: 'queued-troop-count-by-id';
-  count: number;
-};
+export type QueuedTroopCountQuestRequirement =
+  CountRequirement<'queued-troop-count'>;
 
-export type KillCountQuestRequirement = {
-  type: 'kill-count';
-  count: number;
-};
+export type QueuedTroopCountByIdQuestRequirement =
+  CountRequirement<'queued-troop-count-by-id'>;
 
-export type UnitKillCountQuestRequirement = {
-  type: 'unit-kill-count';
-  count: number;
-};
+export type KillCountQuestRequirement = CountRequirement<'kill-count'>;
 
-export type CaptureAnimalCountByIdQuestRequirement = {
-  type: 'capture-animal-count-by-id';
-  unitId: NatureUnitId;
-  count: number;
-};
+export type UnitKillCountQuestRequirement = CountRequirement<'unit-kill-count'>;
 
-export type CaptureAnimalKindCountQuestRequirement = {
-  type: 'capture-animal-kind-count';
-  count: number;
-};
+export type CaptureAnimalCountByIdQuestRequirement =
+  CountRequirement<'capture-animal-count-by-id'> & {
+    unitId: NatureUnitId;
+  };
 
-export type GatheredResourceCountQuestRequirement = {
-  type: 'gathered-resource-count';
-  count: number;
-};
+export type CaptureAnimalKindCountQuestRequirement =
+  CountRequirement<'capture-animal-kind-count'>;
+
+export type GatheredResourceCountQuestRequirement =
+  CountRequirement<'gathered-resource-count'>;
 
 export type QuestRequirement =
-  | { type: 'celebration-count'; count: number }
+  | CountRequirement<'celebration-count'>
   | BuildingQuestRequirement
   | AdventureCountQuestRequirement
   | KillCountQuestRequirement
@@ -124,7 +100,7 @@ export const questIdSchema = z.union([
 
 export type QuestId = z.infer<typeof questIdSchema>;
 
-const baseQuestSchema = z.strictObject({
+export const baseQuestSchema = z.strictObject({
   id: z.string(),
   scope: z.enum(['village', 'global']),
   collectedAt: z.number().nullable(),

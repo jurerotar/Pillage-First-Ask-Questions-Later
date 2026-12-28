@@ -1,5 +1,6 @@
 import type { Building } from '@pillage-first/types/models/building';
 import type {
+  BuildingQuestRequirement,
   Quest,
   QuestRequirement,
   QuestReward,
@@ -159,7 +160,7 @@ export const getQuestRewards = (questId: Quest['id']): QuestReward[] => {
   }
 
   const [matcher, buildingId, lvl] = questId.split('-') as [
-    'oneOf' | 'every',
+    BuildingQuestRequirement['matcher'],
     Building['id'],
     string,
   ];
@@ -299,7 +300,7 @@ export const getQuestRequirements = (
   }
 
   const [matcher, buildingId, lvl] = questId.split('-') as [
-    'oneOf' | 'every',
+    BuildingQuestRequirement['matcher'],
     Building['id'],
     string,
   ];
