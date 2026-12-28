@@ -118,7 +118,7 @@ export const CelebrationCard = ({
             <Text>
               {celebrationType === 'small'
                 ? t(
-                    'A small celebration instantly grants culture points equal to this village?s daily production, up to the celebration limit.',
+                    "A small celebration instantly grants culture points equal to this village's daily production, up to the celebration limit.",
                   )
                 : t(
                     'A large celebration instantly grants culture points equal to the daily production of all your villages, up to the celebration limit.',
