@@ -1,6 +1,6 @@
 import { snakeCase } from 'moderndash';
 import { z } from 'zod';
-import { mapFiltersDtoSchema } from '@pillage-first/types/dtos/map-filters';
+import { mapFiltersSchema } from '@pillage-first/types/models/map-filters';
 import {
   createUpdateMapFilterQuery,
   selectMapFiltersQuery,
@@ -11,7 +11,7 @@ import { getMapFiltersRowSchema } from './schemas/map-filters-schemas';
 
 export const getMapFilters = createController('/me/map-filters', {
   summary: 'Get map filters',
-  response: mapFiltersDtoSchema,
+  response: mapFiltersSchema,
 })(({ database, context: { playerId } }) => {
   const row = database.selectObject({
     sql: selectMapFiltersQuery,
@@ -29,7 +29,7 @@ export const updateMapFilter = createController(
     summary: 'Update map filter',
     requestParams: {
       path: z.strictObject({
-        filterName: mapFiltersDtoSchema.keyof(),
+        filterName: mapFiltersSchema.keyof(),
       }),
     },
     requestBody: z.strictObject({

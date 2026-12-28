@@ -1,8 +1,11 @@
-type MapFilterName =
-  | 'shouldShowFactionReputation'
-  | 'shouldShowOasisIcons'
-  | 'shouldShowTroopMovements'
-  | 'shouldShowWheatFields'
-  | 'shouldShowTileTooltips';
+import { z } from 'zod';
 
-export type MapFilters = Record<MapFilterName, boolean>;
+export const mapFiltersSchema = z.strictObject({
+  shouldShowFactionReputation: z.boolean(),
+  shouldShowOasisIcons: z.boolean(),
+  shouldShowTileTooltips: z.boolean(),
+  shouldShowTroopMovements: z.boolean(),
+  shouldShowWheatFields: z.boolean(),
+});
+
+export type MapFilters = z.infer<typeof mapFiltersSchema>;

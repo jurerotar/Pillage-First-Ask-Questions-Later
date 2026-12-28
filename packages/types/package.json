@@ -30,9 +30,6 @@
     "./dtos/hero": {
       "default": "./src/dtos/hero.ts"
     },
-    "./dtos/map-filters": {
-      "default": "./src/dtos/map-filters.ts"
-    },
     "./dtos/farm-list": {
       "default": "./src/dtos/farm-list.ts"
     },
