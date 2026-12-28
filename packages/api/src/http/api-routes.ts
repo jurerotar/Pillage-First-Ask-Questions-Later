@@ -329,6 +329,3 @@ export const apiRoutes = [
   // Trapper
   createRoute(getTrapperCageStats),
 ] as const;
-
-export const compiledApiRoutes: readonly ReturnType<typeof createRoute>[] =
-  apiRoutes;

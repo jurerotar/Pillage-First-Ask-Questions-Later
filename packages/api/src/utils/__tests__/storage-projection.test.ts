@@ -226,7 +226,6 @@ describe('incoming storage deliveries', () => {
         returning,
         {
           ...transfer,
-          targetTileId: 10,
           resources: { wood: 0, clay: 0, iron: 0, wheat: 0 },
         },
         { ...returning, loot: undefined },

@@ -1,8 +1,8 @@
 import { clsx } from 'clsx';
 import type { HTMLAttributes } from 'react';
 import type { Resources as ResourceTotals } from '@pillage-first/types/models/resource';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Icon } from 'app/components/icon';
+import { useIntl } from 'app/hooks/use-intl';
 
 type ResourcesProps = {
   resources: number[];
@@ -15,6 +15,7 @@ export const Resources = ({
   availableResources,
   iconClassName = 'size-5',
 }: ResourcesProps) => {
+  const { formatNumber } = useIntl();
   const [wood, clay, iron, wheat] = resources;
   const availableResourceAmounts = availableResources
     ? [

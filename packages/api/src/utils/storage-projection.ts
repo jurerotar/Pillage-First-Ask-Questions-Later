@@ -11,9 +11,13 @@ export type StorageDelivery = {
   resources: Resources;
 };
 
-export type StorageDeliveryEvent = GameEvent<
-  'gatherersHutGatheringTrip' | 'resourceTransfer' | 'troopMovementReturn'
->;
+type StorageDeliveryEvent =
+  | Pick<
+      GameEvent<'gatherersHutGatheringTrip'>,
+      'type' | 'resolvesAt' | 'troops'
+    >
+  | Pick<GameEvent<'resourceTransfer'>, 'type' | 'resolvesAt' | 'resources'>
+  | Pick<GameEvent<'troopMovementReturn'>, 'type' | 'resolvesAt' | 'loot'>;
 
 // Events are scoped to the village and destination by the storage query.
 export const getStorageDeliveries = (

@@ -14,10 +14,3 @@ export const selectServerQuery = `
   FROM
     servers;
 `;
-
-export const selectServerMapSizeQuery = `
-  SELECT map_size
-  FROM
-    servers
-  LIMIT 1;
-`;

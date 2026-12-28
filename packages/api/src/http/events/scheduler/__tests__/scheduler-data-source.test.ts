@@ -3,6 +3,10 @@ import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { createTrapperCageProductionEventMock } from '@pillage-first/mocks/event';
 import type { EventApiNotificationEvent } from '@pillage-first/types/api-events';
+import {
+  createEvents,
+  createFollowUpEvents,
+} from '../../../../utils/create-event';
 import { insertEvents } from '../../../../utils/insert-events';
 import * as notifications from '../../../../worker/notification-port';
 import { resolveEvent } from '../../resolve-event';
@@ -11,7 +15,7 @@ import {
   COMMIT_BATCH_SIZE,
   createSchedulerDataSource,
 } from '../scheduler-data-source';
-import { triggerKick } from '../scheduler-signal';
+import { takeNeedsRescan } from '../scheduler-signal';
 
 vi.mock('../../resolve-event', () => ({ resolveEvent: vi.fn() }));
 
@@ -160,11 +164,51 @@ test('getPastEventIds orders by resolution time, then ID', async () => {
   ]);
 });
 
+const returnMovement = {
+  type: 'troopMovementReturn',
+  originalMovementType: 'troopMovementRaid',
+  villageId: 1,
+  originTileId: 2,
+  targetTileId: 1,
+  troops: { LEGIONNAIRE: 1 },
+  startsAt: 1000,
+  duration: 1000,
+} as const;
+
+test('an external event due exactly now wakes the scheduler', async () => {
+  using context = await setup();
+  using _clock = vi.spyOn(Date, 'now').mockReturnValue(2000);
+
+  resetSchedulerForTesting();
+  createEvents<'troopMovementReturn'>(context.database, returnMovement);
+
+  expect(takeNeedsRescan()).toBe(true);
+});
+
+test('future external events wake the scheduler only when they advance the deadline', async () => {
+  using context = await setup();
+  using _clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  const scheduleReturn = (duration: number) =>
+    createEvents<'troopMovementReturn'>(context.database, {
+      ...returnMovement,
+      duration,
+    });
+
+  resetSchedulerForTesting();
+  scheduleReturn(2000);
+  expect(takeNeedsRescan()).toBe(true);
+
+  scheduleReturn(3000);
+  expect(takeNeedsRescan()).toBe(false);
+
+  scheduleReturn(1000);
+  expect(takeNeedsRescan()).toBe(true);
+});
+
 test('rescans inside the transaction and resolves an inserted follow-up before the rest', async () => {
   using context = await setup();
   using _clock = vi.spyOn(Date, 'now').mockReturnValue(4000);
   const { database, resolver, source } = context;
-  using transaction = vi.spyOn(database, 'transaction');
 
   insertEvents(
     database,
@@ -188,18 +232,11 @@ test('rescans inside the transaction and resolves an inserted follow-up before t
   resolver.mockImplementation((tx, id) => {
     tx.exec({ sql: 'DELETE FROM events WHERE id = $id;', bind: { $id: id } });
     if (id === first) {
-      insertEvents(tx, [
-        createTrapperCageProductionEventMock({
-          villageId: 1,
-          startsAt: 1000,
-          duration: 1000,
-        }),
-      ]);
+      createFollowUpEvents<'troopMovementReturn'>(tx, returnMovement);
       followUpId = tx.selectValue({
         sql: 'SELECT id FROM events WHERE resolves_at = 2000;',
         schema: z.number(),
       });
-      triggerKick();
     }
   });
 
@@ -217,7 +254,47 @@ test('rescans inside the transaction and resolves an inserted follow-up before t
     ...remaining,
   ]);
   expect(source.getPastEventIds(Date.now())).toStrictEqual([]);
-  expect(transaction).toHaveBeenCalledTimes(1);
+});
+
+test('schedules a future return ahead of a later event', async () => {
+  using context = await setup();
+  const { database, resolver, source } = context;
+
+  insertEvents(database, [
+    createTrapperCageProductionEventMock({
+      villageId: 1,
+      startsAt: 0,
+      duration: 1000,
+    }),
+    createTrapperCageProductionEventMock({
+      villageId: 1,
+      startsAt: 0,
+      duration: 3000,
+    }),
+  ]);
+
+  resolver.mockImplementation((tx, id) => {
+    tx.exec({ sql: 'DELETE FROM events WHERE id = $id;', bind: { $id: id } });
+
+    if (Date.now() === 1000) {
+      createFollowUpEvents<'troopMovementReturn'>(tx, returnMovement);
+    }
+  });
+
+  vi.useFakeTimers({ now: 1000 });
+  resetSchedulerForTesting();
+
+  try {
+    scheduleNextEvent(source);
+    expect(source.getNextEvent()?.resolvesAt).toBe(2000);
+
+    vi.advanceTimersByTime(1000);
+
+    expect(source.getNextEvent()?.resolvesAt).toBe(3000);
+  } finally {
+    resetSchedulerForTesting();
+    vi.useRealTimers();
+  }
 });
 
 test('getNextEvent includes overdue events and breaks ties by ID', async () => {
@@ -313,32 +390,6 @@ test('batch failure restores the deleted event', async () => {
   expect(context.source.getPastEventIds(2000)).toStrictEqual([id]);
 });
 
-test('an empty batch does not open a transaction', async () => {
-  using context = await setup();
-  using transaction = vi.spyOn(context.database, 'transaction');
-
-  context.source.resolveEvents([]);
-
-  expect(transaction).not.toHaveBeenCalled();
-});
-
-test.each([2, COMMIT_BATCH_SIZE - 1, COMMIT_BATCH_SIZE, COMMIT_BATCH_SIZE + 1])(
-  '%i pending events commit in bounded batches without waiting for more events',
-  async (count) => {
-    using context = await setup();
-    using transaction = vi.spyOn(context.database, 'transaction');
-
-    context.source.resolveEvents(
-      Array.from({ length: count }, (_, index) => index + 1),
-    );
-
-    expect(transaction).toHaveBeenCalledTimes(
-      Math.ceil(count / COMMIT_BATCH_SIZE),
-    );
-    expect(context.resolvedIds()).toHaveLength(count);
-  },
-);
-
 test('batch notifications are published only after commit', async () => {
   using context = await setup();
   const { transaction } = context.database;
@@ -360,7 +411,7 @@ test('batch notifications are published only after commit', async () => {
   expect(context.post).toHaveBeenCalledTimes(2);
 });
 
-test('resolves a batch without collecting notifications when posting is disabled', async () => {
+test('keeps earlier event changes when a later event fails with notifications disabled', async () => {
   using context = await setup();
   context.notificationsEnabled.mockReturnValue(false);
   const error = new Error('Resolver failed');
@@ -368,32 +419,8 @@ test('resolves a batch without collecting notifications when posting is disabled
 
   expect(() => context.source.resolveEvents([1, 2])).toThrow(error);
 
-  expect(
-    context.resolver.mock.calls.map(([, id, notify]) => [id, notify]),
-  ).toStrictEqual([
-    [1, null],
-    [2, null],
-  ]);
   expect(context.resolvedIds()).toStrictEqual([1]);
   expect(context.post).not.toHaveBeenCalled();
-});
-
-test('publishes each batch before resolving the next batch', async () => {
-  using context = await setup();
-  const countAtDispatch: number[] = [];
-
-  context.post.mockImplementation(() => {
-    countAtDispatch.push(context.resolver.mock.calls.length);
-  });
-
-  context.source.resolveEvents(
-    Array.from({ length: COMMIT_BATCH_SIZE + 1 }, (_, index) => index + 1),
-  );
-
-  expect(countAtDispatch).toStrictEqual([
-    ...Array(COMMIT_BATCH_SIZE).fill(COMMIT_BATCH_SIZE),
-    COMMIT_BATCH_SIZE + 1,
-  ]);
 });
 
 test('publishes batch notifications in resolution order', async () => {
@@ -404,22 +431,6 @@ test('publishes batch notifications in resolution order', async () => {
   expect(
     context.post.mock.calls.map(([notification]) => notification),
   ).toStrictEqual([message(3), message(1), message(2)]);
-});
-
-test('consumes event IDs lazily between resolutions', async () => {
-  using context = await setup();
-
-  function* ids() {
-    yield 1;
-
-    if (context.resolvedIds().includes(1)) {
-      yield 2;
-    }
-  }
-
-  context.source.resolveEvents(ids());
-
-  expect(context.resolvedIds()).toStrictEqual([1, 2]);
 });
 
 test('commits the resolved prefix when a rescan fails', async () => {

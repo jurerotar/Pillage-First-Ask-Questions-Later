@@ -10,7 +10,6 @@ import type {
 import type { Server } from '@pillage-first/types/models/server';
 import { getTroopAmount } from '@pillage-first/types/models/troop';
 import type { Village } from '@pillage-first/types/models/village';
-import { formatNumber } from '@pillage-first/utils/format';
 import {
   isAdventureTroopMovementEvent,
   isAnimalCageProductionEvent,
@@ -41,8 +40,10 @@ import {
   isEventResolvedNotificationMessageEvent,
   isScheduledBuildingConstructionCancelledNotificationMessageEvent,
 } from 'app/(game)/providers/guards/api-notification-event-guards';
+import { useIntl } from 'app/hooks/use-intl';
 
 type NotificationFactoryArgs = {
+  formatNumber: (value: number) => string;
   t: TFunction;
   mapSize: Server['configuration']['mapSize'];
   playerVillagesMap: Map<Village['id'], Village['name']>;
@@ -105,6 +106,7 @@ const getTileCoordinates = (
 const getGatheredResourcesText = (
   troopAmount: number,
   t: TFunction,
+  formatNumber: NotificationFactoryArgs['formatNumber'],
 ): string => {
   const [wood, clay, iron, wheat] =
     calculateGatherersHutGatheringResources(troopAmount);
@@ -119,7 +121,7 @@ const getGatheredResourcesText = (
 
 const getEventResolvedInfo = (
   event: EventApiNotificationEvent,
-  { t, mapSize, playerVillagesMap }: NotificationFactoryArgs,
+  { t, formatNumber, mapSize, playerVillagesMap }: NotificationFactoryArgs,
 ): NotificationInfo | undefined => {
   if (isBuildingLevelChangeEvent(event)) {
     const villageName = playerVillagesMap.get(event.villageId)!;
@@ -240,7 +242,7 @@ const getEventResolvedInfo = (
       }),
       body: t('{{resources}} gathered by {{count}} troops', {
         count: troopAmount,
-        resources: getGatheredResourcesText(troopAmount, t),
+        resources: getGatheredResourcesText(troopAmount, t, formatNumber),
       }),
     };
   }
@@ -459,7 +461,7 @@ const getEventCreatedInfo = (
 
 const getScheduledBuildingConstructionCancelledInfo = (
   event: ScheduledBuildingConstructionCancelledNotificationEvent,
-  { t, playerVillagesMap }: NotificationFactoryArgs,
+  { t, formatNumber, playerVillagesMap }: NotificationFactoryArgs,
 ): NotificationInfo => {
   const villageName = playerVillagesMap.get(event.villageId)!;
   const buildingName = t(`BUILDINGS.${event.buildingId}.NAME`);
@@ -504,6 +506,7 @@ type NotifierProps = {
 };
 
 export const Notifier = ({ serverSlug }: NotifierProps) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const gameToast = useGameToast();
   const getNotificationPreference = useGetNotificationPreference();
@@ -552,6 +555,7 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
       if (isEventCreatedNotificationMessageEvent(event)) {
         const { data } = event;
         const info = getEventCreatedInfo(data, {
+          formatNumber,
           t,
           mapSize,
           playerVillagesMap,
@@ -568,6 +572,7 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
       ) {
         const { data } = event;
         const info = getScheduledBuildingConstructionCancelledInfo(data, {
+          formatNumber,
           t,
           mapSize,
           playerVillagesMap,
@@ -602,6 +607,7 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
       const { data } = event;
 
       const info = getEventResolvedInfo(data, {
+        formatNumber,
         t,
         mapSize,
         playerVillagesMap,
@@ -616,6 +622,7 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
 
     return subscribeToApiWorkerNotifications(handleMessage);
   }, [
+    formatNumber,
     gameToast,
     getNotificationPreference,
     t,

@@ -1,10 +1,7 @@
 import { z } from 'zod';
-import { playerSchema } from '@pillage-first/types/models/player';
-import {
-  type TradeRoute,
-  tradeRouteSchema,
-} from '@pillage-first/types/models/trade-route';
+import { tradeRouteSchema } from '@pillage-first/types/models/trade-route';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import type { TradeRouteBody } from '../http/controllers/schemas/marketplace-schemas';
 import type { CreateEvents } from '../http/events/resolver';
 import {
@@ -12,15 +9,10 @@ import {
   selectTradeRouteByIdQuery,
   selectTradeRoutesByTileIdQuery,
 } from '../queries/trade-route-queries';
-import {
-  getMarketplaceVillage,
-  getMarketplaceVillageWithTargetByTileId,
-  getMerchantAmount,
-  getVillageMerchantStats,
-} from './marketplace';
+import { getMerchantAmount, getTradeRouteContext } from './marketplace';
 import { coercedBooleanSchema } from './zod/primitive-schemas';
 
-export const tradeRouteRowSchema = z.strictObject({
+const tradeRouteRowSchema = z.strictObject({
   ...tradeRouteSchema.shape,
   resources: z
     .string()
@@ -33,10 +25,16 @@ export const tradeRouteRowSchema = z.strictObject({
   paused: coercedBooleanSchema,
 });
 
-const tradeRouteExecutionRowSchema = z.strictObject({
-  ...tradeRouteRowSchema.omit({ nextAt: true }).shape,
-  sourcePlayerId: playerSchema.shape.id,
-  targetPlayerId: playerSchema.shape.id,
+const tradeRouteExecutionRowSchema = tradeRouteRowSchema
+  .omit({ nextAt: true, startsAt: true })
+  .extend({ sameOwner: coercedBooleanSchema });
+
+const playerTradeRouteRowSchema = tradeRouteRowSchema.pick({
+  villageId: true,
+  originTileId: true,
+  paused: true,
+  startsAt: true,
+  interval: true,
 });
 
 export const getTradeRouteById = (database: DbFacade, routeId: number) => {
@@ -74,44 +72,6 @@ export const getTradeRoutes = (
   });
 };
 
-export const validateTradeRoute = (
-  database: DbFacade,
-  route: Omit<TradeRoute, 'id' | 'paused' | 'nextAt'>,
-) => {
-  const { village, merchant, marketplaceLevel } = getVillageMerchantStats(
-    database,
-    route.villageId,
-  );
-  const targetVillage = getMarketplaceVillage(database, route.targetVillageId);
-
-  if (!targetVillage || targetVillage.playerId !== village.playerId) {
-    throw new Error(
-      'Target village does not exist or does not belong to player',
-    );
-  }
-
-  if (route.targetVillageId === route.villageId) {
-    throw new Error('Target village must be different from source village');
-  }
-
-  if (village.tileId !== route.originTileId) {
-    throw new Error('Origin tile does not belong to source village');
-  }
-
-  if (targetVillage.tileId !== route.targetTileId) {
-    throw new Error('Target tile does not belong to target village');
-  }
-
-  const merchantAmount = getMerchantAmount(
-    route.resources,
-    merchant.merchantCapacity,
-  );
-
-  if (merchantAmount > marketplaceLevel) {
-    throw new Error('Not enough merchants');
-  }
-};
-
 const getNextTradeRouteStartsAt = (startHour: number, startMinute: number) => {
   const now = Date.now();
   const startsAt = new Date(now);
@@ -124,7 +84,7 @@ const getNextTradeRouteStartsAt = (startHour: number, startMinute: number) => {
   return startsAt.getTime();
 };
 
-export const getTradeRoute = (
+export const prepareTradeRoute = (
   database: DbFacade,
   tileId: number,
   body: TradeRouteBody,
@@ -141,33 +101,46 @@ export const getTradeRoute = (
     intervalMinutes,
   } = body;
 
-  const { village, targetVillage } = getMarketplaceVillageWithTargetByTileId(
-    database,
-    tileId,
-    targetTileId,
-  );
+  const source = getTradeRouteContext(database, tileId, targetTileId);
 
-  if (village.playerId !== playerId) {
+  if (!source || source.playerId !== playerId) {
     throw new Error('Source village does not belong to player');
   }
 
-  if (!targetVillage) {
+  if (source.targetVillageId === null) {
     throw new Error('Target village does not exist');
   }
 
+  if (!source.sameOwner) {
+    throw new Error(
+      'Target village does not exist or does not belong to player',
+    );
+  }
+
+  if (source.targetVillageId === source.villageId) {
+    throw new Error('Target village must be different from source village');
+  }
+
+  const { total: merchantCapacity } = calculateComputedEffect(
+    'merchantCapacity',
+    source.effects,
+    tileId,
+  );
+
+  if (
+    getMerchantAmount(resources, merchantCapacity) > source.marketplaceLevel
+  ) {
+    throw new Error('Not enough merchants');
+  }
+
   return {
+    villageId: source.villageId,
+    targetVillageId: source.targetVillageId,
+    resources,
+    minimumResources,
+    minimumMerchants,
+    interval: (intervalHours * 60 + intervalMinutes) * 60 * 1000,
     startsAt: getNextTradeRouteStartsAt(startHour, startMinute),
-    event: {
-      type: 'tradeRoute',
-      villageId: village.id,
-      targetVillageId: targetVillage.id,
-      originTileId: village.tileId,
-      targetTileId: targetVillage.tileId,
-      resources,
-      minimumResources,
-      minimumMerchants,
-      interval: (intervalHours * 60 + intervalMinutes) * 60 * 1000,
-    } as const,
   };
 };
 
@@ -179,7 +152,7 @@ export const requireTradeRoute = (
   const route = database.selectObject({
     sql: selectPlayerTradeRouteByIdQuery,
     bind: { $route_id: routeId, $player_id: playerId },
-    schema: tradeRouteRowSchema,
+    schema: playerTradeRouteRowSchema,
   });
 
   if (!route) {

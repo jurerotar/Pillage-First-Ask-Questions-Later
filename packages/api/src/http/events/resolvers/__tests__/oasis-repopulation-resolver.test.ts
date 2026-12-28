@@ -1,20 +1,23 @@
 import { expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '../../../../db/testing';
+import type { Server } from '@pillage-first/types/models/server';
+import {
+  prepareTestDatabase,
+  setTestServerConfiguration,
+} from '../../../../db/testing';
 import { createEvents } from '../../../../utils/create-event';
 import {
   occupyOasisForVillage,
-  scheduleOasisRepopulation,
+  scheduleOasisRepopulationIfEligible,
 } from '../../../../utils/oasis';
 import { resolveEvent } from '../../resolve-event';
 
-const verifyOasisRepopulation = async (speed: number) => {
+const verifyOasisRepopulation = async (
+  speed: Server['configuration']['speed'],
+) => {
   using db = await prepareTestDatabase();
 
-  db.exec({
-    sql: 'UPDATE servers SET speed = $speed',
-    bind: { $speed: speed },
-  });
+  setTestServerConfiguration(db, { speed });
 
   const tile = db.selectValue({
     sql: 'SELECT tile_id FROM oasis WHERE village_id IS NULL LIMIT 1',
@@ -47,7 +50,13 @@ const verifyOasisRepopulation = async (speed: number) => {
 
   const startsAt = Date.now() - 10_000;
   const schedule = () =>
-    scheduleOasisRepopulation(createEvents, db, tile, startsAt, 'clear');
+    scheduleOasisRepopulationIfEligible(
+      createEvents,
+      db,
+      tile,
+      startsAt,
+      'clear',
+    );
 
   const counts = () =>
     db.selectValues({
@@ -81,7 +90,13 @@ const verifyOasisRepopulation = async (speed: number) => {
     expect(beforeScheduling).toHaveLength(0);
 
     schedule();
-    scheduleOasisRepopulation(createEvents, db, tile, startsAt + 1000, 'clear');
+    scheduleOasisRepopulationIfEligible(
+      createEvents,
+      db,
+      tile,
+      startsAt + 1000,
+      'clear',
+    );
 
     const clearCounts = counts();
     const pending = events();
@@ -147,7 +162,13 @@ test('abandonment restores the original population without counting a clear', as
     bind,
   });
 
-  scheduleOasisRepopulation(createEvents, db, tile, Date.now(), 'abandonment');
+  scheduleOasisRepopulationIfEligible(
+    createEvents,
+    db,
+    tile,
+    Date.now(),
+    'abandonment',
+  );
 
   const eventId = db.selectValue({
     sql: `
@@ -186,7 +207,13 @@ test('oases without a positive bonus cannot schedule or receive animals', async 
 
   db.exec({ sql: 'UPDATE oasis SET bonus = 0 WHERE tile_id = $tile', bind });
 
-  scheduleOasisRepopulation(createEvents, db, tile, Date.now(), 'clear');
+  scheduleOasisRepopulationIfEligible(
+    createEvents,
+    db,
+    tile,
+    Date.now(),
+    'clear',
+  );
 
   const pending = db.selectValues({
     sql: `

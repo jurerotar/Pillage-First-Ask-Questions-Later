@@ -11,7 +11,10 @@ import {
   nullableVillageIdSchema,
   villageSchema,
 } from '@pillage-first/types/models/village';
-import { numberSchema } from '../../../utils/zod/primitive-schemas';
+import {
+  coercedBooleanSchema,
+  numberSchema,
+} from '../../../utils/zod/primitive-schemas';
 
 export const getVillagesByPlayerSchema = z.strictObject({
   id: villageSchema.shape.id,
@@ -76,22 +79,11 @@ export const getSentReinforcementsByTileSchema = z.strictObject({
   source_tile_type: tileTypeSchema.nullable(),
 });
 
-export const sourceVillageRowSchema = z.strictObject({
-  sourcePlayerId: villageSchema.shape.playerId.nullable(),
-  currentPlayerId: villageSchema.shape.playerId,
-  sourceVillageId: nullableVillageIdSchema,
-  sourceTileType: tileTypeSchema.nullable(),
+export const reinforcementVillageRowSchema = z.strictObject({
+  sameOwner: coercedBooleanSchema,
   currentVillageId: villageSchema.shape.id,
-  currentTileId: villageSchema.shape.tileId,
-});
-
-export const stationedVillageRowSchema = z.strictObject({
-  stationedPlayerId: villageSchema.shape.playerId.nullable(),
-  currentPlayerId: villageSchema.shape.playerId,
-  currentVillageId: villageSchema.shape.id,
-  currentTileId: villageSchema.shape.tileId,
-  stationedTileType: tileTypeSchema.nullable(),
-  stationedVillageId: nullableVillageIdSchema,
+  otherTileType: tileTypeSchema.nullable(),
+  otherVillageId: nullableVillageIdSchema,
 });
 
 export const availableTroopAmountSchema = numberSchema.nullable();

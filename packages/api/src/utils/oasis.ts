@@ -7,22 +7,27 @@ import {
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { oasisReinforcementToReturnSchema } from '../http/controllers/schemas/oasis-schemas';
 import type { CreateEvents } from '../http/events/resolver';
+import { deletePlayerFarmListTileQuery } from '../queries/farm-list-queries';
 import {
   deleteOasisEffectsByTileIdQuery,
+  incrementEligibleOasisClearCountQuery,
   insertOasisEffectsForVillageQuery,
   occupyOasisQuery,
+  selectEligibleOasisForRepopulationQuery,
   selectOasisOccupationContextQuery,
   selectOasisReinforcementsToReturnQuery,
   updateOasisEffectsForVillageQuery,
 } from '../queries/oasis-queries';
 import { returnStationedTroops } from './reinforcements';
 import { updateResourceSiteResourcesAt } from './resource-site';
+import { numberSchema } from './zod/primitive-schemas';
 
 type OccupyOasisForVillageResult = {
   previousOwnerVillageId: number | null;
 };
 
 const oasisOccupationContextSchema = z.strictObject({
+  player_id: villageSchema.shape.playerId,
   village_tile_id: villageSchema.shape.tileId,
   previous_owner_village_id: nullableVillageIdSchema,
   previous_owner_tile_id: villageSchema.shape.tileId.nullable(),
@@ -47,6 +52,7 @@ export const occupyOasisForVillage = (
   timestamp: number,
 ): OccupyOasisForVillageResult => {
   const {
+    player_id: playerId,
     village_tile_id: villageTileId,
     previous_owner_village_id: previousOwnerVillageId,
     previous_owner_tile_id: previousOwnerTileId,
@@ -90,6 +96,14 @@ export const occupyOasisForVillage = (
     bind: {
       $oasis_tile_id: oasisTileId,
       $village_id: villageId,
+    },
+  });
+
+  db.exec({
+    sql: deletePlayerFarmListTileQuery,
+    bind: {
+      $player_id: playerId,
+      $tile_id: oasisTileId,
     },
   });
 
@@ -140,42 +154,24 @@ export const returnOasisReinforcements = (
   }
 };
 
-export const scheduleOasisRepopulation = (
+export const scheduleOasisRepopulationIfEligible = (
   createEvents: CreateEvents,
   db: DbFacade,
   oasisTileId: number,
   startsAt: number,
   reason: 'clear' | 'abandonment',
 ): void => {
-  const bind = { $tile: oasisTileId };
-
   const eligible = db.selectValue({
-    sql: `
-      SELECT EXISTS (
-          SELECT 1 FROM oasis
-          WHERE tile_id = $tile AND bonus > 0 AND village_id IS NULL
-        )
-        AND NOT EXISTS (SELECT 1 FROM troops WHERE tile_id = $tile AND source_tile_id = $tile)
-        AND NOT EXISTS (
-          SELECT 1 FROM events WHERE type = 'oasisRepopulation' AND meta ->> '$.oasisTileId' = $tile
-        )
-    `,
-    bind,
-    schema: z.number(),
+    sql:
+      reason === 'clear'
+        ? incrementEligibleOasisClearCountQuery
+        : selectEligibleOasisForRepopulationQuery,
+    bind: { $tile: oasisTileId },
+    schema: numberSchema,
   });
 
   if (!eligible) {
     return;
-  }
-
-  if (reason === 'clear') {
-    db.exec({
-      sql: `
-        INSERT INTO oasis_clear_counts (tile_id, clear_count) VALUES ($tile, 1)
-        ON CONFLICT(tile_id) DO UPDATE SET clear_count = clear_count + 1
-      `,
-      bind,
-    });
   }
 
   createEvents<'oasisRepopulation'>(db, {

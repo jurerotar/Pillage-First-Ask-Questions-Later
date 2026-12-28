@@ -12,13 +12,14 @@ import { resourceTransferResolver } from './resolvers/resource-transfer-resolver
 import { tradeRouteResolver } from './resolvers/trade-route-resolver';
 import { trapperCageProductionResolver } from './resolvers/trapper-cage-production-resolver';
 import { adventureMovementResolver } from './resolvers/troop-movement-adventure-resolver';
-import { attackMovementResolver } from './resolvers/troop-movement-attack-resolver';
+import { animalCaptureMovementResolver } from './resolvers/troop-movement-animal-capture-resolver';
 import { findNewVillageMovementResolver } from './resolvers/troop-movement-find-new-village-resolver';
 import { oasisOccupationMovementResolver } from './resolvers/troop-movement-oasis-occupation-resolver';
-import { raidMovementResolver } from './resolvers/troop-movement-raid-resolver';
+import { offensiveMovementResolver } from './resolvers/troop-movement-offensive-resolver';
 import { reinforcementMovementResolver } from './resolvers/troop-movement-reinforcements-resolver';
 import { relocationMovementResolver } from './resolvers/troop-movement-relocation-resolver';
 import { returnMovementResolver } from './resolvers/troop-movement-return-resolver';
+import { scoutingMovementResolver } from './resolvers/troop-movement-scouting-resolver';
 import { troopTrainingEventResolver } from './resolvers/troop-training-resolver';
 import { unitImprovementResolver } from './resolvers/unit-improvement-resolver';
 import { unitResearchResolver } from './resolvers/unit-research-resolver';
@@ -36,8 +37,10 @@ const gameEventResolvers: GameEventResolverMap = {
   troopMovementRelocation: relocationMovementResolver,
   troopMovementReturn: returnMovementResolver,
   troopMovementFindNewVillage: findNewVillageMovementResolver,
-  troopMovementAttack: attackMovementResolver,
-  troopMovementRaid: raidMovementResolver,
+  troopMovementAttack: offensiveMovementResolver,
+  troopMovementRaid: offensiveMovementResolver,
+  troopMovementAnimalCapture: animalCaptureMovementResolver,
+  troopMovementScouting: scoutingMovementResolver,
   troopMovementOasisOccupation: oasisOccupationMovementResolver,
   troopMovementAdventure: adventureMovementResolver,
   oasisRepopulation: oasisRepopulationResolver,

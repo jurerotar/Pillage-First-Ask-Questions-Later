@@ -99,6 +99,27 @@ describe(OverflowContainer, () => {
     expect(overflowContainer.setPointerCapture).not.toHaveBeenCalled();
   });
 
+  test('does not capture the pointer when pressing the label of a control', () => {
+    const { overflowContainer } = renderOverflowContainer(
+      <label htmlFor="option">
+        <input
+          id="option"
+          type="radio"
+        />
+        <span>Option</span>
+      </label>,
+    );
+
+    fireEvent.pointerDown(within(overflowContainer).getByText('Option'), {
+      button: 0,
+      clientX: 100,
+      pointerId: 1,
+      pointerType: 'mouse',
+    });
+
+    expect(overflowContainer.setPointerCapture).not.toHaveBeenCalled();
+  });
+
   test('does not block portal actions after dragging the scroll area', () => {
     const handleClick = vi.fn();
     const { overflowContainer } = renderOverflowContainer(

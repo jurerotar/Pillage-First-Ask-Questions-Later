@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import { useFarmLists } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/hooks/use-farm-lists';
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
 import { Button } from 'app/components/ui/button';
@@ -28,11 +27,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'app/components/ui/select';
-
-const formSchema = z.strictObject({
-  name: z.string().min(1, 'Name is required'),
-  villageId: z.string().min(1, 'Village is required'),
-});
+import {
+  type FarmListFormValues,
+  farmListFormSchema,
+} from './farm-list-form-schema';
 
 type EditFarmListModalProps = {
   isOpen: boolean;
@@ -51,22 +49,16 @@ export const EditFarmListModal = ({
 
   const farmList = farmLists.find((list) => list.id === id);
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    values: farmList
-      ? {
-          name: farmList.name,
-          villageId: farmList.villageId.toString(),
-        }
-      : undefined,
+  const form = useForm({
+    resolver: zodResolver(farmListFormSchema),
+    values: farmList && {
+      name: farmList.name,
+      villageId: farmList.villageId.toString(),
+    },
   });
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
-    updateFarmList({
-      id,
-      name: values.name,
-      villageId: Number.parseInt(values.villageId, 10),
-    });
+  const onSubmit = (values: FarmListFormValues) => {
+    updateFarmList({ id, ...values });
     onClose();
   };
 

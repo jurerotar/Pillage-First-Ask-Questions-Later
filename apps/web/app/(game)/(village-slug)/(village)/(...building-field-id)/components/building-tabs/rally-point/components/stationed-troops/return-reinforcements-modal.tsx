@@ -125,7 +125,7 @@ export const ReturnReinforcementsModal = ({
             formData={confirmationStepData}
             title={title}
             tribe={tribe}
-            originTileId={mode === 'outgoing' ? tileId : undefined}
+            originTileId={mode === 'outgoing' ? tileId : currentVillage.tileId}
             backLabel={t('Back')}
             hideMovementDetails={isReturningOnlyAnimals}
           />

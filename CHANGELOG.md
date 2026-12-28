@@ -1,3 +1,58 @@
+## Version 0.4.93
+
+#### Dec 23, 2026
+
+- [Feature] Send only scouts to a village or oasis to scout its troops and either its resources or its
+  defensive buildings. Defending scouts can intercept yours. At least one of your scouts must survive
+  to bring back information.
+- [Feature] When you send your hero alone to an unoccupied oasis, you can choose to fight the animals
+  or use equipped cages to capture them. Captured animals count towards hunting quests.
+- [Feature] You now need a Rally Point to send troops or your hero, including on adventures.
+- [UIUXImprovement] You'll now see a warning before sending your hero on an adventure they won't survive.
+- [UIUXImprovement] You can now see which animals your hero is bringing home in the list of returning troops.
+- [UIUXImprovement] The map and Rally Point now use the same form for attacks and raids.
+- [UIUXImprovement] The combat simulator now explains the difference between attacks and raids and
+  shows hero controls on a separate row.
+- [UIUXImprovement] You can now see how much defence your walls and Residence provide in their building benefits.
+- [UIUXImprovement] Reputation badges now appear on player profiles and map tiles.
+- [UIUXImprovement] Statistics now show the age of your game world.
+- [BugFix] Corrected how Smithy upgrades affect unit strength in battles and scouting missions.
+- [BugFix] Fixed an issue where your hero could equip more items than you owned.
+- [BugFix] Fixed an issue where using multiple experience scrolls at once only removed one from your hero's inventory.
+- [BugFix] Fixed an issue where you could start reviving your hero twice.
+- [BugFix] Your hero now continues producing the resource you selected after being revived.
+- [BugFix] Fixed an issue where your hero couldn't equip boots.
+- [BugFix] Your hero's travel time to and from an adventure now matches the time shown before you send them.
+- [BugFix] Your culture points are now updated as soon as you collect a quest reward.
+- [BugFix] Fixed an issue where you could send troops that had already left your village.
+- [BugFix] Troops returning home now benefit from their village's Tournament Square. This also applies to
+  reinforcements you call back.
+- [BugFix] Fixed an issue where the first 13 levels of the Horse Drinking Trough didn't reduce cavalry
+  training time by the correct amount.
+- [BugFix] Fixed an issue where Romans could queue more than five construction projects at once.
+- [BugFix] Downgrading or demolishing a Trapper now removes excess cages. Cages already in production can
+  no longer exceed the new capacity.
+- [BugFix] Fixed an issue where new farm lists were created in your current village even if you selected
+  a different village.
+- [BugFix] Oases you occupy are now removed from your farm lists.
+- [BugFix] The oasis animal finder now uses your current village's coordinates if you haven't specified
+  a starting point.
+- [BugFix] Changing tribes in the combat simulator no longer removes your hero.
+- [BugFix] You can now clear a number in the combat simulator before entering a new one.
+- [BugFix] Fixed an issue where tabs were hidden behind the "More" button even when there was enough room
+  to display them.
+- [BugFix] Fixed an issue where clicking on an option's name in a scrollable list didn't select it.
+- [BugFix] Long building names and other headings no longer overlap the bookmark and information buttons.
+- [BugFix] Numbers are now formatted according to your selected language.
+- [BugFix] Corrected the wheat cost of Hoplites and Spartan Catapults, the training time of Spartan Catapults
+  and the wheat consumption of Ephors.
+- [BugFix] Added missing names and descriptions for the Defensive Wall, Thicket and Natarian Wall.
+- [BugFix] Corrected the descriptions of the Stonemason, Cranny, Academy, Rally Point and Earth Wall.
+- [Performance] Reduced repeated database lookups when calculating resource production, travel times,
+  hero revival and loyalty recovery.
+- [Performance] Reduced database work when processing troop movements, generating battle reports and
+  loading farm lists.
+
 ## Version 0.4.92
 
 #### Dec 21, 2026

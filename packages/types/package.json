@@ -18,9 +18,6 @@
     "./models/trade-route": {
       "default": "./src/models/trade-route.ts"
     },
-    "./dtos/preferences": {
-      "default": "./src/dtos/preferences.ts"
-    },
     "./dtos/village": {
       "default": "./src/dtos/village.ts"
     },
@@ -35,9 +32,6 @@
     },
     "./dtos/map-filters": {
       "default": "./src/dtos/map-filters.ts"
-    },
-    "./dtos/quest": {
-      "default": "./src/dtos/quest.ts"
     },
     "./dtos/farm-list": {
       "default": "./src/dtos/farm-list.ts"

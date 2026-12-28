@@ -11,6 +11,7 @@ import {
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { useHeroInventory } from 'app/(game)/(village-slug)/hooks/use-hero-inventory';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
 
@@ -27,14 +28,15 @@ export const Auctions = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Auctions')}>
-          <Text>
-            {t(
-              "Auctions are used to buy and sell hero items with silver. They're a reliable way to obtain useful equipment or consumables when you need them.",
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Auctions')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Auctions')}</Text>}>
+          <InformationPopover ariaLabel={t('Auctions')}>
+            <Text>
+              {t(
+                "Auctions are used to buy and sell hero items with silver. They're a reliable way to obtain useful equipment or consumables when you need them.",
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <div
         className="flex items-center gap-2"

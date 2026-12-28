@@ -7,18 +7,18 @@ import {
 } from 'app/components/ui/form';
 import { RadioGroup, RadioGroupItem } from 'app/components/ui/radio-group';
 
-type ArrackOrRaidActionSelectorProps = {
+type AttackRaidActionSelectorProps = {
   isDisabled?: boolean;
 };
 
-export const AttackOrRaidActionSelector = ({
+export const AttackRaidActionSelector = ({
   isDisabled = false,
-}: ArrackOrRaidActionSelectorProps) => {
+}: AttackRaidActionSelectorProps) => {
   const { t } = useTranslation();
 
   return (
     <FormField
-      name="action"
+      name="type"
       render={({ field }) => (
         <FormItem className="space-y-2 border-l dark:border-border pl-4">
           <FormLabel>{t('Action')}</FormLabel>
@@ -31,13 +31,13 @@ export const AttackOrRaidActionSelector = ({
             >
               <FormItem className="flex items-center space-x-4 space-y-0">
                 <FormControl>
-                  <RadioGroupItem value="attack" />
+                  <RadioGroupItem value="troopMovementAttack" />
                 </FormControl>
                 <FormLabel className="font-normal">{t('Attack')}</FormLabel>
               </FormItem>
               <FormItem className="flex items-center space-x-4 space-y-0">
                 <FormControl>
-                  <RadioGroupItem value="raid" />
+                  <RadioGroupItem value="troopMovementRaid" />
                 </FormControl>
                 <FormLabel className="font-normal">{t('Raid')}</FormLabel>
               </FormItem>

@@ -19,7 +19,6 @@ import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import {
   UnitTable,
-  UnitTableContentRow,
   UnitTableRow,
   UnitTableUnitIcons,
 } from 'app/(game)/components/unit-table';
@@ -49,7 +48,6 @@ type TroopConfirmationContextState = {
   backLabel?: string;
   isConfirmDisabled?: boolean;
   unitTableDetails?: ReactNode;
-  unitTableDetailsLabel?: ReactNode;
 };
 
 const TroopConfirmationContext = createContext<TroopConfirmationContextState>(
@@ -69,7 +67,6 @@ type TroopMovementConfirmationModalProps = {
   details?: ReactNode;
   isConfirmDisabled?: boolean;
   unitTableDetails?: ReactNode;
-  unitTableDetailsLabel?: ReactNode;
 };
 
 type TroopConfirmationContentProps = PropsWithChildren<{
@@ -81,7 +78,6 @@ type TroopConfirmationContentProps = PropsWithChildren<{
   backLabel?: string;
   isConfirmDisabled?: boolean;
   unitTableDetails?: ReactNode;
-  unitTableDetailsLabel?: ReactNode;
 }>;
 
 type TroopMovementConfirmationContentProps = {
@@ -96,7 +92,6 @@ type TroopMovementConfirmationContentProps = {
   details?: ReactNode;
   isConfirmDisabled?: boolean;
   unitTableDetails?: ReactNode;
-  unitTableDetailsLabel?: ReactNode;
 };
 
 export const TroopConfirmationContent = ({
@@ -108,7 +103,6 @@ export const TroopConfirmationContent = ({
   backLabel,
   isConfirmDisabled,
   unitTableDetails,
-  unitTableDetailsLabel,
   children,
 }: TroopConfirmationContentProps) => {
   const value = useMemo(
@@ -121,7 +115,6 @@ export const TroopConfirmationContent = ({
       backLabel,
       isConfirmDisabled,
       unitTableDetails,
-      unitTableDetailsLabel,
     }),
     [
       backLabel,
@@ -132,7 +125,6 @@ export const TroopConfirmationContent = ({
       title,
       tribe,
       unitTableDetails,
-      unitTableDetailsLabel,
     ],
   );
 
@@ -155,9 +147,7 @@ export const TroopConfirmationHeader = () => {
 
 export const TroopConfirmationUnitTable = () => {
   const { t } = useTranslation();
-  const { formData, tribe, unitTableDetails, unitTableDetailsLabel } = use(
-    TroopConfirmationContext,
-  );
+  const { formData, tribe, unitTableDetails } = use(TroopConfirmationContext);
 
   return (
     <UnitTable tribe={tribe}>
@@ -169,11 +159,7 @@ export const TroopConfirmationUnitTable = () => {
           amount: selected,
         }))}
       />
-      {unitTableDetails && (
-        <UnitTableContentRow label={unitTableDetailsLabel ?? t('Details')}>
-          {unitTableDetails}
-        </UnitTableContentRow>
-      )}
+      {unitTableDetails}
     </UnitTable>
   );
 };
@@ -209,41 +195,42 @@ type TroopConfirmationMovementDetailsProps = {
 
 const TroopConfirmationMovementDetails = ({
   formData,
-  originTileId,
+  originTileId: returnOriginTileId,
 }: TroopConfirmationMovementDetailsProps) => {
   const { t } = useTranslation();
   const { currentVillage } = useCurrentVillage();
-  const { effects } = useEffects();
   const { hero } = useHero();
   const { mapSize } = useServer();
 
-  const resolvedOriginTileId = originTileId ?? currentVillage.tileId;
+  const originTileId =
+    returnOriginTileId === undefined
+      ? currentVillage.tileId
+      : formData.target.tileId;
+  const targetTileId = returnOriginTileId ?? formData.target.tileId;
+
+  const { effects } = useEffects(originTileId);
 
   const travelDuration = useMemo(() => {
     return calculateTravelDuration({
-      originTileId: resolvedOriginTileId,
-      targetTileId: formData.target.tileId,
+      originTileId,
+      targetTileId,
       mapSize,
       troops: getSelectedTroopAmounts(formData.units),
       effects,
       heroSpeed: hero.stats.speed,
     });
   }, [
-    formData.target.tileId,
+    targetTileId,
     hero.stats.speed,
     mapSize,
-    resolvedOriginTileId,
+    originTileId,
     formData.units,
     effects,
   ]);
 
   const distance = useMemo(() => {
-    return calculateDistanceBetweenTiles(
-      resolvedOriginTileId,
-      formData.target.tileId,
-      mapSize,
-    );
-  }, [formData.target.tileId, mapSize, resolvedOriginTileId]);
+    return calculateDistanceBetweenTiles(originTileId, targetTileId, mapSize);
+  }, [targetTileId, mapSize, originTileId]);
 
   const targetCoordinates = useMemo(() => {
     if (formData.target.x !== undefined && formData.target.y !== undefined) {
@@ -294,7 +281,6 @@ export const TroopMovementConfirmationContent = ({
   details,
   isConfirmDisabled,
   unitTableDetails,
-  unitTableDetailsLabel,
 }: TroopMovementConfirmationContentProps) => {
   return (
     <TroopConfirmationContent
@@ -306,7 +292,6 @@ export const TroopMovementConfirmationContent = ({
       backLabel={backLabel}
       isConfirmDisabled={isConfirmDisabled}
       unitTableDetails={unitTableDetails}
-      unitTableDetailsLabel={unitTableDetailsLabel}
     >
       <TroopConfirmationHeader />
 

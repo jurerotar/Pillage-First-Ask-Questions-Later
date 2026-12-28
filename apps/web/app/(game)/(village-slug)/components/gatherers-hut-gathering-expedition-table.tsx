@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { calculateGatherersHutGatheringResources } from '@pillage-first/game-assets/utils/gatherers-hut';
 import { getTroopAmount } from '@pillage-first/types/models/troop';
-import { formatNumber } from '@pillage-first/utils/format';
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
@@ -14,8 +13,10 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useIntl } from 'app/hooks/use-intl';
 
 export const GatherersHutGatheringExpeditionTable = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { eventsByType: gatheringExpeditionEvents } = useEventsByType(
     'gatherersHutGatheringTrip',

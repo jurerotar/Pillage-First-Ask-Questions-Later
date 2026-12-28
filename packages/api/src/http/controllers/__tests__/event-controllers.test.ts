@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import {
   createTestVillage,
+  getTestVillage,
   prepareTestDatabase,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
@@ -16,6 +17,7 @@ import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { setDeveloperSetting } from '../../../cache/developer-settings-cache';
 import { selectEventByIdQuery } from '../../../queries/event-queries';
 import { updateResourceSiteResourcesByTileIdToValuesQuery } from '../../../queries/resource-site-queries';
 import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
@@ -25,6 +27,7 @@ import {
   cancelConstructionEvent,
   cancelDemolitionEvent,
   cancelUnitImprovementEvent,
+  createNewEvents,
   getVillageEvents,
   getVillageEventsByType,
 } from '../event-controllers';
@@ -38,6 +41,55 @@ const getVillageTileId = (database: DbFacade, villageId: number) =>
   })!;
 
 describe('event-controllers', () => {
+  test('createNewEvents rejects a sixth Roman upgrade even when the resource field slot is free', async () => {
+    using database = await prepareTestDatabase();
+    const { id: villageId } = getTestVillage(database);
+
+    database.exec({
+      sql: `
+        UPDATE players
+        SET tribe_id = (SELECT id FROM tribe_ids WHERE tribe = 'romans')
+        WHERE id = (SELECT player_id FROM villages WHERE id = $village_id)
+      `,
+      bind: { $village_id: villageId },
+    });
+
+    insertEvents(database, [
+      createBuildingLevelChangeEventMock({
+        villageId,
+        buildingFieldId: 38,
+        buildingId: 'MAIN_BUILDING',
+        previousLevel: 1,
+        level: 2,
+      }),
+    ]);
+
+    for (const level of [3, 4, 5, 6]) {
+      insertScheduledBuildingUpgrade(database, {
+        villageId,
+        buildingId: 'MAIN_BUILDING',
+        buildingFieldId: 38,
+        level,
+      });
+    }
+
+    const body = {
+      type: 'buildingLevelChange',
+      villageId,
+      buildingId: 'WOODCUTTER',
+      buildingFieldId: 1,
+      previousLevel: 0,
+      level: 1,
+    };
+
+    expect(() =>
+      createNewEvents(
+        database,
+        createControllerArgs<'/events', 'post'>({ body }),
+      ),
+    ).toThrow('Building construction queue is full');
+  });
+
   test('getVillageEvents should return events for a village', async () => {
     using database = await prepareTestDatabase();
 
@@ -102,9 +154,7 @@ describe('event-controllers', () => {
     using database = await prepareTestDatabase();
     const villageId = 1;
 
-    database.exec({
-      sql: 'UPDATE developer_settings SET is_free_building_construction_enabled = 1;',
-    });
+    setDeveloperSetting(database, 'isFreeBuildingConstructionEnabled', true);
 
     const fields = database.selectObjects({
       sql: `
@@ -204,12 +254,11 @@ describe('event-controllers', () => {
         WHERE id = (
           SELECT player_id FROM villages WHERE id = $village_id
         );
-
-        UPDATE developer_settings
-        SET is_free_building_construction_enabled = 1;
       `,
       bind: { $village_id: villageId },
     });
+
+    setDeveloperSetting(database, 'isFreeBuildingConstructionEnabled', true);
 
     const resourceFields = database.selectObjects({
       sql: `

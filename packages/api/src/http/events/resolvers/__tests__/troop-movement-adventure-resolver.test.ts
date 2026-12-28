@@ -4,8 +4,11 @@ import {
   createTestVillage,
   getTestVillage,
   prepareTestDatabase,
+  setTestBuildingLevel,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { getAdventureDuration } from '@pillage-first/game-assets/utils/adventures';
 import { createTroopMovementAdventureEventMock } from '@pillage-first/mocks/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import {
@@ -16,6 +19,7 @@ import {
   getCreationRules,
   insertEventsWithSideEffects,
 } from '../../../../utils/__tests__/event-resolver-helpers';
+import { calculateAdventureDuration } from '../../../../utils/adventures';
 import { createEvents } from '../../../../utils/create-event';
 import { getVillageTileId } from '../../../../utils/village';
 import {
@@ -26,6 +30,23 @@ import { adventureMovementResolver } from '../troop-movement-adventure-resolver'
 import { getTileIdByCoordinates } from './troop-movement-helpers';
 
 describe('creation validation', () => {
+  test('the hero cannot start an adventure without a Rally Point', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id: villageId, tileId } = getTestVillage(database);
+    setTestBuildingLevel(database, villageId, 'RALLY_POINT', 0, 39);
+
+    expect(() =>
+      createEvents<'troopMovementAdventure'>(database, {
+        type: 'troopMovementAdventure',
+        villageId,
+        originTileId: tileId,
+        targetTileId: tileId,
+        troops: { HERO: 1 },
+      }),
+    ).toThrow('A Rally Point is needed to send troops');
+  });
+
   test('troopMovementAdventure - rejects the movement if no adventure points are available', async () => {
     using database = await prepareTestDatabase();
 
@@ -73,7 +94,11 @@ describe('creation validation', () => {
     expect(
       getCreationRules(
         database,
-        createTroopMovementAdventureEventMock({ villageId, targetTileId }),
+        createTroopMovementAdventureEventMock({
+          villageId,
+          originTileId: targetTileId,
+          targetTileId,
+        }),
       ).validate(Date.now()),
     ).toStrictEqual([]);
   });
@@ -158,9 +183,7 @@ describe('insert side effects', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(9 * 60 * 60 * 1000));
 
-    database.exec({
-      sql: 'UPDATE servers SET created_at = 0',
-    });
+    setTestServerConfiguration(database, { createdAt: 0 });
 
     database.exec({
       sql: `
@@ -207,6 +230,22 @@ const mockRandom = (rolls: number[]) => {
 };
 
 describe('adventure movement', () => {
+  test('outbound and return trips match the preview at triple speed', async () => {
+    using database = await prepareTestDatabase();
+
+    setTestServerConfiguration(database, { seed: 'adventure', speed: 3 });
+
+    database.exec({ sql: 'UPDATE hero_adventures SET completed = 4;' });
+
+    const duration = getAdventureDuration('adventure', 4, 3);
+
+    expect(calculateAdventureDuration(database, false)).toBe(duration);
+
+    database.exec({ sql: 'UPDATE hero_adventures SET completed = 5' });
+
+    expect(calculateAdventureDuration(database, true)).toBe(duration);
+  });
+
   test('should handle hero surviving adventure', async () => {
     using database = await prepareTestDatabase();
 

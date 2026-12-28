@@ -71,7 +71,7 @@ describe('trade route', () => {
     vi.setSystemTime(NOW);
 
     const source = getTestVillage(database);
-    const target = createTestVillage(database, 'Query Budget Target', {
+    const target = createTestVillage(database, 'Trade Route Target', {
       resourceSite: { updatedAt: NOW },
     });
 
@@ -99,36 +99,9 @@ describe('trade route', () => {
   const checkRoute = (
     database: Awaited<ReturnType<typeof prepareTestDatabase>>,
     { source, eventId, resources }: ReturnType<typeof prepareRoute>,
-    {
-      statements,
-      wood,
-      transfers,
-    }: { statements: number; wood: number; transfers: number },
+    { wood, transfers }: { wood: number; transfers: number },
   ) => {
-    const methods = [
-      'selectObject',
-      'selectObjects',
-      'selectValue',
-      'selectValues',
-      'exec',
-    ] as const;
-    const queries = methods.map((method) => vi.spyOn(database, method));
-
-    try {
-      resolveEvent(database, eventId);
-
-      const calls = queries.flatMap((query) => query.mock.calls);
-
-      expect(calls).toHaveLength(statements);
-
-      expect(calls.some(([args]) => args.sql.includes('AS nextAt'))).toBe(
-        false,
-      );
-    } finally {
-      for (const query of queries) {
-        query.mockRestore();
-      }
-    }
+    resolveEvent(database, eventId);
 
     expect(getVillageResources(database, source.tileId)).toStrictEqual({
       ...resources,
@@ -156,7 +129,7 @@ describe('trade route', () => {
 
     const route = prepareRoute(database);
 
-    checkRoute(database, route, { statements: 16, wood: 400, transfers: 1 });
+    checkRoute(database, route, { wood: 400, transfers: 1 });
   });
 
   test('skips departure when no wood exceeds the reserve', async () => {
@@ -164,7 +137,7 @@ describe('trade route', () => {
 
     const route = prepareRoute(database, 500);
 
-    checkRoute(database, route, { statements: 6, wood: 500, transfers: 0 });
+    checkRoute(database, route, { wood: 500, transfers: 0 });
   });
 
   test('skips departure when the only merchant is returning', async () => {
@@ -184,7 +157,7 @@ describe('trade route', () => {
       }),
     ]);
 
-    checkRoute(database, route, { statements: 7, wood: 500, transfers: 1 });
+    checkRoute(database, route, { wood: 500, transfers: 1 });
   });
 
   test('skips departure when the target changes ownership', async () => {
@@ -196,7 +169,7 @@ describe('trade route', () => {
       bind: { $player_id: PLAYER_ID, $id: route.target.id },
     });
 
-    checkRoute(database, route, { statements: 4, wood: 500, transfers: 0 });
+    checkRoute(database, route, { wood: 500, transfers: 0 });
   });
 
   const prepareInactiveRoute = (

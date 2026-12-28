@@ -8,9 +8,11 @@ import {
   currentVillageCacheKey,
   effectsCacheKey,
   eventsCacheKey,
+  farmListsCacheKey,
   gatherersHutExpeditionsCacheKey,
   heroCacheKey,
   heroInventoryCacheKey,
+  heroLoadoutCacheKey,
   loyaltyCacheKey,
   oasisAnimalFinderCacheKey,
   occupiableOasisInRangeCacheKey,
@@ -66,6 +68,12 @@ export const cachesToClearOnResolve: Handlers = {
       [culturePointsCacheKey],
       [currentVillageCacheKey],
       [effectsCacheKey],
+      ...(buildingId === 'TRAPPER'
+        ? affectedVillageIds.map((villageId) => [
+            trapperCagesCacheKey,
+            villageId,
+          ])
+        : []),
       ...(buildingId === 'RESIDENCE'
         ? affectedTileIds.map((tileId) => [loyaltyCacheKey, tileId])
         : []),
@@ -86,6 +94,12 @@ export const cachesToClearOnResolve: Handlers = {
       [culturePointsCacheKey],
       [currentVillageCacheKey],
       [effectsCacheKey],
+      ...(buildingId === 'TRAPPER'
+        ? affectedVillageIds.map((villageId) => [
+            trapperCagesCacheKey,
+            villageId,
+          ])
+        : []),
       ...(buildingId === 'RESIDENCE'
         ? affectedTileIds.map((tileId) => [loyaltyCacheKey, tileId])
         : []),
@@ -178,8 +192,33 @@ export const cachesToClearOnResolve: Handlers = {
       ...affectedTileIds.map((tileId) => [villageTroopsCacheKey, tileId]),
     ];
   },
-  troopMovementOasisOccupation: ({ affectedVillageIds }) => {
+  troopMovementScouting: ({ affectedVillageIds }) => [
+    [reportListingsCacheKey],
+    [troopMovementsCacheKey],
+    ...getVillageUnitCountQueryKeys(affectedVillageIds),
+  ],
+  troopMovementAnimalCapture: ({ affectedVillageIds, affectedTileIds }) => [
+    [questsCacheKey],
+    [collectableQuestCountCacheKey],
+    [heroLoadoutCacheKey],
+    [heroCacheKey],
+    [heroInventoryCacheKey],
+    [oasisAnimalFinderCacheKey],
+    [troopMovementsCacheKey],
+    ...getVillageUnitCountQueryKeys(affectedVillageIds),
+    ...affectedTileIds.map((tileId) => [tileTroopsCacheKey, tileId]),
+    ...affectedTileIds.map((tileId) => [villageTroopsCacheKey, tileId]),
+  ],
+  troopMovementOasisOccupation: ({ affectedVillageIds, affectedTileIds }) => {
     return [
+      [occupiableOasisInRangeCacheKey],
+      [oasisAnimalFinderCacheKey],
+      ...affectedTileIds.flatMap((tileId) => [
+        [loyaltyCacheKey, tileId],
+        [tileTroopsCacheKey, tileId],
+        [villageTroopsCacheKey, tileId],
+      ]),
+      [farmListsCacheKey],
       [heroCacheKey],
       [reportListingsCacheKey],
       [tilesCacheKey],

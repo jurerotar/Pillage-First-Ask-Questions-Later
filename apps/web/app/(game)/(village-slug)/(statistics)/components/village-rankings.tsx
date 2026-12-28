@@ -10,6 +10,7 @@ import {
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Pagination } from 'app/components/ui/pagination';
 import {
@@ -46,10 +47,11 @@ export const VillageRankings = () => {
 
   return (
     <Section>
-      <InformationPopover ariaLabel={t('Village rankings')}>
-        <Text>{t('A paginated list of villages sorted by population.')}</Text>
-      </InformationPopover>
-      <Text as="h2">{t('Village rankings')}</Text>
+      <SectionHeader title={<Text as="h2">{t('Village rankings')}</Text>}>
+        <InformationPopover ariaLabel={t('Village rankings')}>
+          <Text>{t('A paginated list of villages sorted by population.')}</Text>
+        </InformationPopover>
+      </SectionHeader>
       <OverflowContainer>
         <Table>
           <TableHeader>

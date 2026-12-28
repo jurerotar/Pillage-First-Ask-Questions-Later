@@ -8,6 +8,7 @@ import {
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
 
@@ -31,15 +32,16 @@ export const TownHallCelebrations = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="celebrations" />
-        <InformationPopover ariaLabel={t('Celebrations')}>
-          <Text>
-            {t(
-              'The Town Hall allows you to hold celebrations, which instantly grant Culture Points. Upgrading the Town Hall reduces the cooldown time between celebrations, allowing you to generate Culture Points more frequently.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Celebrations')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Celebrations')}</Text>}>
+          <Bookmark tab="celebrations" />
+          <InformationPopover ariaLabel={t('Celebrations')}>
+            <Text>
+              {t(
+                'The Town Hall allows you to hold celebrations, which instantly grant Culture Points. Upgrading the Town Hall reduces the cooldown time between celebrations, allowing you to generate Culture Points more frequently.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <Tabs

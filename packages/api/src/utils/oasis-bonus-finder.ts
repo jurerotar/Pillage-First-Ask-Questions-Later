@@ -33,7 +33,7 @@ type GetTilesWithBonusesArgs = {
   onlyUseUnoccupiedOases: boolean;
 };
 
-export const createOasesByCoordinates = (oases: NearbyOasisRow[]) => {
+const createOasesByCoordinates = (oases: NearbyOasisRow[]) => {
   const oasesByCoordinates = new Map<string, NearbyOasisRow[]>();
 
   for (const oasis of oases) {
@@ -50,7 +50,7 @@ export const createOasesByCoordinates = (oases: NearbyOasisRow[]) => {
   return oasesByCoordinates;
 };
 
-export const getNearbyOases = (
+const getNearbyOases = (
   row: TileWithBonusesRow,
   oasesByCoordinates: Map<string, NearbyOasisRow[]>,
 ) => {

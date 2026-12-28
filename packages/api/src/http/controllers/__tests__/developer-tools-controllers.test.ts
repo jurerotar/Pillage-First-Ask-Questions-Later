@@ -1,6 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  prepareTestDatabase,
+  setTestServerConfiguration,
+} from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import {
   createAnimalCageProductionEventMock,
@@ -17,6 +20,7 @@ import {
 } from '@pillage-first/mocks/event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
 import { calculatePlayerCulturePointsProduction } from '../../../utils/culture-points';
 import { insertEvents } from '../../../utils/insert-events';
 import { getLoyalty } from '../../../utils/loyalty';
@@ -81,9 +85,7 @@ describe('developer-tools-controllers', () => {
     test('settles elapsed loyalty ticks before applying another adjustment', async () => {
       using database = await prepareTestDatabase();
 
-      database.exec({
-        sql: 'UPDATE servers SET created_at = 1000, speed = 2;',
-      });
+      setTestServerConfiguration(database, { createdAt: 1000, speed: 2 });
 
       const tileId = database.selectValue({
         sql: 'SELECT tile_id FROM villages WHERE id = 1;',
@@ -138,6 +140,10 @@ describe('developer-tools-controllers', () => {
     test('should update setting in database', async () => {
       using database = await prepareTestDatabase();
 
+      expect(
+        getDeveloperSettings(database).isInstantBuildingConstructionEnabled,
+      ).toBe(false);
+
       updateDeveloperSettings(
         database,
         createControllerArgs<
@@ -157,6 +163,9 @@ describe('developer-tools-controllers', () => {
       })!;
 
       expect(settings).toBe(1);
+      expect(
+        getDeveloperSettings(database).isInstantBuildingConstructionEnabled,
+      ).toBe(true);
     });
 
     test('should instantly finish building events when isInstantBuildingConstructionEnabled is set to true', async () => {
@@ -573,12 +582,7 @@ describe('developer-tools-controllers', () => {
         schema: z.number(),
       })!;
 
-      database.exec({
-        sql: `
-          UPDATE servers
-          SET created_at = 0
-        `,
-      });
+      setTestServerConfiguration(database, { createdAt: 0 });
 
       database.exec({
         sql: `

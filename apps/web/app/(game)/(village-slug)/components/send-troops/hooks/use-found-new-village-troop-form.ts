@@ -65,8 +65,7 @@ export const useFoundNewVillageTroopForm = ({
       defaultValues,
       defaultUnits,
     },
-    getMovementValidationType: () => 'findNewVillage',
-    getEventType: () => 'troopMovementFindNewVillage',
+    getMission: () => ({ type: 'troopMovementFindNewVillage' }),
     onSuccess,
   });
 

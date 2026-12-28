@@ -2,16 +2,14 @@ import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type CalculatedCumulativeEffect,
-  calculateBuildingEffectValues,
   calculateTotalCulturePointsForLevel,
   calculateTotalPopulationForLevel,
   getBuildingDefinition,
 } from '@pillage-first/game-assets/utils/buildings';
-import { formatNumber } from '@pillage-first/utils/format';
 import { useEffectServerValue } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/hooks/use-effect-server-value';
 import { buildingEffectUnits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/constants/building-benefits';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
-import { combineDefenceEffects } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/combine-defence-effects';
+import { calculateBuildingBenefits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/calculate-building-benefits';
 import { formatBuildingEffectValue } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/format-building-effect-value';
 import {
   OverflowContainer,
@@ -20,6 +18,7 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import {
@@ -30,17 +29,20 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useIntl } from 'app/hooks/use-intl';
 
 type BenefitCellProps = {
   effect: CalculatedCumulativeEffect;
 };
 
 const BenefitCell = ({ effect }: BenefitCellProps) => {
+  const intl = useIntl();
   const { hasEffect, serverEffectValue } = useEffectServerValue(
     effect.effectId,
   );
 
   const value = formatBuildingEffectValue(
+    intl,
     effect,
     effect.currentLevelValue,
     hasEffect ? serverEffectValue : 1,
@@ -49,27 +51,27 @@ const BenefitCell = ({ effect }: BenefitCellProps) => {
 };
 
 export const BuildingStatsUpgradeBenefits = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { buildingField } = use(BuildingFieldContext);
   const tribe = useTribe();
   const { buildingId, level } = buildingField!;
   const building = getBuildingDefinition(buildingId);
 
-  const effectsToShow = combineDefenceEffects(
-    calculateBuildingEffectValues(building, 1, tribe),
-  );
+  const effectsToShow = calculateBuildingBenefits(building, 1, tribe);
 
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Upgrade benefits')}>
-          <Text>
-            {t(
-              'This section displays the benefits gained from upgrading a building at each level. It includes a breakdown of population, culture points, and other effects needed for each level from 1 upward.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Upgrade benefits')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Upgrade benefits')}</Text>}>
+          <InformationPopover ariaLabel={t('Upgrade benefits')}>
+            <Text>
+              {t(
+                'This section displays the benefits gained from upgrading a building at each level. It includes a breakdown of population, culture points, and other effects needed for each level from 1 upward.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <OverflowContainer>
@@ -122,8 +124,10 @@ export const BuildingStatsUpgradeBenefits = () => {
                   buildingLevel,
                 );
 
-                const currentEffectsToShow = combineDefenceEffects(
-                  calculateBuildingEffectValues(building, buildingLevel, tribe),
+                const currentEffectsToShow = calculateBuildingBenefits(
+                  building,
+                  buildingLevel,
+                  tribe,
                 );
 
                 return (

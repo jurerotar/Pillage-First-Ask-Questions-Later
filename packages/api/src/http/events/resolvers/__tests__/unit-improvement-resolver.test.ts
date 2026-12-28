@@ -5,7 +5,6 @@ import {
   getTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
-  setTestDeveloperSetting,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { createUnitImprovementEventMock } from '@pillage-first/mocks/event';
@@ -15,6 +14,7 @@ import {
 } from '@pillage-first/types/models/report';
 import { type Unit, unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { insertEvents } from '../../../../utils/insert-events';
@@ -223,7 +223,7 @@ describe('creation cost', () => {
   test('unitImprovement - should return zero cost if free unit improvement enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_free_unit_improvement_enabled', 1);
+    setDeveloperSetting(database, 'isFreeUnitImprovementEnabled', true);
 
     const event = createUnitImprovementEventMock();
 
@@ -237,7 +237,7 @@ describe('event duration', () => {
   test('unitImprovement - should return 0 if instant improvement enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_instant_unit_improvement_enabled', 1);
+    setDeveloperSetting(database, 'isInstantUnitImprovementEnabled', true);
 
     const event = createUnitImprovementEventMock({
       villageId: getTestVillage(database).id,
@@ -249,7 +249,7 @@ describe('event duration', () => {
   test('unitImprovement - should apply effects and return a positive duration', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_instant_unit_improvement_enabled', 0);
+    setDeveloperSetting(database, 'isInstantUnitImprovementEnabled', false);
 
     const event = createUnitImprovementEventMock({
       villageId: getTestVillage(database).id,

@@ -70,9 +70,8 @@ export const selectTribeByVillageId = `
     v.id = $village_id;
 `;
 
-export const selectVillageIdAndTileIdQuery = `
+export const selectReinforcementTargetQuery = `
   SELECT
-    t.id AS tileId,
     tt.type AS tileType,
     CASE
       WHEN tt.type = 'free' THEN v.id

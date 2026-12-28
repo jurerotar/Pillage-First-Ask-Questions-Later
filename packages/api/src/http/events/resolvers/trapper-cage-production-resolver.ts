@@ -6,25 +6,30 @@ import {
 import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { mapResourceBundle } from '@pillage-first/types/models/resource';
-import { speedSchema } from '@pillage-first/types/models/server';
+import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
+import { getServer } from '../../../cache/server-cache';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
-import {
-  coercedBooleanSchema,
-  numberSchema,
-} from '../../../utils/zod/primitive-schemas';
+import { numberSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
 const resolveTrapperCageProduction: Resolver<
   GameEvent<'trapperCageProduction'>
 > = (database, args) => {
   const { villageId } = args;
+  const trapperLevel = getVillageBuildingLevel(database, villageId, 'TRAPPER');
 
   database.exec({
     sql: `
-      INSERT INTO trapper_cages (village_id, unit_id)
-      VALUES ($village_id, NULL);
+      INSERT INTO trapper_cages (village_id)
+      SELECT $village_id
+      WHERE (
+        SELECT COUNT(*) FROM trapper_cages WHERE village_id = $village_id
+      ) < $capacity;
     `,
-    bind: { $village_id: villageId },
+    bind: {
+      $village_id: villageId,
+      $capacity: calculateTrapperCapacity(trapperLevel),
+    },
   });
 
   return {
@@ -88,12 +93,7 @@ export const trapperCageProductionResolver =
         return [];
       },
       cost: () => {
-        const isFreeUnitTrainingEnabled = database.selectValue({
-          sql: 'SELECT is_free_unit_training_enabled FROM developer_settings',
-          schema: coercedBooleanSchema,
-        });
-
-        if (isFreeUnitTrainingEnabled) {
+        if (getDeveloperSettings(database).isFreeUnitTrainingEnabled) {
           return [0, 0, 0, 0];
         }
 
@@ -103,19 +103,11 @@ export const trapperCageProductionResolver =
         );
       },
       duration: () => {
-        const isInstantUnitTrainingEnabled = database.selectValue({
-          sql: 'SELECT is_instant_unit_training_enabled FROM developer_settings',
-          schema: coercedBooleanSchema,
-        });
-
-        if (isInstantUnitTrainingEnabled) {
+        if (getDeveloperSettings(database).isInstantUnitTrainingEnabled) {
           return 0;
         }
 
-        const speed = database.selectValue({
-          sql: 'SELECT speed FROM servers LIMIT 1;',
-          schema: speedSchema,
-        })!;
+        const { speed } = getServer(database).configuration;
 
         return TRAPPER_CAGE_BASE_DURATION / speed;
       },

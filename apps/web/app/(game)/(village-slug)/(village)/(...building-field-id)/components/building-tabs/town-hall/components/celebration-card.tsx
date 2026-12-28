@@ -7,7 +7,6 @@ import {
   calculateCulturePointsCelebrationReward,
 } from '@pillage-first/game-assets/utils/culture-points';
 import type { CulturePointsCelebrationType } from '@pillage-first/types/models/celebration';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
@@ -19,6 +18,7 @@ import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-develo
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import {
   collectableQuestCountCacheKey,
   culturePointsCacheKey,
@@ -32,6 +32,7 @@ import { ApiContext } from 'app/(game)/providers/api-context';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
+import { useIntl } from 'app/hooks/use-intl';
 import { invalidateQueries } from 'app/utils/react-query';
 import { formatTime } from 'app/utils/time';
 
@@ -44,6 +45,7 @@ export const CelebrationCard = ({
   celebrationType,
   townHallLevel,
 }: CelebrationCardProps) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const gameToast = useGameToast();
   const { serverSpeed } = useServer();
@@ -110,33 +112,27 @@ export const CelebrationCard = ({
 
   return (
     <article className="flex flex-col gap-2 relative">
-      <InformationPopover ariaLabel={celebrationName}>
-        <Text>
-          {celebrationType === 'small'
-            ? t(
-                'A small celebration instantly grants culture points equal to this village?s daily production, up to the celebration limit.',
-              )
-            : t(
-                'A large celebration instantly grants culture points equal to the daily production of all your villages, up to the celebration limit.',
-              )}
-        </Text>
-        {celebrationType === 'large' && (
-          <Text>
-            {t(
-              'During a large celebration, your administrators reduce enemy village loyalty by up to 5% more, and your own villages lose up to 5% less loyalty when attacked. These effects apply to all battles during the celebration, regardless of when troops were sent.',
+      <section>
+        <SectionHeader title={<Text as="h2">{celebrationName}</Text>}>
+          <InformationPopover ariaLabel={celebrationName}>
+            <Text>
+              {celebrationType === 'small'
+                ? t(
+                    'A small celebration instantly grants culture points equal to this village?s daily production, up to the celebration limit.',
+                  )
+                : t(
+                    'A large celebration instantly grants culture points equal to the daily production of all your villages, up to the celebration limit.',
+                  )}
+            </Text>
+            {celebrationType === 'large' && (
+              <Text>
+                {t(
+                  'During a large celebration, your administrators reduce enemy village loyalty by up to 5% more, and your own villages lose up to 5% less loyalty when attacked. These effects apply to all battles during the celebration, regardless of when troops were sent.',
+                )}
+              </Text>
             )}
-          </Text>
-        )}
-      </InformationPopover>
-      <section className="flex flex-col gap-2">
-        <div className="flex flex-col gap-1 md:max-w-4/5">
-          <Text
-            as="h2"
-            className="inline-flex"
-          >
-            {celebrationName}
-          </Text>
-        </div>
+          </InformationPopover>
+        </SectionHeader>
       </section>
       <section className="flex flex-col flex-wrap gap-2 justify-center">
         <Text as="h3">{t('Cost and duration')}</Text>

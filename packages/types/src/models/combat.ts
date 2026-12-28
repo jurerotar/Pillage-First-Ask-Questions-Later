@@ -5,10 +5,8 @@ import {
   battleTroopsSchema,
 } from './battle';
 import { buildingIdSchema } from './building';
-import { playerSchema } from './player';
 import { tribeSchema } from './tribe';
 import { unitIdSchema } from './unit';
-import { villageSchema } from './village';
 
 export const combatModeSchema = z.enum(['attack', 'raid']);
 
@@ -40,9 +38,6 @@ export const combatHeroStatsSchema = z.strictObject({
 
 export const combatParticipantSchema = z
   .strictObject({
-    // Database player/village IDs; null denotes an unassigned simulator identity.
-    ownerId: playerSchema.shape.id.int().positive().nullable(),
-    homeVillageId: villageSchema.shape.id.int().positive().nullable(),
     tribe: tribeSchema,
     troops: z.array(combatTroopSchema),
     // A zero-count HERO row does not participate.
@@ -114,54 +109,25 @@ export type CombatResult = z.infer<typeof combatResultSchema>;
 export type CombatTroop = z.infer<typeof combatTroopSchema>;
 export type CombatCatapultTarget = z.infer<typeof combatCatapultTargetSchema>;
 
-export const combatInputSchema = z
-  .strictObject({
-    combatMode: combatModeSchema,
-    catapultTargets: z.array(combatCatapultTargetSchema).max(2).optional(),
-    attacker: combatParticipantSchema.safeExtend({
-      village: combatAttackerVillageSchema,
+export const combatInputSchema = z.strictObject({
+  combatMode: combatModeSchema,
+  catapultTargets: z.array(combatCatapultTargetSchema).max(2).optional(),
+  attacker: combatParticipantSchema.safeExtend({
+    village: combatAttackerVillageSchema,
+  }),
+  defender: combatParticipantSchema.safeExtend({
+    village: combatDefenderVillageSchema.extend({
+      wallLevel: combatDefenderVillageSchema.shape.wallLevel.max(20),
+      residenceLevel: combatDefenderVillageSchema.shape.residenceLevel.max(20),
+      trapCount: combatDefenderVillageSchema.shape.trapCount.max(10_000),
     }),
-    defender: combatParticipantSchema.safeExtend({
-      village: combatDefenderVillageSchema.extend({
-        wallLevel: combatDefenderVillageSchema.shape.wallLevel.max(20),
-        residenceLevel:
-          combatDefenderVillageSchema.shape.residenceLevel.max(20),
-        trapCount: combatDefenderVillageSchema.shape.trapCount.max(10_000),
+    reinforcements: z.array(
+      combatParticipantSchema.safeExtend({
+        id: z.string(),
+        village: z.undefined().optional(),
       }),
-      reinforcements: z.array(
-        combatParticipantSchema.safeExtend({
-          id: z.string(),
-          village: z.undefined().optional(),
-        }),
-      ),
-    }),
-  })
-  .superRefine(({ attacker, defender }, ctx) => {
-    const heroOwners = new Set<number>();
-    const participants = [
-      { participant: attacker, path: ['attacker'] },
-      { participant: defender, path: ['defender'] },
-      ...defender.reinforcements.map((participant, index) => ({
-        participant,
-        path: ['defender', 'reinforcements', index],
-      })),
-    ];
-
-    for (const { participant, path } of participants) {
-      if (participant.heroStats === null || participant.ownerId === null) {
-        continue;
-      }
-
-      if (heroOwners.has(participant.ownerId)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [...path, 'troops'],
-          message: 'A player can have at most one participating hero',
-        });
-      }
-
-      heroOwners.add(participant.ownerId);
-    }
-  });
+    ),
+  }),
+});
 
 export type CombatInput = z.infer<typeof combatInputSchema>;

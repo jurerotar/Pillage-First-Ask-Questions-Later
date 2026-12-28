@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { buildingIdSchema } from '@pillage-first/types/models/building';
+import {
+  catapultTargetsSchema,
+  scoutingTargetSchema,
+} from '@pillage-first/types/models/game-event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import {
   unitCategorySchema,
@@ -84,26 +87,27 @@ export const reinforcementRelocationFormSchema = z
   })
   .check(...troopFormChecks);
 
-export const scoutingTargetSchema = z.enum([
-  'resources',
-  'defensiveStructures',
-]);
-
-export const heroOasisAnimalActionSchema = z.enum(['battle', 'capture']);
-
-export const catapultTargetSchema = z.union([
-  buildingIdSchema,
-  z.literal('random'),
-]);
-
-export const attackOrRaidFormSchema = z
-  .strictObject({
-    ...baseTroopFormSchema.shape,
-    action: z.enum(['attack', 'raid']),
-    scoutingTarget: scoutingTargetSchema.optional(),
-    catapultTargets: z.array(catapultTargetSchema).max(2).optional(),
-    heroOasisAnimalAction: heroOasisAnimalActionSchema.optional(),
-  })
+export const attackRaidFormSchema = z
+  .discriminatedUnion('type', [
+    z.strictObject({
+      ...baseTroopFormSchema.shape,
+      type: z.literal('troopMovementScouting'),
+      scoutingTarget: scoutingTargetSchema,
+    }),
+    z.strictObject({
+      ...baseTroopFormSchema.shape,
+      type: z.literal('troopMovementAttack'),
+      catapultTargets: catapultTargetsSchema.optional(),
+    }),
+    z.strictObject({
+      ...baseTroopFormSchema.shape,
+      type: z.literal('troopMovementRaid'),
+    }),
+    z.strictObject({
+      ...baseTroopFormSchema.shape,
+      type: z.literal('troopMovementAnimalCapture'),
+    }),
+  ])
   .check(...troopFormChecks);
 
 export type UnitSelection = z.infer<typeof unitSelectionSchema>;

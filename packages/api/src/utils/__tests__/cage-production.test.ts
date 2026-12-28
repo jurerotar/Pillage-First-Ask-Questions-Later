@@ -4,7 +4,7 @@ import {
   createTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
-  setTestDeveloperSetting,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import {
   ANIMAL_CAGE_COST,
@@ -14,6 +14,7 @@ import { TRAPPER_CAGE_COST } from '@pillage-first/game-assets/utils/trapper';
 import { createEventDtoSchema } from '@pillage-first/types/dtos/event';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { setDeveloperSetting } from '../../cache/developer-settings-cache';
 import { createSchedulerDataSource } from '../../http/events/scheduler/scheduler-data-source';
 import { createEvents } from '../create-event';
 
@@ -38,7 +39,8 @@ const setup = async (type: (typeof types)[number]) => {
     sql: 'DELETE FROM hero_inventory WHERE item_id = $item;',
     bind: { $item: ANIMAL_CAGE_ITEM_ID },
   });
-  database.exec({ sql: 'UPDATE servers SET speed = 2;' });
+
+  setTestServerConfiguration(database, { speed: 2 });
 
   setTestBuildingLevel(
     database,
@@ -48,8 +50,8 @@ const setup = async (type: (typeof types)[number]) => {
     32,
   );
 
-  setTestDeveloperSetting(database, 'is_free_unit_training_enabled', 0);
-  setTestDeveloperSetting(database, 'is_instant_unit_training_enabled', 0);
+  setDeveloperSetting(database, 'isFreeUnitTrainingEnabled', false);
+  setDeveloperSetting(database, 'isInstantUnitTrainingEnabled', false);
 
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
@@ -179,7 +181,7 @@ test.each(types)(
 
     using db = database;
 
-    setTestDeveloperSetting(db, 'is_free_unit_training_enabled', 1);
+    setDeveloperSetting(db, 'isFreeUnitTrainingEnabled', true);
 
     createEvents<typeof type>(db, {
       type,
@@ -204,7 +206,7 @@ test.each(types)(
 
     db.exec({ sql: 'DELETE FROM events;' });
 
-    setTestDeveloperSetting(db, 'is_instant_unit_training_enabled', 1);
+    setDeveloperSetting(db, 'isInstantUnitTrainingEnabled', true);
 
     createEvents<typeof type>(db, {
       type,
@@ -240,7 +242,7 @@ test('trapper capacity counts remaining events, not the original batch amount on
 
   using db = database;
 
-  setTestDeveloperSetting(db, 'is_free_unit_training_enabled', 1);
+  setDeveloperSetting(db, 'isFreeUnitTrainingEnabled', true);
   setTestBuildingLevel(db, village.id, 'TRAPPER', 1, 32);
 
   createEvents<'trapperCageProduction'>(db, {

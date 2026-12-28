@@ -15,6 +15,7 @@ export const selectOasisOccupationContextQuery = `
       tile_id = $oasis_tile_id
   )
   SELECT
+    v.player_id,
     v.tile_id AS village_tile_id,
     po.village_id AS previous_owner_village_id,
     pv.tile_id AS previous_owner_tile_id
@@ -182,4 +183,42 @@ export const abandonOasisQuery = `
   WHERE
     tile_id = $oasis_tile_id
     AND village_id = $village_id;
+`;
+
+const oasisRepopulationEligibility = `
+  EXISTS (
+    SELECT 1 FROM oasis
+    WHERE tile_id = $tile AND bonus > 0 AND village_id IS NULL
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM troops WHERE tile_id = $tile AND source_tile_id = $tile
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM events WHERE type = 'oasisRepopulation' AND meta ->> '$.oasisTileId' = $tile
+  )
+`;
+
+export const selectEligibleOasisForRepopulationQuery = `
+  SELECT 1 WHERE ${oasisRepopulationEligibility};
+`;
+
+export const incrementEligibleOasisClearCountQuery = `
+  INSERT INTO oasis_clear_counts (tile_id, clear_count)
+  SELECT $tile, 1 WHERE ${oasisRepopulationEligibility}
+  ON CONFLICT(tile_id) DO UPDATE SET clear_count = clear_count + 1
+  RETURNING 1;
+`;
+
+export const selectOasisRepopulationContextQuery = `
+  SELECT
+    COALESCE(c.clear_count, 0) AS clearCount,
+    COALESCE(MAX(CASE WHEN r.resource <> 'wheat' THEN r.resource END), 'wheat') AS resource
+  FROM oasis o
+  JOIN resource_ids r ON r.id = o.resource_id
+  LEFT JOIN oasis_clear_counts c ON c.tile_id = o.tile_id
+  WHERE o.tile_id = $tile
+    AND o.bonus > 0
+    AND NOT EXISTS (SELECT 1 FROM troops WHERE tile_id = $tile AND source_tile_id = $tile)
+  GROUP BY o.tile_id
+  HAVING MAX(o.village_id) IS NULL;
 `;

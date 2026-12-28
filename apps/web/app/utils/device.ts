@@ -70,9 +70,3 @@ export const subscribeToCookieChanges = (listener: () => void) => {
     document.removeEventListener(COOKIE_UPDATE_EVENT_NAME, listener);
   };
 };
-
-export const wait = (duration: number): Promise<void> => {
-  return new Promise((resolve) => {
-    globalThis.setTimeout(resolve, duration);
-  });
-};

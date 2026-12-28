@@ -1,20 +1,20 @@
 export const selectCombatParticipantsQuery = `
-  WITH participants(role, tile_id, troop_id, unit_id, amount) AS (
-    SELECT 'attacker', $origin_tile_id, NULL, u.id, a.value
+  WITH participants(role, tile_id, unit_id, amount) AS (
+    SELECT 'attacker', $origin_tile_id, u.id, a.value
     FROM jsonb_each($attackers) a
     JOIN unit_ids u ON u.unit = a.key
     UNION ALL
-    SELECT 'defender', $target_tile_id, NULL, NULL, NULL
+    SELECT 'defender', $target_tile_id, NULL, NULL
     UNION ALL
     SELECT
       CASE WHEN source_tile_id = $target_tile_id THEN 'defender' ELSE 'reinforcement' END,
-      source_tile_id, id, unit_id, amount
+      source_tile_id, unit_id, amount
     FROM troops
     WHERE tile_id = $target_tile_id
   )
   SELECT
-    c.role, c.tile_id, c.troop_id, c.amount, u.unit AS unit_id,
-    v.id AS village_id, p.id AS player_id, COALESCE(t.tribe, 'nature') AS tribe,
+    c.role, c.tile_id, c.amount, u.unit AS unit_id,
+    p.id AS player_id, COALESCE(t.tribe, 'nature') AS tribe,
     COALESCE(i.level, 0) AS improvement
   FROM participants c
   LEFT JOIN villages v ON v.tile_id = c.tile_id
@@ -34,19 +34,24 @@ export const selectCombatParticipantsQuery = `
 
 export const selectCombatDefensesQuery = `
   SELECT
-    COALESCE(MAX(level) FILTER (WHERE field_id = 40), 0) AS wallLevel,
-    COALESCE(MAX(level) FILTER (
-      WHERE building IN ('RESIDENCE', 'PALACE', 'COMMAND_CENTER')
+    COALESCE(MAX(bf.level) FILTER (WHERE bf.field_id = 40), 0) AS wallLevel,
+    COALESCE(MAX(bf.level) FILTER (
+      WHERE bi.building IN ('RESIDENCE', 'PALACE', 'COMMAND_CENTER')
     ), 0) AS residenceLevel,
-    COALESCE(MAX(level) FILTER (WHERE building = 'STONEMASON'), 0) AS stonemasonLevel
-  FROM building_fields
-  JOIN building_ids ON building_ids.id = building_fields.building_id
-  WHERE village_id = $village_id;
+    COALESCE(MAX(bf.level) FILTER (WHERE bi.building = 'STONEMASON'), 0) AS stonemasonLevel
+  FROM villages v
+  JOIN building_fields bf ON bf.village_id = v.id
+  JOIN building_ids bi ON bi.id = bf.building_id
+  WHERE v.tile_id = $tile_id AND bf.field_id >= 19 AND bf.level > 0;
 `;
 
 export const selectCombatHeroQuery = `
   SELECT
-    id,
+    heroes.id,
+    health,
+    next_health_regeneration_at AS nextHealthRegenerationAt,
+    health_regeneration AS healthRegeneration,
+    servers.speed,
     base_attack_power AS attackPower,
     damage_reduction AS damageReduction,
     experience_modifier AS experienceModifier,
@@ -57,8 +62,8 @@ export const selectCombatHeroQuery = `
       SELECT 1 FROM hero_equipped_items
       WHERE hero_id = heroes.id AND slot = 'horse'
     ) AS mounted
-  FROM heroes
-  WHERE player_id = $player_id;
+  FROM heroes CROSS JOIN servers
+  WHERE heroes.player_id = $player_id;
 `;
 
 export const selectHeroAdventureContextByVillageIdQuery = `
@@ -111,9 +116,6 @@ export const updateCompletedHeroAdventuresByHeroIdQuery = `
 
 export const selectNewVillageFoundationTileByTileIdAndPlayerIdQuery = `
   SELECT
-    t.id,
-    t.x,
-    t.y,
     rfc.resource_field_composition AS resourceFieldComposition,
     ti.tribe
   FROM
@@ -225,7 +227,7 @@ export const insertNewVillageQuestsQuery = `
   FROM json_each($quests) AS quest;
 `;
 
-export const selectRelocationTargetVillageIdByTileIdQuery = `
+export const selectMovementTargetVillageIdByTileIdQuery = `
   SELECT
     CASE
       WHEN t.type_id = 1 /* free */ THEN v.id
@@ -269,7 +271,6 @@ export const selectMovementTargetIsVillageOrOasisQuery = `
 
 export const selectFriendlyMovementTargetQuery = `
   SELECT
-    t.id AS tile_id,
     tt.type AS tile_type,
     cv.tile_id AS current_village_tile_id,
     CASE
@@ -323,24 +324,18 @@ export const selectPendingFoundingMovementQuery = `
 
 export const selectOasisOccupationTargetQuery = `
   SELECT
-    EXISTS (
-      SELECT 1
-      FROM
-        oasis o
-      WHERE
-        o.tile_id = t.id
-    ) AS is_oasis,
-    (
-      SELECT MAX(o.village_id)
-      FROM
-        oasis o
-      WHERE
-        o.tile_id = t.id
-    ) = $village_id AS is_occupied_by_you
-  FROM
-    tiles t
-  WHERE
-    t.id = $target_tile_id;
+    EXISTS (SELECT 1 FROM oasis WHERE tile_id = target.id) AS isOasis,
+    owner.id AS ownerVillageId,
+    owner.player_id IS origin.player_id AS isOwnOasis,
+    origin.tile_id AS originTileId,
+    ABS(target.x - home.x) <= 3 AND ABS(target.y - home.y) <= 3 AS inRange
+  FROM tiles target
+  JOIN villages origin ON origin.id = $village_id
+  JOIN tiles home ON home.id = origin.tile_id
+  LEFT JOIN villages owner ON owner.id = (
+    SELECT MAX(village_id) FROM oasis WHERE tile_id = target.id
+  )
+  WHERE target.id = $target_tile_id;
 `;
 
 export const selectOasisOccupationSlotsQuery = `
@@ -394,4 +389,63 @@ export const decrementHeroAdventurePointsQuery = `
     last_updated_at = $now
   WHERE
     hero_id = $hero_id;
+`;
+
+export const selectEquippedAnimalCagesQuery = `
+  SELECT h.id, h.player_id AS playerId, e.amount
+  FROM heroes h
+  JOIN villages v ON v.player_id = h.player_id
+  JOIN hero_equipped_items e ON e.hero_id = h.id
+  WHERE v.id = $village
+    AND e.slot = 'consumable'
+    AND e.item_id = $item
+`;
+
+export const selectCapturableOasisAnimalsQuery = `
+  SELECT u.unit, t.amount
+  FROM troops t
+  JOIN unit_ids u ON u.id = t.unit_id
+  WHERE t.tile_id = $tile
+    AND t.source_tile_id = $tile
+    AND t.amount > 0
+    AND EXISTS (
+      SELECT 1 FROM oasis
+      WHERE tile_id = $tile AND village_id IS NULL
+    )
+  ORDER BY u.id
+`;
+
+// An oasis may have multiple bonus rows. Its owner's buildings do not defend it.
+const scoutedOasis = `
+  SELECT MAX(village_id) AS villageId, 0 AS wallLevel, '[]' AS defensiveStructures
+  FROM oasis
+  WHERE tile_id = $tile_id
+  GROUP BY tile_id
+`;
+
+export const selectResourceScoutingTargetQuery = `
+  SELECT v.id AS villageId, COALESCE(w.level, 0) AS wallLevel, '[]' AS defensiveStructures
+  FROM villages v
+  LEFT JOIN building_fields w ON w.village_id = v.id AND w.field_id = 40
+  WHERE v.tile_id = $tile_id
+  UNION ALL
+  ${scoutedOasis};
+`;
+
+export const selectDefenseScoutingTargetQuery = `
+  SELECT
+    v.id AS villageId,
+    COALESCE(MAX(bf.level) FILTER (WHERE bf.field_id = 40), 0) AS wallLevel,
+    json_group_array(
+      json_object('buildingId', bi.building, 'level', bf.level) ORDER BY bf.field_id
+    ) FILTER (
+      WHERE bf.field_id = 40 OR bi.building IN ('RESIDENCE', 'PALACE', 'COMMAND_CENTER', 'STONEMASON')
+    ) AS defensiveStructures
+  FROM villages v
+  LEFT JOIN building_fields bf ON bf.village_id = v.id AND bf.field_id >= 19 AND bf.level > 0
+  LEFT JOIN building_ids bi ON bi.id = bf.building_id
+  WHERE v.tile_id = $tile_id
+  GROUP BY v.id
+  UNION ALL
+  ${scoutedOasis};
 `;

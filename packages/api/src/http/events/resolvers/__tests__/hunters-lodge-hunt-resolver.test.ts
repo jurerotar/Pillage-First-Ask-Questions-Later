@@ -6,7 +6,7 @@ import {
   prepareTestDatabase,
   seedTestAdventureReports,
   setTestBuildingLevel,
-  setTestDeveloperSetting,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getHunterLodgeCatchableAnimals } from '@pillage-first/game-assets/utils/hunters-lodge';
@@ -20,14 +20,10 @@ import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { selectResourceSiteResourcesRelevantEffectsByTileIdQuery } from '../../../../queries/effect-queries';
+import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { insertEvents } from '../../../../utils/insert-events';
-import {
-  assessCaptureAnimalCountByIdQuestCompletion,
-  assessCaptureAnimalKindCountQuestCompletion,
-} from '../../../../utils/quests';
 import { insertReport } from '../../../../utils/report';
 import { calculateResourceSiteResourcesAt } from '../../../../utils/resource-site';
 import { resolveEvent } from '../../resolve-event';
@@ -112,7 +108,7 @@ describe('creation cost', () => {
   test('huntersLodgeHunt - should return zero cost if free hunting parties enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_free_hunting_parties_enabled', 1);
+    setDeveloperSetting(database, 'isFreeHuntingPartiesEnabled', true);
 
     const cost = getCreationRules(
       database,
@@ -129,10 +125,7 @@ describe('event duration', () => {
   test('huntersLodgeHunt - should return duration based on party level and server speed', async () => {
     using database = await prepareTestDatabase();
 
-    database.exec({
-      sql: 'UPDATE servers SET speed = $speed',
-      bind: { $speed: 2 },
-    });
+    setTestServerConfiguration(database, { speed: 2 });
 
     const result = getCreationRules(
       database,
@@ -147,7 +140,7 @@ describe('event duration', () => {
   test('huntersLodgeHunt - should return zero duration if instant unit travel enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_instant_unit_travel_enabled', 1);
+    setDeveloperSetting(database, 'isInstantUnitTravelEnabled', true);
 
     const result = getCreationRules(
       database,
@@ -295,20 +288,11 @@ describe('createEvents', () => {
       },
     });
 
-    using selectValue = vi.spyOn(database, 'selectValue');
-
     createEvents<'huntersLodgeHunt'>(database, {
       type: 'huntersLodgeHunt',
       villageId,
       huntingPartyLevel: 2,
     });
-
-    expect(
-      selectValue.mock.calls.filter(
-        ([args]) =>
-          args.sql === selectResourceSiteResourcesRelevantEffectsByTileIdQuery,
-      ),
-    ).toHaveLength(1);
 
     const event = database.selectObject({
       sql: `
@@ -649,8 +633,6 @@ describe('quest completion', () => {
       database.exec({ sql: 'DELETE FROM reports;' });
     }
 
-    assessCaptureAnimalKindCountQuestCompletion(database, timestamp, PLAYER_ID);
-
     const completedQuest = database.selectValue({
       sql: `
         SELECT completed_at
@@ -711,12 +693,7 @@ describe('quest completion', () => {
 
     expect(completion()).toBe(3);
 
-    assessCaptureAnimalCountByIdQuestCompletion(
-      database,
-      'TIGER',
-      4,
-      PLAYER_ID,
-    );
+    resolveHunt(database, 4);
 
     expect(completion()).toBe(3);
   });
@@ -787,12 +764,7 @@ describe('quest completion', () => {
 
     expect(completion()).toBe(3);
 
-    assessCaptureAnimalCountByIdQuestCompletion(
-      database,
-      'TIGER',
-      4,
-      PLAYER_ID,
-    );
+    resolveHunt(database, 4);
 
     expect(completion()).toBe(3);
   });

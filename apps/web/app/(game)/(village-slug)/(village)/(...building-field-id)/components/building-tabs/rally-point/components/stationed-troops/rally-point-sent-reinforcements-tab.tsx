@@ -15,6 +15,7 @@ import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import {
   UnitTable,
   UnitTableRow,
@@ -92,14 +93,15 @@ export const RallyPointSentReinforcementsTab = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Sent reinforcements')}>
-          <Text>
-            {t(
-              'These are your troops currently stationed as reinforcements in other villages.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Sent reinforcements')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Sent reinforcements')}</Text>}>
+          <InformationPopover ariaLabel={t('Sent reinforcements')}>
+            <Text>
+              {t(
+                'These are your troops currently stationed as reinforcements in other villages.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         {sentReinforcementEntries.length === 0 ? (

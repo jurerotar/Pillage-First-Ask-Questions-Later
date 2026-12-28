@@ -177,7 +177,7 @@ export const selectVillageUnitCountQuery = `
             'troopMovementReinforcements', 'troopMovementRelocation',
             'troopMovementReturn', 'troopMovementFindNewVillage',
             'troopMovementAttack', 'troopMovementRaid',
-            'troopMovementOasisOccupation', 'troopMovementAdventure',
+            'troopMovementAnimalCapture', 'troopMovementScouting', 'troopMovementOasisOccupation', 'troopMovementAdventure',
             'gatherersHutGatheringTrip'
           )
       ),
@@ -305,8 +305,11 @@ export const selectSentReinforcementsByTileQuery = `
     ui.id;
 `;
 
-export const selectSourceVillageByTileAndCurrentTileQuery = `
+export const selectReinforcementVillageQuery = `
   SELECT
+    cv.id AS currentVillageId,
+    sv.player_id IS cv.player_id AS sameOwner,
+    stt.type AS otherTileType,
     CASE
       WHEN stt.type = 'free' THEN sv.id
       WHEN stt.type = 'oasis' THEN (
@@ -314,42 +317,13 @@ export const selectSourceVillageByTileAndCurrentTileQuery = `
         FROM
           oasis so
         WHERE
-          so.tile_id = $source_tile_id
+          so.tile_id = $other_tile_id
       )
-    END AS sourceVillageId,
-    sv.player_id AS sourcePlayerId,
-    cv.player_id AS currentPlayerId,
-    stt.type AS sourceTileType,
-    cv.id AS currentVillageId,
-    cv.tile_id AS currentTileId
+    END AS otherVillageId
   FROM villages cv
-    LEFT JOIN tiles st ON st.id = $source_tile_id
+    LEFT JOIN tiles st ON st.id = $other_tile_id
     LEFT JOIN tile_type_ids stt ON stt.id = st.type_id
-    LEFT JOIN villages sv ON sv.tile_id = $source_tile_id
-  WHERE cv.tile_id = $current_tile_id;
-`;
-
-export const selectStationedVillageByTileAndCurrentTileQuery = `
-  SELECT
-    cv.id AS currentVillageId,
-    cv.tile_id AS currentTileId,
-    sv.player_id AS stationedPlayerId,
-    cv.player_id AS currentPlayerId,
-    stt.type AS stationedTileType,
-    CASE
-      WHEN stt.type = 'free' THEN sv.id
-      WHEN stt.type = 'oasis' THEN (
-        SELECT MAX(so.village_id)
-        FROM
-          oasis so
-        WHERE
-          so.tile_id = $stationed_tile_id
-      )
-    END AS stationedVillageId
-  FROM villages cv
-    LEFT JOIN tiles st ON st.id = $stationed_tile_id
-    LEFT JOIN tile_type_ids stt ON stt.id = st.type_id
-    LEFT JOIN villages sv ON sv.tile_id = $stationed_tile_id
+    LEFT JOIN villages sv ON sv.tile_id = $other_tile_id
   WHERE cv.tile_id = $current_tile_id;
 `;
 

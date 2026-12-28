@@ -57,7 +57,7 @@ const checkOpfsWriteAccess = async (): Promise<boolean> => {
   }
 };
 
-export const hasUnavailableBrowserStorage = async (): Promise<boolean> => {
+const hasUnavailableBrowserStorage = async (): Promise<boolean> => {
   const [estimate, canWriteToOpfs] = await Promise.all([
     navigator.storage?.estimate?.() ?? null,
     checkOpfsWriteAccess(),

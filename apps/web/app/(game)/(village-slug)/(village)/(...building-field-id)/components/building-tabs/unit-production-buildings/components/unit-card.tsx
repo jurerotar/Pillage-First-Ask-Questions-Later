@@ -1,5 +1,4 @@
 import { clsx } from 'clsx';
-import { t } from 'i18next';
 import {
   createContext,
   Fragment,
@@ -25,7 +24,6 @@ import type {
 } from '@pillage-first/types/models/building';
 import type { TroopTrainingDurationEffectId } from '@pillage-first/types/models/effect';
 import type { Unit } from '@pillage-first/types/models/unit';
-import { formatNumber } from '@pillage-first/utils/format';
 import { assessUnitResearchReadiness } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/academy/utils/unit-research-requirements';
 import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/hooks/use-unit-research';
 import { useUnitImprovementLevel } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/unit-production-buildings/components/hooks/use-unit-improvement-level';
@@ -37,6 +35,7 @@ import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useResourceAvailability } from 'app/(game)/(village-slug)/hooks/current-village/use-has-enough-resources';
 import { useHasEnoughStorageCapacity } from 'app/(game)/(village-slug)/hooks/current-village/use-has-enough-storage-capacity';
+import { useMeetsBuildingRequirements } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
 import { useComputedEffect } from 'app/(game)/(village-slug)/hooks/use-computed-effect';
 import { useCreateEvent } from 'app/(game)/(village-slug)/hooks/use-create-event';
 import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-developer-settings';
@@ -45,6 +44,7 @@ import { usePreferences } from 'app/(game)/(village-slug)/hooks/use-preferences'
 import { useVillageUnitCount } from 'app/(game)/(village-slug)/hooks/use-village-unit-count';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import {
   currentVillageCacheKey,
   woundedTroopsCacheKey,
@@ -60,6 +60,7 @@ import {
   PopoverTrigger,
 } from 'app/components/ui/popover';
 import { Slider } from 'app/components/ui/slider';
+import { useIntl } from 'app/hooks/use-intl';
 import { formatTime } from 'app/utils/time';
 
 const defaultTroopTrainingDurationEffect = 'barracksTrainingDuration';
@@ -161,9 +162,6 @@ export const UnitCard = (props: PropsWithChildren<UnitCardProps>) => {
   return (
     <UnitCardContext value={value}>
       <article className="flex flex-col gap-2 relative [&>section:nth-of-type(2)]:!pt-0 [&>section:nth-of-type(2)]:!border-t-0">
-        <InformationPopover ariaLabel={t(`UNITS.${unitId}.NAME`)}>
-          <Text>{t(`UNITS.${unitId}.DESCRIPTION`)}</Text>
-        </InformationPopover>
         {children}
       </article>
     </UnitCardContext>
@@ -195,19 +193,28 @@ export const UnitOverview = ({ showUnitLevel = false }: UnitOverviewProps) => {
 
   return (
     <section className="flex flex-col gap-2">
-      <div className="inline-flex gap-2 items-center font-semibold">
-        <Icon
-          className="size-6"
-          type={unitIdToUnitIconMapper(unitId)}
-        />
-        <Text as="h2">{t(`UNITS.${unitId}.NAME`)}</Text>
-        {showUnitLevel && <UnitImprovementLevel />}
-      </div>
+      <SectionHeader
+        title={
+          <div className="flex flex-wrap gap-2 items-center font-semibold">
+            <Icon
+              className="size-6 shrink-0"
+              type={unitIdToUnitIconMapper(unitId)}
+            />
+            <Text as="h2">{t(`UNITS.${unitId}.NAME`)}</Text>
+            {showUnitLevel && <UnitImprovementLevel />}
+          </div>
+        }
+      >
+        <InformationPopover ariaLabel={t(`UNITS.${unitId}.NAME`)}>
+          <Text>{t(`UNITS.${unitId}.DESCRIPTION`)}</Text>
+        </InformationPopover>
+      </SectionHeader>
     </section>
   );
 };
 
 export const UnitOwnedTroops = () => {
+  const { formatNumber } = useIntl();
   const { unitId } = use(UnitCardContext);
   const { t } = useTranslation();
   const { villageUnitCount } = useVillageUnitCount(unitId);
@@ -549,13 +556,9 @@ export const UnitImprovement = () => {
   const { errorBag: hasEnoughGranaryCapacityErrorBag } =
     useHasEnoughStorageCapacity('granaryCapacity', upgradeCost);
 
-  const smithyLevel =
-    currentVillage.buildingFields.find(
-      ({ buildingId }) => buildingId === 'SMITHY',
-    )?.level ?? 0;
-
-  const isSmithyLevelHigherThanNextUpgradeLevel =
-    smithyLevel >= unitVirtualLevel + 1;
+  const hasRequiredSmithyLevel = useMeetsBuildingRequirements([
+    ['SMITHY', unitVirtualLevel + 1],
+  ]);
 
   const errorBag = [
     ...hasEnoughResourcesErrorBag,
@@ -563,7 +566,7 @@ export const UnitImprovement = () => {
     ...hasEnoughGranaryCapacityErrorBag,
   ];
 
-  if (!isSmithyLevelHigherThanNextUpgradeLevel) {
+  if (!hasRequiredSmithyLevel) {
     errorBag.push(t('Your Smithy level is too low to start next upgrade.'));
   }
 

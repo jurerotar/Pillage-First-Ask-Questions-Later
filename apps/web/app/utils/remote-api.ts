@@ -33,7 +33,7 @@ const requestJson = async <T>(path: string, init: RequestInit): Promise<T> => {
   return response.json() as Promise<T>;
 };
 
-export type WorldUploadReservation = {
+type WorldUploadReservation = {
   chunkSize: number;
   chunkUrlTemplate: string;
   completeUrl: string;

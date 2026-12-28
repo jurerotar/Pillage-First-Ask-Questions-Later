@@ -1,6 +1,11 @@
 import { expect, test } from 'vitest';
 import { z } from 'zod';
-import { prepareTestDatabase } from '@pillage-first/api/testing';
+import {
+  createTestVillage,
+  getTestVillage,
+  prepareTestDatabase,
+  setTestIdleTroops,
+} from '@pillage-first/api/testing';
 import {
   createTroopMovementAttackEventMock,
   createTroopMovementRaidEventMock,
@@ -8,7 +13,7 @@ import {
 import { combatInputSchema } from '@pillage-first/types/models/combat';
 import { resolveCombat } from '../../combat-engine';
 import { setTestBuildingLevel } from '../../db/testing';
-import { getCombatInput } from '../combat';
+import { getCombatContext, getCombatParticipants } from '../combat';
 import { getVillageTileId } from '../village';
 
 test('builds an attack with smithy levels, defenses and separate reinforcements', async () => {
@@ -51,7 +56,9 @@ test('builds an attack with smithy levels, defenses and separate reinforcements'
     troops: { LEGIONNAIRE: 20 },
   });
 
-  const input = combatInputSchema.parse(getCombatInput(database, event));
+  const input = combatInputSchema.parse(
+    getCombatContext(database, event).input,
+  );
 
   expect(input.combatMode).toBe('attack');
   expect(input.attacker.heroStats).toBeNull();
@@ -61,10 +68,7 @@ test('builds an attack with smithy levels, defenses and separate reinforcements'
     { unitId: 'LEGIONNAIRE', amount: 20, smithyImprovementLevel: 4 },
   ]);
   expect(input.defender.village.wallLevel).toBe(5);
-  expect(input.defender.homeVillageId).toBe(2);
-  expect(input.defender.reinforcements).toMatchObject([
-    { id: String(sourceTileId), homeVillageId: 3 },
-  ]);
+  expect(input.defender.reinforcements[0].id).toBe(String(sourceTileId));
 
   const { defender } = resolveCombat(input);
 
@@ -98,12 +102,16 @@ test('builds an oasis raid with hero health at arrival and no village defenses',
     bind: { $arrival: event.resolvesAt },
   });
 
-  const input = combatInputSchema.parse(getCombatInput(database, event));
+  const input = combatInputSchema.parse(
+    getCombatContext(database, event).input,
+  );
 
+  const { defender } = getCombatParticipants(database, event);
+
+  expect(defender).toMatchObject({ tileId: targetTileId, ownerId: null });
   expect(input.combatMode).toBe('raid');
   expect(input.defender).toMatchObject({
     tribe: 'nature',
-    homeVillageId: null,
     village: { wallLevel: 0, residenceLevel: 0, stonemasonLevel: 0 },
   });
 
@@ -115,4 +123,24 @@ test('builds an oasis raid with hero health at arrival and no village defenses',
       schema: z.number(),
     }),
   ).toBe(70);
+});
+
+test('rejects multiple participating heroes owned by the same player', async () => {
+  using database = await prepareTestDatabase();
+
+  const origin = getTestVillage(database);
+  const target = createTestVillage(database, 'Second village');
+
+  setTestIdleTroops(database, 'HERO', 1, target.tileId);
+
+  const event = createTroopMovementAttackEventMock({
+    villageId: origin.id,
+    originTileId: origin.tileId,
+    targetTileId: target.tileId,
+    troops: { HERO: 1 },
+  });
+
+  expect(() => getCombatContext(database, event).input).toThrow(
+    'A player can have at most one participating hero',
+  );
 });

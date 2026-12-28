@@ -1,7 +1,7 @@
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatNumber } from '@pillage-first/utils/format';
 import { CurrentVillageComputedEffectsContext } from 'app/(game)/(village-slug)/providers/current-village-computed-effects-context';
+import { useIntl } from 'app/hooks/use-intl';
 
 export const getHasEnoughWarehouseCapacity = (
   calculatedWarehouseCapacity: number,
@@ -26,6 +26,7 @@ export const useHasEnoughStorageCapacity = (
   type: 'warehouseCapacity' | 'granaryCapacity',
   requiredResources: number[],
 ) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { computedWarehouseCapacityEffect, computedGranaryCapacityEffect } =
     use(CurrentVillageComputedEffectsContext);

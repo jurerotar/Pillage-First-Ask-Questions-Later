@@ -11,6 +11,7 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import {
   currentVillageCacheKey,
   villageListingCacheKey,
@@ -88,12 +89,13 @@ export const RenameVillage = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Rename village')}>
-          <Text>
-            {t('Rename current village. Name cannot exceed 30 characters.')}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Rename village')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Rename village')}</Text>}>
+          <InformationPopover ariaLabel={t('Rename village')}>
+            <Text>
+              {t('Rename current village. Name cannot exceed 30 characters.')}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <Form {...form}>

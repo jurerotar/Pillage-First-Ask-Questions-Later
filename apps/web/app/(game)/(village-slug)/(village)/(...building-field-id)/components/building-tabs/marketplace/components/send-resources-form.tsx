@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { Dialog, DialogContent, DialogFooter } from 'app/components/ui/dialog';
@@ -12,6 +11,7 @@ import {
   FormLabel,
 } from 'app/components/ui/form';
 import { Slider } from 'app/components/ui/slider';
+import { useIntl } from 'app/hooks/use-intl';
 import { useSendResourcesForm } from '../hooks/use-send-resources-form';
 import type { VillageOption } from '../utils/villages';
 import { ResourceTransferConfirmationContent } from './confirmation-modal';
@@ -41,6 +41,7 @@ export const SendResourcesFormContent = ({
   isTargetVillageSelectorDisabled = false,
   onCancel,
 }: SendResourcesFormContentProps) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const {
     availableMerchantAmount,

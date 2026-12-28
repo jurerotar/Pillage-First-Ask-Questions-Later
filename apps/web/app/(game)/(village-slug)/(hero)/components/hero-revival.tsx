@@ -19,6 +19,7 @@ import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
@@ -70,14 +71,15 @@ export const HeroRevival = () => {
 
   return (
     <SectionContent>
-      <InformationPopover ariaLabel={t('Revive hero')}>
-        <Text>
-          {t(
-            "Your hero is dead. While the hero is dead, it can not produce resources, give bonuses or start adventures. Revival cost and duration increases with your hero's level. Hero can only be revived in its home village.",
-          )}
-        </Text>
-      </InformationPopover>
-      <Text as="h2">{t('Revive hero')}</Text>
+      <SectionHeader title={<Text as="h2">{t('Revive hero')}</Text>}>
+        <InformationPopover ariaLabel={t('Revive hero')}>
+          <Text>
+            {t(
+              "Your hero is dead. While the hero is dead, it can not produce resources, give bonuses or start adventures. Revival cost and duration increases with your hero's level. Hero can only be revived in its home village.",
+            )}
+          </Text>
+        </InformationPopover>
+      </SectionHeader>
       {isReviving && (
         <Text className="font-medium">
           {t('Your hero is currently being healed and will be ready in ')}

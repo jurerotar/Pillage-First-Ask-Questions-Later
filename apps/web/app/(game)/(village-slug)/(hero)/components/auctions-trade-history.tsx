@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
-import { formatNumber } from '@pillage-first/utils/format';
 import { AuctionPrice } from 'app/(game)/(village-slug)/(hero)/components/auction-price';
 import { useHeroAuctionHistory } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-hero-auction-history';
 import { ItemTooltip } from 'app/(game)/(village-slug)/(hero)/components/item-tooltip';
@@ -10,6 +9,7 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Pagination } from 'app/components/ui/pagination';
 import {
@@ -31,14 +31,15 @@ export const AuctionsTradeHistory = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Trade history')}>
-          <Text>
-            {t(
-              "Review your recent auctions — see what you've bought, sold, and how much silver was exchanged.",
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Trade history')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Trade history')}</Text>}>
+          <InformationPopover ariaLabel={t('Trade history')}>
+            <Text>
+              {t(
+                "Review your recent auctions — see what you've bought, sold, and how much silver was exchanged.",
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <div className="overflow-x-auto">
         <Table>
@@ -75,7 +76,9 @@ export const AuctionsTradeHistory = () => {
                         {t(`ITEMS.${item.name}.NAME`)}
                       </ItemTooltip>
                     </TableCell>
-                    <TableCell>{formatNumber(historyEntry.amount)}</TableCell>
+                    <TableCell>
+                      {intl.formatNumber(historyEntry.amount)}
+                    </TableCell>
                     <TableCell>
                       <AuctionPrice price={historyEntry.price} />
                     </TableCell>

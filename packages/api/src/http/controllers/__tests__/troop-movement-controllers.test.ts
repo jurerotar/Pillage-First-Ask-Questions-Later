@@ -4,10 +4,16 @@ import {
   createTestVillage,
   getTestVillage,
   prepareTestDatabase,
+  prepareTestOasisWithAnimals,
+  setTestBuildingLevel,
+  setTestIdleTroops,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { ANIMAL_CAGE_ITEM_ID } from '@pillage-first/game-assets/utils/hunters-lodge';
 import { getUnitsByTribeWithHero } from '@pillage-first/game-assets/utils/units';
 import {
+  createGameEventMock,
   createResourceTransferEventMock,
   createTroopMovementAdventureEventMock,
   createTroopMovementAttackEventMock,
@@ -18,11 +24,17 @@ import {
   createTroopMovementRelocationEventMock,
   createTroopMovementReturnEventMock,
 } from '@pillage-first/mocks/event';
+import { createEventDtoSchema } from '@pillage-first/types/dtos/event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
+import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
 import { insertEvents } from '../../../utils/insert-events';
+import { resolveEvent } from '../../events/resolve-event';
+import { createNewEvents } from '../event-controllers';
+import { getReport, getTileReports } from '../report-controllers';
+import { troopMovementValidationBodySchema } from '../schemas/troop-movement-schemas';
 import {
   cancelTroopMovement,
   getTileTroopMovements,
@@ -70,6 +82,24 @@ describe('troop-movement-controllers', () => {
     vi.useRealTimers();
   });
 
+  test('requires a scouting target for both validation and event creation', () => {
+    const movement = {
+      type: 'troopMovementScouting',
+      originTileId: 1,
+      targetTileId: 2,
+      troops: { ROMAN_SCOUT: 1 },
+    };
+
+    expect(
+      troopMovementValidationBodySchema.safeParse(movement).error?.issues,
+    ).toContainEqual(expect.objectContaining({ path: ['scoutingTarget'] }));
+
+    expect(
+      createEventDtoSchema.safeParse({ ...movement, villageId: 1 }).error
+        ?.issues,
+    ).toContainEqual(expect.objectContaining({ path: ['scoutingTarget'] }));
+  });
+
   test('validateTroopMovement should return validation errors', async () => {
     using database = await prepareTestDatabase();
     const village = getTestVillage(database);
@@ -90,6 +120,63 @@ describe('troop-movement-controllers', () => {
     expect(result.errors).toContain('Target must be a village or an oasis');
   });
 
+  test('a raid requires a completed Rally Point in the sending village', async () => {
+    using database = await prepareTestDatabase();
+
+    const village = getTestVillage(database);
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM oasis LIMIT 1',
+      schema: z.number(),
+    })!;
+
+    const previewRaid = () =>
+      validateTroopMovement(
+        database,
+        createControllerArgs<'/troop-movements/validate', 'post'>({
+          body: {
+            type: 'troopMovementRaid',
+            originTileId: village.tileId,
+            targetTileId,
+            troops: { HERO: 1 },
+          },
+        }),
+      );
+
+    setTestBuildingLevel(database, village.id, 'RALLY_POINT', 0, 39);
+
+    expect(previewRaid().errors).toStrictEqual([
+      'A Rally Point is needed to send troops',
+    ]);
+
+    setTestBuildingLevel(database, village.id, 'RALLY_POINT', 1, 39);
+
+    expect(previewRaid().errors).toStrictEqual([]);
+  });
+
+  test('raid preview rejects a mixed army if one unit is unavailable', async () => {
+    using database = await prepareTestDatabase();
+
+    const { tileId: originTileId } = getTestVillage(database);
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM oasis LIMIT 1',
+      schema: z.number(),
+    })!;
+
+    const result = validateTroopMovement(
+      database,
+      createControllerArgs<'/troop-movements/validate', 'post'>({
+        body: {
+          type: 'troopMovementRaid',
+          originTileId,
+          targetTileId,
+          troops: { HERO: 1, LEGIONNAIRE: 999999 },
+        },
+      }),
+    );
+
+    expect(result.errors).toStrictEqual(['Not enough troops available']);
+  });
+
   test('adventure preview counts accrued points without spending them', async () => {
     using database = await prepareTestDatabase();
 
@@ -97,7 +184,7 @@ describe('troop-movement-controllers', () => {
     vi.useFakeTimers();
     vi.setSystemTime(9 * 60 * 60 * 1000);
 
-    database.exec({ sql: 'UPDATE servers SET created_at = 0' });
+    setTestServerConfiguration(database, { createdAt: 0 });
     database.exec({
       sql: 'UPDATE hero_adventures SET available = 0, last_updated_at = 0',
     });
@@ -239,7 +326,7 @@ describe('troop-movement-controllers', () => {
     });
   });
 
-  test('incoming reinforcements from another player skip the reveal lookup', async () => {
+  test('shows incoming reinforcements from another player', async () => {
     using database = await prepareTestDatabase();
 
     database.exec({ sql: 'DELETE FROM events' });
@@ -265,7 +352,6 @@ describe('troop-movement-controllers', () => {
       }),
     ]);
 
-    using selectValue = vi.spyOn(database, 'selectValue');
     const result = getVillageTroopMovements(
       database,
       createControllerArgs<'/tiles/:tileId/troop-movements'>({
@@ -275,7 +361,6 @@ describe('troop-movement-controllers', () => {
 
     expect(result).toHaveLength(1);
     expect(result[0].type).toBe('troopMovementReinforcements');
-    expect(selectValue).not.toHaveBeenCalled();
   });
 
   test('counts a hero returning from an adventure on the home tile as incoming', async () => {
@@ -494,14 +579,14 @@ describe('troop-movement-controllers', () => {
     const otherVillage = createTestVillage(database, 'Scout Target');
 
     insertEvents(database, [
-      createTroopMovementAttackEventMock({
+      createGameEventMock('troopMovementScouting', {
         villageId: otherVillage.id,
         originTileId: otherVillage.tileId,
         targetTileId: currentVillage.tileId,
         startsAt: 1000,
         duration: 500,
         scoutingTarget: 'resources',
-        troops: { LEGIONNAIRE: 3 },
+        troops: { ROMAN_SCOUT: 3 },
       }),
       createTroopMovementAttackEventMock({
         villageId: otherVillage.id,
@@ -511,14 +596,14 @@ describe('troop-movement-controllers', () => {
         duration: 500,
         troops: { LEGIONNAIRE: 3 },
       }),
-      createTroopMovementRaidEventMock({
+      createGameEventMock('troopMovementScouting', {
         villageId: currentVillage.id,
         originTileId: currentVillage.tileId,
         targetTileId: otherVillage.tileId,
         startsAt: 2000,
         duration: 500,
         scoutingTarget: 'defensiveStructures',
-        troops: { LEGIONNAIRE: 3 },
+        troops: { ROMAN_SCOUT: 3 },
       }),
     ]);
 
@@ -541,7 +626,7 @@ describe('troop-movement-controllers', () => {
         originatingVillageId: otherVillage.id,
       },
       {
-        type: 'troopMovementRaid',
+        type: 'troopMovementScouting',
         originatingVillageId: currentVillage.id,
       },
     ]);
@@ -862,7 +947,7 @@ describe('troop-movement-controllers', () => {
     }
   });
 
-  test('cancelTroopMovement should delete the movement and create a return movement', async () => {
+  test('cancelling a movement still sends troops home after the Rally Point is destroyed', async () => {
     using database = await prepareTestDatabase();
 
     database.exec({ sql: 'DELETE FROM events' });
@@ -882,6 +967,8 @@ describe('troop-movement-controllers', () => {
         troops: { LEGIONNAIRE: 3 },
       }),
     );
+
+    setTestBuildingLevel(database, currentVillage.id, 'RALLY_POINT', 0, 39);
 
     cancelTroopMovement(
       database,
@@ -998,5 +1085,192 @@ describe('troop-movement-controllers', () => {
         }),
       ),
     ).toThrow('Movements can only be cancelled within 1 minute of dispatch');
+  });
+});
+
+const dispatchMovement = (
+  database: DbFacade,
+  targetTileId: number,
+  mission:
+    | { type: 'troopMovementAnimalCapture'; troops: { HERO: number } }
+    | {
+        type: 'troopMovementScouting';
+        troops: { ROMAN_SCOUT: number };
+        scoutingTarget: 'resources' | 'defensiveStructures';
+      },
+) => {
+  const home = getTestVillage(database);
+  const body = { ...mission, originTileId: home.tileId, targetTileId };
+
+  expect(
+    validateTroopMovement(
+      database,
+      createControllerArgs<'/troop-movements/validate', 'post'>({ body }),
+    ).errors,
+  ).toEqual([]);
+
+  createNewEvents(
+    database,
+    createControllerArgs<'/events', 'post'>({
+      body: { ...body, villageId: home.id },
+    }),
+  );
+
+  const id = database.selectValue({
+    sql: 'SELECT id FROM events WHERE type = $type',
+    bind: { $type: body.type },
+    schema: z.number(),
+  })!;
+
+  resolveEvent(database, id, null);
+
+  const movements = getVillageTroopMovements(
+    database,
+    createControllerArgs<'/tiles/:tileId/troop-movements'>({
+      path: { tileId: home.tileId },
+    }),
+  );
+
+  const returning = movements.find(
+    ({ type }) => type === 'troopMovementReturn',
+  )!;
+
+  expect(returning).toBeDefined();
+
+  return returning;
+};
+
+const resolveReturn = (
+  database: DbFacade,
+  id: number,
+  unit: 'RAT' | 'ROMAN_SCOUT',
+) => {
+  const home = getTestVillage(database);
+
+  resolveEvent(database, id, null);
+
+  expect(
+    database.selectValue({
+      sql: `
+        SELECT amount FROM troops
+        JOIN unit_ids ON unit_ids.id = troops.unit_id
+        WHERE tile_id = $tile AND source_tile_id = $tile AND unit = $unit
+      `,
+      bind: { $tile: home.tileId, $unit: unit },
+      schema: z.number(),
+    }),
+  ).toBe(1);
+};
+
+const scout = (
+  database: DbFacade,
+  targetTileId: number,
+  scoutingTarget: 'resources' | 'defensiveStructures',
+) => {
+  setTestIdleTroops(
+    database,
+    'ROMAN_SCOUT',
+    1,
+    getTestVillage(database).tileId,
+  );
+
+  const returning = dispatchMovement(database, targetTileId, {
+    type: 'troopMovementScouting',
+    troops: { ROMAN_SCOUT: 1 },
+    scoutingTarget,
+  });
+
+  const listings = getTileReports(
+    database,
+    createControllerArgs<'/tiles/:tileId/reports'>({
+      path: { tileId: targetTileId },
+    }),
+  );
+
+  const reportId = listings.find(({ type }) => type === 'scouting')!.id;
+
+  const report = getReport(
+    database,
+    createControllerArgs<'/reports/:reportId'>({ path: { reportId } }),
+  );
+
+  expect(report).toMatchObject({
+    type: 'scouting',
+    outcome: 'scoutAttackerNoLoss',
+    scouting: {
+      target: scoutingTarget,
+      successful: true,
+      attacker: {
+        units: [{ unitId: 'ROMAN_SCOUT', amountBefore: 1, amountAfter: 1 }],
+      },
+    },
+  });
+
+  resolveReturn(database, returning.id, 'ROMAN_SCOUT');
+
+  return report;
+};
+
+test('shows captured animals on the return trip and delivers them to the village', async () => {
+  using database = await prepareTestDatabase();
+
+  const targetTileId = prepareTestOasisWithAnimals(database, 'RAT', 2);
+
+  setTestIdleTroops(database, 'HERO', 1, getTestVillage(database).tileId);
+
+  database.exec({
+    sql: `
+      INSERT OR REPLACE INTO hero_equipped_items (hero_id, slot, item_id, amount)
+      SELECT id, 'consumable', $item, 1 FROM heroes WHERE player_id = $player
+    `,
+    bind: { $item: ANIMAL_CAGE_ITEM_ID, $player: PLAYER_ID },
+  });
+
+  const returning = dispatchMovement(database, targetTileId, {
+    type: 'troopMovementAnimalCapture',
+    troops: { HERO: 1 },
+  });
+
+  expect(returning).toMatchObject({
+    capturedAnimals: [{ unitId: 'RAT', amount: 1 }],
+  });
+
+  resolveReturn(database, returning.id, 'RAT');
+});
+
+test('scouting oasis resources reports animals and resources', async () => {
+  using database = await prepareTestDatabase();
+
+  const report = scout(
+    database,
+    prepareTestOasisWithAnimals(database, 'RAT', 2),
+    'resources',
+  );
+
+  expect(report).toMatchObject({
+    summary: { targetName: 'Oasis' },
+    scouting: {
+      resources: expect.any(Array),
+      defensiveStructures: [],
+      defender: { tribe: 'nature', units: [{ unitId: 'RAT', amount: 2 }] },
+    },
+  });
+});
+
+test('scouting village defenses reports the residence without resources', async () => {
+  using database = await prepareTestDatabase();
+
+  const village = createTestVillage(database, 'Scout target');
+  setTestBuildingLevel(database, village.id, 'RESIDENCE', 7);
+
+  const report = scout(database, village.tileId, 'defensiveStructures');
+
+  expect(report).toMatchObject({
+    scouting: {
+      resources: null,
+      defensiveStructures: expect.arrayContaining([
+        { buildingId: 'RESIDENCE', level: 7 },
+      ]),
+    },
   });
 });

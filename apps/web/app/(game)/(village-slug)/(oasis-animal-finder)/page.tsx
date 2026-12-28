@@ -16,10 +16,12 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useVillageBuilding } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { buildOasisSimulatorUrl } from 'app/(game)/(village-slug)/utils/combat-simulator-params';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { oasisAnimalFinderCacheKey } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { Icon } from 'app/components/icon';
@@ -82,12 +84,13 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
   });
 
   const { coordinates } = currentVillage;
-  const rallyPoint = currentVillage.buildingFields.find(
-    ({ buildingId, level }) => buildingId === 'RALLY_POINT' && level > 0,
-  );
+  const rallyPoint = useVillageBuilding('RALLY_POINT', 1);
 
-  const x = Number.parseInt(searchParams.get('x')!, 10) ?? coordinates.x;
-  const y = Number.parseInt(searchParams.get('y')!, 10) ?? coordinates.y;
+  const searchParamX = Number.parseInt(searchParams.get('x') ?? '', 10);
+  const searchParamY = Number.parseInt(searchParams.get('y') ?? '', 10);
+
+  const x = Number.isNaN(searchParamX) ? coordinates.x : searchParamX;
+  const y = Number.isNaN(searchParamY) ? coordinates.y : searchParamY;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -137,13 +140,13 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
   return (
     <PageContents>
       <title>{title}</title>
-      <InformationPopover
-        ariaLabel={t('Oasis animal finder')}
-        className="top-2 right-2"
-      >
-        <Text>{t('Search for oasis tiles with specific nature troops.')}</Text>
-      </InformationPopover>
-      <Text as="h1">{t('Oasis animal finder')}</Text>
+      <SectionHeader title={<Text as="h1">{t('Oasis animal finder')}</Text>}>
+        <InformationPopover ariaLabel={t('Oasis animal finder')}>
+          <Text>
+            {t('Search for oasis tiles with specific nature troops.')}
+          </Text>
+        </InformationPopover>
+      </SectionHeader>
       <Section>
         <SectionContent>
           <Form {...form}>

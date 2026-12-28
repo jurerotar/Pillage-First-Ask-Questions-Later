@@ -7,8 +7,11 @@ import type { Route } from '@react-router/types/app/(game)/(village-slug)/(playe
 import { usePlayer } from 'app/(game)/(village-slug)/(players)/(...player-slug)/hooks/use-player';
 import { usePlayerVillages } from 'app/(game)/(village-slug)/(players)/(...player-slug)/hooks/use-player-villages';
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
+import { ReputationBadge } from 'app/(game)/(village-slug)/components/reputation-badge';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
+import { useReputations } from 'app/(game)/(village-slug)/hooks/use-reputations';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import {
   getOasisBonusIconType,
@@ -32,6 +35,8 @@ type PlayerDetailsProps = {
 const PlayerDetails = ({ player }: PlayerDetailsProps) => {
   const { t } = useTranslation();
   const { playerVillages } = usePlayerVillages(player.id);
+  const { reputationsMap } = useReputations();
+  const reputation = reputationsMap.get(player.faction);
 
   const totalVillages = playerVillages.length;
 
@@ -57,17 +62,17 @@ const PlayerDetails = ({ player }: PlayerDetailsProps) => {
 
   return (
     <>
-      <InformationPopover
-        ariaLabel={t('{{playerName}}', { playerName: player.name })}
-        className="top-2 right-2"
-      >
-        <Text>
-          {t(
-            "Review the player's tribe, faction, population, village count and village list.",
-          )}
-        </Text>
-      </InformationPopover>
-      <Text as="h1">{player.name}</Text>
+      <SectionHeader title={<Text as="h1">{player.name}</Text>}>
+        <InformationPopover
+          ariaLabel={t('{{playerName}}', { playerName: player.name })}
+        >
+          <Text>
+            {t(
+              "Review the player's tribe, faction, population and villages. Reputation shows how their faction views you.",
+            )}
+          </Text>
+        </InformationPopover>
+      </SectionHeader>
 
       <table className="w-80">
         <tbody>
@@ -93,6 +98,23 @@ const PlayerDetails = ({ player }: PlayerDetailsProps) => {
               <Text>{t(`FACTIONS.${player.faction.toUpperCase()}`)}</Text>
             </td>
           </tr>
+          {reputation && (
+            <tr>
+              <th
+                scope="row"
+                className="p-1"
+              >
+                <Text className="text-left font-medium">{t('Reputation')}</Text>
+              </th>
+              <td className="p-1">
+                <Text>
+                  <ReputationBadge
+                    reputationLevel={reputation.reputationLevel}
+                  />
+                </Text>
+              </td>
+            </tr>
+          )}
           <tr>
             <th
               scope="row"

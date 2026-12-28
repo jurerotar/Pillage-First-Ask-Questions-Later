@@ -4,7 +4,6 @@ import {
   calculateBuildingCostForLevel,
   getBuildingDefinition,
 } from '@pillage-first/game-assets/utils/buildings';
-import { formatNumber } from '@pillage-first/utils/format';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import {
   OverflowContainer,
@@ -12,6 +11,7 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import {
@@ -22,8 +22,10 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useIntl } from 'app/hooks/use-intl';
 
 export const BuildingStatsUpgradeCost = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { buildingField } = use(BuildingFieldContext);
   const { buildingId, level } = buildingField!;
@@ -32,14 +34,15 @@ export const BuildingStatsUpgradeCost = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Upgrade cost')}>
-          <Text>
-            {t(
-              'This section displays the resource costs required to upgrade a building at each level. It includes a breakdown of wood, clay, iron, and wheat needed for each level from 1 upward.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Upgrade cost')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Upgrade cost')}</Text>}>
+          <InformationPopover ariaLabel={t('Upgrade cost')}>
+            <Text>
+              {t(
+                'This section displays the resource costs required to upgrade a building at each level. It includes a breakdown of wood, clay, iron, and wheat needed for each level from 1 upward.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <OverflowContainer>

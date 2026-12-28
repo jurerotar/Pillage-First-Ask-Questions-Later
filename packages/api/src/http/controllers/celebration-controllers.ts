@@ -8,6 +8,8 @@ import {
   celebrationSchema,
   culturePointsCelebrationTypeSchema,
 } from '@pillage-first/types/models/celebration';
+import { getDeveloperSettings } from '../../cache/developer-settings-cache';
+import { getServer } from '../../cache/server-cache';
 import { completeCelebrationQuestsQuery } from '../../queries/quest-queries';
 import { requireVillageBuildingLevel } from '../../utils/buildings';
 import { getActiveCelebration } from '../../utils/celebration';
@@ -19,10 +21,7 @@ import {
 import { subtractResourceSiteResourcesAt } from '../../utils/resource-site';
 import { getVillagePlayerId, getVillageTileId } from '../../utils/village';
 import { createController } from '../controller';
-import {
-  celebrationPathSchema,
-  celebrationSettingsRowSchema,
-} from './schemas/celebration-schemas';
+import { celebrationPathSchema } from './schemas/celebration-schemas';
 
 export const getVillageCelebration = createController(
   '/villages/:villageId/celebration',
@@ -74,17 +73,10 @@ export const startVillageCelebration = createController(
         throw new Error('Town Hall is already holding a celebration');
       }
 
-      const { speed, isFree, isInstant } = tx.selectObject({
-        sql: `
-        SELECT s.speed, d.is_free_celebrations_enabled AS isFree,
-          d.is_instant_celebrations_enabled AS isInstant
-        FROM servers s CROSS JOIN developer_settings d
-        LIMIT 1;
-      `,
-        schema: celebrationSettingsRowSchema,
-      })!;
+      const { isFreeCelebrationsEnabled, isInstantCelebrationsEnabled } =
+        getDeveloperSettings(tx);
 
-      if (!isFree) {
+      if (!isFreeCelebrationsEnabled) {
         const cost = CULTURE_POINTS_CELEBRATION_COSTS[celebrationType];
         const [wood, clay, iron, wheat] = cost;
 
@@ -107,7 +99,9 @@ export const startVillageCelebration = createController(
         );
       }
 
-      if (!isInstant) {
+      if (!isInstantCelebrationsEnabled) {
+        const { speed } = getServer(tx).configuration;
+
         const duration = calculateCulturePointsCelebrationDuration({
           celebrationType,
           townHallLevel,

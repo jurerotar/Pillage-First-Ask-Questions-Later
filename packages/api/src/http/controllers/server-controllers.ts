@@ -1,19 +1,13 @@
 import { z } from 'zod';
-import {
-  serverDbSchema,
-  serverSchema,
-} from '@pillage-first/types/models/server';
-import { selectServerQuery } from '../../queries/server-queries';
+import { serverSchema } from '@pillage-first/types/models/server';
+import { getServer as readServer } from '../../cache/server-cache';
 import { createController } from '../controller';
 
 export const getServer = createController('/server', {
   summary: 'Get server details',
   response: serverSchema,
 })(({ database }) => {
-  return database.selectObject({
-    sql: selectServerQuery,
-    schema: serverDbSchema,
-  })!;
+  return readServer(database);
 });
 
 export const getSerializedServerDatabase = createController(

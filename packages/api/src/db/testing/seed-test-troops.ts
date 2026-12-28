@@ -1,4 +1,5 @@
-import type { UnitId } from '@pillage-first/types/models/unit';
+import { tileIdSchema } from '@pillage-first/types/models/tile';
+import type { NatureUnitId, UnitId } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 
 export const setTestWoundedTroopAmount = (
@@ -43,4 +44,24 @@ export const setTestIdleTroops = (
       SELECT id, $amount, $tile_id, $tile_id FROM unit_ids WHERE unit = $unit_id;`,
     bind: { $unit_id: unitId, $amount: amount, $tile_id: tileId },
   });
+};
+
+export const prepareTestOasisWithAnimals = (
+  database: DbFacade,
+  unitId: NatureUnitId,
+  amount: number,
+) => {
+  const tileId = database.selectValue({
+    sql: 'SELECT tile_id FROM oasis WHERE village_id IS NULL AND bonus > 0 ORDER BY tile_id LIMIT 1',
+    schema: tileIdSchema,
+  })!;
+
+  database.exec({
+    sql: 'DELETE FROM troops WHERE tile_id = $tile',
+    bind: { $tile: tileId },
+  });
+
+  setTestIdleTroops(database, unitId, amount, tileId);
+
+  return tileId;
 };

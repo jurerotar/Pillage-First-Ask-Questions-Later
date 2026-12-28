@@ -3,7 +3,6 @@ import { z } from 'zod';
 import {
   getTestVillage,
   prepareTestDatabase,
-  setTestDeveloperSetting,
 } from '@pillage-first/api/testing';
 import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
 import {
@@ -15,6 +14,7 @@ import {
   type Building,
   buildingIdSchema,
 } from '@pillage-first/types/models/building';
+import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
 import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { insertEvents } from '../../../../utils/insert-events';
@@ -361,11 +361,7 @@ describe('creation cost', () => {
   test('buildingLevelUp - should return zero cost if free building construction enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(
-      database,
-      'is_free_building_construction_enabled',
-      1,
-    );
+    setDeveloperSetting(database, 'isFreeBuildingConstructionEnabled', true);
 
     const event = createBuildingLevelChangeEventMock();
 
@@ -377,11 +373,7 @@ describe('creation cost', () => {
   test('buildingLevelUp - should return non-zero cost if free building construction disabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(
-      database,
-      'is_free_building_construction_enabled',
-      0,
-    );
+    setDeveloperSetting(database, 'isFreeBuildingConstructionEnabled', false);
 
     const event = createBuildingLevelChangeEventMock();
 
@@ -397,11 +389,7 @@ describe('event duration', () => {
   test('buildingLevelUp - should return 0 if instant construction enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(
-      database,
-      'is_instant_building_construction_enabled',
-      1,
-    );
+    setDeveloperSetting(database, 'isInstantBuildingConstructionEnabled', true);
 
     const event = createBuildingLevelChangeEventMock({
       villageId: getTestVillage(database).id,
@@ -413,10 +401,10 @@ describe('event duration', () => {
   test('buildingLevelUp - should apply effects and return a positive duration', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(
+    setDeveloperSetting(
       database,
-      'is_instant_building_construction_enabled',
-      0,
+      'isInstantBuildingConstructionEnabled',
+      false,
     );
 
     const event = createBuildingLevelChangeEventMock({

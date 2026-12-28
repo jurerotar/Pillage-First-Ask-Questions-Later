@@ -9,6 +9,7 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Badge } from 'app/components/ui/badge';
@@ -165,15 +166,16 @@ export const MarketplaceTrade = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="trade" />
-        <InformationPopover ariaLabel={t('Trade')}>
-          <Text>
-            {t(
-              "Buy resources from nearby players and filter offers to match your needs. Select the resource you're searching for by clicking its button. The same applies when choosing what you want to offer.",
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Trade')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Trade')}</Text>}>
+          <Bookmark tab="trade" />
+          <InformationPopover ariaLabel={t('Trade')}>
+            <Text>
+              {t(
+                "Buy resources from nearby players and filter offers to match your needs. Select the resource you're searching for by clicking its button. The same applies when choosing what you want to offer.",
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <div className="flex flex-col sm:flex-row gap-2">

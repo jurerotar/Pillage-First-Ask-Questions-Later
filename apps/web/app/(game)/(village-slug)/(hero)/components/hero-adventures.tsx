@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { prngMulberry32 } from 'ts-seedrandom';
-import { getAdventurePointTimings } from '@pillage-first/game-assets/utils/adventures';
-import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
+import {
+  getAdventureDuration,
+  getAdventurePointTimings,
+} from '@pillage-first/game-assets/utils/adventures';
 import { useAdventuresActionsErrorBag } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-adventures-actions-error-bag';
 import {
   Section,
@@ -9,9 +10,11 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
+import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-developer-settings';
 import { useHeroAdventures } from 'app/(game)/(village-slug)/hooks/use-hero-adventures';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { useIntl } from 'app/hooks/use-intl';
@@ -20,6 +23,7 @@ import {
   formatDuration,
   formatTime,
 } from 'app/utils/time';
+import { AdventureSurvivalWarning } from './adventure-survival-warning';
 
 const ageFormatOptions: FormatDurationOptions = {
   omitZeroSeconds: true,
@@ -34,6 +38,7 @@ export const HeroAdventures = () => {
   const { t } = useTranslation();
   const intl = useIntl();
   const { server } = useServer();
+  const { developerSettings } = useDeveloperSettings();
   const { available, completed, nextAvailableAt, startAdventure } =
     useHeroAdventures();
   const { errorBag } = useAdventuresActionsErrorBag();
@@ -55,72 +60,67 @@ export const HeroAdventures = () => {
   const firstWeek = formatDuration(weekDuration, intl, ageFormatOptions);
   const firstMonth = formatDuration(monthDuration, intl, ageFormatOptions);
 
-  const adventurePrng = prngMulberry32(`${seed}${completed}`);
-
-  const adventureDuration = Math.round(
-    (seededRandomIntFromInterval(adventurePrng, 8 * 60, 12 * 60) * 1000) /
-      speed,
-  );
+  const adventureDuration = developerSettings.isInstantUnitTravelEnabled
+    ? 0
+    : getAdventureDuration(seed, completed, speed);
 
   return (
     <Section>
       <SectionContent>
-        <InformationPopover
-          ariaLabel={t('Adventures')}
-          className="right-0"
-        >
-          <Text>
-            {t('Your hero is eager to explore and bring back rewards.')}
-          </Text>
-          <Text>
-            {t(
-              'Adventures cost 5% health, but protective gear can reduce this loss.',
-            )}
-          </Text>
-          <ul className="mt-2 list-disc space-y-1 pl-4">
-            <li>
+        <SectionHeader title={<Text as="h2">{t('Adventures')}</Text>}>
+          <InformationPopover ariaLabel={t('Adventures')}>
+            <Text>
+              {t('Your hero is eager to explore and bring back rewards.')}
+            </Text>
+            <Text>
               {t(
-                'During the first {{age}}, earn 1 adventure point every {{interval}}.',
-                {
-                  age: firstWeek,
-                  interval: formatDuration(
-                    firstPhaseDuration,
-                    intl,
-                    intervalFormatOptions,
-                  ),
-                },
+                'Adventures cost 5% health, but protective gear can reduce this loss.',
               )}
-            </li>
-            <li>
-              {t(
-                'From {{startAge}} to {{endAge}}, earn 1 adventure point every {{interval}}.',
-                {
-                  startAge: firstWeek,
-                  endAge: firstMonth,
-                  interval: formatDuration(
-                    secondPhaseDuration,
-                    intl,
-                    intervalFormatOptions,
-                  ),
-                },
-              )}
-            </li>
-            <li>
-              {t(
-                'From {{age}} onward, each new interval grants 1 adventure point after {{interval}}.',
-                {
-                  age: firstMonth,
-                  interval: formatDuration(
-                    thirdPhaseDuration,
-                    intl,
-                    intervalFormatOptions,
-                  ),
-                },
-              )}
-            </li>
-          </ul>
-        </InformationPopover>
-        <Text as="h2">{t('Adventures')}</Text>
+            </Text>
+            <ul className="mt-2 list-disc space-y-1 pl-4">
+              <li>
+                {t(
+                  'During the first {{age}}, earn 1 adventure point every {{interval}}.',
+                  {
+                    age: firstWeek,
+                    interval: formatDuration(
+                      firstPhaseDuration,
+                      intl,
+                      intervalFormatOptions,
+                    ),
+                  },
+                )}
+              </li>
+              <li>
+                {t(
+                  'From {{startAge}} to {{endAge}}, earn 1 adventure point every {{interval}}.',
+                  {
+                    startAge: firstWeek,
+                    endAge: firstMonth,
+                    interval: formatDuration(
+                      secondPhaseDuration,
+                      intl,
+                      intervalFormatOptions,
+                    ),
+                  },
+                )}
+              </li>
+              <li>
+                {t(
+                  'From {{age}} onward, each new interval grants 1 adventure point after {{interval}}.',
+                  {
+                    age: firstMonth,
+                    interval: formatDuration(
+                      thirdPhaseDuration,
+                      intl,
+                      intervalFormatOptions,
+                    ),
+                  },
+                )}
+              </li>
+            </ul>
+          </InformationPopover>
+        </SectionHeader>
         <Text>
           {completed === 0
             ? t('Your hero has not completed any adventures yet.')
@@ -144,6 +144,9 @@ export const HeroAdventures = () => {
         </Text>
       </SectionContent>
       <SectionContent>
+        {canStartAdventure && (
+          <AdventureSurvivalWarning duration={adventureDuration} />
+        )}
         <Button
           disabled={!canStartAdventure}
           onClick={() => startAdventure()}

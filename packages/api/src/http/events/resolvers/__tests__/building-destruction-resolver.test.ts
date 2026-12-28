@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   getTestVillage,
   prepareTestDatabase,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import { calculateBuildingDestructionDuration } from '@pillage-first/game-assets/utils/buildings';
 import {
@@ -89,10 +90,7 @@ describe('event duration', () => {
 
     const { id: villageId } = getTestVillage(database);
 
-    database.exec({
-      sql: 'UPDATE servers SET speed = $speed',
-      bind: { $speed: 2 },
-    });
+    setTestServerConfiguration(database, { speed: 2 });
 
     const event = createBuildingDestructionEventMock({
       villageId,

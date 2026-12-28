@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Icon } from 'app/components/icon';
+import { useIntl } from 'app/hooks/use-intl';
 
 type AuctionPriceProps = {
   price: number;
@@ -8,6 +8,7 @@ type AuctionPriceProps = {
 };
 
 export const AuctionPrice = ({ price, maximum }: AuctionPriceProps) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
 
   return (

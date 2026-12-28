@@ -40,7 +40,6 @@ import {
   calculateHeroLevel,
 } from '@pillage-first/game-assets/utils/hero';
 import type { Resource } from '@pillage-first/types/models/resource';
-import { formatNumber } from '@pillage-first/utils/format';
 import { parseResourcesFromRFC } from '@pillage-first/utils/map';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/+types/layout';
 import { ConstructionQueue } from 'app/(game)/(village-slug)/components/construction-queue';
@@ -88,6 +87,7 @@ import {
 import { Separator } from 'app/components/ui/separator';
 import { Spinner } from 'app/components/ui/spinner';
 import { useDialog } from 'app/hooks/use-dialog';
+import { useIntl } from 'app/hooks/use-intl';
 import { lazyWithRetry } from 'app/utils/imports';
 
 const DeveloperToolsConsole = lazyWithRetry(async () => ({
@@ -170,6 +170,7 @@ type PopulationLinkProps = {
 };
 
 const PopulationLink = ({ mobile = false }: PopulationLinkProps) => {
+  const { formatNumber } = useIntl();
   const { computedWheatProductionEffect } = use(
     CurrentVillageComputedEffectsContext,
   );

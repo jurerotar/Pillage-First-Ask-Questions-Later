@@ -1,0 +1,199 @@
+import { calculateOasisLoyaltyReduction } from '@pillage-first/game-assets/utils/loyalty';
+import type { CombatResult } from '@pillage-first/types/models/combat';
+import type { GameEvent } from '@pillage-first/types/models/game-event';
+import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { resolveCombat } from '../combat-engine';
+import {
+  selectOasisOccupationSlotsQuery,
+  selectOasisOccupationTargetQuery,
+} from '../queries/troop-movement-queries';
+import { applyCombatOutcome, getCombatContext, getLossOutcome } from './combat';
+import { adjustLoyalty } from './loyalty';
+import { occupyOasisForVillage } from './oasis';
+import { insertBattleReports } from './report';
+import {
+  oasisOccupationSlotsRowSchema,
+  oasisOccupationTargetRowSchema,
+} from './zod/troop-movement-schemas';
+
+type OccupationEvent = GameEvent<'troopMovementOasisOccupation'>;
+
+export const validateOccupationTarget = (
+  database: DbFacade,
+  {
+    villageId,
+    originTileId,
+    targetTileId,
+  }: Pick<OccupationEvent, 'villageId' | 'originTileId' | 'targetTileId'>,
+) => {
+  const target = database.selectObject({
+    sql: selectOasisOccupationTargetQuery,
+    bind: { $target_tile_id: targetTileId, $village_id: villageId },
+    schema: oasisOccupationTargetRowSchema,
+  });
+
+  if (!target?.isOasis) {
+    return {
+      target: null,
+      errors: [
+        target ? 'Target must be an oasis' : 'Target tile does not exist',
+      ],
+    };
+  }
+
+  const errors: string[] = [];
+
+  if (target.isOwnOasis) {
+    errors.push('Oasis is already occupied by you');
+  }
+
+  if (target.originTileId !== originTileId) {
+    errors.push('Origin must be the sending village');
+  }
+
+  if (!target.inRange) {
+    errors.push('Oasis is out of range');
+  }
+
+  return { target, errors };
+};
+
+const getOccupationSlots = (database: DbFacade, villageId: number) =>
+  database.selectObject({
+    sql: selectOasisOccupationSlotsQuery,
+    bind: { $village_id: villageId },
+    schema: oasisOccupationSlotsRowSchema,
+  })!;
+
+export const hasFreeOasisSlot = (database: DbFacade, villageId: number) => {
+  const { occupiedOases, occupiedOasisSlots } = getOccupationSlots(
+    database,
+    villageId,
+  );
+
+  return occupiedOases < (occupiedOasisSlots ?? 0);
+};
+
+const resolveConquest = (
+  database: DbFacade,
+  { villageId, targetTileId, resolvesAt }: OccupationEvent,
+  ownerVillageId: number | null,
+  { attacker, defender }: CombatResult,
+) => {
+  const unchanged = { loyaltyBefore: null, loyaltyAfter: null };
+  const defenders = [defender, ...defender.reinforcements];
+
+  if (
+    defenders.some(({ units }) =>
+      units.some(({ amountAfter }) => amountAfter > 0),
+    )
+  ) {
+    return { ...unchanged, failureReason: 'defenders-survived' as const };
+  }
+
+  if (!attacker.hero?.healthAfter) {
+    return { ...unchanged, failureReason: 'no-surviving-hero' as const };
+  }
+
+  if (!hasFreeOasisSlot(database, villageId)) {
+    return { ...unchanged, failureReason: 'no-free-oasis-slot' as const };
+  }
+
+  const holdings =
+    ownerVillageId === null
+      ? 0
+      : getOccupationSlots(database, ownerVillageId).occupiedOases;
+  const reduction = calculateOasisLoyaltyReduction(holdings);
+
+  const loyalty = adjustLoyalty(database, targetTileId, -reduction, resolvesAt);
+
+  if (loyalty.loyaltyAfter > 0) {
+    return { ...loyalty, failureReason: 'loyalty-not-zero' as const };
+  }
+
+  occupyOasisForVillage(database, villageId, targetTileId, resolvesAt);
+
+  return { ...loyalty, failureReason: null };
+};
+
+const reportOasisOccupation = (
+  database: DbFacade,
+  { originTileId, targetTileId, resolvesAt, villageId }: OccupationEvent,
+  ownerVillageId: number | null,
+  { statistics, siegeResults, outcome: outcomeWithCapacity }: CombatResult,
+  { attacker, defender, reinforcements }: ReturnType<typeof applyCombatOutcome>,
+  {
+    loyaltyBefore,
+    loyaltyAfter,
+    failureReason,
+  }: ReturnType<typeof resolveConquest>,
+) => {
+  const { totalCarryCapacity: _capacity, ...outcome } = outcomeWithCapacity;
+  const report = {
+    ...outcome,
+    timestamp: resolvesAt,
+    originTileId,
+    targetTileId,
+    isRaid: false,
+    attackerPoints: statistics.attacker.points,
+    defenderPoints: statistics.defender.points,
+    attacker,
+    defender,
+    reinforcements,
+    siegeResults,
+    loyaltyBefore,
+    loyaltyAfter,
+    conquest: {
+      target: 'oasis' as const,
+      succeeded: failureReason === null,
+      failureReason,
+    },
+  };
+
+  const defenders = [defender, ...reinforcements].flatMap(({ units }) => units);
+  insertBattleReports(
+    database,
+    {
+      ...report,
+      villageId,
+      outcome: `attacker${getLossOutcome(attacker.units)}`,
+    },
+    ownerVillageId === null
+      ? undefined
+      : {
+          villageId: ownerVillageId,
+          outcome: `defender${getLossOutcome(defenders)}`,
+        },
+  );
+};
+
+export const fightForOasis = (
+  database: DbFacade,
+  event: OccupationEvent,
+  ownerVillageId: number | null,
+) => {
+  const context = getCombatContext(database, event);
+  const battle = resolveCombat(context.input);
+  const result = applyCombatOutcome(database, event, context, battle, 'oasis');
+  const conquest = resolveConquest(database, event, ownerVillageId, battle);
+
+  reportOasisOccupation(
+    database,
+    event,
+    ownerVillageId,
+    battle,
+    result,
+    conquest,
+  );
+
+  return {
+    survivors: result.survivors,
+    cleared:
+      ownerVillageId === null &&
+      conquest.failureReason !== null &&
+      !battle.defender.units.some(({ amountAfter }) => amountAfter > 0),
+    reinforcementTileIds: context.participants.reinforcements.map(
+      ({ tileId }) => tileId,
+    ),
+  };
+};

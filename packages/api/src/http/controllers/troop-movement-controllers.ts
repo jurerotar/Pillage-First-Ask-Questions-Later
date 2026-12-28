@@ -12,7 +12,6 @@ import {
 } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { isOffensiveTroopMovementType } from '@pillage-first/utils/guards/event';
-import { selectAllRelevantEffectsByIdQuery } from '../../queries/effect-queries';
 import {
   deleteEventByIdQuery,
   selectEventByIdQuery,
@@ -25,7 +24,7 @@ import {
   selectVillageIdByTileIdQuery,
 } from '../../queries/village-queries';
 import { createEvents } from '../../utils/create-event';
-import { apiEffectsJsonSchema } from '../../utils/zod/effect-schemas';
+import { getVillageEffects } from '../../utils/effects';
 import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,
@@ -126,18 +125,15 @@ export const getVillageTroopMovements = createController(
       sql: selectPlayerVillageIdByTileIdQuery,
       bind: { $tile_id: tileId, $player_id: playerId },
       schema: integerVillageIdSchema,
-    })!;
+    });
 
-    const effectId = 'revealedIncomingTroopsAmount';
+    if (villageId != null) {
+      const effectId = 'revealedIncomingTroopsAmount';
+      const effects = getVillageEffects(database, tileId, effectId);
 
-    const effects = database.selectValue({
-      sql: selectAllRelevantEffectsByIdQuery,
-      bind: { $village_id: villageId, $effect_id: effectId },
-      schema: apiEffectsJsonSchema,
-    })!;
-
-    if (effects.length > 0) {
-      revealLimit = calculateComputedEffect(effectId, effects, tileId).total;
+      if (effects.length > 0) {
+        revealLimit = calculateComputedEffect(effectId, effects, tileId).total;
+      }
     }
   }
 

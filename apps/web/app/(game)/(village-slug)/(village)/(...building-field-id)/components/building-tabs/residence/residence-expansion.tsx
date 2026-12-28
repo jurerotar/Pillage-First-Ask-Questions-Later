@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { calculateCulturePointsRequirementForVillageCount } from '@pillage-first/game-assets/utils/culture-points';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import {
   OverflowContainer,
@@ -12,6 +11,7 @@ import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-para
 import { useCulturePoints } from 'app/(game)/(village-slug)/hooks/use-culture-points';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import {
   Table,
@@ -22,11 +22,13 @@ import {
   TableRow,
 } from 'app/components/ui/table';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
+import { useIntl } from 'app/hooks/use-intl';
 
 const tabs = ['culture-points', 'culture-point-requirements'];
 const minimumRequirementRows = 20;
 
 const CulturePointRequirements = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { server } = useServer();
   const { culturePoints } = useCulturePoints();
@@ -91,15 +93,16 @@ export const ResidenceExpansion = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="expansion" />
-        <InformationPopover ariaLabel={t('Expansion')}>
-          <Text>
-            {t(
-              'Track your culture point production and see how many points you need to unlock more villages.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Expansion')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Expansion')}</Text>}>
+          <Bookmark tab="expansion" />
+          <InformationPopover ariaLabel={t('Expansion')}>
+            <Text>
+              {t(
+                'Track your culture point production and see how many points you need to unlock more villages.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <Tabs

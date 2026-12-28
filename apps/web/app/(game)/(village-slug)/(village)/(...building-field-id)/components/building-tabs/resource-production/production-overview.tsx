@@ -440,7 +440,7 @@ export const ProductionOverview = ({
   const { t } = useTranslation();
   const { mapSize } = useServer();
   const { currentVillage } = useCurrentVillage();
-  const { effects } = useEffects();
+  const { effects } = useEffects(currentVillage.tileId);
   const computedProductionEffect = calculateComputedEffect(
     effectId,
     effects,

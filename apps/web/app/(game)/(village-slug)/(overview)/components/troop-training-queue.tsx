@@ -1,9 +1,9 @@
-import { type PropsWithChildren, useMemo } from 'react';
+import type { PropsWithChildren } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TroopTrainingBuildingId } from '@pillage-first/types/models/building';
 import { SectionContent } from 'app/(game)/(village-slug)/components/building-layout';
 import { TroopTrainingTable } from 'app/(game)/(village-slug)/components/troop-training-table';
-import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useMeetsBuildingRequirements } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
 import { Text } from 'app/components/text';
 
 type TroopTrainingQueueProps = {
@@ -14,20 +14,14 @@ export const TroopTrainingQueue = ({
   buildingId,
 }: PropsWithChildren<TroopTrainingQueueProps>) => {
   const { t } = useTranslation();
-  const { currentVillage } = useCurrentVillage();
-
-  const doesBuildingExists = useMemo(() => {
-    return currentVillage.buildingFields.some(
-      ({ buildingId: id }) => buildingId === id,
-    );
-  }, [currentVillage.buildingFields, buildingId]);
+  const buildingExists = useMeetsBuildingRequirements([[buildingId, 0]]);
 
   const buildingName = t(`BUILDINGS.${buildingId}.NAME`);
 
   return (
     <SectionContent>
       <Text as="h3">{buildingName}</Text>
-      {!doesBuildingExists && (
+      {!buildingExists && (
         <span>
           {t(
             'You need to build the {{buildingName}} before you can train troops.',
@@ -35,7 +29,7 @@ export const TroopTrainingQueue = ({
           )}
         </span>
       )}
-      {doesBuildingExists && <TroopTrainingTable buildingId={buildingId} />}
+      {buildingExists && <TroopTrainingTable buildingId={buildingId} />}
     </SectionContent>
   );
 };

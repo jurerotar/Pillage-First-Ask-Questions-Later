@@ -12,6 +12,7 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
@@ -56,15 +57,16 @@ export const RallyPointFarmList = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="farm-list" />
-        <InformationPopover ariaLabel={t('Farm List')}>
-          <Text>
-            {t(
-              'The Farm List allows you to manage and send multiple raids quickly and efficiently, saving time and improving resource farming. Each farm list belong to a village and holds up to 100 targets.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Farm List')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Farm List')}</Text>}>
+          <Bookmark tab="farm-list" />
+          <InformationPopover ariaLabel={t('Farm List')}>
+            <Text>
+              {t(
+                'The Farm List allows you to manage and send multiple raids quickly and efficiently, saving time and improving resource farming. Each farm list belong to a village and holds up to 100 targets.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <Text className="font-medium">

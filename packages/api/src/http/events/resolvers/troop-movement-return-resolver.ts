@@ -46,7 +46,12 @@ export const returnMovementResolver =
             return calculateAdventureDuration(database, true);
           }
 
-          return getTravelDuration(database, event);
+          // Calculate from the troops' village so its speed bonuses apply.
+          return getTravelDuration(database, {
+            ...event,
+            originTileId: event.targetTileId,
+            targetTileId: event.originTileId,
+          });
         });
       },
     }),

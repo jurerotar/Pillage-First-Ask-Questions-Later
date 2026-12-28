@@ -15,16 +15,16 @@ import {
   troopEntries,
 } from '@pillage-first/types/models/troop';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
+import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { isAnimalTroop } from '@pillage-first/utils/guards/troop';
 import {
   selectPlayerByIdQuery,
   selectPlayerBySlugQuery,
   selectPlayerVillageListingQuery,
   selectPlayerVillagesWithPopulationQuery,
+  selectReinforcementVillageQuery,
   selectSentReinforcementsByTileQuery,
-  selectSourceVillageByTileAndCurrentTileQuery,
   selectStationedTroopsByTileQuery,
-  selectStationedVillageByTileAndCurrentTileQuery,
   selectVillageUnitCountQuery,
   selectWoundedTroopsByVillageQuery,
   updateVillageNameQuery,
@@ -54,12 +54,11 @@ import {
   getVillagesByPlayerSchema,
   getVillageUnitCountSchema,
   getWoundedTroopsByVillageSchema,
+  reinforcementVillageRowSchema,
   relocateReinforcementsSchema,
   relocateSentReinforcementsSchema,
   returnReinforcementsSchema,
   returnSentReinforcementsSchema,
-  sourceVillageRowSchema,
-  stationedVillageRowSchema,
 } from './schemas/player-schemas';
 
 export const getMe = createController('/me', {
@@ -229,6 +228,17 @@ export const getSentReinforcementsByTile = createController(
   return mapSentReinforcements(rows);
 });
 
+const getReinforcementVillage = (
+  database: DbFacade,
+  currentTileId: number,
+  otherTileId: number,
+) =>
+  database.selectObject({
+    sql: selectReinforcementVillageQuery,
+    bind: { $current_tile_id: currentTileId, $other_tile_id: otherTileId },
+    schema: reinforcementVillageRowSchema,
+  })!;
+
 export const relocateReinforcements = createController(
   '/tiles/:tileId/relocate-reinforcements',
   'post',
@@ -244,20 +254,11 @@ export const relocateReinforcements = createController(
 )(({ database, path: { tileId }, body: { sourceTileId, troops } }) => {
   database.transaction((db) => {
     const {
-      currentTileId,
       currentVillageId,
-      sourceTileType,
-      sourceVillageId,
-      currentPlayerId,
-      sourcePlayerId,
-    } = db.selectObject({
-      sql: selectSourceVillageByTileAndCurrentTileQuery,
-      bind: {
-        $source_tile_id: sourceTileId,
-        $current_tile_id: tileId,
-      },
-      schema: sourceVillageRowSchema,
-    })!;
+      otherTileType: sourceTileType,
+      otherVillageId: sourceVillageId,
+      sameOwner,
+    } = getReinforcementVillage(db, tileId, sourceTileId);
 
     if (sourceTileType === 'oasis') {
       throw new Error('Reinforcements from oases cannot be relocated');
@@ -267,7 +268,7 @@ export const relocateReinforcements = createController(
       throw new Error('Source village not found');
     }
 
-    if (currentPlayerId !== sourcePlayerId) {
+    if (!sameOwner) {
       throw new Error(
         'Reinforcements can only be relocated between villages of the same player',
       );
@@ -276,8 +277,8 @@ export const relocateReinforcements = createController(
     moveStationedTroops(
       db,
       troops,
-      { tileId: currentTileId, sourceTileId },
-      { tileId: currentTileId, sourceTileId: currentTileId },
+      { tileId, sourceTileId },
+      { tileId, sourceTileId: tileId },
     );
 
     if (troops.HERO !== undefined) {
@@ -300,14 +301,11 @@ export const returnReinforcements = createController(
   },
 )(({ database, path: { tileId }, body: { sourceTileId, troops } }) => {
   database.transaction((db) => {
-    const { currentTileId, sourceVillageId } = db.selectObject({
-      sql: selectSourceVillageByTileAndCurrentTileQuery,
-      bind: {
-        $source_tile_id: sourceTileId,
-        $current_tile_id: tileId,
-      },
-      schema: sourceVillageRowSchema,
-    })!;
+    const { otherVillageId: sourceVillageId } = getReinforcementVillage(
+      db,
+      tileId,
+      sourceTileId,
+    );
 
     const animalTroops: TroopAmounts = {};
     const returningTroops: TroopAmounts = {};
@@ -319,7 +317,7 @@ export const returnReinforcements = createController(
 
     if (Object.keys(animalTroops).length > 0) {
       removeStationedTroops(db, animalTroops, {
-        tileId: currentTileId,
+        tileId,
         sourceTileId,
       });
     }
@@ -337,19 +335,13 @@ export const returnReinforcements = createController(
     returnStationedTroops(
       createEvents,
       db,
-      currentTileId,
+      tileId,
       sourceTileId,
       returningTroops,
       now,
     );
 
-    moveTroopWheatConsumption(
-      db,
-      returningTroops,
-      currentTileId,
-      sourceTileId,
-      now,
-    );
+    moveTroopWheatConsumption(db, returningTroops, tileId, sourceTileId, now);
   });
 });
 
@@ -367,15 +359,10 @@ export const returnSentReinforcements = createController(
   },
 )(({ database, path: { tileId }, body: { stationedTileId, troops } }) => {
   database.transaction((db) => {
-    const { currentTileId, stationedTileType, stationedVillageId } =
-      db.selectObject({
-        sql: selectStationedVillageByTileAndCurrentTileQuery,
-        bind: {
-          $stationed_tile_id: stationedTileId,
-          $current_tile_id: tileId,
-        },
-        schema: stationedVillageRowSchema,
-      })!;
+    const {
+      otherTileType: stationedTileType,
+      otherVillageId: stationedVillageId,
+    } = getReinforcementVillage(db, tileId, stationedTileId);
 
     if (stationedVillageId === null) {
       throw new Error('Stationed tile not found');
@@ -387,19 +374,13 @@ export const returnSentReinforcements = createController(
       createEvents,
       db,
       stationedTileId,
-      currentTileId,
+      tileId,
       troops,
       now,
     );
 
     if (stationedTileType !== 'oasis') {
-      moveTroopWheatConsumption(
-        db,
-        troops,
-        stationedTileId,
-        currentTileId,
-        now,
-      );
+      moveTroopWheatConsumption(db, troops, stationedTileId, tileId, now);
     }
   });
 });
@@ -419,20 +400,11 @@ export const relocateSentReinforcements = createController(
 )(({ database, path: { tileId }, body: { stationedTileId, troops } }) => {
   database.transaction((db) => {
     const {
-      currentPlayerId,
-      stationedPlayerId,
-      currentTileId,
+      sameOwner,
       currentVillageId,
-      stationedTileType,
-      stationedVillageId,
-    } = db.selectObject({
-      sql: selectStationedVillageByTileAndCurrentTileQuery,
-      bind: {
-        $stationed_tile_id: stationedTileId,
-        $current_tile_id: tileId,
-      },
-      schema: stationedVillageRowSchema,
-    })!;
+      otherTileType: stationedTileType,
+      otherVillageId: stationedVillageId,
+    } = getReinforcementVillage(db, tileId, stationedTileId);
 
     if (stationedVillageId === null) {
       throw new Error('Stationed village not found');
@@ -442,7 +414,7 @@ export const relocateSentReinforcements = createController(
       throw new Error('Relocations cannot be sent to oases');
     }
 
-    if (currentPlayerId !== stationedPlayerId) {
+    if (!sameOwner) {
       throw new Error(
         'Reinforcements can only be relocated between villages of the same player',
       );
@@ -451,7 +423,7 @@ export const relocateSentReinforcements = createController(
     moveStationedTroops(
       db,
       troops,
-      { tileId: stationedTileId, sourceTileId: currentTileId },
+      { tileId: stationedTileId, sourceTileId: tileId },
       { tileId: stationedTileId, sourceTileId: stationedTileId },
     );
 

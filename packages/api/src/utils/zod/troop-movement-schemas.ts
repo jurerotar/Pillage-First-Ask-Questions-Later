@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { coordinatesSchema } from '@pillage-first/types/models/coordinates';
 import { heroSchema } from '@pillage-first/types/models/hero';
 import { playerSchema } from '@pillage-first/types/models/player';
 import { adventureReportSchema } from '@pillage-first/types/models/report';
 import { resourceFieldCompositionSchema } from '@pillage-first/types/models/resource-field-composition';
 import { tileIdSchema, tileTypeSchema } from '@pillage-first/types/models/tile';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
+import { natureUnitIdSchema } from '@pillage-first/types/models/unit';
 import {
   nullableVillageIdSchema,
   villageSchema,
@@ -13,7 +13,6 @@ import {
 import { coercedBooleanSchema, numberSchema } from './primitive-schemas';
 
 export const troopTargetRowSchema = z.strictObject({
-  tile_id: tileIdSchema,
   tile_type: tileTypeSchema,
   current_village_tile_id: villageSchema.shape.tileId,
   owning_village_id: nullableVillageIdSchema,
@@ -21,8 +20,11 @@ export const troopTargetRowSchema = z.strictObject({
 });
 
 export const oasisOccupationTargetRowSchema = z.strictObject({
-  is_oasis: coercedBooleanSchema,
-  is_occupied_by_you: coercedBooleanSchema,
+  isOasis: coercedBooleanSchema,
+  ownerVillageId: nullableVillageIdSchema,
+  isOwnOasis: coercedBooleanSchema,
+  originTileId: tileIdSchema,
+  inRange: coercedBooleanSchema,
 });
 
 export const oasisOccupationSlotsRowSchema = z.strictObject({
@@ -31,15 +33,11 @@ export const oasisOccupationSlotsRowSchema = z.strictObject({
 });
 
 export const reinforcementTargetRowSchema = z.strictObject({
-  tileId: tileIdSchema,
   tileType: z.enum(['free', 'oasis']),
   villageId: villageSchema.shape.id,
 });
 
 export const newVillageFoundationTileRowSchema = z.strictObject({
-  id: numberSchema,
-  x: coordinatesSchema.shape.x,
-  y: coordinatesSchema.shape.y,
   resourceFieldComposition: resourceFieldCompositionSchema,
   tribe: playableTribeSchema,
 });
@@ -49,4 +47,15 @@ export const heroAdventureContextRowSchema = z.strictObject({
   playerId: playerSchema.shape.id,
   damageReduction: heroSchema.shape.stats.shape.damageReduction,
   adventureId: adventureReportSchema.shape.adventureId,
+});
+
+export const equippedAnimalCagesRowSchema = z.object({
+  id: heroSchema.shape.id,
+  playerId: playerSchema.shape.id,
+  amount: z.number(),
+});
+
+export const capturableOasisAnimalsRowSchema = z.object({
+  unit: natureUnitIdSchema,
+  amount: z.number(),
 });

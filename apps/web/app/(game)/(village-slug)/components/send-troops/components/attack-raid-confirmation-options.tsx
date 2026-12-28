@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import type { z } from 'zod';
 import type { Building } from '@pillage-first/types/models/building';
+import { UnitTableContentRow } from 'app/(game)/components/unit-table';
 import {
   Form,
   FormControl,
@@ -10,15 +11,17 @@ import {
   FormLabel,
 } from 'app/components/ui/form';
 import { RadioGroup, RadioGroupItem } from 'app/components/ui/radio-group';
-import type { AttackOrRaidConfirmationOption } from '../hooks/use-attack-or-raid-form';
-import type { attackOrRaidFormSchema } from '../utils/schema';
+import type {
+  AttackRaidConfirmationOption,
+  AttackRaidFormValues,
+  BattleType,
+} from '../utils/attack-raid-form';
 import { CatapultTargetSelect } from './catapult-target-select';
 
-type AttackOrRaidFormValues = z.infer<typeof attackOrRaidFormSchema>;
-
-type AttackOrRaidConfirmationOptionsProps = {
-  confirmationOption: AttackOrRaidConfirmationOption | null;
-  form: UseFormReturn<AttackOrRaidFormValues, unknown, AttackOrRaidFormValues>;
+type AttackRaidConfirmationOptionsProps = {
+  confirmationOption: AttackRaidConfirmationOption;
+  catapultTargetBuildingIds: Building['id'][];
+  form: UseFormReturn<AttackRaidFormValues, unknown, AttackRaidFormValues>;
 };
 
 const ScoutingTargetSelector = () => {
@@ -91,12 +94,16 @@ const CatapultTargetSelector = ({
   );
 };
 
-const HeroOasisAnimalActionSelector = () => {
+type AnimalCaptureSelectorProps = {
+  battleType: BattleType;
+};
+
+const AnimalCaptureSelector = ({ battleType }: AnimalCaptureSelectorProps) => {
   const { t } = useTranslation();
 
   return (
     <FormField
-      name="heroOasisAnimalAction"
+      name="type"
       render={({ field }) => (
         <FormItem>
           <FormControl>
@@ -107,7 +114,7 @@ const HeroOasisAnimalActionSelector = () => {
             >
               <FormItem className="flex items-center gap-x-2 gap-y-0">
                 <FormControl>
-                  <RadioGroupItem value="battle" />
+                  <RadioGroupItem value={battleType} />
                 </FormControl>
                 <FormLabel className="font-normal">
                   {t('Fight the animals')}
@@ -115,7 +122,7 @@ const HeroOasisAnimalActionSelector = () => {
               </FormItem>
               <FormItem className="flex items-center gap-x-2 gap-y-0">
                 <FormControl>
-                  <RadioGroupItem value="capture" />
+                  <RadioGroupItem value="troopMovementAnimalCapture" />
                 </FormControl>
                 <FormLabel className="font-normal">
                   {t('Use equipped cages to capture animals')}
@@ -129,58 +136,46 @@ const HeroOasisAnimalActionSelector = () => {
   );
 };
 
-export const AttackOrRaidConfirmationOptions = ({
+export const AttackRaidConfirmationOptions = ({
   confirmationOption,
-  form,
-}: AttackOrRaidConfirmationOptionsProps) => {
-  if (!confirmationOption || confirmationOption.type === 'catapultTargets') {
-    return null;
-  }
-
-  return (
-    <Form {...form}>
-      <div className="space-y-4">
-        {confirmationOption.type === 'scoutingTarget' && (
-          <ScoutingTargetSelector />
-        )}
-
-        {confirmationOption.type === 'heroOasisAnimalAction' && (
-          <HeroOasisAnimalActionSelector />
-        )}
-      </div>
-    </Form>
-  );
-};
-
-type AttackOrRaidCatapultTargetOptionsProps = {
-  catapultTargetBuildingIds: Building['id'][];
-  form: UseFormReturn<AttackOrRaidFormValues, unknown, AttackOrRaidFormValues>;
-  targetCount: 1 | 2;
-};
-
-export const AttackOrRaidCatapultTargetOptions = ({
   catapultTargetBuildingIds,
   form,
-  targetCount,
-}: AttackOrRaidCatapultTargetOptionsProps) => {
-  return (
-    <Form {...form}>
-      <div className="inline-flex gap-2 w-full">
-        <div className="inline-flex w-full">
-          <CatapultTargetSelector
-            catapultTargetBuildingIds={catapultTargetBuildingIds}
-            index={0}
-          />
-        </div>
-        {targetCount === 2 && (
+}: AttackRaidConfirmationOptionsProps) => {
+  const { t } = useTranslation();
+
+  const renderRow = (label: string, controls: ReactNode) => (
+    <UnitTableContentRow label={label}>
+      <Form {...form}>{controls}</Form>
+    </UnitTableContentRow>
+  );
+
+  switch (confirmationOption.type) {
+    case 'scoutingTarget':
+      return renderRow(t('Target'), <ScoutingTargetSelector />);
+    case 'troopMovementAnimalCapture':
+      return renderRow(
+        t('Action'),
+        <AnimalCaptureSelector battleType={confirmationOption.battleType} />,
+      );
+    case 'catapultTargets':
+      return renderRow(
+        t('Target'),
+        <div className="inline-flex gap-2 w-full">
           <div className="inline-flex w-full">
             <CatapultTargetSelector
               catapultTargetBuildingIds={catapultTargetBuildingIds}
-              index={1}
+              index={0}
             />
           </div>
-        )}
-      </div>
-    </Form>
-  );
+          {confirmationOption.targetCount === 2 && (
+            <div className="inline-flex w-full">
+              <CatapultTargetSelector
+                catapultTargetBuildingIds={catapultTargetBuildingIds}
+                index={1}
+              />
+            </div>
+          )}
+        </div>,
+      );
+  }
 };

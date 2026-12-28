@@ -29,7 +29,7 @@ import {
   assertBuildingConstructionRequirementsAreMet,
   assessBuildingConstructionRequirements,
   getBuildingLevelChangeCost,
-  isBuildingQueueFull,
+  hasActiveConstruction,
   removeBuildingPlaceholder,
 } from './buildings';
 import { insertScheduledConstructionCancellationReport } from './report';
@@ -357,7 +357,7 @@ export const promoteNextScheduledBuildingUpgrade = (
       }
 
       if (
-        isBuildingQueueFull(
+        hasActiveConstruction(
           database,
           villageId,
           scheduledUpgrade.buildingFieldId,
@@ -365,6 +365,12 @@ export const promoteNextScheduledBuildingUpgrade = (
       ) {
         return;
       }
+
+      // Release the scheduled slot before the resolver checks the queue limit.
+      database.exec({
+        sql: deleteScheduledBuildingUpgradeByIdQuery,
+        bind: { $id: scheduledUpgrade.id },
+      });
 
       createEvents<'buildingLevelChange'>(database, {
         type: 'buildingLevelChange',
@@ -374,11 +380,6 @@ export const promoteNextScheduledBuildingUpgrade = (
         previousLevel: scheduledUpgrade.level - 1,
         level: scheduledUpgrade.level,
         startsAt,
-      });
-
-      database.exec({
-        sql: deleteScheduledBuildingUpgradeByIdQuery,
-        bind: { $id: scheduledUpgrade.id },
       });
       return;
     } catch (error) {

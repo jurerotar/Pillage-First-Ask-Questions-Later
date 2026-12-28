@@ -2,7 +2,6 @@ import { clsx } from 'clsx';
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VillageStorageResourceDto } from '@pillage-first/types/dtos/village';
-import { formatNumber } from '@pillage-first/utils/format';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import {
@@ -13,8 +12,10 @@ import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { useCalculatedResource } from 'app/(game)/(village-slug)/hooks/use-calculated-resource';
 import { useVillageStorage } from 'app/(game)/(village-slug)/hooks/use-village-storage';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
+import { useIntl } from 'app/hooks/use-intl';
 
 const granaryBuildingIds = new Set(['GRANARY', 'GREAT_GRANARY']);
 
@@ -32,6 +33,7 @@ const StorageResource = ({
   fullAt,
   emptyAt,
 }: VillageStorageResourceDto) => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const {
     calculatedResourceAmount: stored,
@@ -190,15 +192,16 @@ export const Storage = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="storage" />
-        <InformationPopover ariaLabel={t('Storage')}>
-          <Text>
-            {t(
-              'Village storage and resources currently on the way. Timers include incoming deliveries and assume current production remains unchanged.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Storage')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Storage')}</Text>}>
+          <Bookmark tab="storage" />
+          <InformationPopover ariaLabel={t('Storage')}>
+            <Text>
+              {t(
+                'Village storage and resources currently on the way. Timers include incoming deliveries and assume current production remains unchanged.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       {resources.map((resource) => (
         <StorageResource

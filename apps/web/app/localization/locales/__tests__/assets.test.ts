@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { items } from '@pillage-first/game-assets/items';
+import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { icons } from 'app/components/icons/icons';
 import enUSAssets from '../en-US/assets.json' with { type: 'json' };
 
@@ -48,6 +49,12 @@ describe('localization completeness check for assets.json', () => {
           `UNITS.${unitKey}.DESCRIPTION is empty`,
         ).not.toBe('');
       }
+    });
+
+    test('building translations should match the building IDs', () => {
+      expect(Object.keys(data.BUILDINGS).toSorted()).toStrictEqual(
+        buildingIdSchema.options.toSorted(),
+      );
     });
 
     test('buildings should have NAME, NAME_other and DESCRIPTION set', () => {

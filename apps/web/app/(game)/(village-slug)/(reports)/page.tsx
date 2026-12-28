@@ -8,6 +8,7 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
@@ -39,20 +40,17 @@ const ReportsPage = ({ params }: Route.ComponentProps) => {
   return (
     <PageContents>
       <title>{title}</title>
-      <InformationPopover
-        ariaLabel={t('Reports')}
-        className="top-2 right-2"
-      >
-        <Text>
-          {t(
-            'Review categorized in-game reports across all villages, archived reports and the current village.',
-          )}
-        </Text>
-      </InformationPopover>
-
       <Section>
         <SectionContent>
-          <Text as="h1">{t('Reports')}</Text>
+          <SectionHeader title={<Text as="h1">{t('Reports')}</Text>}>
+            <InformationPopover ariaLabel={t('Reports')}>
+              <Text>
+                {t(
+                  'Review categorized in-game reports across all villages, archived reports and the current village.',
+                )}
+              </Text>
+            </InformationPopover>
+          </SectionHeader>
           <ReportFilters
             reportFilters={reportFilters}
             onChange={onReportFiltersChange}

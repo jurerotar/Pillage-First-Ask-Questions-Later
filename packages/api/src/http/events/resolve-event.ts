@@ -1,7 +1,7 @@
 import type { EventApiNotificationEvent } from '@pillage-first/types/api-events';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { createEvents } from '../../utils/create-event';
+import { createFollowUpEvents } from '../../utils/create-event';
 import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,
@@ -41,7 +41,7 @@ export const resolveEvent = (
   try {
     const { affectedVillageIds, affectedTileIds } = getEventResolver(
       event.type,
-    ).resolve(database, event, createEvents);
+    ).resolve(database, event, createFollowUpEvents);
 
     notify?.({
       eventKey: 'event:success',

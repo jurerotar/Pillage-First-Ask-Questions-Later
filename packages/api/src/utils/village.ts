@@ -1,6 +1,10 @@
+import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { selectPlayerIdByVillageIdQuery } from '../queries/village-queries';
+import {
+  selectPlayerIdByVillageIdQuery,
+  selectTribeByVillageId,
+} from '../queries/village-queries';
 
 export const demolishBuilding = (
   database: DbFacade,
@@ -61,5 +65,13 @@ export const getVillagePlayerId = (
     sql: selectPlayerIdByVillageIdQuery,
     bind: { $village_id: villageId },
     schema: villageSchema.shape.playerId,
+  })!;
+};
+
+export const getVillageTribe = (database: DbFacade, villageId: number) => {
+  return database.selectValue({
+    sql: selectTribeByVillageId,
+    bind: { $village_id: villageId },
+    schema: tribeSchema,
   })!;
 };

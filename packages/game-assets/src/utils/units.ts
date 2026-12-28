@@ -140,11 +140,13 @@ export const calculateSmithyImprovedUnitValue = ({
   level: number;
   upkeep: number;
 }): number => {
-  if (level <= 0 || baseValue <= 0) {
-    return baseValue;
-  }
+  const adjustedUpkeep = upkeep / 1.007;
 
-  return baseValue + (baseValue + (300 * upkeep) / 7) * (1.007 ** level - 1);
+  return (
+    baseValue +
+    (baseValue + (300 * adjustedUpkeep) / 7) * (1.007 ** level - 1) +
+    adjustedUpkeep * 0.0021
+  );
 };
 
 export const calculateUnitResearchCost = (

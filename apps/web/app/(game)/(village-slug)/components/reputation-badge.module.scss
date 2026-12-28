@@ -1,0 +1,5 @@
+@each $level, $color in $factionReputationColors {
+  .#{$level} {
+    background-color: $color;
+  }
+}

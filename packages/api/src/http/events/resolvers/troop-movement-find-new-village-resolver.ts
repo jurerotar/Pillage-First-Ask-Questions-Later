@@ -35,6 +35,7 @@ import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import {
   getMovementDuration,
   getTravelDuration,
+  validateTroopDeparture,
 } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
 import { isUnitInVillageTribe } from '../../../utils/unit-event-validation';
@@ -52,12 +53,7 @@ const resolveFindNewVillageMovement: Resolver<
 > = (database, args) => {
   const { originTileId, targetTileId, resolvesAt, villageId } = args;
 
-  // tileId here represents a tile_id where the new village will be founded
-  const {
-    id: tileId,
-    resourceFieldComposition,
-    tribe,
-  } = database.selectObject({
+  const { resourceFieldComposition, tribe } = database.selectObject({
     sql: selectNewVillageFoundationTileByTileIdAndPlayerIdQuery,
     bind: {
       $tile_id: targetTileId,
@@ -73,7 +69,7 @@ const resolveFindNewVillageMovement: Resolver<
     sql: insertVillageForPlayerQuery,
     bind: {
       $name: 'New village',
-      $tile_id: tileId,
+      $tile_id: targetTileId,
       $player_id: PLAYER_ID,
     },
     schema: villageSchema.shape.id,
@@ -143,7 +139,7 @@ const resolveFindNewVillageMovement: Resolver<
   // Initialize resource site for the new village (fresh-settlement baseline similar to starting village)
   database.exec({
     sql: insertResourceSiteByTileIdQuery,
-    bind: { $tile_id: tileId, $updatedAt: resolvesAt },
+    bind: { $tile_id: targetTileId, $updatedAt: resolvesAt },
   });
 
   const quests = newVillageQuestsFactory(
@@ -170,7 +166,7 @@ const resolveFindNewVillageMovement: Resolver<
       $type: 'base',
       $scope: 'village',
       $source: 'building',
-      $tile_id: tileId,
+      $tile_id: targetTileId,
       $source_specifier: 0,
     },
   });
@@ -184,7 +180,7 @@ const resolveFindNewVillageMovement: Resolver<
       $type: 'base',
       $scope: 'village',
       $source: 'troops',
-      $tile_id: tileId,
+      $tile_id: targetTileId,
       $source_specifier: 0,
     },
   });
@@ -208,7 +204,7 @@ const resolveFindNewVillageMovement: Resolver<
     villageId,
     timestamp: resolvesAt,
     originTileId,
-    targetTileId: tileId,
+    targetTileId,
   });
 
   return {
@@ -278,6 +274,10 @@ export const findNewVillageMovementResolver =
           errors.push(
             `Not enough culture points. ${nextVillageCulturePointsRequirement} culture points are required to found the next village.`,
           );
+        }
+
+        if (errors.length === 0) {
+          errors.push(...validateTroopDeparture(database, event));
         }
 
         return errors;

@@ -39,19 +39,19 @@ export const selectAllRelevantEffectsQuery = `
   ${effectLookup};
 `;
 
-export const selectResourceSiteResourcesRelevantEffectsByTileIdQuery = `
-  WITH resource_effect_ids AS MATERIALIZED (
-    SELECT id FROM effect_ids WHERE effect IN (
-      'warehouseCapacity', 'granaryCapacity', 'woodProduction', 'clayProduction',
-      'ironProduction', 'wheatProduction', 'unitWheatConsumption'
-    )
-  ), relevant_effects AS (
+const resourceEffectIds = `
+  $warehouseCapacity, $granaryCapacity, $woodProduction, $clayProduction,
+  $ironProduction, $wheatProduction, $unitWheatConsumption
+`;
+
+export const selectResourceEffectsByTileIdQuery = `
+  WITH relevant_effects AS (
     SELECT * FROM effects
-    WHERE tile_id = $tile_id AND effect_id IN (SELECT id FROM resource_effect_ids)
+    WHERE tile_id = $tile_id AND effect_id IN (${resourceEffectIds})
     UNION ALL
     SELECT * FROM effects
     WHERE scope_id IN (1, 3) AND tile_id IS NOT $tile_id
-      AND effect_id IN (SELECT id FROM resource_effect_ids)
+      AND effect_id IN (${resourceEffectIds})
   )
   -- Keep the order aligned with resourceEffectsJsonSchema.
   SELECT json_group_array(json_array(
@@ -60,24 +60,27 @@ export const selectResourceSiteResourcesRelevantEffectsByTileIdQuery = `
   ${effectLookup};
 `;
 
-export const selectAllRelevantEffectsByIdQuery = `
+export const selectVillageEffectsByTileIdQuery = `
   WITH relevant_effects AS (
-    SELECT * FROM effects
-    WHERE tile_id = ${villageTile}
-      AND effect_id = (SELECT id FROM effect_ids WHERE effect = $effect_id)
+    SELECT *, $effect_name AS effect_name FROM effects
+    WHERE tile_id = $tile_id
+      AND effect_id = $effect_id
     UNION ALL
-    SELECT * FROM effects
-    WHERE scope_id IN (1, 3) AND tile_id IS NOT ${villageTile}
-      AND effect_id = (SELECT id FROM effect_ids WHERE effect = $effect_id)
+    SELECT *, $effect_name AS effect_name FROM effects
+    WHERE scope_id IN (1, 3) AND tile_id IS NOT $tile_id
+      AND effect_id = $effect_id
   )
   ${effectJson}
-  ${effectLookup};
+  FROM relevant_effects e
+    ${effectAttributes}
+  WHERE EXISTS (SELECT 1 FROM villages WHERE tile_id = $tile_id);
 `;
 
 export const selectTroopTravelDurationInputsQuery = `
-  WITH wanted_effects AS NOT MATERIALIZED (
-    SELECT id, effect AS effect_name FROM effect_ids
-    WHERE effect IN ('unitSpeed', 'unitSpeedAfter20Fields')
+  WITH wanted_effects(id, effect_name) AS NOT MATERIALIZED (
+    VALUES
+      ($unitSpeed, 'unitSpeed'),
+      ($unitSpeedAfter20Fields, 'unitSpeedAfter20Fields')
   ), relevant_effects AS (
     SELECT e.*, wanted.effect_name
     FROM wanted_effects wanted
@@ -91,7 +94,6 @@ export const selectTroopTravelDurationInputsQuery = `
       AND e.tile_id IS NOT ${villageTile}
   )
   ${effectJson} AS effects,
-    (SELECT map_size FROM servers LIMIT 1) AS mapSize,
     (SELECT speed FROM heroes LIMIT 1) AS heroSpeed
   FROM relevant_effects e
     ${effectAttributes};
@@ -181,9 +183,12 @@ export const insertHeroEffectsQuery = `
     v.tile_id,
     ei.id,
     CASE
-      WHEN LOWER(ti.tribe) = 'egyptians' THEN 12 * hsa.resource_production
-      ELSE 9 * hsa.resource_production
-    END,
+      WHEN h.resource_to_produce = 'shared' THEN
+        CASE WHEN LOWER(ti.tribe) = 'egyptians' THEN 12 ELSE 9 END
+      WHEN ei.effect = h.resource_to_produce || 'Production' THEN
+        CASE WHEN LOWER(ti.tribe) = 'egyptians' THEN 40 ELSE 30 END
+      ELSE 0
+    END * hsa.resource_production,
     1,
     2,
     2,

@@ -15,15 +15,12 @@ import { updateResourceSiteResourcesAt } from './resource-site';
 import { addTroops, getTroopBindings, removeTroops } from './troops';
 import { coercedBooleanSchema } from './zod/primitive-schemas';
 
-export const moveTroopWheatConsumption = (
+export const removeTroopWheatConsumption = (
   database: DbFacade,
-  troops: TroopAmounts,
   sourceTileId: number,
-  targetTileId: number,
+  troopsConsumption: number,
   timestamp: number,
 ) => {
-  const troopsConsumption = calculateTotalUnitWheatConsumption(troops);
-
   updateResourceSiteResourcesAt(database, sourceTileId, timestamp);
 
   database.exec({
@@ -33,6 +30,23 @@ export const moveTroopWheatConsumption = (
       $increase_amount: -troopsConsumption,
     },
   });
+};
+
+export const moveTroopWheatConsumption = (
+  database: DbFacade,
+  troops: TroopAmounts,
+  sourceTileId: number,
+  targetTileId: number,
+  timestamp: number,
+) => {
+  const troopsConsumption = calculateTotalUnitWheatConsumption(troops);
+
+  removeTroopWheatConsumption(
+    database,
+    sourceTileId,
+    troopsConsumption,
+    timestamp,
+  );
 
   updateResourceSiteResourcesAt(database, targetTileId, timestamp);
 
@@ -45,7 +59,7 @@ export const moveTroopWheatConsumption = (
   });
 };
 
-const assertTroopsAvailable = (
+export const hasAvailableTroops = (
   database: DbFacade,
   tileId: number,
   sourceTileId: number,
@@ -65,10 +79,7 @@ const assertTroopsAvailable = (
       schema: availableTroopAmountSchema,
     });
 
-    if ((availableAmount ?? 0) < amount) {
-      throw new Error('Not enough troops available');
-    }
-    return;
+    return (availableAmount ?? 0) >= amount;
   }
 
   const bind = getTroopBindings(tileId, sourceTileId, troops);
@@ -89,7 +100,16 @@ const assertTroopsAvailable = (
     schema: coercedBooleanSchema,
   })!;
 
-  if (hasUnavailableTroops) {
+  return !hasUnavailableTroops;
+};
+
+const assertTroopsAvailable = (
+  database: DbFacade,
+  tileId: number,
+  sourceTileId: number,
+  troops: TroopAmounts,
+) => {
+  if (!hasAvailableTroops(database, tileId, sourceTileId, troops)) {
     throw new Error('Not enough troops available');
   }
 };

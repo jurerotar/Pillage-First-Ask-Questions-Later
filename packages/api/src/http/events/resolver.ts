@@ -9,7 +9,7 @@ import type { Village } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { insertEventBatch } from '../../utils/insert-events';
 
-export type ResolverResult = {
+type ResolverResult = {
   affectedVillageIds: (Village['id'] | null)[];
   affectedTileIds: Tile['id'][];
 };

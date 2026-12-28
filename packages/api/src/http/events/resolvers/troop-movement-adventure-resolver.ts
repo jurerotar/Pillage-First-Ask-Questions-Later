@@ -1,5 +1,6 @@
 import { adventureLootTable } from '@pillage-first/game-assets/loot-tables';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { calculateAdventureHealthLoss } from '@pillage-first/game-assets/utils/adventures';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { heroSchema } from '@pillage-first/types/models/hero';
 import { rollLootTable } from '@pillage-first/utils/loot-table';
@@ -27,7 +28,10 @@ import {
 } from '../../../utils/hero';
 import { assessAdventureCountQuestCompletion } from '../../../utils/quests';
 import { insertAdventureReport } from '../../../utils/report';
-import { getMovementDuration } from '../../../utils/troop-movements';
+import {
+  getMovementDuration,
+  validateTroopDeparture,
+} from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
 import { getVillagePlayerId } from '../../../utils/village';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
@@ -54,7 +58,7 @@ const resolveAdventureMovement: Resolver<
 
   const healthAfter = Math.max(
     0,
-    healthBefore - Math.max(0, 5 - damageReduction),
+    healthBefore - calculateAdventureHealthLoss(damageReduction),
   );
 
   database.exec({
@@ -161,6 +165,10 @@ export const adventureMovementResolver =
 
         if (!tileExists) {
           errors.push('Target tile does not exist');
+        }
+
+        if (errors.length === 0) {
+          errors.push(...validateTroopDeparture(database, event));
         }
 
         return errors;

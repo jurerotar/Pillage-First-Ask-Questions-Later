@@ -60,6 +60,7 @@ export const prepareTestDatabase = async (
   const facade = createDbFacade(oo1Db, () =>
     sqlite3.capi.sqlite3_js_db_export(oo1Db.pointer!, 'main'),
   );
+  const closeFacade = facade.close;
   let closed = false;
   const close = (): void => {
     if (closed) {
@@ -67,11 +68,11 @@ export const prepareTestDatabase = async (
     }
     closed = true;
     try {
-      facade.close();
+      closeFacade();
     } finally {
       oo1Db.close();
     }
   };
 
-  return { ...facade, close, [Symbol.dispose]: close };
+  return Object.assign(facade, { close, [Symbol.dispose]: close });
 };

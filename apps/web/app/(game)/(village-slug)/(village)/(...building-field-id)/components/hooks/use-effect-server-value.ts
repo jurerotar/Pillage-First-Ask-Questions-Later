@@ -1,4 +1,5 @@
 import type { Effect } from '@pillage-first/types/models/effect';
+import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useEffects } from 'app/(game)/(village-slug)/hooks/use-effects';
 
 const effectsThatNeedServerValueModificationInDisplay = new Set<Effect['id']>([
@@ -9,7 +10,8 @@ const effectsThatNeedServerValueModificationInDisplay = new Set<Effect['id']>([
 ]);
 
 export const useEffectServerValue = (effectId: Effect['id']) => {
-  const { effects } = useEffects();
+  const { currentVillage } = useCurrentVillage();
+  const { effects } = useEffects(currentVillage.tileId);
 
   const serverEffect = effects.find(
     ({ id, scope }) => id === effectId && scope === 'server',

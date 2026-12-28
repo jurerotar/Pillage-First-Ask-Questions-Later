@@ -25,6 +25,7 @@ import createEventsTable from '../schemas/events-schema.sql?raw';
 import createFactionReputationTable from '../schemas/faction-reputation-schema.sql?raw';
 import createFiltersTable from '../schemas/filters-schema.sql?raw';
 import createHeroAuctionBuyListingsTable from '../schemas/hero-auction-buy-listings-schema.sql?raw';
+import createHeroEquippedItemsTable from '../schemas/hero-equipped-items-schema.sql?raw';
 import createEnemyCasualtyTotalsTable from '../schemas/history-tables/enemy-casualty-totals-schema.sql?raw';
 import createGatheringResourceTotalsTable from '../schemas/history-tables/gathering-resource-totals-schema.sql?raw';
 import createHuntingCaptureHistoryTable from '../schemas/history-tables/hunting-capture-history-schema.sql?raw';
@@ -79,56 +80,6 @@ export const upgradeDb = (
       databaseVersion,
     );
   };
-
-  migrate('0.4.72', (db) => {
-    db.exec({
-      sql: `
-        ALTER TABLE preferences
-        ADD COLUMN village_sort TEXT NOT NULL DEFAULT 'alphabetic'
-        CHECK (village_sort IN ('alphabetic', 'populationAsc', 'populationDesc'));
-      `,
-    });
-  });
-
-  migrate('0.4.73', (db) => {
-    db.transaction((tx) => {
-      tx.execMulti({ sql: createHuntingCaptureHistoryTable });
-
-      // Deleted reports cannot be recovered. Preserve the catches still recorded
-      // in reports before enabling lifetime tracking for future hunts.
-      tx.exec({
-        sql: `
-          INSERT INTO hunting_capture_history (player_id, unit_id, amount)
-          SELECT v.player_id, hpru.unit_id, SUM(hpru.amount)
-          FROM hunting_party_report_units hpru
-          JOIN hunting_party_reports hpr ON hpr.id = hpru.hunting_party_report_id
-          JOIN reports r ON r.id = hpr.report_id
-          JOIN villages v ON v.id = r.village_id
-          GROUP BY v.player_id, hpru.unit_id
-          HAVING SUM(hpru.amount) > 0;
-        `,
-      });
-
-      // Completed quests provide a proven lower bound even if their reports
-      // have already been deleted.
-      tx.exec({
-        sql: `
-          INSERT INTO hunting_capture_history (player_id, unit_id, amount)
-          SELECT $player_id, ui.id,
-            MAX(CAST(substr(q.quest_id, length('captureAnimalCountById-' || ui.unit || '-') + 1) AS INTEGER))
-          FROM quests q
-          JOIN unit_ids ui ON substr(q.quest_id, 1, length('captureAnimalCountById-' || ui.unit || '-'))
-            = 'captureAnimalCountById-' || ui.unit || '-'
-          WHERE q.village_id IS NULL AND q.completed_at IS NOT NULL
-          GROUP BY ui.id
-          HAVING MAX(CAST(substr(q.quest_id, length('captureAnimalCountById-' || ui.unit || '-') + 1) AS INTEGER)) > 0
-          ON CONFLICT (player_id, unit_id) DO UPDATE SET
-            amount = MAX(hunting_capture_history.amount, EXCLUDED.amount);
-        `,
-        bind: { $player_id: PLAYER_ID },
-      });
-    });
-  });
 
   migrate('0.4.74', (db) => {
     db.transaction((tx) => {
@@ -1007,6 +958,42 @@ export const upgradeDb = (
         SET meta = json_set(meta, '$.troops', json(meta ->> '$.troops'))
         WHERE json_type(meta, '$.troops') = 'text'
           AND json_type(meta ->> '$.troops') = 'object';
+      `,
+    });
+  });
+
+  migrate('0.4.93', (db) => {
+    // SQLite requires rebuilding the table to add boots to the slot constraint.
+    db.transaction((tx) => {
+      tx.execMulti({
+        sql: `
+          ALTER TABLE hero_equipped_items RENAME TO old_hero_equipped_items;
+          ${createHeroEquippedItemsTable}
+          INSERT INTO hero_equipped_items (hero_id, slot, item_id, amount)
+          SELECT hero_id, slot, item_id, amount FROM old_hero_equipped_items;
+          DROP TABLE old_hero_equipped_items;
+        `,
+      });
+
+      setupGlobalWriteTriggers(tx);
+    });
+
+    // Levels 1–13 used the training bonus of the previous level.
+    db.exec({
+      sql: `
+        UPDATE effects
+        SET value = (100 - bf.level) / 100.0
+        FROM building_fields bf
+          JOIN villages v ON v.id = bf.village_id
+          JOIN building_ids bi ON bi.id = bf.building_id
+        WHERE bi.building = 'HORSE_DRINKING_TROUGH'
+          AND bf.level BETWEEN 1 AND 13
+          AND effects.tile_id = v.tile_id
+          AND effects.source_specifier = bf.field_id
+          AND effects.source_id = (SELECT id FROM effect_source_ids WHERE source = 'building')
+          AND effects.effect_id IN (
+            SELECT id FROM effect_ids WHERE effect IN ('stableTrainingDuration', 'greatStableTrainingDuration')
+          );
       `,
     });
   });

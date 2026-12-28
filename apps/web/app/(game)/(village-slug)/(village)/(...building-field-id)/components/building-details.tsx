@@ -17,6 +17,7 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Skeleton } from 'app/components/ui/skeleton';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
@@ -353,20 +354,22 @@ export const BuildingDetails = () => {
 
   return (
     <>
-      <InformationPopover
-        ariaLabel={t('Building details')}
-        className="top-2 right-2"
+      <SectionHeader
+        title={
+          <Text as="h1">
+            {t(`BUILDINGS.${buildingId}.NAME`)} -{' '}
+            {t('level {{level}}', { level: actualLevel })}
+          </Text>
+        }
       >
-        <Text>
-          {t(
-            "Review this building's current level, benefits, upgrade costs, available actions and building-specific management tabs.",
-          )}
-        </Text>
-      </InformationPopover>
-      <Text as="h1">
-        {t(`BUILDINGS.${buildingId}.NAME`)} -{' '}
-        {t('level {{level}}', { level: actualLevel })}
-      </Text>
+        <InformationPopover ariaLabel={t('Building details')}>
+          <Text>
+            {t(
+              "Review this building's current level, benefits, upgrade costs, available actions and building-specific management tabs.",
+            )}
+          </Text>
+        </InformationPopover>
+      </SectionHeader>
       <div className="flex flex-col gap-2">
         <Tabs
           value={tabs[tabIndex] ?? 'default'}
@@ -389,9 +392,10 @@ export const BuildingDetails = () => {
           <TabPanel value="default">
             <Section>
               <SectionContent>
-                <Bookmark tab="default" />
                 <BuildingCard buildingId={buildingId}>
-                  <BuildingOverview />
+                  <BuildingOverview>
+                    <Bookmark tab="default" />
+                  </BuildingOverview>
                   <BuildingUnfinishedNotice />
                   <BuildingBenefits />
                   <BuildingCost />

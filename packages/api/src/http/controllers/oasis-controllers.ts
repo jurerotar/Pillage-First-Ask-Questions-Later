@@ -6,11 +6,12 @@ import {
   deleteOasisEffectsQuery,
 } from '../../queries/oasis-queries';
 import { selectVillageIdByTileIdQuery } from '../../queries/village-queries';
+import { requireVillageBuildingLevel } from '../../utils/buildings';
 import { createEvents } from '../../utils/create-event';
 import {
   occupyOasisForVillage,
   returnOasisReinforcements,
-  scheduleOasisRepopulation,
+  scheduleOasisRepopulationIfEligible,
 } from '../../utils/oasis';
 import { updateResourceSiteResourcesAt } from '../../utils/resource-site';
 import { createController } from '../controller';
@@ -36,6 +37,13 @@ export const occupyOasis = createController(
       },
       schema: villageSchema.shape.id,
     })!;
+
+    requireVillageBuildingLevel(
+      db,
+      villageId,
+      'RALLY_POINT',
+      'A Rally Point is needed to occupy an oasis',
+    );
 
     occupyOasisForVillage(db, villageId, oasisTileId, Date.now());
   });
@@ -90,7 +98,7 @@ export const abandonOasis = createController(
     });
 
     if (abandonedRows) {
-      scheduleOasisRepopulation(
+      scheduleOasisRepopulationIfEligible(
         createEvents,
         db,
         oasisTileId,

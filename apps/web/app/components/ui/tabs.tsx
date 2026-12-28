@@ -23,6 +23,7 @@ import {
 } from 'app/components/ui/popover';
 
 const TAB_GAP_WIDTH = 4;
+const TAB_LIST_PADDING_WIDTH = 8;
 const MORE_BUTTON_FALLBACK_WIDTH = 80;
 
 const tabClassName = clsx(
@@ -147,7 +148,7 @@ export const TabList = ({
     }
 
     const calculateOverflow = () => {
-      const containerWidth = container.offsetWidth;
+      const containerWidth = container.offsetWidth - TAB_LIST_PADDING_WIDTH;
       const tabElements = container.querySelectorAll<HTMLElement>(
         '[data-slot="tab-measure"]',
       );
@@ -156,7 +157,7 @@ export const TabList = ({
       );
 
       if (
-        containerWidth === 0 ||
+        containerWidth <= 0 ||
         tabElements.length === 0 ||
         tabElements.length !== tabCount
       ) {
@@ -225,90 +226,96 @@ export const TabList = ({
     overflowTabs.some((tab) => tab.value === tabsContext.value);
 
   return (
-    <TabsPrimitive.List
-      activateOnFocus
+    // The list shrinks to its visible tabs, so only its container tells how much space there is.
+    <div
       ref={containerRef}
-      className={clsx(
-        'relative inline-flex max-w-full items-center gap-1 overflow-hidden rounded-lg bg-muted p-1 text-muted-foreground transition-colors',
-        className,
-      )}
-      data-slot="tab-list"
-      {...props}
+      data-slot="tab-list-container"
+      className="flex min-w-0"
     >
-      {visibleTabs.map((tab) => tab.child)}
-      {hasOverflow && (
-        <Popover
-          open={isMoreOpen}
-          onOpenChange={setIsMoreOpen}
-        >
-          <PopoverTrigger
-            render={
-              <button
-                type="button"
-                className={getMoreButtonClassName(Boolean(isOverflowActive))}
-                data-slot="tab-more"
-              >
-                {t('More')}
-                <LuChevronDown
-                  aria-hidden="true"
-                  className="size-3.5"
-                />
-              </button>
-            }
-          />
-          <PopoverContent
-            align="end"
-            className="flex flex-col gap-0.5 p-1"
-          >
-            {overflowTabs.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                className={clsx(
-                  'w-full rounded-md px-2 py-1 text-left text-sm font-medium transition-colors cursor-pointer',
-                  'hover:bg-accent hover:text-accent-foreground',
-                  'focus-visible:outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-                  tabsContext?.value === tab.value
-                    ? 'bg-accent text-accent-foreground'
-                    : 'text-foreground/70',
-                )}
-                onClick={() => {
-                  tabsContext?.onValueChange(tab.value);
-                  setIsMoreOpen(false);
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </PopoverContent>
-        </Popover>
-      )}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-0 flex h-0 max-w-none gap-1 overflow-hidden opacity-0"
+      <TabsPrimitive.List
+        activateOnFocus
+        className={clsx(
+          'relative inline-flex max-w-full items-center gap-1 overflow-hidden rounded-lg bg-muted p-1 text-muted-foreground transition-colors',
+          className,
+        )}
+        data-slot="tab-list"
+        {...props}
       >
-        {tabItems.map((tab) => (
-          <span
-            key={tab.value}
-            className={clsx(tabClassName, tab.child.props.className)}
-            data-slot="tab-measure"
-            data-value={tab.value}
+        {visibleTabs.map((tab) => tab.child)}
+        {hasOverflow && (
+          <Popover
+            open={isMoreOpen}
+            onOpenChange={setIsMoreOpen}
           >
-            {tab.label}
-          </span>
-        ))}
-        <span
-          className={getMoreButtonClassName(false)}
-          data-slot="tab-more-measure"
+            <PopoverTrigger
+              render={
+                <button
+                  type="button"
+                  className={getMoreButtonClassName(Boolean(isOverflowActive))}
+                  data-slot="tab-more"
+                >
+                  {t('More')}
+                  <LuChevronDown
+                    aria-hidden="true"
+                    className="size-3.5"
+                  />
+                </button>
+              }
+            />
+            <PopoverContent
+              align="end"
+              className="flex flex-col gap-0.5 p-1"
+            >
+              {overflowTabs.map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  className={clsx(
+                    'w-full rounded-md px-2 py-1 text-left text-sm font-medium transition-colors cursor-pointer',
+                    'hover:bg-accent hover:text-accent-foreground',
+                    'focus-visible:outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+                    tabsContext?.value === tab.value
+                      ? 'bg-accent text-accent-foreground'
+                      : 'text-foreground/70',
+                  )}
+                  onClick={() => {
+                    tabsContext?.onValueChange(tab.value);
+                    setIsMoreOpen(false);
+                  }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 flex h-0 max-w-none gap-1 overflow-hidden opacity-0"
         >
-          {t('More')}
-          <LuChevronDown
-            aria-hidden="true"
-            className="size-3.5"
-          />
-        </span>
-      </div>
-    </TabsPrimitive.List>
+          {tabItems.map((tab) => (
+            <span
+              key={tab.value}
+              className={clsx(tabClassName, tab.child.props.className)}
+              data-slot="tab-measure"
+              data-value={tab.value}
+            >
+              {tab.label}
+            </span>
+          ))}
+          <span
+            className={getMoreButtonClassName(false)}
+            data-slot="tab-more-measure"
+          >
+            {t('More')}
+            <LuChevronDown
+              aria-hidden="true"
+              className="size-3.5"
+            />
+          </span>
+        </div>
+      </TabsPrimitive.List>
+    </div>
   );
 };
 

@@ -5,7 +5,6 @@ import {
   getTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
-  setTestDeveloperSetting,
   setTestVillageResources,
   setTestWoundedTroopAmount,
 } from '@pillage-first/api/testing';
@@ -13,6 +12,7 @@ import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { createTroopTrainingEventMock } from '@pillage-first/mocks/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
+import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
 import { selectWheatProductionEffectIdQuery } from '../../../../queries/effect-queries';
 import {
   getCreationRules,
@@ -72,7 +72,7 @@ describe('creation validation', () => {
     const { id: villageId, tileId } = getTestVillage(database);
     const now = Date.now();
     using _clock = vi.spyOn(Date, 'now').mockReturnValue(now);
-    setTestDeveloperSetting(database, 'is_free_unit_training_enabled', 0);
+    setDeveloperSetting(database, 'isFreeUnitTrainingEnabled', false);
     setTestBuildingLevel(database, villageId, 'BARRACKS', 1, 19);
     setTestVillageResources(
       database,
@@ -368,7 +368,7 @@ describe('creation cost', () => {
   test('troopTraining - should return zero cost if free unit training enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_free_unit_training_enabled', 1);
+    setDeveloperSetting(database, 'isFreeUnitTrainingEnabled', true);
 
     const event = createTroopTrainingEventMock({
       amount: 10,
@@ -387,7 +387,7 @@ describe('creation cost', () => {
     async (buildingId, greatBuildingId) => {
       using database = await prepareTestDatabase();
 
-      setTestDeveloperSetting(database, 'is_free_unit_training_enabled', 0);
+      setDeveloperSetting(database, 'isFreeUnitTrainingEnabled', false);
 
       const baseEvent = createTroopTrainingEventMock({
         buildingId,
@@ -411,7 +411,7 @@ describe('event duration', () => {
   test('troopTraining - should return 0 if instant training enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_instant_unit_training_enabled', 1);
+    setDeveloperSetting(database, 'isInstantUnitTrainingEnabled', true);
 
     const event = createTroopTrainingEventMock({
       villageId: getTestVillage(database).id,
@@ -424,7 +424,7 @@ describe('event duration', () => {
   test('troopTraining - should apply effects and return a positive duration', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_instant_unit_training_enabled', 0);
+    setDeveloperSetting(database, 'isInstantUnitTrainingEnabled', false);
 
     const event = createTroopTrainingEventMock({
       villageId: getTestVillage(database).id,
@@ -439,7 +439,7 @@ describe('event duration', () => {
   test('troopTraining - should heal troops in half the normal training duration', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_instant_unit_training_enabled', 0);
+    setDeveloperSetting(database, 'isInstantUnitTrainingEnabled', false);
 
     const { id: villageId } = getTestVillage(database);
 
@@ -476,7 +476,7 @@ describe('createEvents', () => {
     using _clock = vi.spyOn(Date, 'now').mockReturnValue(now);
 
     setTestBuildingLevel(database, villageId, 'BARRACKS', 1, 19);
-    setTestDeveloperSetting(database, 'is_free_unit_training_enabled', 0);
+    setDeveloperSetting(database, 'isFreeUnitTrainingEnabled', false);
 
     const args = {
       type: 'troopTraining',
@@ -577,8 +577,8 @@ describe('createEvents', () => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
 
-    setTestDeveloperSetting(database, 'is_free_unit_training_enabled', 1);
-    setTestDeveloperSetting(database, 'is_instant_unit_training_enabled', 1);
+    setDeveloperSetting(database, 'isFreeUnitTrainingEnabled', true);
+    setDeveloperSetting(database, 'isInstantUnitTrainingEnabled', true);
 
     setTestBuildingLevel(database, villageId, 'BARRACKS', 1, 19);
 

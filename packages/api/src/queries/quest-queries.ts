@@ -105,34 +105,31 @@ const selectCapturedAnimalCountsQuery = `
   WHERE hch.player_id = $player_id
 `;
 
-export const completeCaptureAnimalByIdQuestsQuery = `
-  UPDATE quests AS q
-  SET completed_at = $completed_at
-  WHERE q.player_id = $player_id
-    AND q.village_id IS NULL
-    AND q.completed_at IS NULL
-    AND q.quest_id GLOB $quest_pattern
-    AND ${questGroupExpression} = 'captureAnimalCountById-' || $unit_id
-    AND COALESCE((
-      SELECT amount FROM (${selectCapturedAnimalCountsQuery}) WHERE unit = $unit_id
-    ), 0) >= CAST(${questMilestoneExpression} AS INTEGER);
-`;
-
 const selectCapturedAnimalKindCountQuery = `
   SELECT COUNT(*)
-  FROM (${selectCapturedAnimalCountsQuery})
+  FROM captured_animals
   WHERE amount > 0 AND unit IN (SELECT value FROM json_each($unit_ids))
 `;
 
-export const completeCaptureAnimalKindQuestsQuery = `
+export const completeCaptureAnimalQuestsQuery = `
+  WITH captured_animals AS (${selectCapturedAnimalCountsQuery}),
+    capture_progress(quest_group, progress) AS MATERIALIZED (
+      SELECT 'captureAnimalCountById-' || unit, amount
+      FROM captured_animals
+      WHERE unit IN (SELECT key FROM json_each($amounts))
+      UNION ALL
+      SELECT 'captureAnimalKindCount', (${selectCapturedAnimalKindCountQuery})
+    )
   UPDATE quests AS q
   SET completed_at = $completed_at
+  FROM capture_progress
   WHERE q.player_id = $player_id
     AND q.village_id IS NULL
     AND q.completed_at IS NULL
-    AND q.quest_id GLOB 'captureAnimalKindCount-[0-9]*'
-    AND ${questGroupExpression} = 'captureAnimalKindCount'
-    AND (${selectCapturedAnimalKindCountQuery}) >= CAST(${questMilestoneExpression} AS INTEGER);
+    AND q.quest_id GLOB 'captureAnimal*'
+    AND ${questGroupExpression} = capture_progress.quest_group
+    AND ${questMilestoneExpression} GLOB '[0-9]*'
+    AND capture_progress.progress >= CAST(${questMilestoneExpression} AS INTEGER);
 `;
 
 export const selectGatheredResourceCountQuery = `

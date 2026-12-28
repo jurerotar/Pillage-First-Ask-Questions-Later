@@ -6,31 +6,30 @@ import {
 } from '@pillage-first/game-assets/utils/loyalty';
 import type { TileLoyaltyDto } from '@pillage-first/types/dtos/loyalty';
 import { tileLoyaltyDtoSchema } from '@pillage-first/types/dtos/loyalty';
-import { serverSchema, speedSchema } from '@pillage-first/types/models/server';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { getServer } from '../cache/server-cache';
 import { selectTileLoyaltyQuery } from '../queries/loyalty-queries';
+import { coercedBooleanSchema } from './zod/primitive-schemas';
 
 const loyaltyRowSchema = z.strictObject({
-  serverCreatedAt: serverSchema.shape.createdAt,
-  speed: speedSchema,
+  isOasis: coercedBooleanSchema,
   loyalty: tileLoyaltyDtoSchema.shape.loyalty,
   nextLoyaltyIncreaseAt: tileLoyaltyDtoSchema.shape.nextLoyaltyIncreaseAt,
   loyaltyIncreaseAmount: tileLoyaltyDtoSchema.shape.loyaltyIncreaseAmount,
 });
 
 const selectLoyalty = (database: DbFacade, tileId: number) => {
-  const { serverCreatedAt, speed, ...state } = database.selectObject({
+  const { speed } = getServer(database).configuration;
+
+  const { isOasis, ...state } = database.selectObject({
     sql: selectTileLoyaltyQuery,
     bind: { $tile_id: tileId },
     schema: loyaltyRowSchema,
   })!;
 
   return {
-    serverCreatedAt,
-    snapshot: {
-      ...state,
-      loyaltyIncreaseInterval: calculateLoyaltyIncreaseInterval(speed),
-    },
+    ...state,
+    loyaltyIncreaseInterval: calculateLoyaltyIncreaseInterval(speed, isOasis),
   };
 };
 
@@ -70,14 +69,14 @@ export const getLoyalty = (
   database: DbFacade,
   tileId: number,
   timestamp = Date.now(),
-) => getLoyaltyAt(selectLoyalty(database, tileId).snapshot, timestamp);
+) => getLoyaltyAt(selectLoyalty(database, tileId), timestamp);
 
 export const materializeLoyaltyAt = (
   database: DbFacade,
   tileId: number,
   timestamp: number,
 ) => {
-  const { snapshot } = selectLoyalty(database, tileId);
+  const snapshot = selectLoyalty(database, tileId);
   const current = getLoyaltyAt(snapshot, timestamp);
 
   if (current !== snapshot) {
@@ -91,7 +90,7 @@ export const adjustLoyalty = (
   amount: number,
   timestamp = Date.now(),
 ) => {
-  const { serverCreatedAt, snapshot } = selectLoyalty(database, tileId);
+  const snapshot = selectLoyalty(database, tileId);
   const current = getLoyaltyAt(snapshot, timestamp);
   const loyalty = Math.max(0, Math.min(100, current.loyalty + amount));
   const nextLoyaltyIncreaseAt =
@@ -99,10 +98,12 @@ export const adjustLoyalty = (
       ? null
       : (current.nextLoyaltyIncreaseAt ??
         getNextLoyaltyIncreaseAt(
-          serverCreatedAt,
+          getServer(database).createdAt,
           current.loyaltyIncreaseInterval,
           timestamp,
         ));
 
   saveLoyalty(database, tileId, { loyalty, nextLoyaltyIncreaseAt });
+
+  return { loyaltyBefore: current.loyalty, loyaltyAfter: loyalty };
 };

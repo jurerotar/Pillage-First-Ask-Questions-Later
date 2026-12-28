@@ -241,3 +241,18 @@ describe('buildings utils', () => {
     });
   });
 });
+
+test('Horse Drinking Trough reduces training time in both stables by one percent per level', () => {
+  const effects = getBuildingDefinition('HORSE_DRINKING_TROUGH').effects(
+    'romans',
+  );
+
+  expect(effects).toHaveLength(2);
+
+  for (const effect of effects) {
+    expect(effect.valuesPerLevel[1]).toBe(0.99);
+    expect(effect.valuesPerLevel[13]).toBe(0.87);
+    expect(effect.valuesPerLevel[14]).toBe(0.86);
+    expect(effect.valuesPerLevel[20]).toBe(0.8);
+  }
+});

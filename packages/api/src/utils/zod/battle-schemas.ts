@@ -1,15 +1,15 @@
 import { z } from 'zod';
 import { combatHeroStatsSchema } from '@pillage-first/types/models/combat';
+import { scoutingReportSchema } from '@pillage-first/types/models/report';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { heroHealthRegenerationRowSchema } from './hero-schemas';
 import { coercedBooleanSchema, numberSchema } from './primitive-schemas';
 
 export const combatParticipantRowSchema = z.strictObject({
   tribe: tribeSchema,
-  village_id: numberSchema.nullable(),
-  troop_id: numberSchema.nullable(),
   improvement: numberSchema,
   role: z.enum(['attacker', 'defender', 'reinforcement']),
   tile_id: tileIdSchema,
@@ -25,5 +25,16 @@ export const combatDefensesSchema = z.strictObject({
 });
 
 export const combatHeroRowSchema = combatHeroStatsSchema
-  .omit({ health: true })
+  .extend(heroHealthRegenerationRowSchema.shape)
   .extend({ id: numberSchema, mounted: coercedBooleanSchema });
+
+export const scoutingTargetRowSchema = z.strictObject({
+  villageId: villageSchema.shape.id.nullable(),
+  wallLevel: numberSchema,
+  defensiveStructures: z
+    .string()
+    .transform((value) => JSON.parse(value))
+    .pipe(scoutingReportSchema.shape.scouting.shape.defensiveStructures),
+});
+
+export type ScoutingTargetRow = z.infer<typeof scoutingTargetRowSchema>;

@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import {
   type CalculatedCumulativeEffect,
-  calculateBuildingEffectValues,
   getBuildingDataForLevel,
   getBuildingDefinition,
 } from '@pillage-first/game-assets/utils/buildings';
@@ -23,7 +22,7 @@ import {
 import { VillageBuildingLink } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/village-building-link';
 import { buildingEffectUnits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/constants/building-benefits';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
-import { combineDefenceEffects } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/combine-defence-effects';
+import { calculateBuildingBenefits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/calculate-building-benefits';
 import { formatBuildingEffectValue } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/format-building-effect-value';
 import { useBuildingActions } from 'app/(game)/(village-slug)/(village)/hooks/use-building-actions';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
@@ -35,12 +34,14 @@ import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { CurrentVillageBuildingQueueContext } from 'app/(game)/(village-slug)/providers/current-village-building-queue-context';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
 import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
 import { useDialog } from 'app/hooks/use-dialog';
+import { useIntl } from 'app/hooks/use-intl';
 import { formatTime } from 'app/utils/time';
 
 type BuildingCardContextState = {
@@ -81,7 +82,6 @@ export const BuildingCard = ({
   shouldAllowUnmetRequirementsForScheduledConstruction,
   children,
 }: PropsWithChildren<BuildingCardProps>) => {
-  const { t } = useTranslation();
   const building = getBuildingDefinition(buildingId);
 
   const value = useMemo(
@@ -103,17 +103,12 @@ export const BuildingCard = ({
 
   return (
     <BuildingCardContext value={value}>
-      <article className="flex flex-col gap-2 relative">
-        <InformationPopover ariaLabel={t(`BUILDINGS.${building.id}.NAME`)}>
-          <Text>{t(`BUILDINGS.${building.id}.DESCRIPTION`)}</Text>
-        </InformationPopover>
-        {children}
-      </article>
+      <article className="flex flex-col gap-2 relative">{children}</article>
     </BuildingCardContext>
   );
 };
 
-export const BuildingOverview = () => {
+export const BuildingOverview = ({ children }: PropsWithChildren) => {
   const { t } = useTranslation();
   const { buildingId, buildingInstanceNumber } = use(BuildingCardContext);
   const { actualLevel, virtualLevel, isUpgrading, isDowngrading } =
@@ -132,14 +127,12 @@ export const BuildingOverview = () => {
 
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex flex-col gap-1 md:max-w-4/5">
-        <Text
-          as="h2"
-          className="inline-flex"
-        >
-          {buildingHeading}
-        </Text>
-      </div>
+      <SectionHeader title={<Text as="h2">{buildingHeading}</Text>}>
+        {children}
+        <InformationPopover ariaLabel={t(`BUILDINGS.${building.id}.NAME`)}>
+          <Text>{t(`BUILDINGS.${building.id}.DESCRIPTION`)}</Text>
+        </InformationPopover>
+      </SectionHeader>
       {(isUpgrading || isDowngrading) && (
         <span className="inline-flex text-warning">
           {t(
@@ -223,6 +216,7 @@ type BuildingBenefitProps = {
 };
 
 const BuildingBenefit = ({ effect, isMaxLevel }: BuildingBenefitProps) => {
+  const intl = useIntl();
   const { serverEffectValueByEffectId } = use(BuildingFieldContext);
   const serverEffectValue = serverEffectValueByEffectId.get(effect.effectId);
 
@@ -244,6 +238,7 @@ const BuildingBenefit = ({ effect, isMaxLevel }: BuildingBenefitProps) => {
         {!isMaxLevel && effect.currentLevelValue !== effect.nextLevelValue && (
           <span>
             {formatBuildingEffectValue(
+              intl,
               effect,
               effect.currentLevelValue,
               serverEffectValue,
@@ -253,6 +248,7 @@ const BuildingBenefit = ({ effect, isMaxLevel }: BuildingBenefitProps) => {
         )}
         <span>
           {formatBuildingEffectValue(
+            intl,
             effect,
             isMaxLevel ? effect.currentLevelValue : effect.nextLevelValue,
             serverEffectValue,
@@ -279,9 +275,7 @@ export const BuildingBenefits = () => {
     nextLevelCulturePoints,
   } = getBuildingDataForLevel(buildingId, virtualLevel);
 
-  const effectsToShow = combineDefenceEffects(
-    calculateBuildingEffectValues(building, actualLevel, tribe),
-  );
+  const effectsToShow = calculateBuildingBenefits(building, actualLevel, tribe);
 
   return (
     <section className="flex flex-col gap-2 justify-center">

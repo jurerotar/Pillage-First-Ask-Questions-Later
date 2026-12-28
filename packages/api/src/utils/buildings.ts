@@ -6,7 +6,9 @@ import {
   calculatePopulationDifference,
   getBuildingDataForLevel,
   getBuildingDefinition,
+  MAX_BUILDING_QUEUE_LENGTH,
 } from '@pillage-first/game-assets/utils/buildings';
+import { calculateTrapperCapacity } from '@pillage-first/game-assets/utils/trapper';
 import {
   type Building,
   buildingIdSchema,
@@ -15,8 +17,6 @@ import type { BuildingField } from '@pillage-first/types/models/building-field';
 import { buildingFieldSchema } from '@pillage-first/types/models/building-field';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
-import { speedSchema } from '@pillage-first/types/models/server';
-import { tribeSchema } from '@pillage-first/types/models/tribe';
 import {
   type Village,
   villageSchema,
@@ -24,18 +24,20 @@ import {
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { assessBuildingRequirements } from '@pillage-first/utils/game/building-requirements';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
+import { getDeveloperSettings } from '../cache/developer-settings-cache';
+import { getServer } from '../cache/server-cache';
 import type { EventCreationArgs } from '../http/events/resolver';
 import {
-  selectAllRelevantEffectsByIdQuery,
   updateBuildingEffectQuery,
   updatePopulationEffectQuery,
 } from '../queries/effect-queries';
+import { selectActiveAndScheduledBuildingConstructionCountQuery } from '../queries/scheduled-building-upgrades-queries';
 import {
-  selectTribeByVillageId,
   selectVillageBuildingLevelQuery,
   selectVillageTileIdQuery,
 } from '../queries/village-queries';
 import { updatePlayerCulturePointsAt } from './culture-points';
+import { getVillageEffects } from './effects';
 import { materializeLoyaltyAt } from './loyalty';
 import { updateOasisEffectsForVillage } from './oasis';
 import { updateResourceSiteResourcesAt } from './resource-site';
@@ -43,10 +45,10 @@ import {
   demolishBuilding,
   getVillagePlayerId,
   getVillageTileId,
+  getVillageTribe,
 } from './village';
 import { nullableBuildingLevelSchema } from './zod/building-schemas';
-import { apiEffectsJsonSchema } from './zod/effect-schemas';
-import { coercedBooleanSchema } from './zod/primitive-schemas';
+import { coercedBooleanSchema, numberSchema } from './zod/primitive-schemas';
 
 export const getVillageBuildingLevel = (
   database: DbFacade,
@@ -103,7 +105,8 @@ export const validateDowngrade = (database: DbFacade, villageId: number) => {
   return hasOngoingDowngradeEvent ? ['Main building is busy'] : [];
 };
 
-export const isBuildingQueueFull = (
+// Romans build resource fields and village buildings at the same time.
+export const hasActiveConstruction = (
   database: DbFacade,
   villageId: number,
   buildingFieldId: number,
@@ -146,25 +149,42 @@ export const isBuildingQueueFull = (
   })!;
 };
 
+// Counts ongoing upgrades of both Roman queues together with the scheduled ones.
+export const hasReachedBuildingQueueLimit = (
+  database: DbFacade,
+  villageId: Village['id'],
+): boolean => {
+  const activeAndScheduledCount = database.selectValue({
+    sql: selectActiveAndScheduledBuildingConstructionCountQuery,
+    bind: { $village_id: villageId },
+    schema: numberSchema,
+  })!;
+
+  return activeAndScheduledCount >= MAX_BUILDING_QUEUE_LENGTH;
+};
+
+export const isBuildingQueueFull = (
+  database: DbFacade,
+  villageId: Village['id'],
+  buildingFieldId: number,
+) => {
+  return (
+    hasActiveConstruction(database, villageId, buildingFieldId) ||
+    hasReachedBuildingQueueLimit(database, villageId)
+  );
+};
+
 export const getBuildingChangeDuration = (
   database: DbFacade,
   event: EventCreationArgs<'buildingLevelChange' | 'buildingDestruction'>,
   isDowngrade: boolean,
 ) => {
-  const isInstantBuildingConstructionEnabled = database.selectValue({
-    sql: 'SELECT is_instant_building_construction_enabled FROM developer_settings',
-    schema: coercedBooleanSchema,
-  });
-
-  if (isInstantBuildingConstructionEnabled) {
+  if (getDeveloperSettings(database).isInstantBuildingConstructionEnabled) {
     return 0;
   }
 
   if (isDowngrade) {
-    const speed = database.selectValue({
-      sql: 'SELECT speed FROM servers LIMIT 1;',
-      schema: speedSchema,
-    })!;
+    const { speed } = getServer(database).configuration;
 
     return calculateBuildingDestructionDuration(
       event.previousLevel - event.level,
@@ -174,14 +194,6 @@ export const getBuildingChangeDuration = (
 
   const { villageId, buildingId, level } = event;
 
-  const effects = database.selectValue({
-    sql: selectAllRelevantEffectsByIdQuery,
-    bind: {
-      $effect_id: 'buildingDuration',
-      $village_id: villageId,
-    },
-    schema: apiEffectsJsonSchema,
-  })!;
   const tileId = database.selectValue({
     sql: selectVillageTileIdQuery,
     bind: {
@@ -189,6 +201,8 @@ export const getBuildingChangeDuration = (
     },
     schema: villageSchema.shape.tileId,
   })!;
+
+  const effects = getVillageEffects(database, tileId, 'buildingDuration');
 
   const { total } = calculateComputedEffect(
     'buildingDuration',
@@ -235,11 +249,7 @@ export const createBuildingPlaceholder = (
     },
   });
 
-  const tribe = database.selectValue({
-    sql: selectTribeByVillageId,
-    bind: { $village_id: villageId },
-    schema: tribeSchema,
-  })!;
+  const tribe = getVillageTribe(database, villageId);
 
   const effects = getBuildingDefinition(buildingId).effects(tribe);
 
@@ -376,11 +386,7 @@ export const assessBuildingConstructionRequirements = (
     excludedScheduledBuildingUpgradeId?: number;
   } = {},
 ): ReturnType<typeof assessBuildingRequirements> => {
-  const tribe = database.selectValue({
-    sql: selectTribeByVillageId,
-    bind: { $village_id: villageId },
-    schema: tribeSchema,
-  })!;
+  const tribe = getVillageTribe(database, villageId);
 
   const buildingLevels = database.selectObjects({
     sql: `
@@ -480,17 +486,34 @@ export const getBuildingLevelChangeCost = (
     return [0, 0, 0, 0];
   }
 
-  const isFreeBuildingConstructionEnabled = database.selectValue({
-    sql: 'SELECT is_free_building_construction_enabled FROM developer_settings',
-    schema: coercedBooleanSchema,
-  });
-
-  if (isFreeBuildingConstructionEnabled) {
+  if (getDeveloperSettings(database).isFreeBuildingConstructionEnabled) {
     return [0, 0, 0, 0];
   }
 
   const { buildingId, level } = event;
   return calculateBuildingCostForLevel(buildingId, level);
+};
+
+export const trimTrapperCages = (
+  database: DbFacade,
+  villageId: number,
+  level: number,
+) => {
+  database.exec({
+    sql: `
+      DELETE FROM trapper_cages
+      WHERE unit_id IS NULL AND id IN (
+        SELECT id FROM trapper_cages
+        WHERE village_id = $village_id
+        ORDER BY unit_id IS NULL, id
+        LIMIT -1 OFFSET $capacity
+      );
+    `,
+    bind: {
+      $village_id: villageId,
+      $capacity: calculateTrapperCapacity(level),
+    },
+  });
 };
 
 export const applyBuildingLevelChange = (
@@ -562,11 +585,7 @@ export const applyBuildingLevelChange = (
   }
 
   // Update effects
-  const tribe = database.selectValue({
-    sql: selectTribeByVillageId,
-    bind: { $village_id: villageId },
-    schema: tribeSchema,
-  })!;
+  const tribe = getVillageTribe(database, villageId);
 
   const effects = getBuildingDefinition(buildingId).effects(tribe);
 
@@ -629,6 +648,10 @@ export const applyBuildingLevelChange = (
   const hasCapacityEffects = effects.some(({ effectId }) => {
     return effectId === 'warehouseCapacity' || effectId === 'granaryCapacity';
   });
+
+  if (level < previousLevel && buildingId === 'TRAPPER') {
+    trimTrapperCages(database, villageId, level);
+  }
 
   if (level < previousLevel && hasCapacityEffects) {
     updateResourceSiteResourcesAt(database, tileId, resolvesAt);

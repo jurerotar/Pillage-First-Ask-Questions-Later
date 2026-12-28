@@ -1,7 +1,6 @@
 import { use, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Resources } from '@pillage-first/types/models/resource';
-import { formatNumber } from '@pillage-first/utils/format';
 import { CurrentVillageComputedEffectsContext } from 'app/(game)/(village-slug)/providers/current-village-computed-effects-context';
 import {
   CurrentVillageLiveResourcesSnapshotContext,
@@ -119,25 +118,25 @@ export const useResourceAvailability = (requiredResources: number[]) => {
 
     if (woodDiff > 0) {
       missingResources.push(
-        t('{{amount}} wood', { amount: formatNumber(woodDiff) }),
+        t('{{amount}} wood', { amount: intl.formatNumber(woodDiff) }),
       );
     }
 
     if (clayDiff > 0) {
       missingResources.push(
-        t('{{amount}} clay', { amount: formatNumber(clayDiff) }),
+        t('{{amount}} clay', { amount: intl.formatNumber(clayDiff) }),
       );
     }
 
     if (ironDiff > 0) {
       missingResources.push(
-        t('{{amount}} iron', { amount: formatNumber(ironDiff) }),
+        t('{{amount}} iron', { amount: intl.formatNumber(ironDiff) }),
       );
     }
 
     if (wheatDiff > 0) {
       missingResources.push(
-        t('{{amount}} wheat', { amount: formatNumber(wheatDiff) }),
+        t('{{amount}} wheat', { amount: intl.formatNumber(wheatDiff) }),
       );
     }
 

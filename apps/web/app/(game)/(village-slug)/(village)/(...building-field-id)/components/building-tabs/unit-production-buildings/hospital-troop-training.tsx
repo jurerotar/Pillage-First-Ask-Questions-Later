@@ -19,6 +19,7 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { TroopTrainingTable } from 'app/(game)/(village-slug)/components/troop-training-table';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 
 export const HospitalTroopTraining = () => {
@@ -36,26 +37,27 @@ export const HospitalTroopTraining = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="train" />
-        <InformationPopover ariaLabel={t('Heal units')}>
-          <div className="flex flex-col gap-2">
-            <Text>
-              {t(
-                '{{buildingName}} saves {{rate}}% of eligible battle losses as wounded troops. Siege engines, settlers, administrators, and heroes cannot become wounded.',
-                {
-                  buildingName: t(`BUILDINGS.${buildingId}.NAME`),
-                  rate: woundedRecoveryRate,
-                },
-              )}
-            </Text>
-            <Text>
-              {t(
-                'Queued healing uses one shared queue for infantry and cavalry. Wounded troops that are not queued continue decaying by 10% per day and do not consume crop.',
-              )}
-            </Text>
-          </div>
-        </InformationPopover>
-        <Text as="h2">{t('Heal wounded troops')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Heal wounded troops')}</Text>}>
+          <Bookmark tab="train" />
+          <InformationPopover ariaLabel={t('Heal units')}>
+            <div className="flex flex-col gap-2">
+              <Text>
+                {t(
+                  '{{buildingName}} saves {{rate}}% of eligible battle losses as wounded troops. Siege engines, settlers, administrators, and heroes cannot become wounded.',
+                  {
+                    buildingName: t(`BUILDINGS.${buildingId}.NAME`),
+                    rate: woundedRecoveryRate,
+                  },
+                )}
+              </Text>
+              <Text>
+                {t(
+                  'Queued healing uses one shared queue for infantry and cavalry. Wounded troops that are not queued continue decaying by 10% per day and do not consume crop.',
+                )}
+              </Text>
+            </div>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <TroopTrainingTable buildingId={buildingId} />
       <SectionContent>

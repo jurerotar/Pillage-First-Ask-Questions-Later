@@ -4,18 +4,24 @@ import {
   createTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
-  setTestDeveloperSetting,
+  setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import {
   TRAPPER_CAGE_BASE_DURATION,
   TRAPPER_CAGE_COST,
 } from '@pillage-first/game-assets/utils/trapper';
-import { createTrapperCageProductionEventMock } from '@pillage-first/mocks/event';
+import {
+  createBuildingDestructionEventMock,
+  createTrapperCageProductionEventMock,
+} from '@pillage-first/mocks/event';
+import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
 import {
   getCreationRules,
   getDatabaseChangeCount,
 } from '../../../../utils/__tests__/event-resolver-helpers';
+import { applyBuildingLevelChange } from '../../../../utils/buildings';
 import { createEvents } from '../../../../utils/create-event';
+import { buildingDestructionResolver } from '../building-destruction-resolver';
 import { trapperCageProductionResolver } from '../trapper-cage-production-resolver';
 
 describe('creation validation', () => {
@@ -24,7 +30,7 @@ describe('creation validation', () => {
 
     const { id: villageId } = createTestVillage(database, 'Trapper village');
     setTestBuildingLevel(database, villageId, 'TRAPPER', 1);
-    setTestDeveloperSetting(database, 'is_free_unit_training_enabled', 1);
+    setDeveloperSetting(database, 'isFreeUnitTrainingEnabled', true);
     createEvents<'trapperCageProduction'>(database, {
       type: 'trapperCageProduction',
       batchId: 'queued-cages',
@@ -82,7 +88,7 @@ describe('creation cost', () => {
   test('trapperCageProduction - should return zero cost if free unit training enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_free_unit_training_enabled', 1);
+    setDeveloperSetting(database, 'isFreeUnitTrainingEnabled', true);
 
     const event = createTrapperCageProductionEventMock({
       amount: 2,
@@ -110,7 +116,7 @@ describe('event duration', () => {
   test('trapperCageProduction - should return 0 if instant unit training enabled', async () => {
     using database = await prepareTestDatabase();
 
-    setTestDeveloperSetting(database, 'is_instant_unit_training_enabled', 1);
+    setDeveloperSetting(database, 'isInstantUnitTrainingEnabled', true);
 
     const event = createTrapperCageProductionEventMock({
       amount: 3,
@@ -122,10 +128,7 @@ describe('event duration', () => {
   test('trapperCageProduction - should return per-cage duration based on server speed', async () => {
     using database = await prepareTestDatabase();
 
-    database.exec({
-      sql: 'UPDATE servers SET speed = $speed',
-      bind: { $speed: 2 },
-    });
+    setTestServerConfiguration(database, { speed: 2 });
 
     const event = createTrapperCageProductionEventMock({
       amount: 3,
@@ -139,6 +142,8 @@ describe('event duration', () => {
 
 test('trapper cage production creates one free cage per event', async () => {
   using database = await prepareTestDatabase();
+
+  setTestBuildingLevel(database, 1, 'TRAPPER', 1);
 
   trapperCageProductionResolver.resolve(
     database,
@@ -158,4 +163,74 @@ test('trapper cage production creates one free cage per event', async () => {
       schema: z.strictObject({ total: z.number(), free: z.number() }),
     }),
   ).toStrictEqual({ total: 1, free: 1 });
+});
+
+test('downgrading a Trapper removes only cages above the new capacity', async () => {
+  using database = await prepareTestDatabase();
+
+  setTestBuildingLevel(database, 1, 'TRAPPER', 2);
+
+  database.exec({
+    sql: 'INSERT INTO trapper_cages (village_id) SELECT 1 FROM tiles LIMIT 15',
+  });
+
+  applyBuildingLevelChange(database, {
+    villageId: 1,
+    buildingId: 'TRAPPER',
+    buildingFieldId: 20,
+    previousLevel: 2,
+    level: 1,
+    resolvesAt: Date.now(),
+  });
+
+  expect(
+    database.selectValue({
+      sql: 'SELECT COUNT(*) FROM trapper_cages WHERE village_id = 1',
+      schema: z.number(),
+    }),
+  ).toBe(10);
+});
+
+test('demolishing a Trapper removes its cages', async () => {
+  using database = await prepareTestDatabase();
+
+  setTestBuildingLevel(database, 1, 'TRAPPER', 1);
+  database.exec({ sql: 'INSERT INTO trapper_cages (village_id) VALUES (1)' });
+
+  buildingDestructionResolver.resolve(
+    database,
+    createBuildingDestructionEventMock({
+      villageId: 1,
+      buildingId: 'TRAPPER',
+      buildingFieldId: 20,
+      previousLevel: 1,
+    }),
+    createEvents,
+  );
+
+  expect(
+    database.selectValue({
+      sql: 'SELECT COUNT(*) FROM trapper_cages WHERE village_id = 1',
+      schema: z.number(),
+    }),
+  ).toBe(0);
+});
+
+test('queued cage production cannot exceed the reduced Trapper capacity', async () => {
+  using database = await prepareTestDatabase();
+
+  setTestBuildingLevel(database, 1, 'TRAPPER', 1);
+  database.exec({
+    sql: 'INSERT INTO trapper_cages (village_id) SELECT 1 FROM tiles LIMIT 10',
+  });
+
+  const before = getDatabaseChangeCount(database);
+
+  trapperCageProductionResolver.resolve(
+    database,
+    createTrapperCageProductionEventMock({ villageId: 1 }),
+    createEvents,
+  );
+
+  expect(getDatabaseChangeCount(database)).toBe(before);
 });

@@ -1,5 +1,5 @@
 export const selectVillageStorageDeliveriesQuery = `
-  SELECT id, type, starts_at, duration, resolves_at, meta, village_id
+  SELECT type, resolves_at AS resolvesAt, meta
   FROM events
   WHERE resolves_at > $now
     AND (

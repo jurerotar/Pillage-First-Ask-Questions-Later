@@ -5,7 +5,6 @@ import {
 import { baseEventDtoSchema } from '@pillage-first/types/dtos/event';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { mapResourceBundle } from '@pillage-first/types/models/resource';
-import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import {
@@ -13,16 +12,12 @@ import {
   isHealingTroopTrainingBuilding,
   isHospital,
 } from '@pillage-first/utils/guards/building';
-import {
-  selectAllRelevantEffectsByIdQuery,
-  updateWheatProductionByTroopsAndTileIdEffectQuery,
-} from '../../../queries/effect-queries';
+import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
+import { updateWheatProductionByTroopsAndTileIdEffectQuery } from '../../../queries/effect-queries';
 import { selectIsUnitResearchedQuery } from '../../../queries/unit-research-queries';
-import {
-  selectTribeByVillageId,
-  selectVillageTileIdQuery,
-} from '../../../queries/village-queries';
+import { selectVillageTileIdQuery } from '../../../queries/village-queries';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
+import { getVillageEffects } from '../../../utils/effects';
 import { assessQueuedTroopCountQuestCompletion } from '../../../utils/quests';
 import { updateResourceSiteResourcesAt } from '../../../utils/resource-site';
 import {
@@ -35,8 +30,11 @@ import {
   doesTroopTrainingBuildingMatchUnit,
   doesTroopTrainingDurationEffectMatchBuilding,
 } from '../../../utils/unit-event-validation';
-import { getVillagePlayerId, getVillageTileId } from '../../../utils/village';
-import { apiEffectsJsonSchema } from '../../../utils/zod/effect-schemas';
+import {
+  getVillagePlayerId,
+  getVillageTileId,
+  getVillageTribe,
+} from '../../../utils/village';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
 
@@ -114,11 +112,7 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
       validate: (now) => {
         const unit = getUnitDefinition(unitId);
 
-        const tribe = database.selectValue({
-          sql: selectTribeByVillageId,
-          bind: { $village_id: villageId },
-          schema: tribeSchema,
-        })!;
+        const tribe = getVillageTribe(database, villageId);
 
         if (unit.tribe !== 'all' && unit.tribe !== tribe) {
           return ['Unit does not belong to village tribe'];
@@ -191,12 +185,7 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
         return [];
       },
       cost: () => {
-        const isFreeUnitTrainingEnabled = database.selectValue({
-          sql: 'SELECT is_free_unit_training_enabled FROM developer_settings',
-          schema: coercedBooleanSchema,
-        });
-
-        if (isFreeUnitTrainingEnabled) {
+        if (getDeveloperSettings(database).isFreeUnitTrainingEnabled) {
           return [0, 0, 0, 0];
         }
 
@@ -232,23 +221,10 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
         })!;
       },
       duration: () => {
-        const isInstantUnitTrainingEnabled = database.selectValue({
-          sql: 'SELECT is_instant_unit_training_enabled FROM developer_settings',
-          schema: coercedBooleanSchema,
-        });
-
-        if (isInstantUnitTrainingEnabled) {
+        if (getDeveloperSettings(database).isInstantUnitTrainingEnabled) {
           return 0;
         }
 
-        const effects = database.selectValue({
-          sql: selectAllRelevantEffectsByIdQuery,
-          bind: {
-            $effect_id: durationEffectId,
-            $village_id: villageId,
-          },
-          schema: apiEffectsJsonSchema,
-        })!;
         const tileId = database.selectValue({
           sql: selectVillageTileIdQuery,
           bind: {
@@ -256,6 +232,7 @@ export const troopTrainingEventResolver = defineEventResolver<'troopTraining'>(
           },
           schema: villageSchema.shape.tileId,
         })!;
+        const effects = getVillageEffects(database, tileId, durationEffectId);
 
         const { total } = calculateComputedEffect(
           durationEffectId,

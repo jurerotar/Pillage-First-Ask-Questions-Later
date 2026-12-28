@@ -11,8 +11,7 @@ export const selectPlayerUnitImprovementsQuery = `
 
 export const selectVillageResearchedUnitsQuery = `
   SELECT
-    ui.unit AS unit_id,
-    ur.village_id
+    ui.unit
   FROM
     unit_research ur
       JOIN unit_ids ui ON ui.id = ur.unit_id

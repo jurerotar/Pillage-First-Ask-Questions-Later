@@ -4,12 +4,12 @@ import {
   createTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
-  setTestDeveloperSetting,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { calculateCulturePointsCelebrationDuration } from '@pillage-first/game-assets/utils/culture-points';
 import { serverMock } from '@pillage-first/mocks/server';
 import { villageSchema } from '@pillage-first/types/models/village';
+import { setDeveloperSetting } from '../../cache/developer-settings-cache';
 import { createControllerArgs } from '../../http/controllers/__tests__/utils/controller-args';
 import {
   getVillageCelebration,
@@ -27,8 +27,8 @@ test('celebrations complete global milestones on start and preserve completion t
   })!;
 
   setTestBuildingLevel(database, villageId, 'TOWN_HALL', 10);
-  setTestDeveloperSetting(database, 'is_free_celebrations_enabled', 1);
-  setTestDeveloperSetting(database, 'is_instant_celebrations_enabled', 1);
+  setDeveloperSetting(database, 'isFreeCelebrationsEnabled', true);
+  setDeveloperSetting(database, 'isInstantCelebrationsEnabled', true);
 
   const questIds = database.selectValues({
     sql: "SELECT quest_id FROM quests WHERE quest_id GLOB 'celebrationCount-*' ORDER BY quest_id;",
@@ -107,13 +107,13 @@ test.each(['small', 'large'] as const)(
         }),
       );
 
-    setTestDeveloperSetting(database, 'is_instant_celebrations_enabled', 1);
+    setDeveloperSetting(database, 'isInstantCelebrationsEnabled', true);
 
     expect(start).toThrow('Not enough resources');
     expect(get()).toBeNull();
 
-    setTestDeveloperSetting(database, 'is_instant_celebrations_enabled', 0);
-    setTestDeveloperSetting(database, 'is_free_celebrations_enabled', 1);
+    setDeveloperSetting(database, 'isInstantCelebrationsEnabled', false);
+    setDeveloperSetting(database, 'isFreeCelebrationsEnabled', true);
 
     start();
 

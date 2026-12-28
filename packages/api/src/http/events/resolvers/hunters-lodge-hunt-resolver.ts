@@ -5,17 +5,15 @@ import {
   getHunterLodgeCatchableAnimals,
 } from '@pillage-first/game-assets/utils/hunters-lodge';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
-import { speedSchema } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { randomArrayElement } from '@pillage-first/utils/random';
+import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
+import { getServer } from '../../../cache/server-cache';
 import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-queries';
 import { selectVillageAndFirstOasisTileIdsQuery } from '../../../queries/map-queries';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
-import {
-  assessCaptureAnimalCountByIdQuestCompletion,
-  assessCaptureAnimalKindCountQuestCompletion,
-} from '../../../utils/quests';
+import { recordCapturedAnimals } from '../../../utils/hunting-history';
 import { insertHuntingPartyReport } from '../../../utils/report';
 import { addTroops } from '../../../utils/troops';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
@@ -56,31 +54,11 @@ const resolveHuntersLodgeHunt: Resolver<GameEvent<'huntersLodgeHunt'>> = (
     amount: 1,
   });
 
-  database.exec({
-    sql: `
-      INSERT INTO hunting_capture_history (player_id, unit_id, amount)
-      SELECT $player_id, ui.id, 1
-      FROM unit_ids ui
-      WHERE ui.unit = $unit_id
-      ON CONFLICT (player_id, unit_id) DO UPDATE SET
-        amount = hunting_capture_history.amount + EXCLUDED.amount;
-    `,
-    bind: {
-      $player_id: huntersLodge.playerId,
-      $unit_id: unitId,
-    },
-  });
-
-  assessCaptureAnimalCountByIdQuestCompletion(
+  recordCapturedAnimals(
     database,
-    unitId,
-    resolvesAt,
+    { [unitId]: 1 },
     huntersLodge.playerId,
-  );
-  assessCaptureAnimalKindCountQuestCompletion(
-    database,
     resolvesAt,
-    huntersLodge.playerId,
   );
 
   return {
@@ -123,31 +101,18 @@ export const huntersLodgeHuntResolver = defineEventResolver<'huntersLodgeHunt'>(
       return [];
     },
     cost: () => {
-      const isFreeHuntingPartiesEnabled = database.selectValue({
-        sql: 'SELECT is_free_hunting_parties_enabled FROM developer_settings',
-        schema: coercedBooleanSchema,
-      });
-
-      if (isFreeHuntingPartiesEnabled) {
+      if (getDeveloperSettings(database).isFreeHuntingPartiesEnabled) {
         return [0, 0, 0, 0];
       }
 
       return calculateHuntersLodgeHuntCost(event.huntingPartyLevel);
     },
     duration: () => {
-      const isInstantUnitTravelEnabled = database.selectValue({
-        sql: 'SELECT is_instant_unit_travel_enabled FROM developer_settings',
-        schema: coercedBooleanSchema,
-      });
-
-      if (isInstantUnitTravelEnabled) {
+      if (getDeveloperSettings(database).isInstantUnitTravelEnabled) {
         return 0;
       }
 
-      const speed = database.selectValue({
-        sql: 'SELECT speed FROM servers LIMIT 1;',
-        schema: speedSchema,
-      })!;
+      const { speed } = getServer(database).configuration;
 
       return calculateHuntersLodgeHuntDuration(event.huntingPartyLevel, speed);
     },

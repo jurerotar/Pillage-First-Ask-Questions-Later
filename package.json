@@ -1,7 +1,7 @@
 {
   "$schema": "https://www.schemastore.org/package.json",
   "name": "pillage-first",
-  "version": "0.4.92",
+  "version": "0.4.93",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
@@ -27,6 +27,7 @@
     "@biomejs/biome": "2.6.11",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
+    "@pillage-first/api": "*",
     "@playwright/test": "1.66.1",
     "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "lefthook": "2.3.3",
@@ -35,7 +36,8 @@
     "playwright": "1.66.1",
     "sharp": "0.35.6",
     "turbo": "2.11.17",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "vite": "8.4.4"
   },
   "overrides": {
     "vite-plugin-devtools-json": {

@@ -5,6 +5,7 @@ import type { Unit } from '@pillage-first/types/models/unit';
 import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/hooks/use-unit-research';
 import { VillageBuildingLink } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/village-building-link';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { findVillageBuilding } from 'app/(game)/(village-slug)/utils/village-buildings';
 
 export const useUnitRecruitmentErrorBag = (unitId: Unit['id']) => {
   const { t } = useTranslation();
@@ -33,16 +34,9 @@ export const useUnitRecruitmentErrorBag = (unitId: Unit['id']) => {
   }
 
   for (const { buildingId, level } of recruitmentRequirements) {
-    const hasSatisfiedBuildingRequirement = currentVillage.buildingFields.some(
-      (buildingField) => {
-        return (
-          buildingField.buildingId === buildingId &&
-          buildingField.level >= level
-        );
-      },
-    );
-
-    if (!hasSatisfiedBuildingRequirement) {
+    if (
+      !findVillageBuilding(currentVillage.buildingFields, buildingId, level)
+    ) {
       errorBag.push(
         t(
           '{{unitName}} requires {{buildingName}} of level {{level}} or higher to train.',

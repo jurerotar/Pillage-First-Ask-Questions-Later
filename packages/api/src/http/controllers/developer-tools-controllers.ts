@@ -1,4 +1,3 @@
-import { snakeCase } from 'moderndash';
 import { z } from 'zod';
 import { calculateHeroLevel } from '@pillage-first/game-assets/utils/hero';
 import { developerSettingsSchema } from '@pillage-first/types/models/developer-settings';
@@ -6,6 +5,10 @@ import type { GameEventType } from '@pillage-first/types/models/game-event';
 import { heroSchema } from '@pillage-first/types/models/hero';
 import { resourceSchema } from '@pillage-first/types/models/resource';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import {
+  getDeveloperSettings as readDeveloperSettings,
+  setDeveloperSetting,
+} from '../../cache/developer-settings-cache';
 import { materializeHeroAdventurePointsAt } from '../../utils/adventures';
 import { addPlayerCulturePoints } from '../../utils/culture-points';
 import { onHeroDeath } from '../../utils/hero';
@@ -15,40 +18,16 @@ import {
   subtractResourceSiteResourcesAt,
 } from '../../utils/resource-site';
 import { getVillageTileId } from '../../utils/village';
+import { developerSettingNameSchema } from '../../utils/zod/developer-settings-schemas';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import { triggerKick } from '../events/scheduler/scheduler-signal';
-import { mapDeveloperSettingsRowToDto } from './mappers/developer-tools-mapper';
-import { getDeveloperSettingsRowSchema } from './schemas/developer-tools-schemas';
 
 export const getDeveloperSettings = createController('/developer-settings', {
   summary: 'Get developer settings',
   response: developerSettingsSchema,
 })(({ database }) => {
-  const row = database.selectObject({
-    sql: `
-      SELECT
-        is_instant_building_construction_enabled,
-        is_instant_unit_training_enabled,
-        is_instant_unit_improvement_enabled,
-        is_instant_unit_research_enabled,
-        is_instant_unit_travel_enabled,
-        is_free_building_construction_enabled,
-        is_free_unit_training_enabled,
-        is_free_unit_improvement_enabled,
-        is_free_unit_research_enabled,
-        is_free_hunting_parties_enabled,
-        is_instant_hero_revive_enabled,
-        is_free_celebrations_enabled,
-        is_instant_celebrations_enabled,
-        is_free_hero_revive_enabled
-      FROM
-        developer_settings
-    `,
-    schema: getDeveloperSettingsRowSchema,
-  })!;
-
-  return mapDeveloperSettingsRowToDto(row);
+  return readDeveloperSettings(database);
 });
 
 export const updateDeveloperSettings = createController(
@@ -58,7 +37,7 @@ export const updateDeveloperSettings = createController(
     summary: 'Update developer setting',
     requestParams: {
       path: z.strictObject({
-        developerSettingName: developerSettingsSchema.keyof(),
+        developerSettingName: developerSettingNameSchema,
       }),
     },
     requestBody: z.strictObject({
@@ -66,18 +45,7 @@ export const updateDeveloperSettings = createController(
     }),
   },
 )(({ database, body: { value }, path: { developerSettingName } }) => {
-  const column = snakeCase(developerSettingName);
-
-  database.exec({
-    sql: `
-      UPDATE developer_settings
-      SET
-        ${column} = $value
-    `,
-    bind: {
-      $value: value ? 1 : 0,
-    },
-  });
+  setDeveloperSetting(database, developerSettingName, value);
 
   if (value) {
     let eventTypes: GameEventType[] = [];
@@ -115,6 +83,8 @@ export const updateDeveloperSettings = createController(
           'troopMovementFindNewVillage',
           'troopMovementAttack',
           'troopMovementRaid',
+          'troopMovementAnimalCapture',
+          'troopMovementScouting',
           'troopMovementOasisOccupation',
           'troopMovementAdventure',
           'huntersLodgeHunt',

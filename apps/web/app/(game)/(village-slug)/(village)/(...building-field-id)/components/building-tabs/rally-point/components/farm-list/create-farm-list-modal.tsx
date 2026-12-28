@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import { useFarmLists } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/rally-point/hooks/use-farm-lists';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
@@ -29,11 +28,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'app/components/ui/select';
-
-const formSchema = z.strictObject({
-  name: z.string().min(1, 'Name is required'),
-  villageId: z.string().min(1, 'Village is required'),
-});
+import {
+  type FarmListFormValues,
+  farmListFormSchema,
+} from './farm-list-form-schema';
 
 type CreateFarmListModalProps = {
   isOpen: boolean;
@@ -49,16 +47,16 @@ export const CreateFarmListModal = ({
   const { playerVillages } = usePlayerVillageListing();
   const { currentVillage } = useCurrentVillage();
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm({
+    resolver: zodResolver(farmListFormSchema),
     defaultValues: {
       name: '',
       villageId: currentVillage.id.toString(),
     },
   });
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
-    createFarmList(values.name);
+  const onSubmit = (values: FarmListFormValues) => {
+    createFarmList(values);
     form.reset();
     onClose();
   };

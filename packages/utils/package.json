@@ -54,6 +54,9 @@
     "./types": {
       "default": "./src/types.ts"
     },
+    "./game/animal-capture": {
+      "default": "./src/game/animal-capture.ts"
+    },
     "./game/combat": {
       "default": "./src/game/combat.ts"
     },
@@ -106,13 +109,14 @@
   },
   "dependencies": {
     "@pillage-first/types": "*",
-    "ts-seedrandom": "1.6.0"
+    "ts-seedrandom": "1.6.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@pillage-first/mocks": "*",
     "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "typescript": "7.1.2",
     "vite": "8.4.4",
-    "vitest": "5.1.2",
-    "zod": "4.6.7"
+    "vitest": "5.1.2"
   }
 }

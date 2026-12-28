@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
-import { formatNumber } from '@pillage-first/utils/format';
 import { AuctionFilters } from 'app/(game)/(village-slug)/(hero)/components/auction-filters';
 import { AuctionPrice } from 'app/(game)/(village-slug)/(hero)/components/auction-price';
 import { useAuctionFilters } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-auction-filters';
@@ -19,6 +18,7 @@ import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { useHeroInventory } from 'app/(game)/(village-slug)/hooks/use-hero-inventory';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { Input } from 'app/components/ui/input';
@@ -38,6 +38,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useIntl } from 'app/hooks/use-intl';
 
 const getEstimatedPriceRange = (
   basePrice: number,
@@ -51,6 +52,7 @@ const getEstimatedPriceRange = (
 };
 
 export const AuctionsSellItem = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const { page, handlePageChange, ...auctionFilters } = useAuctionFilters();
   const { heroInventory } = useHeroInventory();
@@ -72,14 +74,15 @@ export const AuctionsSellItem = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover ariaLabel={t('Sell items')}>
-          <Text>
-            {t(
-              'Sell hero items immediately for quick silver, or list them on auction for a better return after 24 hours.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Sell items')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Sell items')}</Text>}>
+          <InformationPopover ariaLabel={t('Sell items')}>
+            <Text>
+              {t(
+                'Sell hero items immediately for quick silver, or list them on auction for a better return after 24 hours.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <AuctionFilters {...auctionFilters} />
       <div className="overflow-x-auto">

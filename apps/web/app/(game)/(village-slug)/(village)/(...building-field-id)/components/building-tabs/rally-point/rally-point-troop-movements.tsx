@@ -12,6 +12,7 @@ import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { useVillageTroopMovementStats } from 'app/(game)/(village-slug)/hooks/use-village-troop-movement-stats';
 import { useVillageTroopMovements } from 'app/(game)/(village-slug)/hooks/use-village-troop-movements';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Pagination } from 'app/components/ui/pagination';
 
@@ -36,15 +37,16 @@ export const RallyPointTroopMovements = () => {
   return (
     <Section>
       <SectionContent>
-        <Bookmark tab="troop-movements" />
-        <InformationPopover ariaLabel={t('Troop movements')}>
-          <Text>
-            {t(
-              'This is a view of troop movements related to this village. You may toggle different types through filters below.',
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Troop movements')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Troop movements')}</Text>}>
+          <Bookmark tab="troop-movements" />
+          <InformationPopover ariaLabel={t('Troop movements')}>
+            <Text>
+              {t(
+                'This is a view of troop movements related to this village. You may toggle different types through filters below.',
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <TroopMovementFilters

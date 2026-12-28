@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { merchants } from '@pillage-first/game-assets/merchants';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import {
-  effectIdSchema,
   effectScopeSchema,
   effectSourceSchema,
   effectTypeSchema,
@@ -16,6 +15,7 @@ import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { isVillageEffect } from '@pillage-first/utils/guards/effect';
+import { getEffectIds } from '../../cache/effect-id-cache';
 import { selectNpcOasisProductionBonusesQuery } from '../../queries/oasis-queries';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from '../utils/batch-insert';
@@ -157,19 +157,7 @@ const serverEffectsFactory = (server: Server): ServerEffect[] => {
 type EffectToInsert = (number | null)[];
 
 export const effectsSeeder = (database: DbFacade, server: Server): void => {
-  const effectIdRows = database.selectObjects({
-    sql: 'SELECT effect, id FROM effect_ids',
-    schema: z.strictObject({
-      effect: effectIdSchema,
-      id: numberSchema,
-    }),
-  });
-
-  const effectIds = new Map(
-    effectIdRows.map((t) => {
-      return [t.effect, t.id];
-    }),
-  );
+  const effectIds = getEffectIds(database);
 
   const effectTypeRows = database.selectObjects({
     sql: 'SELECT type, id FROM effect_type_ids',
@@ -236,7 +224,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
   for (const effect of staticEffects) {
     const tileId = isVillageEffect(effect) ? effect.tileId : null;
     effectsToInsert.push([
-      effectIds.get(effect.id)!,
+      effectIds[effect.id],
       effect.value,
       effectTypeIds.get(effect.type)!,
       effectScopeIds.get(effect.scope)!,
@@ -272,17 +260,11 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     ]);
   }
 
-  const wheatProductionEffectId = effectIds.get('wheatProduction')!;
   const baseTypeId = effectTypeIds.get('base')!;
   const villageScopeId = effectScopeIds.get('village')!;
   const buildingSourceId = effectSourceIds.get('building')!;
   const troopsSourceId = effectSourceIds.get('troops')!;
   const oasisSourceId = effectSourceIds.get('oasis')!;
-  const warehouseCapacityEffectId = effectIds.get('warehouseCapacity')!;
-  const granaryCapacityEffectId = effectIds.get('granaryCapacity')!;
-  const woodProductionEffectId = effectIds.get('woodProduction')!;
-  const clayProductionEffectId = effectIds.get('clayProduction')!;
-  const ironProductionEffectId = effectIds.get('ironProduction')!;
 
   database.exec({
     sql: `
@@ -373,7 +355,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
       $base_type_id: baseTypeId,
       $building_source_id: buildingSourceId,
       $village_scope_id: villageScopeId,
-      $wheat_production_effect_id: wheatProductionEffectId,
+      $wheat_production_effect_id: effectIds.wheatProduction,
     },
   });
 
@@ -401,7 +383,7 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
       $base_type_id: baseTypeId,
       $village_scope_id: villageScopeId,
       $troops_source_id: troopsSourceId,
-      $wheat_production_effect_id: wheatProductionEffectId,
+      $wheat_production_effect_id: effectIds.wheatProduction,
     },
   });
 
@@ -510,14 +492,14 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
     `,
     bind: {
       $base_type_id: baseTypeId,
-      $clay_production_effect_id: clayProductionEffectId,
-      $granary_capacity_effect_id: granaryCapacityEffectId,
-      $iron_production_effect_id: ironProductionEffectId,
+      $clay_production_effect_id: effectIds.clayProduction,
+      $granary_capacity_effect_id: effectIds.granaryCapacity,
+      $iron_production_effect_id: effectIds.ironProduction,
       $village_scope_id: villageScopeId,
       $oasis_source_id: oasisSourceId,
-      $warehouse_capacity_effect_id: warehouseCapacityEffectId,
-      $wheat_production_effect_id: wheatProductionEffectId,
-      $wood_production_effect_id: woodProductionEffectId,
+      $warehouse_capacity_effect_id: effectIds.warehouseCapacity,
+      $wheat_production_effect_id: effectIds.wheatProduction,
+      $wood_production_effect_id: effectIds.woodProduction,
     },
   });
 

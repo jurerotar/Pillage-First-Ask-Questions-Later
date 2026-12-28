@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { formatNumber } from '@pillage-first/utils/format';
 import { SectionContent } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { useCulturePointsProgress } from 'app/(game)/(village-slug)/hooks/use-culture-points-progress';
 import { Text } from 'app/components/text';
 import { Progress } from 'app/components/ui/progress';
+import { useIntl } from 'app/hooks/use-intl';
 
 export const CulturePoints = () => {
+  const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const {
     culturePoints,

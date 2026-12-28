@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useMeetsBuildingRequirements } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
 import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';
 import { useHeroAdventures } from 'app/(game)/(village-slug)/hooks/use-hero-adventures';
 
@@ -10,6 +11,7 @@ export const useAdventuresActionsErrorBag = () => {
   const { available } = useHeroAdventures();
   const { hero, isHeroAlive } = useHero();
   const { currentVillage } = useCurrentVillage();
+  const hasRallyPoint = useMeetsBuildingRequirements([['RALLY_POINT', 1]]);
 
   const errorBag: ReactNode[] = [];
   const movement =
@@ -48,6 +50,12 @@ export const useAdventuresActionsErrorBag = () => {
   ) {
     errorBag.push(
       t('Hero must be positioned in its home village to start adventures'),
+    );
+  }
+
+  if (hero.villageId === currentVillage.id && !hasRallyPoint) {
+    errorBag.push(
+      t('Build a Rally Point before sending your hero on an adventure.'),
     );
   }
 

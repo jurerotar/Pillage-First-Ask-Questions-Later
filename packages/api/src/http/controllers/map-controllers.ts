@@ -7,6 +7,7 @@ import {
 } from '@pillage-first/types/dtos/map';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { calculateGridLayout } from '@pillage-first/utils/map';
+import { getServer } from '../../cache/server-cache';
 import {
   deleteMapMarkerQuery,
   insertMapMarkerQuery,
@@ -15,8 +16,6 @@ import {
   selectTileOasisBonusesQuery,
   selectTileTroopsQuery,
 } from '../../queries/map-queries';
-import { selectServerMapSizeQuery } from '../../queries/server-queries';
-import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import {
   mapMarker,
@@ -114,10 +113,7 @@ export const getTiles = createController('/tiles', {
     schema: getTilesJsonSchema,
   })!;
 
-  const mapSize = database.selectValue({
-    sql: selectServerMapSizeQuery,
-    schema: numberSchema,
-  })!;
+  const { mapSize } = getServer(database).configuration;
 
   const { totalTiles } = calculateGridLayout(mapSize);
 

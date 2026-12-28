@@ -59,12 +59,16 @@ describe('format utils', () => {
 
   describe(formatNumber, () => {
     test('should return NaN for non-integer numbers', () => {
-      expect(formatNumber(1.5)).toBe('NaN');
+      expect(formatNumber(1.5, 'en-US')).toBe('NaN');
     });
 
-    test('should format integer numbers using toLocaleString', () => {
-      expect(formatNumber(1000)).toBe((1000).toLocaleString());
-      expect(formatNumber(0)).toBe('0');
+    test('should group thousands with commas in US English', () => {
+      expect(formatNumber(1000, 'en-US')).toBe('1,000');
+      expect(formatNumber(0, 'en-US')).toBe('0');
+    });
+
+    test('should group thousands with periods in German', () => {
+      expect(formatNumber(1000, 'de-DE')).toBe('1.000');
     });
   });
 });

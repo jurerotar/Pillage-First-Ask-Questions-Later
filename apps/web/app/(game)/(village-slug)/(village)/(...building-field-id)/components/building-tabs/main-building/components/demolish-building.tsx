@@ -15,8 +15,10 @@ import {
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { MainBuildingDemolitionTable } from 'app/(game)/(village-slug)/components/main-building-demolition-table';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useMeetsBuildingRequirements } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
 import { usePreferences } from 'app/(game)/(village-slug)/hooks/use-preferences';
 import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
@@ -36,11 +38,9 @@ export const DemolishBuilding = () => {
   const { t } = useTranslation();
   const { currentVillage } = useCurrentVillage();
   const { preferences } = usePreferences();
-
-  const canDemolishBuildings =
-    (currentVillage.buildingFields.find(
-      ({ buildingId }) => buildingId === 'MAIN_BUILDING',
-    )?.level ?? 0) >= 10;
+  const canDemolishBuildings = useMeetsBuildingRequirements([
+    ['MAIN_BUILDING', 10],
+  ]);
 
   const demolishableBuildings = currentVillage.buildingFields.filter(
     ({ level }) => level > 0,
@@ -179,20 +179,18 @@ export const DemolishBuilding = () => {
   return (
     <Section>
       <SectionContent>
-        <InformationPopover
-          ariaLabel={t('Demolish buildings')}
-          className="right-0"
-        >
-          <Text>
-            {t(
-              'With a level 10 {{mainBuilding}} you are able to downgrade or demolish a building. You cannot downgrade or demolish buildings which are currently being upgraded.',
-              {
-                mainBuilding: t('BUILDINGS.MAIN_BUILDING.NAME'),
-              },
-            )}
-          </Text>
-        </InformationPopover>
-        <Text as="h2">{t('Demolish buildings')}</Text>
+        <SectionHeader title={<Text as="h2">{t('Demolish buildings')}</Text>}>
+          <InformationPopover ariaLabel={t('Demolish buildings')}>
+            <Text>
+              {t(
+                'With a level 10 {{mainBuilding}} you are able to downgrade or demolish a building. You cannot downgrade or demolish buildings which are currently being upgraded.',
+                {
+                  mainBuilding: t('BUILDINGS.MAIN_BUILDING.NAME'),
+                },
+              )}
+            </Text>
+          </InformationPopover>
+        </SectionHeader>
       </SectionContent>
       <SectionContent>
         <MainBuildingDemolitionTable />

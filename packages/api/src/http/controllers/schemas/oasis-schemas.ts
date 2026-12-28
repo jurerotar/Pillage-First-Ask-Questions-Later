@@ -6,7 +6,6 @@ import { nullableVillageIdSchema } from '@pillage-first/types/models/village';
 import { numberSchema } from '../../../utils/zod/primitive-schemas';
 
 export const oasisPopulationRowSchema = z.strictObject({
-  seed: z.string(),
   resource: resourceSchema,
   clearCount: z.number(),
 });
