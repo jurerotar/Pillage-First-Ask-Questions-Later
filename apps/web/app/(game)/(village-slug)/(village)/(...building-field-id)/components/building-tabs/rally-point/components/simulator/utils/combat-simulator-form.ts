@@ -5,6 +5,7 @@ import {
 } from '@pillage-first/game-assets/utils/hero';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
 import { getUnitByTribeAndTier } from '@pillage-first/game-assets/utils/units';
+import type { CombatRequestDto } from '@pillage-first/types/dtos/combat';
 import type {
   CombatCatapultTarget,
   CombatHeroStats,
@@ -22,10 +23,6 @@ import {
   getCatapultTargetBuildingIds,
   getCatapultTargetCount,
 } from '@pillage-first/utils/game/combat';
-
-type CombatSimulatorRequest = CombatInput & {
-  playerRole: 'attacker' | 'defender';
-};
 
 export type CombatSimulatorHeroItemSlot = Extract<
   HeroItemSlot,
@@ -84,7 +81,7 @@ export type CombatSimulatorFormDefender = Omit<
 };
 
 export type CombatSimulatorFormState = Omit<
-  CombatSimulatorRequest,
+  CombatRequestDto,
   'attacker' | 'defender' | 'catapultTargets'
 > & {
   attacker: WithHeroFormValues<CombatInput['attacker']>;
@@ -188,7 +185,7 @@ const getParticipantHeroStats = ({
 
 export const toCombatSimulatorRequest = (
   state: CombatSimulatorFormState,
-): CombatSimulatorRequest => ({
+): CombatRequestDto => ({
   combatMode: state.combatMode,
   playerRole: state.playerRole,
   catapultTargets: getSimulatorCatapultSetup(state).targets,

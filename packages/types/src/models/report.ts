@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { battleReportBattleDtoSchema } from '../dtos/battle-report';
+import { battleSideSchema } from './battle';
 import { buildingIdSchema } from './building';
 import { coordinatesSchema } from './coordinates';
 import { resourceBundleSchema } from './resource';
@@ -51,8 +52,6 @@ export const reportOutcomeSchema = z.enum([
 ]);
 
 export const reportTagSchema = z.enum(['read', 'archived']);
-
-export const reportSideSchema = z.enum(['attacker', 'defender']);
 
 export const baseReportSchema = z.strictObject({
   id: z.int(),
@@ -213,7 +212,7 @@ export const scoutingReportSchema = z.strictObject({
   summary: scoutingReportSummarySchema,
   scouting: z.strictObject({
     id: z.int(),
-    perspective: reportSideSchema,
+    perspective: battleSideSchema,
     successful: z.boolean(),
     target: z.enum(['resources', 'defensiveStructures']),
     attacker: scoutingAttackerTroopsSchema,

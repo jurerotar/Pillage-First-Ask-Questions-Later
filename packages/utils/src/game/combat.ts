@@ -7,6 +7,7 @@ import {
   isSmithyUpgradeableUnit,
 } from '@pillage-first/game-assets/utils/units';
 import type {
+  BattleSide,
   BattleStatistics,
   BattleUnit,
 } from '@pillage-first/types/models/battle';
@@ -256,7 +257,7 @@ const calculateImprovedStrength = (
 
 export const calculateScoutStrength = (
   troops: readonly FightingTroop[],
-  side: 'attacker' | 'defender',
+  side: BattleSide,
 ) => {
   const baseValue = side === 'attacker' ? 35 : 20;
 
@@ -274,7 +275,7 @@ export const calculateScoutStrength = (
 export const calculateTroopStrength = (
   troops: readonly FightingTroop[],
   hero: CombatHeroStats | null,
-  side: 'attacker' | 'defender',
+  side: BattleSide,
 ) => {
   let infantry = 0;
   let cavalry = 0;

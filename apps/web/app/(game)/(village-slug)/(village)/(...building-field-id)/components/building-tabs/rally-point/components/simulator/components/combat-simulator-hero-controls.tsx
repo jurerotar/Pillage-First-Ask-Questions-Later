@@ -10,6 +10,7 @@ import {
   GiShield,
 } from 'react-icons/gi';
 import { items } from '@pillage-first/game-assets/items';
+import type { BattleSide } from '@pillage-first/types/models/battle';
 import type { CombatTroop } from '@pillage-first/types/models/combat';
 import type {
   HeroEquipmentItem,
@@ -252,7 +253,7 @@ export const CombatSimulatorHeroStatsControlsRow = ({
   heroStats,
   onHeroStatsChange,
 }: {
-  participantRole: 'attacker' | 'defender';
+  participantRole: BattleSide;
   troops: CombatTroop[];
   onTroopsChange: (troops: CombatTroop[]) => void;
   heroStats: CombatSimulatorHeroFormValues;

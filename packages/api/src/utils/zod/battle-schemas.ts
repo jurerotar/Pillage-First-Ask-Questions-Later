@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { battleParticipantRoleSchema } from '@pillage-first/types/models/battle';
 import { combatHeroStatsSchema } from '@pillage-first/types/models/combat';
 import { scoutingReportSchema } from '@pillage-first/types/models/report';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
@@ -11,7 +12,7 @@ import { coercedBooleanSchema, numberSchema } from './primitive-schemas';
 export const combatParticipantRowSchema = z.strictObject({
   tribe: tribeSchema,
   improvement: numberSchema,
-  role: z.enum(['attacker', 'defender', 'reinforcement']),
+  role: battleParticipantRoleSchema,
   tile_id: tileIdSchema,
   player_id: villageSchema.shape.playerId.nullable(),
   unit_id: unitIdSchema.nullable(),

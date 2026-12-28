@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { battleSideSchema } from '../models/battle';
 import {
   type CombatParticipant,
   combatInputSchema,
@@ -6,8 +7,6 @@ import {
   combatResultSchema,
 } from '../models/combat';
 import { battleReportSchema } from '../models/report';
-
-const playerRoleSchema = z.enum(['attacker', 'defender']);
 
 // Leave room for weighted totals such as the combined recruitment cost.
 const maxSimulatorTroopsPerSide = 1_000_000_000;
@@ -21,7 +20,7 @@ const countTroops = ({ troops }: CombatParticipant) => {
 };
 
 export const combatRequestDtoSchema = combatInputSchema
-  .safeExtend({ playerRole: playerRoleSchema })
+  .safeExtend({ playerRole: battleSideSchema })
   .superRefine(({ attacker, defender }, ctx) => {
     let defenderCount = countTroops(defender);
 
@@ -48,8 +47,9 @@ export const combatRequestDtoSchema = combatInputSchema
 export const combatDtoSchema = z.strictObject({
   ...battleReportSchema.pick({ type: true }).shape,
   combatMode: combatModeSchema,
-  playerRole: playerRoleSchema,
+  playerRole: battleSideSchema,
   battle: combatResultSchema,
 });
 
+export type CombatRequestDto = z.infer<typeof combatRequestDtoSchema>;
 export type CombatDto = z.infer<typeof combatDtoSchema>;

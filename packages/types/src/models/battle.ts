@@ -6,6 +6,14 @@ import { tileIdSchema } from './tile';
 import { tribeSchema } from './tribe';
 import { natureUnitIdSchema, unitIdSchema } from './unit';
 
+export const battleSideSchema = z.enum(['attacker', 'defender']);
+export type BattleSide = z.infer<typeof battleSideSchema>;
+export const battleParticipantRoleSchema = z.enum([
+  ...battleSideSchema.options,
+  'reinforcement',
+]);
+export type BattleParticipantRole = z.infer<typeof battleParticipantRoleSchema>;
+
 export const battleStatisticsSchema = z.strictObject({
   points: z.int().nonnegative(),
   supplyBefore: z.int().nonnegative(),
@@ -24,14 +32,17 @@ export const battleUnitSchema = z.strictObject({
   amountConsumed: z.int().nonnegative(),
 });
 
+const battleItemSchema = z.strictObject({
+  itemId: z.int().positive(),
+  amount: z.int().positive(),
+});
+
 export const battleHeroOutcomeSchema = z.strictObject({
   heroId: z.int().positive(),
   healthBefore: z.int().min(1).max(100),
   healthAfter: z.int().min(0).max(100),
   experienceGained: z.int().nonnegative(),
-  consumables: z.array(
-    z.strictObject({ itemId: z.int().positive(), amount: z.int().positive() }),
-  ),
+  consumables: z.array(battleItemSchema),
 });
 
 export const battleRescuedUnitSchema = z.strictObject({
@@ -48,10 +59,7 @@ export const battleCapturedAnimalSchema = z.strictObject({
   amount: z.int().positive(),
 });
 
-export const battleStolenItemSchema = z.strictObject({
-  itemId: z.int().positive(),
-  amount: z.int().positive(),
-});
+export const battleStolenItemSchema = battleItemSchema;
 
 export const villageConquestFailureReasonSchema = z.enum([
   'no-surviving-administrator',

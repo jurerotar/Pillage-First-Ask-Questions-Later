@@ -4,7 +4,7 @@ import {
   battleSchema,
   battleTroopsSchema,
 } from './battle';
-import { buildingIdSchema } from './building';
+import { catapultTargetSchema } from './game-event';
 import { tribeSchema } from './tribe';
 import { unitIdSchema } from './unit';
 
@@ -13,7 +13,7 @@ export const combatModeSchema = z.enum(['attack', 'raid']);
 const improvementLevelSchema = z.int().min(0).max(20);
 
 const combatCatapultTargetSchema = z.strictObject({
-  buildingId: z.union([buildingIdSchema, z.literal('random')]),
+  buildingId: catapultTargetSchema,
   level: z.int().min(1).max(100),
 });
 

@@ -12,7 +12,10 @@ import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
 import { sortTroops } from '@pillage-first/game-assets/utils/troops';
 import type { CombatDto } from '@pillage-first/types/dtos/combat';
 import type { ReportDto as ReportType } from '@pillage-first/types/dtos/report';
-import type { BattleStatistics } from '@pillage-first/types/models/battle';
+import type {
+  BattleParticipantRole,
+  BattleStatistics,
+} from '@pillage-first/types/models/battle';
 import { calculateBattleUnitCasualties } from '@pillage-first/utils/game/combat';
 import { ItemTooltip } from 'app/(game)/(village-slug)/(hero)/components/item-tooltip';
 import { getReportSubject } from 'app/(game)/(village-slug)/(reports)/utils/report-subject';
@@ -75,14 +78,10 @@ const ReportContext = createContext<ReportContextState>(
   {} as ReportContextState,
 );
 
-type ReportProps = {
-  report: ReportType | CombatDto;
-};
-
 export const Report = ({
   report,
   children,
-}: PropsWithChildren<ReportProps>) => {
+}: PropsWithChildren<ReportContextState>) => {
   const value = useMemo(
     () => ({
       report,
@@ -138,7 +137,7 @@ type BattleTableParticipant = {
 type BattleParticipantTableProps = {
   participant: BattleTableParticipant;
   // It cannot be named "role" because it overlaps with native HTML attribute
-  participantRole: 'attacker' | 'defender' | 'reinforcement';
+  participantRole: BattleParticipantRole;
 };
 
 type ReportItemProps = {

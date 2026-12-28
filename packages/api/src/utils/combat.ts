@@ -1,5 +1,9 @@
 import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import type {
+  BattleParticipantRole,
+  BattleSide,
+} from '@pillage-first/types/models/battle';
+import type {
   CombatInput,
   CombatParticipant,
   CombatResult,
@@ -59,10 +63,7 @@ export const getCombatParticipants = (
     schema: combatParticipantRowSchema,
   });
 
-  const groups = new Map<
-    'attacker' | 'defender' | number,
-    MovementParticipant
-  >();
+  const groups = new Map<BattleSide | number, MovementParticipant>();
 
   for (const row of rows) {
     const key = row.role === 'reinforcement' ? row.tile_id : row.role;
@@ -208,7 +209,7 @@ export const applyCombatOutcome = (
   target: 'oasis' | 'village',
 ) => {
   const applyParticipant = (
-    role: 'attacker' | 'defender' | 'reinforcement',
+    role: BattleParticipantRole,
     { tileId, ownerId }: MovementParticipant,
     { units, hero }: CombatResult['attacker'],
   ) => {
