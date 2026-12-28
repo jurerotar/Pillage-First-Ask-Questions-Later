@@ -1,14 +1,21 @@
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { use } from 'react';
-import type { Village } from '@pillage-first/types/models/village';
+import type { FarmListDto } from '@pillage-first/types/dtos/farm-list';
 import { farmListsCacheKey } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
+import type {
+  ApiPathParams,
+  ApiRequestBody,
+} from 'app/(game)/providers/utils/typed-api-client';
 import { invalidateQueries } from 'app/utils/react-query';
 
-type CreateFarmListArgs = {
-  name: string;
-  villageId: Village['id'];
-};
+type CreateFarmListArgs = Pick<FarmListDto, 'name' | 'villageId'>;
+type UpdateFarmListArgs = Pick<FarmListDto, 'id'> &
+  ApiRequestBody<'patch', '/farm-lists/:farmListId'>;
+type FarmListTile = ApiPathParams<
+  'delete',
+  '/farm-lists/:farmListId/tiles/:tileId'
+>;
 
 export const useFarmLists = () => {
   const { apiClient } = use(ApiContext);
@@ -37,7 +44,7 @@ export const useFarmLists = () => {
   });
 
   const { mutate: deleteFarmList } = useMutation({
-    mutationFn: async (farmListId: number) => {
+    mutationFn: async (farmListId: FarmListDto['id']) => {
       await apiClient.delete('/farm-lists/:farmListId', {
         path: {
           farmListId,
@@ -50,15 +57,7 @@ export const useFarmLists = () => {
   });
 
   const { mutate: updateFarmList } = useMutation({
-    mutationFn: async ({
-      id,
-      name,
-      villageId,
-    }: {
-      id: number;
-      name?: string;
-      villageId?: number;
-    }) => {
+    mutationFn: async ({ id, name, villageId }: UpdateFarmListArgs) => {
       await apiClient.patch('/farm-lists/:farmListId', {
         path: {
           farmListId: id,
@@ -72,7 +71,7 @@ export const useFarmLists = () => {
   });
 
   const { mutate: renameFarmList } = useMutation({
-    mutationFn: async ({ id, name }: { id: number; name: string }) => {
+    mutationFn: async ({ id, name }: Pick<FarmListDto, 'id' | 'name'>) => {
       await apiClient.patch('/farm-lists/:farmListId', {
         path: {
           farmListId: id,
@@ -85,7 +84,7 @@ export const useFarmLists = () => {
     },
   });
 
-  const getFarmList = async (farmListId: number) => {
+  const getFarmList = async (farmListId: FarmListDto['id']) => {
     const { data } = await apiClient.get('/farm-lists/:farmListId', {
       path: {
         farmListId,
@@ -95,13 +94,7 @@ export const useFarmLists = () => {
   };
 
   const { mutate: addTileToFarmList } = useMutation({
-    mutationFn: async ({
-      farmListId,
-      tileId,
-    }: {
-      farmListId: number;
-      tileId: number;
-    }) => {
+    mutationFn: async ({ farmListId, tileId }: FarmListTile) => {
       await apiClient.post('/farm-lists/:farmListId/tiles', {
         path: {
           farmListId,
@@ -115,13 +108,7 @@ export const useFarmLists = () => {
   });
 
   const { mutate: removeTileFromFarmList } = useMutation({
-    mutationFn: async ({
-      farmListId,
-      tileId,
-    }: {
-      farmListId: number;
-      tileId: number;
-    }) => {
+    mutationFn: async ({ farmListId, tileId }: FarmListTile) => {
       await apiClient.delete('/farm-lists/:farmListId/tiles/:tileId', {
         path: {
           farmListId,

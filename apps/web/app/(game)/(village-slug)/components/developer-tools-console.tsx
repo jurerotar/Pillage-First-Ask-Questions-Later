@@ -10,7 +10,10 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
-import { useDeveloperActions } from 'app/(game)/(village-slug)/hooks/use-developer-actions';
+import {
+  resourceAdjustmentAmounts,
+  useDeveloperActions,
+} from 'app/(game)/(village-slug)/hooks/use-developer-actions';
 import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-developer-settings';
 import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';
 import { useHeroAdventures } from 'app/(game)/(village-slug)/hooks/use-hero-adventures';
@@ -44,7 +47,6 @@ type DevToolsConsoleProps = {
 };
 
 const RESOURCES: Resource[] = ['wood', 'clay', 'iron', 'wheat'];
-const AMOUNTS: (100 | 1000 | 10_000)[] = [100, 1000, 10_000];
 
 const STANDALONE_SETTINGS = [
   'isInstantUnitTravelEnabled',
@@ -87,7 +89,7 @@ export const DeveloperToolsConsole = ({
 
   const handleUpdateResource = (
     resource: Resource,
-    amount: 100 | 1000 | 10_000,
+    amount: (typeof resourceAdjustmentAmounts)[number],
     direction: 'add' | 'subtract',
   ) => {
     updateVillageResources({
@@ -420,7 +422,7 @@ export const DeveloperToolsConsole = ({
                       </div>
                       <div className="space-y-2">
                         <div className="flex gap-2">
-                          {AMOUNTS.map((amountToSpawn) => (
+                          {resourceAdjustmentAmounts.map((amountToSpawn) => (
                             <Button
                               key={`${resource}-add-${amountToSpawn}`}
                               size="sm"
@@ -443,7 +445,7 @@ export const DeveloperToolsConsole = ({
                           ))}
                         </div>
                         <div className="flex gap-2">
-                          {AMOUNTS.map((amountToRemove) => (
+                          {resourceAdjustmentAmounts.map((amountToRemove) => (
                             <Button
                               key={`${resource}-subtract-${amountToRemove}`}
                               size="sm"

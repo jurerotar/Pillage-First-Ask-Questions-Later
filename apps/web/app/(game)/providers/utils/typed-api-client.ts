@@ -1,7 +1,7 @@
 import type { ApiRoutesByMethod } from '@pillage-first/api/api-route-types';
 import type { Fetcher } from 'app/(game)/providers/utils/worker-fetch';
 
-type HttpMethod = 'get' | 'post' | 'patch' | 'delete' | 'query';
+type HttpMethod = keyof ApiRoutesByMethod;
 
 type PathForMethod<TMethod extends HttpMethod> = Extract<
   keyof ApiRoutesByMethod[TMethod],
@@ -50,6 +50,15 @@ type ResponseFor<TRoute> =
   OperationFor<TRoute> extends { response: infer TResponse }
     ? TResponse
     : never;
+
+export type ApiRequestBody<
+  M extends HttpMethod,
+  P extends PathForMethod<M>,
+> = BodyFor<RouteFor<P, M>>;
+export type ApiPathParams<
+  M extends HttpMethod,
+  P extends PathForMethod<M>,
+> = PathParamsFor<RouteFor<P, M>>;
 
 type HasPathParams<TRoute> = TRoute extends {
   operation: { requestParams: { path: unknown } };

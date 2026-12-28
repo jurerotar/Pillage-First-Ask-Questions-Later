@@ -8,6 +8,8 @@ export const farmListDtoSchema = z.strictObject({
   targetCount: z.number(),
 });
 
+export type FarmListDto = z.infer<typeof farmListDtoSchema>;
+
 export const farmListDetailsDtoSchema = z.strictObject({
   ...farmListDtoSchema.shape,
   tileIds: z.array(tileIdSchema),

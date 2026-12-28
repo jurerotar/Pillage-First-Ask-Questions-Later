@@ -10,13 +10,10 @@ import {
 } from 'app/(game)/constants/query-keys';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
+import type { ApiRequestBody } from 'app/(game)/providers/utils/typed-api-client';
 import { invalidateQueries } from 'app/utils/react-query';
 
-type SellHeroItemArgs = {
-  itemId: number;
-  amount: number;
-  mode: 'instant' | 'auction';
-};
+type SellHeroItemArgs = ApiRequestBody<'post', '/me/hero/auctions/sell'>;
 
 export const useHeroAuctionBuyListings = () => {
   const { apiClient } = use(ApiContext);

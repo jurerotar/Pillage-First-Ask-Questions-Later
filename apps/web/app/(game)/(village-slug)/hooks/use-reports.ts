@@ -3,7 +3,6 @@ import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import type { ReportScope } from '@pillage-first/types/dtos/report';
-import type { BaseReport, ReportTag } from '@pillage-first/types/models/report';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import {
   reportListingsCacheKey,
@@ -12,6 +11,7 @@ import {
 } from 'app/(game)/constants/query-keys';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { ApiContext } from 'app/(game)/providers/api-context';
+import type { ApiRequestBody } from 'app/(game)/providers/utils/typed-api-client';
 import { invalidateQueries } from 'app/utils/react-query';
 
 export const useReports = (scope: ReportScope = 'global') => {
@@ -41,10 +41,7 @@ export const useReports = (scope: ReportScope = 'global') => {
   const { mutate: updateReports } = useMutation<
     void,
     Error,
-    {
-      reportIds: BaseReport['id'][];
-      tags: Partial<Record<ReportTag, boolean>>;
-    }
+    ApiRequestBody<'patch', '/reports'>
   >({
     mutationFn: async (body) => {
       await apiClient.patch('/reports', { body });
@@ -60,7 +57,7 @@ export const useReports = (scope: ReportScope = 'global') => {
   const { mutate: deleteReports } = useMutation<
     void,
     Error,
-    { reportIds: BaseReport['id'][] }
+    { reportIds: ApiRequestBody<'delete', '/reports'> }
   >({
     mutationFn: async ({ reportIds }) => {
       await apiClient.delete('/reports', {

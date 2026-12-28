@@ -6,7 +6,6 @@ import type {
   ScoutingTarget,
   TroopMovementEventType,
 } from '@pillage-first/types/models/game-event';
-import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { Village } from '@pillage-first/types/models/village';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import {
@@ -17,6 +16,7 @@ import {
   villageUnitCountCacheKey,
 } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
+import type { ApiRequestBody } from 'app/(game)/providers/utils/typed-api-client';
 import { invalidateQueries } from 'app/utils/react-query';
 
 type SendTroopsEventType = Exclude<
@@ -36,17 +36,14 @@ type SendTroopsArgs = TroopMission & {
   catapultTargets?: CatapultTarget[];
 };
 
-type RelocateReinforcementsArgs = {
-  sourceTileId: number;
-  troops: TroopAmounts;
-};
-
-type ReturnSentReinforcementsArgs = {
-  stationedTileId: number;
-  troops: TroopAmounts;
-};
-
-type RelocateSentReinforcementsArgs = ReturnSentReinforcementsArgs;
+type ReinforcementArgs = ApiRequestBody<
+  'post',
+  '/tiles/:tileId/relocate-reinforcements'
+>;
+type SentReinforcementArgs = ApiRequestBody<
+  'post',
+  '/tiles/:tileId/return-sent-reinforcements'
+>;
 
 export const useVillageTroops = () => {
   const { apiClient } = use(ApiContext);
@@ -113,10 +110,7 @@ export const useVillageTroops = () => {
   });
 
   const { mutate: relocateReinforcements } = useMutation({
-    mutationFn: async ({
-      sourceTileId,
-      troops,
-    }: RelocateReinforcementsArgs) => {
+    mutationFn: async ({ sourceTileId, troops }: ReinforcementArgs) => {
       await apiClient.post('/tiles/:tileId/relocate-reinforcements', {
         path: {
           tileId: currentVillage.tileId,
@@ -137,10 +131,7 @@ export const useVillageTroops = () => {
   });
 
   const { mutate: returnReinforcements } = useMutation({
-    mutationFn: async ({
-      sourceTileId,
-      troops,
-    }: RelocateReinforcementsArgs) => {
+    mutationFn: async ({ sourceTileId, troops }: ReinforcementArgs) => {
       await apiClient.post('/tiles/:tileId/return-reinforcements', {
         path: {
           tileId: currentVillage.tileId,
@@ -162,10 +153,7 @@ export const useVillageTroops = () => {
   });
 
   const { mutate: returnSentReinforcements } = useMutation({
-    mutationFn: async ({
-      stationedTileId,
-      troops,
-    }: ReturnSentReinforcementsArgs) => {
+    mutationFn: async ({ stationedTileId, troops }: SentReinforcementArgs) => {
       await apiClient.post('/tiles/:tileId/return-sent-reinforcements', {
         path: {
           tileId: currentVillage.tileId,
@@ -187,10 +175,7 @@ export const useVillageTroops = () => {
   });
 
   const { mutate: relocateSentReinforcements } = useMutation({
-    mutationFn: async ({
-      stationedTileId,
-      troops,
-    }: RelocateSentReinforcementsArgs) => {
+    mutationFn: async ({ stationedTileId, troops }: SentReinforcementArgs) => {
       await apiClient.post('/tiles/:tileId/relocate-sent-reinforcements', {
         path: {
           tileId: currentVillage.tileId,

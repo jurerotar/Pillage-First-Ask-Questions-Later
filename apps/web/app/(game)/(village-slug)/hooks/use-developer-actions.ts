@@ -1,8 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
 import { use } from 'react';
-import type { DeveloperSettings } from '@pillage-first/types/models/developer-settings';
-import type { HeroItem } from '@pillage-first/types/models/hero-item';
-import type { Resource } from '@pillage-first/types/models/resource';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';
 import { VillageSlugContext } from 'app/(game)/(village-slug)/providers/village-slug-context';
@@ -19,27 +16,33 @@ import {
   villageTroopsCacheKey,
 } from 'app/(game)/constants/query-keys';
 import { ApiContext } from 'app/(game)/providers/api-context';
+import type {
+  ApiPathParams,
+  ApiRequestBody,
+} from 'app/(game)/providers/utils/typed-api-client';
 import { invalidateQueries } from 'app/utils/react-query';
 
-type UpdateDeveloperSettingArgs = {
-  developerSettingName: keyof DeveloperSettings;
-  value: DeveloperSettings[keyof DeveloperSettings];
-};
-
-type UpdateVillageResourcesArgs = {
-  villageId: number;
-  resource: Resource;
-  amount: 100 | 1000 | 10_000;
-  direction: 'add' | 'subtract';
-};
-
-type SpawnHeroItemArgs = {
-  itemId: HeroItem['id'];
-  amount: number;
-};
-
-type AdjustLoyaltyArgs = { amount: number };
-type AdjustCulturePointsArgs = { amount: -10_000 | -1000 | 1000 | 10_000 };
+type SettingsPath = '/developer-settings/:developerSettingName';
+type UpdateDeveloperSettingArgs = ApiPathParams<'patch', SettingsPath> &
+  ApiRequestBody<'patch', SettingsPath>;
+export const resourceAdjustmentAmounts = [100, 1000, 10_000] as const;
+type ResourcesPath = '/developer/villages/:villageId/resources';
+type UpdateVillageResourcesArgs = ApiPathParams<'patch', ResourcesPath> &
+  ApiRequestBody<'patch', ResourcesPath> & {
+    amount: (typeof resourceAdjustmentAmounts)[number];
+  };
+type SpawnHeroItemArgs = ApiRequestBody<
+  'patch',
+  '/developer/heroes/:heroId/spawn-item'
+>;
+type AdjustLoyaltyArgs = ApiRequestBody<
+  'patch',
+  '/developer/tiles/:tileId/loyalty'
+>;
+type AdjustCulturePointsArgs = ApiRequestBody<
+  'patch',
+  '/developer/me/culture-points'
+>;
 
 export const useDeveloperActions = () => {
   const { apiClient } = use(ApiContext);
