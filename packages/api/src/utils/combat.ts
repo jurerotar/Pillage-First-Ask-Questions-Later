@@ -161,10 +161,10 @@ const getCombatDefenses = (database: DbFacade, event: OffensiveMovement) => {
 export const getCombatContext = (
   database: DbFacade,
   event: OffensiveMovement,
+  defenses = getCombatDefenses(database, event),
 ) => {
   const participants = getCombatParticipants(database, event);
   const { attacker, defender, reinforcements } = participants;
-  const defenses = getCombatDefenses(database, event);
 
   const heroes = new Map<number, BattleHeroState>();
 

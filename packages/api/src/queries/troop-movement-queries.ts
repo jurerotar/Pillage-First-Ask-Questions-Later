@@ -70,7 +70,16 @@ export const selectCombatDefensesQuery = `
   FROM villages v
   JOIN building_fields bf ON bf.village_id = v.id
   JOIN building_ids bi ON bi.id = bf.building_id
-  WHERE v.tile_id = $tile_id AND bf.field_id >= 19 AND bf.level > 0;
+  WHERE v.tile_id = $tile_id AND bf.field_id >= 19 AND bf.level > 0
+`;
+
+export const selectRaidTargetQuery = `
+  SELECT v.id AS villageId, 'village' AS kind, defenses.*
+  FROM villages v CROSS JOIN (${selectCombatDefensesQuery}) defenses
+  WHERE v.tile_id = $tile_id
+  UNION ALL
+  SELECT village_id, 'oasis', 0, 0, 0, 0 FROM oasis WHERE tile_id = $tile_id
+  LIMIT 1;
 `;
 
 export const selectCombatHeroQuery = `

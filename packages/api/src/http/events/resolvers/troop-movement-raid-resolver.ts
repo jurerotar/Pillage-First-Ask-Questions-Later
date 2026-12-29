@@ -2,7 +2,10 @@ import { z } from 'zod';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { resolveCombatWithDefence } from '../../../combat-engine';
-import { selectMovementTargetExistsQuery } from '../../../queries/troop-movement-queries';
+import {
+  selectMovementTargetExistsQuery,
+  selectRaidTargetQuery,
+} from '../../../queries/troop-movement-queries';
 import {
   applyCombatOutcome,
   getCombatContext,
@@ -22,10 +25,11 @@ import {
   validateTroopDeparture,
 } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
+import { combatDefensesSchema } from '../../../utils/zod/battle-schemas';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver } from '../resolver';
 
-const raidTargetSchema = z.object({
+const raidTargetSchema = combatDefensesSchema.extend({
   villageId: villageSchema.shape.id.nullable(),
   kind: z.enum(['village', 'oasis']),
 });
@@ -70,13 +74,8 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
     }
 
     const target = database.selectObject({
-      sql: `
-        SELECT id AS villageId, 'village' AS kind FROM villages WHERE tile_id = $tile
-        UNION ALL
-        SELECT village_id, 'oasis' FROM oasis WHERE tile_id = $tile
-        LIMIT 1
-      `,
-      bind: { $tile: event.targetTileId },
+      sql: selectRaidTargetQuery,
+      bind: { $tile_id: event.targetTileId },
       schema: raidTargetSchema,
     });
 
@@ -84,22 +83,23 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
       return returnTroopsOnArrival(database, createEvents, event);
     }
 
-    const context = getCombatContext(database, event);
+    const { villageId: targetVillageId, kind, ...defenses } = target;
+    const context = getCombatContext(database, event, defenses);
 
     const combat = resolveCombatWithDefence(context.input);
     const { battle } = combat;
 
     if (
-      target.kind === 'village' &&
-      target.villageId !== null &&
+      kind === 'village' &&
+      targetVillageId !== null &&
       context.input.defender.tribe === 'gauls'
     ) {
-      capturePrisoners(database, event, target.villageId, battle);
+      capturePrisoners(database, event, targetVillageId, battle);
     }
 
     const { villageId, resolvesAt, originTileId, targetTileId } = event;
     const { survivors, attacker, defender, reinforcements } =
-      applyCombatOutcome(database, event, context, combat, target.kind);
+      applyCombatOutcome(database, event, context, combat, kind);
 
     const { totalCarryCapacity, ...outcome } = battle.outcome;
 
@@ -150,16 +150,16 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
         siegeResults: battle.siegeResults,
         outcome: `attacker${getLossOutcome(attacker.units)}`,
       },
-      target.villageId === null
+      targetVillageId === null
         ? undefined
         : {
-            villageId: target.villageId,
+            villageId: targetVillageId,
             outcome: `defender${getLossOutcome(defenders)}`,
           },
     );
 
     if (
-      target.kind === 'oasis' &&
+      kind === 'oasis' &&
       !defenders.some(({ amountAfter }) => amountAfter > 0)
     ) {
       scheduleOasisRepopulationIfEligible(
@@ -174,7 +174,7 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
     createReturnMovement(database, createEvents, event, survivors, loot);
 
     return {
-      affectedVillageIds: [villageId, target.villageId],
+      affectedVillageIds: [villageId, targetVillageId],
       affectedTileIds: [
         originTileId,
         targetTileId,
