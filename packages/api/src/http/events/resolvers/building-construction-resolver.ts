@@ -1,9 +1,11 @@
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import {
+  assessBuildingAffordability,
   assessBuildingConstructionRequirements,
   createBuildingPlaceholder,
   isBuildingQueueFull,
 } from '../../../utils/buildings';
+import { recordConstructionCancellation } from '../../../utils/scheduled-building-upgrades';
 import { getVillageTileId } from '../../../utils/village';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
@@ -20,6 +22,26 @@ const resolveBuildingConstruction: Resolver<
     startsAt,
   } = args;
 
+  const result = {
+    affectedVillageIds: [villageId],
+    affectedTileIds: [getVillageTileId(database, villageId)],
+  };
+
+  const { canAfford, missingResources } = assessBuildingAffordability(
+    database,
+    args,
+    startsAt,
+  );
+
+  if (!canAfford) {
+    recordConstructionCancellation(database, args, startsAt, {
+      type: 'missing-resources',
+      missingResources,
+    });
+
+    return result;
+  }
+
   createBuildingPlaceholder(database, villageId, buildingFieldId, buildingId);
 
   createEvents<'buildingLevelChange'>(database, {
@@ -32,16 +54,13 @@ const resolveBuildingConstruction: Resolver<
     type: 'buildingLevelChange',
   });
 
-  return {
-    affectedVillageIds: [villageId],
-    affectedTileIds: [getVillageTileId(database, villageId)],
-  };
+  return result;
 };
 
 export const buildingConstructionResolver =
   defineEventResolver<'buildingConstruction'>(
     (database, event) => ({
-      validate: () => {
+      validate: (now) => {
         const { villageId, buildingFieldId, buildingId } = event;
 
         if (isBuildingQueueFull(database, villageId, buildingFieldId)) {
@@ -80,6 +99,12 @@ export const buildingConstructionResolver =
 
         if (!canBuild) {
           return ['Building requirements are not met'];
+        }
+
+        // The cost is charged by the follow-up level change event, so it has to
+        // be checked here for the request itself to be rejected.
+        if (!assessBuildingAffordability(database, event, now).canAfford) {
+          return ['Not enough resources'];
         }
 
         return [];

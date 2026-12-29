@@ -6,10 +6,7 @@ import {
   baseEventRowSchema,
   mapEventRowToTypedEvent,
 } from '../../utils/zod/event-schemas';
-import {
-  areWorkerNotificationsEnabled,
-  postWorkerMessage,
-} from '../../worker/notification-port';
+import { postWorkerMessage } from '../../worker/notification-port';
 import { getEventResolver } from './resolver-registry';
 
 export const resolveEvent = (
@@ -17,7 +14,7 @@ export const resolveEvent = (
   eventId: GameEvent['id'],
   notify:
     | ((event: EventApiNotificationEvent) => void)
-    | null = areWorkerNotificationsEnabled() ? postWorkerMessage : null,
+    | null = postWorkerMessage,
 ): void => {
   const eventRow = database.selectObject({
     sql: `

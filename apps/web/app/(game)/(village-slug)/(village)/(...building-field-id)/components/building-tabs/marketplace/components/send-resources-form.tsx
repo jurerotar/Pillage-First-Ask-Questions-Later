@@ -90,12 +90,12 @@ export const SendResourcesFormContent = ({
                 <FormItem className="flex max-w-48 w-full flex-col gap-2">
                   <div className="flex items-center justify-between gap-4">
                     <FormLabel>{t('Repeat')}</FormLabel>
-                    <Text className="text-sm font-medium">
+                    <span className="text-sm font-medium">
                       {formatNumber(field.value)}x
-                    </Text>
+                    </span>
                   </div>
                   <FormControl>
-                    <div className="flex gap-2">
+                    <div className="flex h-9 items-center gap-2">
                       <Slider
                         min={1}
                         max={5}

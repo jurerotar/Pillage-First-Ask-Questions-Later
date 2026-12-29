@@ -52,6 +52,7 @@ export const Slider = (props: SliderProps) => {
         <SliderPrimitive.Control
           className={clsx(
             'relative flex w-full items-center touch-none data-[orientation=vertical]:h-full data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col',
+            'any-pointer-coarse:data-[orientation=horizontal]:min-h-[44px] any-pointer-coarse:data-[orientation=vertical]:min-w-[44px]',
             // Reserve half a thumb at each end without Base UI's edge ResizeObserver.
             thumbAlignment === 'center' &&
               'data-[orientation=horizontal]:mx-2 data-[orientation=vertical]:my-2',

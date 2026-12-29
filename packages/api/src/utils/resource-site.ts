@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  type ResourceBundle,
   type Resources,
   resourcesSchema,
 } from '@pillage-first/types/models/resource';
@@ -39,6 +40,28 @@ const resourceSiteStateSchema = z.strictObject({
   effects: resourceEffectsJsonSchema,
   last_updated_at: villageSchema.shape.lastUpdatedAt,
 });
+
+export const assessResourceCost = (
+  {
+    currentWood,
+    currentClay,
+    currentIron,
+    currentWheat,
+  }: CalculateResourceSiteResourcesAtReturn,
+  [wood, clay, iron, wheat]: ResourceBundle,
+) => {
+  const missingResources: ResourceBundle = [
+    Math.max(0, wood - currentWood),
+    Math.max(0, clay - currentClay),
+    Math.max(0, iron - currentIron),
+    Math.max(0, wheat - currentWheat),
+  ];
+
+  return {
+    canAfford: missingResources.every((amount) => amount === 0),
+    missingResources,
+  };
+};
 
 export const calculateResourceSiteResourcesAt = (
   database: DbFacade,
