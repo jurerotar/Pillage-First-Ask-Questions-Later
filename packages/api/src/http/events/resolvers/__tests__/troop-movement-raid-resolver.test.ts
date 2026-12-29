@@ -473,6 +473,56 @@ test('raid losses reduce both armies and limit loot to surviving troops', async 
   ).toBe(0);
 });
 
+test('a raid removes defeated reinforcements and charges remaining upkeep to the host', async () => {
+  using database = await prepareTestDatabase();
+
+  const host = getTestVillage(database);
+  const source = createTestVillage(database, 'Reinforcements');
+  const origin = createTestVillage(database, 'Raiders', {
+    resourceSite: { updatedAt: 5000 },
+  });
+
+  clearDefenders(database, host.tileId);
+  setTestIdleTroops(database, 'PHALANX', 10, host.tileId);
+
+  database.exec({
+    sql: `
+      INSERT INTO troops (tile_id, source_tile_id, unit_id, amount)
+      SELECT $host, $source, id, 1 FROM unit_ids WHERE unit = 'PHALANX'
+    `,
+    bind: { $host: host.tileId, $source: source.tileId },
+  });
+
+  const upkeep = getTroopWheatProductionEffectValue(database, host.id);
+
+  raidMovementResolver.resolve(
+    database,
+    createTroopMovementRaidEventMock({
+      villageId: origin.id,
+      originTileId: origin.tileId,
+      targetTileId: host.tileId,
+      startsAt: 5000,
+      duration: 500,
+      troops: { LEGIONNAIRE: 20 },
+    }),
+    createEvents,
+  );
+
+  const survivors = database.selectObjects({
+    sql: 'SELECT source_tile_id, amount FROM troops WHERE tile_id = $host',
+    bind: { $host: host.tileId },
+    schema: z.object({ source_tile_id: z.number(), amount: z.number() }),
+  });
+
+  expect(survivors).toHaveLength(1);
+  expect(survivors[0].source_tile_id).toBe(host.tileId);
+  expect(survivors[0].amount).toBeLessThan(10);
+
+  expect(getTroopWheatProductionEffectValue(database, host.id)).toBe(
+    upkeep - (11 - survivors[0].amount),
+  );
+});
+
 test('raids accumulate enemy casualties for overall and per-unit kill quests', async () => {
   using database = await prepareTestDatabase();
 

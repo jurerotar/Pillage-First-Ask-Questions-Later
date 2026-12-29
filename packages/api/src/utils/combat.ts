@@ -267,6 +267,8 @@ export const applyCombatOutcome = (
   }: ReturnType<typeof resolveCombatWithDefence>,
   target: 'oasis' | 'village',
 ) => {
+  let villageUpkeep = 0;
+
   const applyParticipant = (
     role: 'attacker' | 'defender' | 'reinforcement',
     { tileId, ownerId }: MovementParticipant,
@@ -280,11 +282,11 @@ export const applyCombatOutcome = (
 
     // Only reinforcements stationed in a village eat at the destination.
     const upkeep = calculateTotalUnitWheatConsumption(casualties);
-    const upkeepTileId =
-      role === 'reinforcement' && target === 'village' ? targetTileId : tileId;
 
-    if (upkeep > 0 && !(role === 'defender' && target === 'oasis')) {
-      removeTroopWheatConsumption(database, upkeepTileId, upkeep, resolvesAt);
+    if (role !== 'attacker' && target === 'village') {
+      villageUpkeep += upkeep;
+    } else if (role !== 'defender' && upkeep > 0) {
+      removeTroopWheatConsumption(database, tileId, upkeep, resolvesAt);
     }
 
     const report = {
@@ -324,6 +326,15 @@ export const applyCombatOutcome = (
         group,
       ).report,
   );
+
+  if (villageUpkeep > 0) {
+    removeTroopWheatConsumption(
+      database,
+      targetTileId,
+      villageUpkeep,
+      resolvesAt,
+    );
+  }
 
   const defenders = [defendingParty.report, ...reinforcements];
 
