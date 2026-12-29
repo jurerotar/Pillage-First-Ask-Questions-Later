@@ -22,6 +22,8 @@ export const troopTargetRowSchema = z.strictObject({
 export const oasisOccupationTargetRowSchema = z.strictObject({
   isOasis: coercedBooleanSchema,
   ownerVillageId: nullableVillageIdSchema,
+  ownerTileId: tileIdSchema.nullable(),
+  playerId: villageSchema.shape.playerId,
   isOwnOasis: coercedBooleanSchema,
   originTileId: tileIdSchema,
   inRange: coercedBooleanSchema,

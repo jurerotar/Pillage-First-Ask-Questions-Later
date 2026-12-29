@@ -363,6 +363,8 @@ export const selectOasisOccupationTargetQuery = `
   SELECT
     EXISTS (SELECT 1 FROM oasis WHERE tile_id = target.id) AS isOasis,
     owner.id AS ownerVillageId,
+    owner.tile_id AS ownerTileId,
+    origin.player_id AS playerId,
     owner.player_id IS origin.player_id AS isOwnOasis,
     origin.tile_id AS originTileId,
     ABS(target.x - home.x) <= 3 AND ABS(target.y - home.y) <= 3 AS inRange

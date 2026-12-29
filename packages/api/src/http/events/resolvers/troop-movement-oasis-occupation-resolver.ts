@@ -61,7 +61,7 @@ export const oasisOccupationMovementResolver =
       const { survivors, reinforcementTileIds, cleared } = fightForOasis(
         database,
         event,
-        target.ownerVillageId,
+        target,
       );
 
       if (cleared) {

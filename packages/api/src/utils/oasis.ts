@@ -69,8 +69,32 @@ export const occupyOasisForVillage = (
     return { previousOwnerVillageId };
   }
 
-  if (previousOwnerVillageId !== null) {
-    updateResourceSiteResourcesAt(db, previousOwnerTileId!, timestamp);
+  applyOasisOccupation(db, villageId, oasisTileId, timestamp, {
+    playerId,
+    originTileId: villageTileId,
+    ownerTileId: previousOwnerTileId,
+  });
+
+  return { previousOwnerVillageId };
+};
+
+export const applyOasisOccupation = (
+  db: DbFacade,
+  villageId: number,
+  oasisTileId: number,
+  timestamp: number,
+  {
+    playerId,
+    originTileId: villageTileId,
+    ownerTileId: previousOwnerTileId,
+  }: {
+    playerId: number;
+    originTileId: number;
+    ownerTileId: number | null;
+  },
+) => {
+  if (previousOwnerTileId !== null) {
+    updateResourceSiteResourcesAt(db, previousOwnerTileId, timestamp);
 
     db.exec({
       sql: deleteOasisEffectsByTileIdQuery,
@@ -116,8 +140,6 @@ export const occupyOasisForVillage = (
     sql: 'DELETE FROM troops WHERE tile_id = $tile AND source_tile_id = $tile',
     bind: { $tile: oasisTileId },
   });
-
-  return { previousOwnerVillageId };
 };
 
 export const returnOasisReinforcements = (

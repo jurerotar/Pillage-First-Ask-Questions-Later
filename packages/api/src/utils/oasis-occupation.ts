@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import { calculateOasisLoyaltyReduction } from '@pillage-first/game-assets/utils/loyalty';
 import type { CombatResult } from '@pillage-first/types/models/combat';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
@@ -9,7 +10,7 @@ import {
 } from '../queries/troop-movement-queries';
 import { applyCombatOutcome, getCombatContext, getLossOutcome } from './combat';
 import { adjustLoyalty } from './loyalty';
-import { occupyOasisForVillage } from './oasis';
+import { applyOasisOccupation } from './oasis';
 import { insertBattleReports } from './report';
 import {
   oasisOccupationSlotsRowSchema,
@@ -79,10 +80,12 @@ const getOccupationSlots = (
 export const hasFreeOasisSlot = (database: DbFacade, villageId: number) =>
   getOccupationSlots(database, villageId, null).hasFreeSlot;
 
+type OccupationTarget = z.infer<typeof oasisOccupationTargetRowSchema>;
+
 const resolveConquest = (
   database: DbFacade,
   { villageId, targetTileId, resolvesAt }: OccupationEvent,
-  ownerVillageId: number | null,
+  target: OccupationTarget,
   { attacker, defender }: CombatResult,
 ) => {
   const unchanged = { loyaltyBefore: null, loyaltyAfter: null };
@@ -103,7 +106,7 @@ const resolveConquest = (
   const { hasFreeSlot, ownerHoldings } = getOccupationSlots(
     database,
     villageId,
-    ownerVillageId,
+    target.ownerVillageId,
   );
 
   if (!hasFreeSlot) {
@@ -118,7 +121,7 @@ const resolveConquest = (
     return { ...loyalty, failureReason: 'loyalty-not-zero' as const };
   }
 
-  occupyOasisForVillage(database, villageId, targetTileId, resolvesAt);
+  applyOasisOccupation(database, villageId, targetTileId, resolvesAt, target);
 
   return { ...loyalty, failureReason: null };
 };
@@ -177,13 +180,14 @@ const reportOasisOccupation = (
 export const fightForOasis = (
   database: DbFacade,
   event: OccupationEvent,
-  ownerVillageId: number | null,
+  target: OccupationTarget,
 ) => {
+  const { ownerVillageId } = target;
   const context = getCombatContext(database, event);
   const combat = resolveCombatWithDefence(context.input);
   const { battle } = combat;
   const result = applyCombatOutcome(database, event, context, combat, 'oasis');
-  const conquest = resolveConquest(database, event, ownerVillageId, battle);
+  const conquest = resolveConquest(database, event, target, battle);
 
   reportOasisOccupation(
     database,
