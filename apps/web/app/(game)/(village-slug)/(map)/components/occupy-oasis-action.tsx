@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { OasisTile } from '@pillage-first/types/models/tile';
-import { useOccupiableOasisInRange } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/heros-mansion/hooks/use-occupiable-oasis-in-range';
 import { useVillageBuilding } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
 import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/troops/use-village-troops';
+import { useOccupiableOasisInRange } from 'app/(game)/(village-slug)/hooks/use-occupiable-oasis-in-range';
 import { buttonVariants } from 'app/components/ui/cvas/button-cva';
 import { DisabledTileAction } from './disabled-tile-action';
 

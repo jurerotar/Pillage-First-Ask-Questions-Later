@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { assessUnitResearchReadiness } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/academy/utils/unit-research-requirements';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-unit-research';
 import {
   UnitCard,
   UnitCost,
   UnitOverview,
   UnitRequirements,
   UnitResearch,
-} from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/unit-production-buildings/components/unit-card';
+} from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card';
+import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-unit-research';
+import { assessUnitResearchReadiness } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/utils/unit-research-requirements';
 import { AcademyResearchTable } from 'app/(game)/(village-slug)/components/academy-research-table';
 import {
   Section,

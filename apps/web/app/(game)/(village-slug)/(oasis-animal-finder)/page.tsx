@@ -17,7 +17,6 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useVillageBuilding } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
-import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { buildOasisSimulatorUrl } from 'app/(game)/(village-slug)/utils/combat-simulator-params';
 import { InformationPopover } from 'app/(game)/components/information-popover';
@@ -59,6 +58,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { usePagination } from 'app/hooks/use-pagination';
 
 const animalFilterSchema = z.strictObject({
   animal: natureUnitIdSchema,

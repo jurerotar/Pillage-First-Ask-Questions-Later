@@ -10,11 +10,11 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useVillageTroopMovementStats } from 'app/(game)/(village-slug)/hooks/troops/use-village-troop-movement-stats';
 import { useVillageTroopMovements } from 'app/(game)/(village-slug)/hooks/troops/use-village-troop-movements';
-import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Pagination } from 'app/components/ui/pagination';
+import { usePagination } from 'app/hooks/use-pagination';
 
 export const RallyPointTroopMovements = () => {
   const { t } = useTranslation();

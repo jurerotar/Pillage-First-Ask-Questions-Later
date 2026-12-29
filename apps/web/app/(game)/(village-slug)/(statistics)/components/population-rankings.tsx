@@ -8,7 +8,6 @@ import {
   Section,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useMe } from 'app/(game)/(village-slug)/hooks/use-me';
-import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
@@ -21,6 +20,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { usePagination } from 'app/hooks/use-pagination';
 
 // TODO: Consider whether this should be customizable through preferences
 const RESULTS_PER_PAGE = 20;

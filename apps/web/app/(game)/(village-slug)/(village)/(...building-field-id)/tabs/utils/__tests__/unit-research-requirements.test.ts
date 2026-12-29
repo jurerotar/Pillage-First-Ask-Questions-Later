@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { villageMock } from '@pillage-first/mocks/village';
 import type { Village } from '@pillage-first/types/models/village';
-import { assessUnitResearchReadiness } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/academy/utils/unit-research-requirements';
+import { assessUnitResearchReadiness } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/utils/unit-research-requirements';
 
 // TODO: Add more tests here
 describe('unit-research-requirements', () => {

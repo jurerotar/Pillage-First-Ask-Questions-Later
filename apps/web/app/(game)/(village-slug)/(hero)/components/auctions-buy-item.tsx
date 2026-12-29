@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
 import { AuctionFilters } from 'app/(game)/(village-slug)/(hero)/components/auction-filters';
 import { AuctionPrice } from 'app/(game)/(village-slug)/(hero)/components/auction-price';
-import { ItemTooltip } from 'app/(game)/(village-slug)/(hero)/components/item-tooltip';
 import {
   getAuctionWearableOwnershipStatus,
   isAuctionItemVisible,
@@ -16,9 +15,9 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
+import { ItemTooltip } from 'app/(game)/(village-slug)/components/item-tooltip';
 import { useHeroInventory } from 'app/(game)/(village-slug)/hooks/hero/use-hero-inventory';
 import { useHeroLoadout } from 'app/(game)/(village-slug)/hooks/hero/use-hero-loadout';
-import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
@@ -34,6 +33,7 @@ import {
   TableRow,
 } from 'app/components/ui/table';
 import { useIntl } from 'app/hooks/use-intl';
+import { usePagination } from 'app/hooks/use-pagination';
 
 // t('owned')
 // t('better-owned')

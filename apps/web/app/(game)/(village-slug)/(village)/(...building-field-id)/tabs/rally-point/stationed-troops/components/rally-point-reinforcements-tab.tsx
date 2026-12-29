@@ -5,7 +5,6 @@ import { TbMapPinDown } from 'react-icons/tb';
 import { useSearchParams } from 'react-router';
 import { sortTroops } from '@pillage-first/game-assets/utils/troops';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
-import { usePlayerVillages } from 'app/(game)/(village-slug)/(players)/(...player-slug)/hooks/use-player-villages';
 import { RelocateTroopsModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/stationed-troops/components/relocate-troops-modal';
 import { ReturnReinforcementsModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/stationed-troops/components/return-reinforcements-modal';
 import {
@@ -14,7 +13,7 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/troops/use-village-troops';
-import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
+import { usePlayerVillages } from 'app/(game)/(village-slug)/hooks/use-player-villages';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
@@ -29,6 +28,7 @@ import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { Pagination } from 'app/components/ui/pagination';
 import { useDialog } from 'app/hooks/use-dialog';
+import { usePagination } from 'app/hooks/use-pagination';
 
 type ReinforcementDialogData = {
   tileId: number;

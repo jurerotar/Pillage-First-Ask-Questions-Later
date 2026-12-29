@@ -25,7 +25,7 @@ import {
   TableRow,
 } from 'app/components/ui/table';
 import { CookieContext } from 'app/providers/cookie-context';
-import { getReportSubject } from '../utils/report-subject';
+import { getReportSubject } from '../../utils/report-subject';
 import { ReportsListActions } from './reports-list-actions';
 
 const formatReportTimestamp = (

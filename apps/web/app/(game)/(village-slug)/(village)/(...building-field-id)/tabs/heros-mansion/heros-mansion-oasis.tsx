@@ -2,12 +2,12 @@ import { useTranslation } from 'react-i18next';
 import { LuEllipsis } from 'react-icons/lu';
 import { Link } from 'react-router';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import { useOccupiableOasisInRange } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/heros-mansion/hooks/use-occupiable-oasis-in-range';
 import {
   OverflowContainer,
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
+import { useOccupiableOasisInRange } from 'app/(game)/(village-slug)/hooks/use-occupiable-oasis-in-range';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';

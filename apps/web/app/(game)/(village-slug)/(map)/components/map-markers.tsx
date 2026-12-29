@@ -4,7 +4,6 @@ import { LuList, LuTrash2 } from 'react-icons/lu';
 import { Link } from 'react-router';
 import { useMapMarkers } from 'app/(game)/(village-slug)/(map)/hooks/use-map-markers';
 import { useMap } from 'app/(game)/(village-slug)/hooks/use-map';
-import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { Icon } from 'app/components/icon';
 import { Button } from 'app/components/ui/button';
 import {
@@ -16,6 +15,7 @@ import {
   DialogTrigger,
 } from 'app/components/ui/dialog';
 import { Pagination } from 'app/components/ui/pagination';
+import { usePagination } from 'app/hooks/use-pagination';
 
 export const MapMarkers = () => {
   const { t } = useTranslation();

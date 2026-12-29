@@ -14,10 +14,10 @@ import type { CombatDto } from '@pillage-first/types/dtos/combat';
 import type { ReportDto as ReportType } from '@pillage-first/types/dtos/report';
 import type { BattleStatistics } from '@pillage-first/types/models/battle';
 import { calculateBattleUnitCasualties } from '@pillage-first/utils/game/combat';
-import { ItemTooltip } from 'app/(game)/(village-slug)/(hero)/components/item-tooltip';
-import { getReportSubject } from 'app/(game)/(village-slug)/(reports)/utils/report-subject';
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
+import { ItemTooltip } from 'app/(game)/(village-slug)/components/item-tooltip';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
+import { getReportSubject } from 'app/(game)/(village-slug)/utils/report-subject';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import {

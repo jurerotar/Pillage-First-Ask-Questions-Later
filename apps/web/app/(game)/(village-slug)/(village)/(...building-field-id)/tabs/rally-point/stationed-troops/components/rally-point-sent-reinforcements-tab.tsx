@@ -12,7 +12,6 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/troops/use-village-troops';
-import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
@@ -27,6 +26,7 @@ import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { Pagination } from 'app/components/ui/pagination';
 import { useDialog } from 'app/hooks/use-dialog';
+import { usePagination } from 'app/hooks/use-pagination';
 
 type ReinforcementDialogData = {
   tileId: number;

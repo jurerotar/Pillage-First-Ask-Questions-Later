@@ -19,7 +19,6 @@ import {
 } from 'app/(game)/(village-slug)/(quests)/utils/quests';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useQuests } from 'app/(game)/(village-slug)/hooks/quests/use-quests';
-import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { CurrentVillageComputedEffectsContext } from 'app/(game)/(village-slug)/providers/current-village-computed-effects-context';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
@@ -29,6 +28,7 @@ import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
 import { Pagination } from 'app/components/ui/pagination';
 import { useIntl } from 'app/hooks/use-intl';
+import { usePagination } from 'app/hooks/use-pagination';
 
 const overflow = (stored: number, capacity: number, amount: number) => {
   return Math.max(0, amount - Math.max(0, capacity - Math.floor(stored)));

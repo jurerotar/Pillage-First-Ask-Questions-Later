@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { TroopTrainingBuildingId } from '@pillage-first/types/models/building';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-unit-research';
-import { useUnits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-units';
 import {
   troopTrainingBuildingConfigMap,
   UnitAttributes,
@@ -14,7 +12,9 @@ import {
   UnitOwnedTroops,
   UnitRecruitment,
   UnitRequirements,
-} from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/unit-production-buildings/components/unit-card';
+} from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card';
+import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-unit-research';
+import { useUnits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-units';
 import {
   Section,
   SectionContent,
