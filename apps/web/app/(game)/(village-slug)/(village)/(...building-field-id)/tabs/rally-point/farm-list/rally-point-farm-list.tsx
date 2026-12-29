@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { FaPen } from 'react-icons/fa6';
 import { LuTrash } from 'react-icons/lu';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import { CreateFarmListModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/farm-list/create-farm-list-modal';
-import { EditFarmListModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/farm-list/edit-farm-list-modal';
-import { useFarmLists } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/hooks/use-farm-lists';
+import { CreateFarmListModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/farm-list/components/create-farm-list-modal';
+import { EditFarmListModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/farm-list/components/edit-farm-list-modal';
+import { useFarmLists } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/farm-list/hooks/use-farm-lists';
 import {
   Section,
   SectionContent,

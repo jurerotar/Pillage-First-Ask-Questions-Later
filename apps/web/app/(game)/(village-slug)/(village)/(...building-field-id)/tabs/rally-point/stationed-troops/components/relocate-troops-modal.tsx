@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { Troop } from '@pillage-first/types/models/troop';
-import { useTroopSelectionForm } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/stationed-troops/hooks/use-troop-selection-form';
+import { useTroopSelectionForm } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/stationed-troops/hooks/use-troop-selection-form';
 import { TroopSelectionForm } from 'app/(game)/(village-slug)/features/send-troops/components/troop-selection-form';
 import type { BaseTroopFormValues } from 'app/(game)/(village-slug)/features/send-troops/utils/schema';
 import { getSelectedTroopAmounts } from 'app/(game)/(village-slug)/features/send-troops/utils/troop-form';

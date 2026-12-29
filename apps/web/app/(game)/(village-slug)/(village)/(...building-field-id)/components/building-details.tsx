@@ -78,28 +78,35 @@ const TrapperCages = lazyWithRetry(async () => ({
 }));
 
 const RallyPointTroopMovements = lazyWithRetry(async () => ({
-  default: (await import('../tabs/rally-point/rally-point-troop-movements'))
-    .RallyPointTroopMovements,
+  default: (
+    await import(
+      '../tabs/rally-point/troop-movements/rally-point-troop-movements'
+    )
+  ).RallyPointTroopMovements,
 }));
 
 const RallyPointSendTroops = lazyWithRetry(async () => ({
-  default: (await import('../tabs/rally-point/rally-point-send-troops'))
-    .RallyPointSendTroops,
+  default: (
+    await import('../tabs/rally-point/send-troops/rally-point-send-troops')
+  ).RallyPointSendTroops,
 }));
 
 const RallyPointFarmList = lazyWithRetry(async () => ({
-  default: (await import('../tabs/rally-point/rally-point-farm-list'))
+  default: (await import('../tabs/rally-point/farm-list/rally-point-farm-list'))
     .RallyPointFarmList,
 }));
 
 const RallyPointSimulator = lazyWithRetry(async () => ({
-  default: (await import('../tabs/rally-point/rally-point-simulator'))
+  default: (await import('../tabs/rally-point/simulator/rally-point-simulator'))
     .RallyPointSimulator,
 }));
 
 const RallyPointStationedTroops = lazyWithRetry(async () => ({
-  default: (await import('../tabs/rally-point/rally-point-stationed-troops'))
-    .RallyPointStationedTroops,
+  default: (
+    await import(
+      '../tabs/rally-point/stationed-troops/rally-point-stationed-troops'
+    )
+  ).RallyPointStationedTroops,
 }));
 
 const ResidenceLoyalty = lazyWithRetry(async () => ({

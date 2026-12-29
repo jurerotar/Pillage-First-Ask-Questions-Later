@@ -4,8 +4,10 @@ import { IoReturnUpForwardOutline } from 'react-icons/io5';
 import { TbMapPinDown } from 'react-icons/tb';
 import { useSearchParams } from 'react-router';
 import { sortTroops } from '@pillage-first/game-assets/utils/troops';
-import { RelocateTroopsModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/stationed-troops/relocate-troops-modal';
-import { ReturnReinforcementsModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/stationed-troops/return-reinforcements-modal';
+import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
+import { usePlayerVillages } from 'app/(game)/(village-slug)/(players)/(...player-slug)/hooks/use-player-villages';
+import { RelocateTroopsModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/stationed-troops/components/relocate-troops-modal';
+import { ReturnReinforcementsModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/stationed-troops/components/return-reinforcements-modal';
 import {
   Section,
   SectionContent,
@@ -32,12 +34,13 @@ type ReinforcementDialogData = {
   tileId: number;
 };
 
-export const RallyPointSentReinforcementsTab = () => {
+export const RallyPointReinforcementsTab = () => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const tribe = useTribe();
   const { currentVillage } = useCurrentVillage();
-  const { sentReinforcements } = useVillageTroops();
+  const { playerVillages } = usePlayerVillages(currentVillage.playerId);
+  const { villageTroops } = useVillageTroops();
   const {
     isOpen: isReturnModalOpen,
     openModal: openReturnModal,
@@ -51,76 +54,113 @@ export const RallyPointSentReinforcementsTab = () => {
     data: relocateModalData,
   } = useDialog<ReinforcementDialogData>();
 
-  const sentReinforcementEntries = useMemo(() => {
-    return sentReinforcements.map(
-      ({ canRelocate, targetType, village, troops }) => ({
-        targetType,
-        canRelocate,
-        village,
-        troops,
-        sortedTroops: sortTroops(tribe, troops),
-      }),
+  const reinforcements = useMemo(() => {
+    const villagesByTileId = new Map(
+      playerVillages.map((village) => [village.tileId, village] as const),
     );
-  }, [sentReinforcements, tribe]);
+    type VillageTroop = (typeof villageTroops)[number];
+    const troopsBySource = new Map<
+      VillageTroop['sourceTileId'],
+      VillageTroop[]
+    >();
+
+    for (const troop of villageTroops) {
+      if (troop.sourceTileId === currentVillage.tileId) {
+        continue;
+      }
+
+      const sourceTroops = troopsBySource.get(troop.sourceTileId) ?? [];
+      sourceTroops.push(troop);
+      troopsBySource.set(troop.sourceTileId, sourceTroops);
+    }
+
+    return [...troopsBySource.entries()].map(([sourceTileId, troops]) => {
+      const firstNonHeroTroop = troops.find(({ unitId }) => unitId !== 'HERO');
+      const sourceTileType = troops[0]?.sourceTileType ?? null;
+      const sourceTribe = firstNonHeroTroop
+        ? (() => {
+            const unitTribe = getUnitDefinition(firstNonHeroTroop.unitId).tribe;
+
+            return unitTribe === 'all' ? tribe : unitTribe;
+          })()
+        : tribe;
+
+      return {
+        sourceTileId,
+        sourceVillageName:
+          villagesByTileId.get(sourceTileId)?.name ?? t('Oasis'),
+        sourceTileType,
+        canRelocate: troops[0]?.canRelocate ?? false,
+        tribe: sourceTribe,
+        troops,
+        sortedTroops: sortTroops(sourceTribe, troops),
+      };
+    });
+  }, [currentVillage.tileId, playerVillages, t, tribe, villageTroops]);
 
   const page = Number.parseInt(
-    searchParams.get('sent-reinforcements-page') ?? '1',
+    searchParams.get('reinforcements-page') ?? '1',
     10,
   );
-  const pagination = usePagination(sentReinforcementEntries, 20, page);
+  const pagination = usePagination(reinforcements, 20, page);
 
   const handlePageChange = (newPage: number | ((prev: number) => number)) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       const nextPage = typeof newPage === 'function' ? newPage(page) : newPage;
-      next.set('sent-reinforcements-page', nextPage.toString());
+      next.set('reinforcements-page', nextPage.toString());
       return next;
     });
   };
 
-  const selectedReturnSentReinforcements = returnModalData?.tileId
-    ? (sentReinforcements.find(
-        ({ village }) => village.tileId === returnModalData?.tileId,
+  const selectedReturnSourceReinforcements = returnModalData?.tileId
+    ? (reinforcements.find(
+        ({ sourceTileId }) => sourceTileId === returnModalData?.tileId,
       ) ?? null)
     : null;
 
-  const selectedRelocateSentReinforcements = relocateModalData?.tileId
-    ? (sentReinforcementEntries.find(({ canRelocate, village }) => {
-        return canRelocate && village.tileId === relocateModalData?.tileId;
-      }) ?? null)
+  const selectedRelocateSourceReinforcements = relocateModalData?.tileId
+    ? (reinforcements.find(
+        ({ canRelocate, sourceTileId }) =>
+          canRelocate && sourceTileId === relocateModalData?.tileId,
+      ) ?? null)
     : null;
 
   return (
     <Section>
       <SectionContent>
-        <SectionHeader title={<Text as="h2">{t('Sent reinforcements')}</Text>}>
-          <InformationPopover ariaLabel={t('Sent reinforcements')}>
+        <SectionHeader title={<Text as="h2">{t('Reinforcements')}</Text>}>
+          <InformationPopover ariaLabel={t('Reinforcements')}>
             <Text>
               {t(
-                'These are your troops currently stationed as reinforcements in other villages.',
+                'These are reinforcements from other villages currently stationed here under your protection.',
               )}
             </Text>
           </InformationPopover>
         </SectionHeader>
       </SectionContent>
       <SectionContent>
-        {sentReinforcementEntries.length === 0 ? (
-          <Text>
-            {t('No reinforcements have been sent from this village.')}
-          </Text>
+        {reinforcements.length === 0 ? (
+          <Text>{t('No reinforcements stationed in this village.')}</Text>
         ) : (
           <>
             {pagination.currentPageItems.map(
-              ({ canRelocate, village, sortedTroops }) => (
+              ({
+                canRelocate,
+                sourceTileId,
+                sourceVillageName,
+                tribe,
+                sortedTroops,
+              }) => (
                 <UnitTable
-                  key={village.tileId}
+                  key={sourceTileId}
                   tribe={tribe}
                 >
                   <UnitTableTitle>
                     <div className="flex items-center justify-between gap-2">
                       <span>
-                        {t('Reinforcing {{villageName}}', {
-                          villageName: village.name,
+                        {t('Reinforcements from {{villageName}}', {
+                          villageName: sourceVillageName,
                         })}
                       </span>
                       <div className="flex gap-2">
@@ -128,11 +168,9 @@ export const RallyPointSentReinforcementsTab = () => {
                           variant="outline"
                           size="sm"
                           data-tooltip-id="general-tooltip"
-                          data-tooltip-content={t(
-                            'Return reinforcements to this village',
-                          )}
+                          data-tooltip-content={t('Return reinforcements')}
                           onClick={() =>
-                            openReturnModal({ tileId: village.tileId })
+                            openReturnModal({ tileId: sourceTileId })
                           }
                         >
                           <IoReturnUpForwardOutline className="size-4" />
@@ -142,9 +180,11 @@ export const RallyPointSentReinforcementsTab = () => {
                             variant="outline"
                             size="sm"
                             data-tooltip-id="general-tooltip"
-                            data-tooltip-content={t('Relocate reinforcements')}
+                            data-tooltip-content={t(
+                              'Convert reinforcements to relocated troops',
+                            )}
                             onClick={() =>
-                              openRelocateModal({ tileId: village.tileId })
+                              openRelocateModal({ tileId: sourceTileId })
                             }
                           >
                             <TbMapPinDown className="size-4" />
@@ -172,30 +212,25 @@ export const RallyPointSentReinforcementsTab = () => {
         )}
       </SectionContent>
 
-      {selectedReturnSentReinforcements && (
+      {selectedReturnSourceReinforcements && (
         <ReturnReinforcementsModal
           isOpen={isReturnModalOpen}
           onClose={closeReturnModal}
-          title={t('Return reinforcements to {{villageName}}', {
-            villageName: currentVillage.name,
-          })}
-          mode="outgoing"
-          tileId={selectedReturnSentReinforcements.village.tileId}
-          tribe={tribe}
-          troops={selectedReturnSentReinforcements.troops}
+          title={t('Return reinforcements')}
+          tribe={selectedReturnSourceReinforcements.tribe}
+          tileId={selectedReturnSourceReinforcements.sourceTileId}
+          troops={selectedReturnSourceReinforcements.troops}
         />
       )}
 
-      {selectedRelocateSentReinforcements && (
+      {selectedRelocateSourceReinforcements && (
         <RelocateTroopsModal
           isOpen={isRelocateModalOpen}
           onClose={closeRelocateModal}
-          title={t('Relocate reinforcements')}
-          mode="outgoing"
-          stationedVillageName={selectedRelocateSentReinforcements.village.name}
-          stationedTileId={selectedRelocateSentReinforcements.village.tileId}
-          tribe={tribe}
-          troops={selectedRelocateSentReinforcements.troops}
+          title={t('Convert reinforcements to relocated troops')}
+          tribe={selectedRelocateSourceReinforcements.tribe}
+          sourceTileId={selectedRelocateSourceReinforcements.sourceTileId}
+          troops={selectedRelocateSourceReinforcements.troops}
         />
       )}
     </Section>

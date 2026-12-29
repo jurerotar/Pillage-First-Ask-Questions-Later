@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-// import { AttackRaidForm } from 'app/(game)/(village-slug)/features/send-troops/attack-raid-form';
-import { FoundNewVillageForm } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/found-new-village-form';
-import { ReinforcementRelocationForm } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/reinforcement-relocation-form';
+// import { AttackRaidForm } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/send-troops/components/attack-raid-form';
+import { FoundNewVillageForm } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/send-troops/components/found-new-village-form';
+import { OasisOccupationForm } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/send-troops/components/oasis-occupation-form';
+import { ReinforcementRelocationForm } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/send-troops/components/reinforcement-relocation-form';
 import {
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
-import { OasisOccupationForm } from 'app/(game)/(village-slug)/features/send-troops/oasis-occupation-form';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';

@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import { RallyPointReinforcementsTab } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/stationed-troops/rally-point-reinforcements-tab';
-import { RallyPointSentReinforcementsTab } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/stationed-troops/rally-point-sent-reinforcements-tab';
-import { RallyPointStationedTroopsTab } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/stationed-troops/rally-point-stationed-troops-tab';
+import { RallyPointReinforcementsTab } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/stationed-troops/components/rally-point-reinforcements-tab';
+import { RallyPointSentReinforcementsTab } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/stationed-troops/components/rally-point-sent-reinforcements-tab';
+import { RallyPointStationedTroopsTab } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/stationed-troops/components/rally-point-stationed-troops-tab';
 import {
   Section,
   SectionContent,

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useFarmLists } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/hooks/use-farm-lists';
+import { useFarmLists } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/farm-list/hooks/use-farm-lists';
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
 import { Button } from 'app/components/ui/button';
 import {
@@ -30,7 +30,7 @@ import {
 import {
   type FarmListFormValues,
   farmListFormSchema,
-} from './farm-list-form-schema';
+} from '../utils/farm-list-form-schema';
 
 type EditFarmListModalProps = {
   isOpen: boolean;

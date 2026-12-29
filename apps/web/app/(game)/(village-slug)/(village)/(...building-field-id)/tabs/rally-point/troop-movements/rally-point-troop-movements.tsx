@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import { TroopMovementFilters } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/troop-movement-filters';
-import { TroopMovementTable } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/troop-movement-table';
-import { useTroopMovementFilters } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/hooks/use-troop-movement-filters';
+import { TroopMovementFilters } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/troop-movements/components/troop-movement-filters';
+import { TroopMovementTable } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/troop-movements/components/troop-movement-table';
+import { useTroopMovementFilters } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/troop-movements/hooks/use-troop-movement-filters';
 import {
   Section,
   SectionContent,

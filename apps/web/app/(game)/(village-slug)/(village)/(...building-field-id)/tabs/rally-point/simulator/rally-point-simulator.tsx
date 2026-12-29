@@ -1,12 +1,12 @@
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import { CombatSimulatorAttackerControlsRow } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/simulator/components/combat-simulator-attacker-controls-row';
-import { CombatSimulatorDefenderControlsRow } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/simulator/components/combat-simulator-defender-controls-row';
-import { CombatSimulatorReinforcementsControlsRows } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/simulator/components/combat-simulator-reinforcements-controls-rows';
-import { CombatSimulatorReport } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/simulator/components/combat-simulator-report';
-import { CombatSimulatorContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/simulator/providers/combat-simulator-context';
-import { CombatSimulatorProvider } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/components/simulator/providers/combat-simulator-provider';
+import { CombatSimulatorAttackerControlsRow } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/simulator/components/combat-simulator-attacker-controls-row';
+import { CombatSimulatorDefenderControlsRow } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/simulator/components/combat-simulator-defender-controls-row';
+import { CombatSimulatorReinforcementsControlsRows } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/simulator/components/combat-simulator-reinforcements-controls-rows';
+import { CombatSimulatorReport } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/simulator/components/combat-simulator-report';
+import { CombatSimulatorContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/simulator/providers/combat-simulator-context';
+import { CombatSimulatorProvider } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/simulator/providers/combat-simulator-provider';
 import {
   Section,
   SectionContent,

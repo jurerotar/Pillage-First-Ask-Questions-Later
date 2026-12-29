@@ -6,14 +6,14 @@ import {
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
+import { TroopMovementConfirmationModal } from 'app/(game)/(village-slug)/features/send-troops/components/confirmation-modal';
+import { TroopSelectionForm } from 'app/(game)/(village-slug)/features/send-troops/components/troop-selection-form';
+import { useTroopMovementForm } from 'app/(game)/(village-slug)/features/send-troops/hooks/use-troop-movement-form';
+import { baseTroopFormSchema } from 'app/(game)/(village-slug)/features/send-troops/utils/schema';
 import { usePreferences } from 'app/(game)/(village-slug)/hooks/use-preferences';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
-import { TroopMovementConfirmationModal } from './components/confirmation-modal';
-import { TroopSelectionForm } from './components/troop-selection-form';
-import { useTroopMovementForm } from './hooks/use-troop-movement-form';
-import { baseTroopFormSchema } from './utils/schema';
 
 const oasisOccupationFormSchema = baseTroopFormSchema;
 type OasisOccupationFormValues = z.infer<typeof oasisOccupationFormSchema>;
