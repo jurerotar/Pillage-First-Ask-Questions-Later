@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next';
 import type { VillageStorageResourceDto } from '@pillage-first/types/dtos/village';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
+import { useVillageStorage } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/storage/hooks/use-village-storage';
 import {
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { useCalculatedResource } from 'app/(game)/(village-slug)/hooks/use-calculated-resource';
-import { useVillageStorage } from 'app/(game)/(village-slug)/hooks/use-village-storage';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
