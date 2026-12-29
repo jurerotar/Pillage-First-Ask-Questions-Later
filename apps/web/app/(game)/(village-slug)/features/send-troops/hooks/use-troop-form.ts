@@ -10,7 +10,7 @@ import {
 import { useSearchParams } from 'react-router';
 import { z } from 'zod';
 import type { Unit } from '@pillage-first/types/models/unit';
-import { useValidateTroopMovement } from 'app/(game)/(village-slug)/components/send-troops/hooks/use-validate-troop-movement';
+import { useValidateTroopMovement } from 'app/(game)/(village-slug)/features/send-troops/hooks/use-validate-troop-movement';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';

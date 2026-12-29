@@ -12,7 +12,7 @@ import {
   calculateDistanceBetweenTiles,
   tileIdToCoordinates,
 } from '@pillage-first/utils/map';
-import { getSelectedTroopAmounts } from 'app/(game)/(village-slug)/components/send-troops/utils/troop-form';
+import { getSelectedTroopAmounts } from 'app/(game)/(village-slug)/features/send-troops/utils/troop-form';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useEffects } from 'app/(game)/(village-slug)/hooks/use-effects';
 import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';

@@ -25,17 +25,17 @@ import {
   TroopConfirmationFooter,
   TroopConfirmationHeader,
   TroopConfirmationUnitTable,
-} from 'app/(game)/(village-slug)/components/send-troops/components/confirmation-modal';
-import { UnitSelectionActions } from 'app/(game)/(village-slug)/components/send-troops/components/unit-selection-actions';
-import { UnitSelector } from 'app/(game)/(village-slug)/components/send-troops/components/unit-selector';
+} from 'app/(game)/(village-slug)/features/send-troops/components/confirmation-modal';
+import { UnitSelectionActions } from 'app/(game)/(village-slug)/features/send-troops/components/unit-selection-actions';
+import { UnitSelector } from 'app/(game)/(village-slug)/features/send-troops/components/unit-selector';
 import {
   troopFormChecks,
   unitSelectionSchema,
-} from 'app/(game)/(village-slug)/components/send-troops/utils/schema';
+} from 'app/(game)/(village-slug)/features/send-troops/utils/schema';
 import {
   createUnitSelections,
   getSelectedTroopAmounts,
-} from 'app/(game)/(village-slug)/components/send-troops/utils/troop-form';
+} from 'app/(game)/(village-slug)/features/send-troops/utils/troop-form';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useCreateEvent } from 'app/(game)/(village-slug)/hooks/use-create-event';
 import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-developer-settings';

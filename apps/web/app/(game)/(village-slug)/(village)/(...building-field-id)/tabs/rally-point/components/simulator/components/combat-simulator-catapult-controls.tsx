@@ -1,7 +1,7 @@
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
-import { CatapultTargetSelect } from 'app/(game)/(village-slug)/components/send-troops/components/catapult-target-select';
+import { CatapultTargetSelect } from 'app/(game)/(village-slug)/features/send-troops/components/catapult-target-select';
 import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
 import { Button } from 'app/components/ui/button';

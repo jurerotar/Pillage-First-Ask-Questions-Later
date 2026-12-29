@@ -2,11 +2,11 @@ import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { Troop } from '@pillage-first/types/models/troop';
-import type { BaseTroopFormValues } from 'app/(game)/(village-slug)/components/send-troops/utils/schema';
+import type { BaseTroopFormValues } from 'app/(game)/(village-slug)/features/send-troops/utils/schema';
 import {
   createTroopFormTargetFromTileId,
   createUnitSelections,
-} from 'app/(game)/(village-slug)/components/send-troops/utils/troop-form';
+} from 'app/(game)/(village-slug)/features/send-troops/utils/troop-form';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 
 type UseTroopSelectionFormOptions = {

@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import {
   AttackRaidFormContent,
   type AttackRaidFormContentProps,
-} from 'app/(game)/(village-slug)/components/send-troops/components/attack-raid-form-content';
+} from 'app/(game)/(village-slug)/features/send-troops/components/attack-raid-form-content';
 import { Dialog, DialogContent } from 'app/components/ui/dialog';
 import { SendTroopsModalSkeleton } from './send-troops-modal-skeleton';
 

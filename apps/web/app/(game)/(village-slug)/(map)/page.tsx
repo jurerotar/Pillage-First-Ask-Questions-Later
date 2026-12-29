@@ -41,8 +41,8 @@ import { useMapFilters } from 'app/(game)/(village-slug)/(map)/hooks/use-map-fil
 import { useMapMarkers } from 'app/(game)/(village-slug)/(map)/hooks/use-map-markers';
 import { MapContext } from 'app/(game)/(village-slug)/(map)/providers/map-context';
 import { MapProvider } from 'app/(game)/(village-slug)/(map)/providers/map-provider';
-import { defaultBattleTypes } from 'app/(game)/(village-slug)/components/send-troops/utils/attack-raid-form';
-import { defaultReinforcementActions } from 'app/(game)/(village-slug)/components/send-troops/utils/schema';
+import { defaultBattleTypes } from 'app/(game)/(village-slug)/features/send-troops/utils/attack-raid-form';
+import { defaultReinforcementActions } from 'app/(game)/(village-slug)/features/send-troops/utils/schema';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useMediaQuery } from 'app/(game)/(village-slug)/hooks/dom/use-media-query';
 import { useMap } from 'app/(game)/(village-slug)/hooks/use-map';

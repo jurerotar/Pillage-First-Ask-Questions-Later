@@ -6,13 +6,13 @@ import type {
   Tile,
 } from '@pillage-first/types/models/tile';
 import { AttackRaidModal } from 'app/(game)/(village-slug)/(map)/components/attack-raid-modal';
-import { TroopMovementConfirmationContent } from 'app/(game)/(village-slug)/components/send-troops/components/confirmation-modal';
-import { ReinforcementRelocationActionSelector } from 'app/(game)/(village-slug)/components/send-troops/components/reinforcement-relocation-action-selector';
-import { SendTroopsModalContent } from 'app/(game)/(village-slug)/components/send-troops/components/send-troops-modal';
-import { useFoundNewVillageTroopForm } from 'app/(game)/(village-slug)/components/send-troops/hooks/use-found-new-village-troop-form';
-import { useReinforcementRelocationTroopForm } from 'app/(game)/(village-slug)/components/send-troops/hooks/use-reinforcement-relocation-troop-form';
-import type { AllowedBattleTypes } from 'app/(game)/(village-slug)/components/send-troops/utils/attack-raid-form';
-import type { AllowedReinforcementActions } from 'app/(game)/(village-slug)/components/send-troops/utils/schema';
+import { TroopMovementConfirmationContent } from 'app/(game)/(village-slug)/features/send-troops/components/confirmation-modal';
+import { ReinforcementRelocationActionSelector } from 'app/(game)/(village-slug)/features/send-troops/components/reinforcement-relocation-action-selector';
+import { SendTroopsModalContent } from 'app/(game)/(village-slug)/features/send-troops/components/send-troops-modal';
+import { useFoundNewVillageTroopForm } from 'app/(game)/(village-slug)/features/send-troops/hooks/use-found-new-village-troop-form';
+import { useReinforcementRelocationTroopForm } from 'app/(game)/(village-slug)/features/send-troops/hooks/use-reinforcement-relocation-troop-form';
+import type { AllowedBattleTypes } from 'app/(game)/(village-slug)/features/send-troops/utils/attack-raid-form';
+import type { AllowedReinforcementActions } from 'app/(game)/(village-slug)/features/send-troops/utils/schema';
 import { Dialog, DialogContent } from 'app/components/ui/dialog';
 import { SendTroopsModalSkeleton } from './send-troops-modal-skeleton';
 import { TileDialogHeader } from './tile-dialog-header';
