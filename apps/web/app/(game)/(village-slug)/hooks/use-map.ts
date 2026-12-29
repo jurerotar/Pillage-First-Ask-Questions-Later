@@ -40,8 +40,7 @@ const BORDER_TILES_OASIS_GRAPHICS = Array.from([
   return encodeGraphicsProperty('wood', 0, 0, 0, variant);
 });
 
-const useBorderTiles = () => {
-  const { tiles } = useTiles();
+const useBorderTiles = (tiles: ReturnType<typeof useTiles>['tiles']) => {
   const { mapSize } = useServer();
 
   // We only use useQuery here so we can persist this data between page changes
@@ -83,7 +82,7 @@ const useBorderTiles = () => {
 
 export const useMap = () => {
   const { tiles } = useTiles();
-  const { borderTiles } = useBorderTiles();
+  const { borderTiles } = useBorderTiles(tiles);
 
   const map = useMemo(() => {
     const completeTiles = new Array<z.infer<typeof tileSchema>>(tiles.length);
