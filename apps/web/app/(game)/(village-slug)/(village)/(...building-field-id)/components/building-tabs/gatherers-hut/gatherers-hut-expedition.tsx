@@ -8,19 +8,17 @@ import {
   calculateGatherersHutGatheringResources,
   calculateGatherersHutPartySize,
 } from '@pillage-first/game-assets/utils/gatherers-hut';
-import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import { getTroopAmount } from '@pillage-first/types/models/troop';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import { useGatherersHutExpeditions } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/gatherers-hut/hooks/use-gatherers-hut-expeditions';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import {
-  OverflowContainer,
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
-import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
+import { GatherersHutGatheringExpeditionTable } from 'app/(game)/(village-slug)/components/gatherers-hut-gathering-expedition-table';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import {
   TroopConfirmationContent,
@@ -55,14 +53,6 @@ import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { Dialog, DialogContent } from 'app/components/ui/dialog';
 import { Form } from 'app/components/ui/form';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableHeaderCell,
-  TableRow,
-} from 'app/components/ui/table';
 import { useDialog } from 'app/hooks/use-dialog';
 import { useIntl } from 'app/hooks/use-intl';
 import { getFormErrorBag } from 'app/utils/forms';
@@ -89,54 +79,6 @@ const getSelectedTroopAmount = (
   }
 
   return amount;
-};
-
-type ActiveGatheringPartyTableProps = {
-  events: GameEvent<'gatherersHutGatheringTrip'>[];
-};
-
-const ActiveGatheringPartyTable = ({
-  events,
-}: ActiveGatheringPartyTableProps) => {
-  const { formatNumber } = useIntl();
-  const { t } = useTranslation();
-
-  return (
-    <OverflowContainer>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHeaderCell>{t('Party')}</TableHeaderCell>
-            <TableHeaderCell>{t('Expected resources')}</TableHeaderCell>
-            <TableHeaderCell>{t('Returns in')}</TableHeaderCell>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {events.map((event) => {
-            const troopAmount = getTroopAmount(event.troops);
-
-            return (
-              <TableRow key={event.id}>
-                <TableCell>{formatNumber(troopAmount)}</TableCell>
-                <TableCell>
-                  <span className="inline-flex gap-2">
-                    <Resources
-                      resources={calculateGatherersHutGatheringResources(
-                        troopAmount,
-                      )}
-                    />
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <Countdown endsAt={event.resolvesAt} />
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </OverflowContainer>
-  );
 };
 
 type GatheringExpeditionConfirmationModalProps = {
@@ -377,7 +319,7 @@ export const GatherersHutExpedition = () => {
       <SectionContent>
         <div className="flex flex-col gap-6">
           {isGatheringExpeditionActive && (
-            <ActiveGatheringPartyTable events={eventsByType} />
+            <GatherersHutGatheringExpeditionTable />
           )}
 
           <Form {...form}>
