@@ -5,7 +5,7 @@ import { IoIosArrowRoundForward } from 'react-icons/io';
 import { LuConstruction } from 'react-icons/lu';
 import { MAX_BUILDING_QUEUE_LENGTH } from '@pillage-first/game-assets/utils/buildings';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
-import { useConstructionQueue } from 'app/(game)/(village-slug)/hooks/use-construction-queue';
+import { useConstructionQueue } from 'app/(game)/(village-slug)/hooks/construction/use-construction-queue';
 import { getBuildingUpgradeQueueEntryKey } from 'app/(game)/(village-slug)/providers/current-village-building-queue-context';
 import { Button } from 'app/components/ui/button';
 import {

@@ -18,8 +18,8 @@ import {
   type QuestGroup,
 } from 'app/(game)/(village-slug)/(quests)/utils/quests';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
+import { useQuests } from 'app/(game)/(village-slug)/hooks/quests/use-quests';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
-import { useQuests } from 'app/(game)/(village-slug)/hooks/use-quests';
 import { CurrentVillageComputedEffectsContext } from 'app/(game)/(village-slug)/providers/current-village-computed-effects-context';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';

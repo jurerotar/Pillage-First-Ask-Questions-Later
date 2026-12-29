@@ -19,15 +19,15 @@ import {
 } from '@pillage-first/game-assets/utils/buildings';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
-import { useMediaQuery } from 'app/(game)/(village-slug)/hooks/dom/use-media-query';
-import { useComputedEffect } from 'app/(game)/(village-slug)/hooks/use-computed-effect';
-import { useConstructionQueue } from 'app/(game)/(village-slug)/hooks/use-construction-queue';
+import { useConstructionQueue } from 'app/(game)/(village-slug)/hooks/construction/use-construction-queue';
 import {
   type ConstructionQueueDragHandlers,
   useConstructionQueueDrag,
-} from 'app/(game)/(village-slug)/hooks/use-construction-queue-drag';
+} from 'app/(game)/(village-slug)/hooks/construction/use-construction-queue-drag';
+import type { ScheduledBuildingUpgrade } from 'app/(game)/(village-slug)/hooks/construction/use-scheduled-building-upgrades';
+import { useMediaQuery } from 'app/(game)/(village-slug)/hooks/dom/use-media-query';
+import { useComputedEffect } from 'app/(game)/(village-slug)/hooks/use-computed-effect';
 import { useGameLayoutState } from 'app/(game)/(village-slug)/hooks/use-game-layout-state';
-import type { ScheduledBuildingUpgrade } from 'app/(game)/(village-slug)/hooks/use-scheduled-building-upgrades';
 import {
   type BuildingUpgradeQueueEntry,
   getBuildingUpgradeQueueEntryKey,

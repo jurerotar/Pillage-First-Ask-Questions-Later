@@ -12,12 +12,12 @@ import { z } from 'zod';
 import type { Unit } from '@pillage-first/types/models/unit';
 import { useValidateTroopMovement } from 'app/(game)/(village-slug)/features/send-troops/hooks/use-validate-troop-movement';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
-import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
-import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import {
   type TroopMission,
   useVillageTroops,
-} from 'app/(game)/(village-slug)/hooks/use-village-troops';
+} from 'app/(game)/(village-slug)/hooks/troops/use-village-troops';
+import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
+import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import type { BaseTroopFormValues, UnitSelection } from '../utils/schema';
 import {
   createTroopFormTargetFromCoordinates,

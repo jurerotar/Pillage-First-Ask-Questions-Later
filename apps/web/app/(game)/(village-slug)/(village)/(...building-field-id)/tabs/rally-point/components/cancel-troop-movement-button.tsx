@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { LuX } from 'react-icons/lu';
 import type { TroopMovementItemDto } from '@pillage-first/types/dtos/troop-movement';
-import { useCancelTroopMovement } from 'app/(game)/(village-slug)/hooks/use-cancel-troop-movement';
+import { useCancelTroopMovement } from 'app/(game)/(village-slug)/hooks/troops/use-cancel-troop-movement';
 import { Button } from 'app/components/ui/button';
 import { useTimeWindow } from 'app/hooks/use-time-window';
 

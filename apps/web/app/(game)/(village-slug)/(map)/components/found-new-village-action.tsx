@@ -3,9 +3,9 @@ import { getSettlerUnitIdByTribe } from '@pillage-first/game-assets/utils/units'
 import type { OccupiableTile } from '@pillage-first/types/models/tile';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useMeetsBuildingRequirements } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
+import { useVillageTroopMovements } from 'app/(game)/(village-slug)/hooks/troops/use-village-troop-movements';
+import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/troops/use-village-troops';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
-import { useVillageTroopMovements } from 'app/(game)/(village-slug)/hooks/use-village-troop-movements';
-import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
 import { Button } from 'app/components/ui/button';
 import { DisabledTileAction } from './disabled-tile-action';
 

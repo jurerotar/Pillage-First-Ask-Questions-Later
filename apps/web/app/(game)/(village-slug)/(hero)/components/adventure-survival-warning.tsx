@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { calculateAdventureHealthLoss } from '@pillage-first/game-assets/utils/adventures';
 import { calculateHeroHealthAt } from '@pillage-first/game-assets/utils/hero';
-import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';
+import { useHero } from 'app/(game)/(village-slug)/hooks/hero/use-hero';
 import { getCurrentTime, subscribeToTimer } from 'app/(game)/utils/timer';
 import { Alert } from 'app/components/ui/alert';
 

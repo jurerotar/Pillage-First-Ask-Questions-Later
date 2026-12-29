@@ -15,7 +15,7 @@ import {
   TableRow,
 } from 'app/components/ui/table';
 import { useDialog } from 'app/hooks/use-dialog';
-import { useCancelUnitImprovement } from '../hooks/use-cancel-unit-improvement-event';
+import { useCancelUnitImprovement } from '../hooks/troops/use-cancel-unit-improvement-event';
 
 export const SmithyImprovementTable = () => {
   const { t } = useTranslation();

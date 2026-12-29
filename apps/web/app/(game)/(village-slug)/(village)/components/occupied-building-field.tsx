@@ -18,7 +18,7 @@ import { useBuildingActions } from 'app/(game)/(village-slug)/(village)/hooks/us
 import { useBuildingVirtualLevel } from 'app/(game)/(village-slug)/(village)/hooks/use-building-virtual-level';
 import { VillageMapContext } from 'app/(game)/(village-slug)/(village)/providers/village-map-context';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
-import { useBuildingConstructionStatus } from 'app/(game)/(village-slug)/hooks/use-building-construction-error-bag';
+import { useBuildingConstructionStatus } from 'app/(game)/(village-slug)/hooks/construction/use-building-construction-error-bag';
 import { BuildingUpgradeStatusContext } from 'app/(game)/(village-slug)/providers/building-upgrade-status-provider';
 import { CurrentVillageBuildingQueueContext } from 'app/(game)/(village-slug)/providers/current-village-building-queue-context';
 import { useLongPress } from 'app/hooks/use-long-press';

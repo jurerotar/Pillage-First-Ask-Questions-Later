@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { getScheduledBuildingConstructionResourceChecks } from 'app/(game)/(village-slug)/hooks/use-building-construction-error-bag';
+import { getScheduledBuildingConstructionResourceChecks } from 'app/(game)/(village-slug)/hooks/construction/use-building-construction-error-bag';
 
 describe(getScheduledBuildingConstructionResourceChecks, () => {
   test('only ignores currently missing resources when scheduling', () => {

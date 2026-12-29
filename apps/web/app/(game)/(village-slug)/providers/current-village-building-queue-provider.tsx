@@ -2,8 +2,8 @@ import { type PropsWithChildren, useCallback, useMemo } from 'react';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
 import type { BuildingEvent } from '@pillage-first/types/models/game-event';
 import { partition } from '@pillage-first/utils/array';
+import { useScheduledBuildingUpgrades } from 'app/(game)/(village-slug)/hooks/construction/use-scheduled-building-upgrades';
 import { useEventsByType } from 'app/(game)/(village-slug)/hooks/use-events-by-type';
-import { useScheduledBuildingUpgrades } from 'app/(game)/(village-slug)/hooks/use-scheduled-building-upgrades';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
 import {
   type BuildingUpgradeQueueEntry,

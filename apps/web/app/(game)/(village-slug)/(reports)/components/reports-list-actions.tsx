@@ -2,7 +2,7 @@ import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import type { ReportListingDto } from '@pillage-first/types/dtos/report';
 import type { ReportTag } from '@pillage-first/types/models/report';
-import type { useReports } from 'app/(game)/(village-slug)/hooks/use-reports';
+import type { useReports } from 'app/(game)/(village-slug)/hooks/reports/use-reports';
 import { Button } from 'app/components/ui/button';
 import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
 import { useDialog } from 'app/hooks/use-dialog';

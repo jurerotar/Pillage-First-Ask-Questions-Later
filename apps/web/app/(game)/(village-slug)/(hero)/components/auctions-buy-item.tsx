@@ -16,8 +16,8 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
-import { useHeroInventory } from 'app/(game)/(village-slug)/hooks/use-hero-inventory';
-import { useHeroLoadout } from 'app/(game)/(village-slug)/hooks/use-hero-loadout';
+import { useHeroInventory } from 'app/(game)/(village-slug)/hooks/hero/use-hero-inventory';
+import { useHeroLoadout } from 'app/(game)/(village-slug)/hooks/hero/use-hero-loadout';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';

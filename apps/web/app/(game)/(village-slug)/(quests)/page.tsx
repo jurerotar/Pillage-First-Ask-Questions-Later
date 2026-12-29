@@ -8,8 +8,8 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useQuests } from 'app/(game)/(village-slug)/hooks/quests/use-quests';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
-import { useQuests } from 'app/(game)/(village-slug)/hooks/use-quests';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { PageContents } from 'app/components/page-contents';

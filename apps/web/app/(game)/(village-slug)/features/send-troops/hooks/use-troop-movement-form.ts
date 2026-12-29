@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import {
   type TroopMission,
   useVillageTroops,
-} from 'app/(game)/(village-slug)/hooks/use-village-troops';
+} from 'app/(game)/(village-slug)/hooks/troops/use-village-troops';
 import { useDialog } from 'app/hooks/use-dialog';
 import type { BaseTroopFormValues } from '../utils/schema';
 import { type TroopFormOptions, useTroopForm } from './use-troop-form';

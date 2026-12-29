@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import type { ReportListingDto } from '@pillage-first/types/dtos/report';
 import { Section } from 'app/(game)/(village-slug)/components/building-layout';
+import type { useReports } from 'app/(game)/(village-slug)/hooks/reports/use-reports';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
-import type { useReports } from 'app/(game)/(village-slug)/hooks/use-reports';
 import { Pagination } from 'app/components/ui/pagination';
 import { useReportSelection } from '../hooks/use-report-selection';
 import { ReportsTable } from './reports-table';

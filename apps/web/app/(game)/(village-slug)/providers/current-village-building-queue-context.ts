@@ -1,7 +1,7 @@
 import { createContext } from 'react';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
 import type { BuildingEvent } from '@pillage-first/types/models/game-event';
-import type { ScheduledBuildingUpgrade } from 'app/(game)/(village-slug)/hooks/use-scheduled-building-upgrades';
+import type { ScheduledBuildingUpgrade } from 'app/(game)/(village-slug)/hooks/construction/use-scheduled-building-upgrades';
 
 export type BuildingUpgradeQueueEntry =
   BuildingEvent | ScheduledBuildingUpgrade;

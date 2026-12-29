@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { ScheduledBuildingUpgrade } from 'app/(game)/(village-slug)/hooks/use-scheduled-building-upgrades';
+import type { ScheduledBuildingUpgrade } from 'app/(game)/(village-slug)/hooks/construction/use-scheduled-building-upgrades';
 
 export type ConstructionQueueDragHandlers = {
   onDragStart: (

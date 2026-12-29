@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useMeetsBuildingRequirements } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
-import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';
-import { useHeroAdventures } from 'app/(game)/(village-slug)/hooks/use-hero-adventures';
+import { useHero } from 'app/(game)/(village-slug)/hooks/hero/use-hero';
+import { useHeroAdventures } from 'app/(game)/(village-slug)/hooks/hero/use-hero-adventures';
 
 export const useAdventuresActionsErrorBag = () => {
   const { t } = useTranslation();

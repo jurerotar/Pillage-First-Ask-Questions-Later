@@ -14,8 +14,8 @@ import {
 } from '@pillage-first/utils/map';
 import { getSelectedTroopAmounts } from 'app/(game)/(village-slug)/features/send-troops/utils/troop-form';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useHero } from 'app/(game)/(village-slug)/hooks/hero/use-hero';
 import { useEffects } from 'app/(game)/(village-slug)/hooks/use-effects';
-import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
 import {
   UnitTable,

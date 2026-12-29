@@ -7,8 +7,8 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/troops/use-village-troops';
 import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
-import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import {

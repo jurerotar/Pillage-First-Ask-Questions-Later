@@ -6,7 +6,7 @@ import { Link, useLocation } from 'react-router';
 import type { ReportListingDto } from '@pillage-first/types/dtos/report';
 import type { BaseReport } from '@pillage-first/types/models/report';
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
-import type { useReports } from 'app/(game)/(village-slug)/hooks/use-reports';
+import type { useReports } from 'app/(game)/(village-slug)/hooks/reports/use-reports';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';

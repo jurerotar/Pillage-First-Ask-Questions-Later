@@ -6,7 +6,7 @@ import { TroopSelectionForm } from 'app/(game)/(village-slug)/features/send-troo
 import type { BaseTroopFormValues } from 'app/(game)/(village-slug)/features/send-troops/utils/schema';
 import { getSelectedTroopAmounts } from 'app/(game)/(village-slug)/features/send-troops/utils/troop-form';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
-import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
+import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/troops/use-village-troops';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import {
   Dialog,

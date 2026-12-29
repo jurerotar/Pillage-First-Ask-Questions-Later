@@ -4,9 +4,9 @@ import {
   type BuildingUpgradeQueueEntry,
   CurrentVillageBuildingQueueContext,
 } from 'app/(game)/(village-slug)/providers/current-village-building-queue-context';
+import { useTribe } from '../use-tribe';
 import { useCancelConstruction } from './use-cancel-construction';
 import { useScheduledBuildingUpgrades } from './use-scheduled-building-upgrades';
-import { useTribe } from './use-tribe';
 
 export const useConstructionQueue = () => {
   const { buildingUpgradeEvents } = use(CurrentVillageBuildingQueueContext);

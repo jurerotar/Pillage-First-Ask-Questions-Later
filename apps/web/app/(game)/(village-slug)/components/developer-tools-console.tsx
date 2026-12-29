@@ -10,10 +10,10 @@ import {
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useHero } from 'app/(game)/(village-slug)/hooks/hero/use-hero';
+import { useHeroAdventures } from 'app/(game)/(village-slug)/hooks/hero/use-hero-adventures';
 import { useDeveloperActions } from 'app/(game)/(village-slug)/hooks/use-developer-actions';
 import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-developer-settings';
-import { useHero } from 'app/(game)/(village-slug)/hooks/use-hero';
-import { useHeroAdventures } from 'app/(game)/(village-slug)/hooks/use-hero-adventures';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';

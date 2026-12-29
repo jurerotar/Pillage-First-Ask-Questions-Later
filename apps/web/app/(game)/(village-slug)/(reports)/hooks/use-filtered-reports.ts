@@ -1,5 +1,5 @@
+import { useReports } from 'app/(game)/(village-slug)/hooks/reports/use-reports';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
-import { useReports } from 'app/(game)/(village-slug)/hooks/use-reports';
 import { reportTabs } from '../constants/report-tabs';
 import { useReportFilters } from './use-report-filters';
 

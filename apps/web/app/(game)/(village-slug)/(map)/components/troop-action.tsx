@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { disabledAttackRaidUnitTiers } from 'app/(game)/(village-slug)/features/send-troops/hooks/use-attack-raid-troop-form';
 import { useMeetsBuildingRequirements } from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
-import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
+import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/troops/use-village-troops';
 import { Button } from 'app/components/ui/button';
 import { DisabledTileAction } from './disabled-tile-action';
 

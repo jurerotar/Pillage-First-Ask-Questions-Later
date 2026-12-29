@@ -8,8 +8,8 @@ import {
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
+import { useHeroInventory } from 'app/(game)/(village-slug)/hooks/hero/use-hero-inventory';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
-import { useHeroInventory } from 'app/(game)/(village-slug)/hooks/use-hero-inventory';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';

@@ -29,9 +29,9 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
+import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/troops/use-village-troops';
 import { useEffects } from 'app/(game)/(village-slug)/hooks/use-effects';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
-import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
 import { Text } from 'app/components/text';
 import {
   Table,
