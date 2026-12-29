@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { OccupiedOccupiableTile } from '@pillage-first/types/models/tile';
-import { SendResourcesModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/marketplace/components/send-resources-modal';
+import { SendResourcesModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/marketplace/components/send-resources-modal';
 import { TileDialogHeader } from './tile-dialog-header';
 
 export type MapSendResourcesAction = {

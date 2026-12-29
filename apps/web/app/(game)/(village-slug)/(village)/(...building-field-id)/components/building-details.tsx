@@ -9,8 +9,8 @@ import {
   BuildingOverview,
   BuildingUnfinishedNotice,
 } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-card';
-import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/bookmark';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
+import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
 import {
   Section,
   SectionContent,
@@ -38,83 +38,74 @@ const BuildingTabFallback = () => {
 };
 
 const BuildingStats = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/building-stats/building-stats'))
+  default: (await import('../tabs/building-stats/building-stats'))
     .BuildingStats,
 }));
 
 const Storage = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/storage/storage')).Storage,
+  default: (await import('../tabs/storage/storage')).Storage,
 }));
 
 const ResourceProductionOverview = lazyWithRetry(async () => ({
   default: (
-    await import(
-      './building-tabs/resource-production/resource-production-overview'
-    )
+    await import('../tabs/resource-production/resource-production-overview')
   ).ResourceProductionOverview,
 }));
 
 const MainBuildingVillageManagement = lazyWithRetry(async () => ({
   default: (
-    await import(
-      './building-tabs/main-building/main-building-village-management'
-    )
+    await import('../tabs/main-building/main-building-village-management')
   ).MainBuildingVillageManagement,
 }));
 
 const GatherersHutExpedition = lazyWithRetry(async () => ({
-  default: (
-    await import('./building-tabs/gatherers-hut/gatherers-hut-expedition')
-  ).GatherersHutExpedition,
+  default: (await import('../tabs/gatherers-hut/gatherers-hut-expedition'))
+    .GatherersHutExpedition,
 }));
 
 const HuntersLodgeHuntingParty = lazyWithRetry(async () => ({
-  default: (
-    await import('./building-tabs/hunters-lodge/hunters-lodge-hunting-party')
-  ).HuntersLodgeHuntingParty,
+  default: (await import('../tabs/hunters-lodge/hunters-lodge-hunting-party'))
+    .HuntersLodgeHuntingParty,
 }));
 
 const HuntersLodgeAnimalCages = lazyWithRetry(async () => ({
-  default: (
-    await import('./building-tabs/hunters-lodge/hunters-lodge-animal-cages')
-  ).HuntersLodgeAnimalCages,
+  default: (await import('../tabs/hunters-lodge/hunters-lodge-animal-cages'))
+    .HuntersLodgeAnimalCages,
 }));
 
 const TrapperCages = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/trapper/trapper-cages')).TrapperCages,
+  default: (await import('../tabs/trapper/trapper-cages')).TrapperCages,
 }));
 
 const RallyPointTroopMovements = lazyWithRetry(async () => ({
-  default: (
-    await import('./building-tabs/rally-point/rally-point-troop-movements')
-  ).RallyPointTroopMovements,
+  default: (await import('../tabs/rally-point/rally-point-troop-movements'))
+    .RallyPointTroopMovements,
 }));
 
 const RallyPointSendTroops = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/rally-point/rally-point-send-troops'))
+  default: (await import('../tabs/rally-point/rally-point-send-troops'))
     .RallyPointSendTroops,
 }));
 
 const RallyPointFarmList = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/rally-point/rally-point-farm-list'))
+  default: (await import('../tabs/rally-point/rally-point-farm-list'))
     .RallyPointFarmList,
 }));
 
 const RallyPointSimulator = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/rally-point/rally-point-simulator'))
+  default: (await import('../tabs/rally-point/rally-point-simulator'))
     .RallyPointSimulator,
 }));
 
 const RallyPointStationedTroops = lazyWithRetry(async () => ({
-  default: (
-    await import('./building-tabs/rally-point/rally-point-stationed-troops')
-  ).RallyPointStationedTroops,
+  default: (await import('../tabs/rally-point/rally-point-stationed-troops'))
+    .RallyPointStationedTroops,
 }));
 
 const ResidenceLoyalty = lazyWithRetry(async () => ({
   default: (
     await import(
-      'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/residence/residence-loyalty'
+      'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/residence/residence-loyalty'
     )
   ).ResidenceLoyalty,
 }));
@@ -122,84 +113,78 @@ const ResidenceLoyalty = lazyWithRetry(async () => ({
 const ResidenceExpansion = lazyWithRetry(async () => ({
   default: (
     await import(
-      'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/residence/residence-expansion'
+      'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/residence/residence-expansion'
     )
   ).ResidenceExpansion,
 }));
 
 const TreasuryArtifacts = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/treasury/treasury-artifacts'))
+  default: (await import('../tabs/treasury/treasury-artifacts'))
     .TreasuryArtifacts,
 }));
 
 const EmbassyRelations = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/embassy/embassy-relations'))
-    .EmbassyRelations,
+  default: (await import('../tabs/embassy/embassy-relations')).EmbassyRelations,
 }));
 
 const TownHallCelebrations = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/town-hall/town-hall-celebrations'))
+  default: (await import('../tabs/town-hall/town-hall-celebrations'))
     .TownHallCelebrations,
 }));
 
 const MarketplaceMerchants = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/marketplace/marketplace-merchants'))
+  default: (await import('../tabs/marketplace/marketplace-merchants'))
     .MarketplaceMerchants,
 }));
 
 const MarketplaceSendResources = lazyWithRetry(async () => ({
-  default: (
-    await import('./building-tabs/marketplace/marketplace-send-resources')
-  ).MarketplaceSendResources,
+  default: (await import('../tabs/marketplace/marketplace-send-resources'))
+    .MarketplaceSendResources,
 }));
 
 const MarketplaceBuy = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/marketplace/marketplace-trade'))
+  default: (await import('../tabs/marketplace/marketplace-trade'))
     .MarketplaceTrade,
 }));
 
 const MarketplaceTradeRoutes = lazyWithRetry(async () => ({
-  default: (
-    await import('./building-tabs/marketplace/marketplace-trade-routes')
-  ).MarketplaceTradeRoutes,
+  default: (await import('../tabs/marketplace/marketplace-trade-routes'))
+    .MarketplaceTradeRoutes,
 }));
 
 const AcademyUnitResearch = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/academy/academy-unit-research'))
+  default: (await import('../tabs/academy/academy-unit-research'))
     .AcademyUnitResearch,
 }));
 
 const SmithyUnitImprovement = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/smithy/smithy-unit-improvement'))
+  default: (await import('../tabs/smithy/smithy-unit-improvement'))
     .SmithyUnitImprovement,
 }));
 
 const SmithyUnitUpgradeTable = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/smithy/smithy-unit-upgrade-table'))
+  default: (await import('../tabs/smithy/smithy-unit-upgrade-table'))
     .SmithyUnitUpgradeTable,
 }));
 
 const HerosMansionOasis = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/heros-mansion/heros-mansion-oasis'))
+  default: (await import('../tabs/heros-mansion/heros-mansion-oasis'))
     .HerosMansionOasis,
 }));
 
 const BreweryCelebration = lazyWithRetry(async () => ({
-  default: (await import('./building-tabs/brewery/brewery-celebrations'))
+  default: (await import('../tabs/brewery/brewery-celebrations'))
     .BreweryCelebration,
 }));
 
 const UnitTraining = lazyWithRetry(async () => ({
-  default: (
-    await import('./building-tabs/unit-production-buildings/unit-training')
-  ).UnitTraining,
+  default: (await import('../tabs/unit-production-buildings/unit-training'))
+    .UnitTraining,
 }));
 
 const HospitalTroopTraining = lazyWithRetry(async () => ({
   default: (
-    await import(
-      './building-tabs/unit-production-buildings/hospital-troop-training'
-    )
+    await import('../tabs/unit-production-buildings/hospital-troop-training')
   ).HospitalTroopTraining,
 }));
 

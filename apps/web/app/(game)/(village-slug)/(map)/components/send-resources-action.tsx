@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { OccupiedOccupiableTile } from '@pillage-first/types/models/tile';
-import { useMarketplaceMerchants } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/marketplace/hooks/use-marketplace-merchants';
+import { useMarketplaceMerchants } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/marketplace/hooks/use-marketplace-merchants';
 import { Button } from 'app/components/ui/button';
 import { DisabledTileAction } from './disabled-tile-action';
 
