@@ -163,17 +163,29 @@ const selectBattleQuestProgressQuery = `
 `;
 
 export const completeBattleQuestsQuery = `
-  WITH battle_progress AS MATERIALIZED (${selectBattleQuestProgressQuery})
-  UPDATE quests AS q
-  SET completed_at = $completed_at
-  FROM battle_progress
-  WHERE q.player_id = $player_id
-    AND q.village_id IS NULL
-    AND q.completed_at IS NULL
-    AND battle_progress.progress > 0
-    AND ${questGroupExpression} = battle_progress.quest_group
-    AND ${questMilestoneExpression} GLOB '[0-9]*'
-    AND battle_progress.progress >= CAST(${questMilestoneExpression} AS INTEGER);
+  WITH battle_progress AS (
+    SELECT 'killCount' AS quest_group, SUM(amount) AS progress
+    FROM enemy_casualty_totals WHERE player_id = $player_id
+    UNION ALL
+    SELECT 'unitKillCount-' || a.key, ec.amount
+    FROM json_each($amounts) a
+    JOIN unit_ids u ON u.unit = a.key
+    JOIN enemy_casualty_totals ec ON ec.unit_id = u.id AND ec.player_id = $player_id
+  )
+  UPDATE quests SET completed_at = $completed_at
+  WHERE id IN (
+    SELECT q.id
+    FROM battle_progress CROSS JOIN quests q
+    WHERE battle_progress.progress > 0
+      AND q.player_id = $player_id
+      AND q.village_id IS NULL
+      AND q.completed_at IS NULL
+      -- CROSS JOIN keeps the changed groups first. '.' immediately follows '-' in SQLite's binary order.
+      AND q.quest_id >= battle_progress.quest_group || '-'
+      AND q.quest_id < battle_progress.quest_group || '.'
+      AND substr(q.quest_id, length(battle_progress.quest_group) + 2) GLOB '[0-9]*'
+      AND battle_progress.progress >= CAST(substr(q.quest_id, length(battle_progress.quest_group) + 2) AS INTEGER)
+  );
 `;
 
 const selectQuestProgressQuery = `

@@ -25,6 +25,11 @@ import { removeTroops } from '../../../utils/troops';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver } from '../resolver';
 
+const raidTargetSchema = z.object({
+  villageId: villageSchema.shape.id.nullable(),
+  kind: z.enum(['village', 'oasis']),
+});
+
 export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
   (database, event) => ({
     validate: () => {
@@ -72,10 +77,7 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
         LIMIT 1
       `,
       bind: { $tile: event.targetTileId },
-      schema: z.object({
-        villageId: villageSchema.shape.id.nullable(),
-        kind: z.enum(['village', 'oasis']),
-      }),
+      schema: raidTargetSchema,
     });
 
     if (!target) {

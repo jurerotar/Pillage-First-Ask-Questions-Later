@@ -15,12 +15,14 @@ export const assessBattleQuestCompletion = (
   database: DbFacade,
   timestamp: number,
   playerId: number,
+  amounts: string,
 ): void => {
   database.exec({
     sql: completeBattleQuestsQuery,
     bind: {
       $completed_at: timestamp,
       $player_id: playerId,
+      $amounts: amounts,
     },
   });
 };

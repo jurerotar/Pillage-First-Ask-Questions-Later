@@ -239,6 +239,8 @@ const recordEnemyCasualties = (
     return;
   }
 
+  const casualties = JSON.stringify(amounts);
+
   database.exec({
     sql: `
       INSERT INTO enemy_casualty_totals (player_id, unit_id, amount)
@@ -249,10 +251,10 @@ const recordEnemyCasualties = (
       ON CONFLICT (player_id, unit_id) DO UPDATE
       SET amount = enemy_casualty_totals.amount + excluded.amount
     `,
-    bind: { $player_id: PLAYER_ID, $amounts: JSON.stringify(amounts) },
+    bind: { $player_id: PLAYER_ID, $amounts: casualties },
   });
 
-  assessBattleQuestCompletion(database, timestamp, PLAYER_ID);
+  assessBattleQuestCompletion(database, timestamp, PLAYER_ID, casualties);
 };
 
 export const applyCombatOutcome = (

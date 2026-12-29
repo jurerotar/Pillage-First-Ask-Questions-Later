@@ -28,7 +28,7 @@ test('completes overall and per-unit battle quests at their own casualty milesto
       schema: z.int().nullable(),
     });
 
-  assessBattleQuestCompletion(database, 1, PLAYER_ID);
+  assessBattleQuestCompletion(database, 1, PLAYER_ID, '{}');
 
   expect(getCompletion('killCount-10')).toBeNull();
 
@@ -41,7 +41,12 @@ test('completes overall and per-unit battle quests at their own casualty milesto
     bind: { $player_id: PLAYER_ID },
   });
 
-  assessBattleQuestCompletion(database, 2, PLAYER_ID);
+  assessBattleQuestCompletion(
+    database,
+    2,
+    PLAYER_ID,
+    JSON.stringify({ PHALANX: 6, LEGIONNAIRE: 4 }),
+  );
 
   expect(getCompletion('killCount-10')).toBe(2);
 
@@ -55,8 +60,10 @@ test('completes overall and per-unit battle quests at their own casualty milesto
     bind: { $player_id: PLAYER_ID },
   });
 
-  assessBattleQuestCompletion(database, 3, PLAYER_ID);
-  assessBattleQuestCompletion(database, 4, PLAYER_ID);
+  const casualties = JSON.stringify({ PHALANX: 4 });
+
+  assessBattleQuestCompletion(database, 3, PLAYER_ID, casualties);
+  assessBattleQuestCompletion(database, 4, PLAYER_ID, casualties);
 
   expect(getCompletion('killCount-10')).toBe(2);
 
