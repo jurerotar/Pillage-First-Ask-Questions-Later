@@ -1,5 +1,5 @@
-import { Link } from 'react-router';
 import type { BuildingField as BuildingFieldType } from '@pillage-first/types/models/building-field';
+import { BuildingFieldLink } from 'app/(game)/(...village-slug)/(village)/components/building-field-link';
 
 type EmptyBuildingFieldProps = {
   buildingFieldId: BuildingFieldType['id'];
@@ -16,9 +16,8 @@ export const EmptyBuildingField = ({
   buildingFieldId,
 }: EmptyBuildingFieldProps) => {
   return (
-    <Link
-      to={`${buildingFieldId}`}
-      relative="route"
+    <BuildingFieldLink
+      buildingFieldId={buildingFieldId}
       data-building-field-id={buildingFieldId}
       className={emptyBuildingFieldClassName}
       style={emptyBuildingFieldStyle}

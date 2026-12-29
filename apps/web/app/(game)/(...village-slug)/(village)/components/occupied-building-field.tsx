@@ -7,11 +7,11 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
 import type { BuildingField as BuildingFieldType } from '@pillage-first/types/models/building-field';
 import type { BuildingEvent } from '@pillage-first/types/models/game-event';
 import type { ResourceFieldComposition } from '@pillage-first/types/models/resource-field-composition';
+import { BuildingFieldLink } from 'app/(game)/(...village-slug)/(village)/components/building-field-link';
 import { BuildingUpgradeIndicator } from 'app/(game)/(...village-slug)/(village)/components/building-upgrade-indicator';
 import buildingFieldStyles from 'app/(game)/(...village-slug)/(village)/components/occupied-building-field.module.scss';
 import { useBuildingActions } from 'app/(game)/(...village-slug)/(village)/hooks/use-building-actions';
@@ -88,11 +88,9 @@ const OccupiedBuildingFieldContent = ({
       )}
       {...props}
     >
-      <Link
-        to={{
-          pathname: `${buildingFieldId}`,
-          search: `tab=${tab}`,
-        }}
+      <BuildingFieldLink
+        buildingFieldId={buildingFieldId}
+        tab={tab}
         aria-label={t('View {{building}} details', {
           building: t(`BUILDINGS.${buildingId}.NAME`),
         })}
@@ -112,7 +110,7 @@ const OccupiedBuildingFieldContent = ({
             {!hasEvent && <span>{t(`BUILDINGS.${buildingId}.NAME`)}</span>}
           </span>
         )}
-      </Link>
+      </BuildingFieldLink>
       <div className="absolute absolute-centering pointer-events-none">
         <BuildingUpgradeIndicator
           isHovered={isHovered}
