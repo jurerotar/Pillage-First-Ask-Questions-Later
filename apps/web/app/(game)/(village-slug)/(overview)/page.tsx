@@ -4,6 +4,7 @@ import { LuPencil } from 'react-icons/lu';
 import { Link } from 'react-router';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/(overview)/+types/page';
 import { TroopTrainingQueue } from 'app/(game)/(village-slug)/(overview)/components/troop-training-queue';
+import { VillageConstructionTable } from 'app/(game)/(village-slug)/(overview)/components/village-construction-table';
 import { AcademyResearchTable } from 'app/(game)/(village-slug)/components/academy-research-table';
 import {
   Section,
@@ -18,7 +19,6 @@ import { MerchantMovementTable } from 'app/(game)/(village-slug)/components/merc
 import { SmithyImprovementTable } from 'app/(game)/(village-slug)/components/smithy-improvement-table';
 import { TownHallCelebrationTable } from 'app/(game)/(village-slug)/components/town-hall-celebration-table';
 import { TroopTrainingTable } from 'app/(game)/(village-slug)/components/troop-training-table';
-import { VillageConstructionTable } from 'app/(game)/(village-slug)/components/village-construction-table';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useCageProductionQueue } from 'app/(game)/(village-slug)/hooks/use-cage-production-queue';
 import { useEventsByType } from 'app/(game)/(village-slug)/hooks/use-events-by-type';
