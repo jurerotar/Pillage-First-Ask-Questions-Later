@@ -18,19 +18,21 @@ import type { Route } from '@react-router/types/app/(game)/(village-slug)/(repor
 import {
   AdventureHeroTable,
   AdventureReportTable,
-  BattleReportTables,
-  GatheringExpeditionReportTable,
-  HuntingPartyReportTable,
-  MovementReportTable,
+} from 'app/(game)/(village-slug)/(reports)/(...report-id)/components/adventure-report-table';
+import { GatheringExpeditionReportTable } from 'app/(game)/(village-slug)/(reports)/(...report-id)/components/gathering-expedition-report-table';
+import { HuntingPartyReportTable } from 'app/(game)/(village-slug)/(reports)/(...report-id)/components/hunting-party-report-table';
+import { MovementReportTable } from 'app/(game)/(village-slug)/(reports)/(...report-id)/components/movement-report-table';
+import { ScheduledConstructionCancellationReportTable } from 'app/(game)/(village-slug)/(reports)/(...report-id)/components/scheduled-construction-cancellation-report-table';
+import { ScoutingReportTables } from 'app/(game)/(village-slug)/(reports)/(...report-id)/components/scouting-report-tables';
+import { TradeReportTable } from 'app/(game)/(village-slug)/(reports)/(...report-id)/components/trade-report-table';
+import { UnitImprovementReportTable } from 'app/(game)/(village-slug)/(reports)/(...report-id)/components/unit-improvement-report-table';
+import { UnitResearchReportTable } from 'app/(game)/(village-slug)/(reports)/(...report-id)/components/unit-research-report-table';
+import { VillageFoundedReportTable } from 'app/(game)/(village-slug)/(reports)/(...report-id)/components/village-founded-report-table';
+import { BattleReportTables } from 'app/(game)/(village-slug)/components/report/battle-report-tables';
+import {
   Report,
   ReportHeader,
-  ScheduledConstructionCancellationReportTable,
-  ScoutingReportTables,
-  TradeReportTable,
-  UnitImprovementReportTable,
-  UnitResearchReportTable,
-  VillageFoundedReportTable,
-} from 'app/(game)/(village-slug)/components/report';
+} from 'app/(game)/(village-slug)/components/report/report';
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';

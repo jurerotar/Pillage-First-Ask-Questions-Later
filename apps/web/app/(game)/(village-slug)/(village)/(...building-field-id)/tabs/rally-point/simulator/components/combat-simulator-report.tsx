@@ -1,11 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
 import { use, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BattleReportTables } from 'app/(game)/(village-slug)/components/report/battle-report-tables';
 import {
-  BattleReportTables,
   Report,
   ReportHeader,
-} from 'app/(game)/(village-slug)/components/report';
+} from 'app/(game)/(village-slug)/components/report/report';
 import { ApiContext } from 'app/(game)/providers/api-context';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
