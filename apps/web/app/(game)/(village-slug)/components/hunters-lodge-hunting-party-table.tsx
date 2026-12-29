@@ -1,3 +1,4 @@
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import {
   calculateHuntersLodgeHuntCost,
@@ -5,7 +6,6 @@ import {
 } from '@pillage-first/game-assets/utils/hunters-lodge';
 import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
-import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-developer-settings';
 import { useEventsByType } from 'app/(game)/(village-slug)/hooks/use-events-by-type';
 import { Icon } from 'app/components/icon';
@@ -18,8 +18,9 @@ import {
   TableHeaderCell,
   TableRow,
 } from 'app/components/ui/table';
+import { useIntl } from 'app/hooks/use-intl';
 
-const huntingPartyTiers = [
+export const huntingPartyTiers = [
   { level: 1, name: 'Small' },
   { level: 2, name: 'Medium' },
   { level: 3, name: 'Large' },
@@ -31,7 +32,7 @@ type EligibleAnimalsProps = {
   level: number;
 };
 
-const EligibleAnimals = ({ level }: EligibleAnimalsProps) => {
+export const EligibleAnimals = ({ level }: EligibleAnimalsProps) => {
   return (
     <div className="grid grid-cols-4 gap-y-2 justify-center">
       {getHunterLodgeCatchableAnimals(level).map((unitId) => (
@@ -42,6 +43,31 @@ const EligibleAnimals = ({ level }: EligibleAnimalsProps) => {
         />
       ))}
     </div>
+  );
+};
+
+type WheatCostProps = {
+  amount: number;
+  availableAmount?: number;
+};
+
+export const WheatCost = ({ amount, availableAmount }: WheatCostProps) => {
+  const { formatNumber } = useIntl();
+  const isMissing = availableAmount !== undefined && amount > availableAmount;
+
+  return (
+    <span
+      className={clsx(
+        'inline-flex items-center gap-1',
+        isMissing && 'text-destructive',
+      )}
+    >
+      <Icon
+        type="wheat"
+        className="size-5"
+      />
+      {formatNumber(amount)}
+    </span>
   );
 };
 
@@ -69,6 +95,10 @@ export const HuntersLodgeHuntingPartyTable = () => {
               ({ level }) => level === event.huntingPartyLevel,
             );
 
+            const wheatCost = isFreeHuntingPartiesEnabled
+              ? 0
+              : calculateHuntersLodgeHuntCost(event.huntingPartyLevel)[3];
+
             return (
               <TableRow key={event.id}>
                 <TableCell>{t(party?.name ?? 'Hunting party')}</TableCell>
@@ -76,17 +106,7 @@ export const HuntersLodgeHuntingPartyTable = () => {
                   <EligibleAnimals level={event.huntingPartyLevel} />
                 </TableCell>
                 <TableCell>
-                  <span className="inline-flex gap-2">
-                    <Resources
-                      resources={
-                        isFreeHuntingPartiesEnabled
-                          ? [0, 0, 0, 0]
-                          : calculateHuntersLodgeHuntCost(
-                              event.huntingPartyLevel,
-                            )
-                      }
-                    />
-                  </span>
+                  <WheatCost amount={wheatCost} />
                 </TableCell>
                 <TableCell>
                   <Countdown endsAt={event.resolvesAt} />
