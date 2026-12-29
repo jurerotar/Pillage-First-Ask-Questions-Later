@@ -32,6 +32,31 @@ export const selectCombatParticipantsQuery = `
   LEFT JOIN unit_improvements i ON i.player_id = p.id AND i.unit_id = c.unit_id;
 `;
 
+// Drive the lookup from the casualties so SQLite seeks the unique troop index once per stack.
+const defenderCasualtyLookup = `
+  FROM jsonb_each($troops) c
+  CROSS JOIN unit_ids u
+  CROSS JOIN troops t
+  WHERE u.unit = c.value ->> 'unitId'
+    AND t.unit_id = u.id
+    AND t.tile_id = $target
+    AND t.source_tile_id = c.value ->> 'sourceTileId'
+`;
+
+export const deleteEliminatedDefendersQuery = `
+  DELETE FROM troops
+  WHERE id IN (SELECT t.id ${defenderCasualtyLookup})
+`;
+
+export const updateSurvivingDefendersQuery = `
+  WITH losses AS MATERIALIZED (
+    SELECT t.id, c.value ->> 'amount' AS remaining
+    ${defenderCasualtyLookup}
+  )
+  UPDATE troops SET amount = losses.remaining
+  FROM losses WHERE troops.id = losses.id
+`;
+
 export const selectCombatDefensesQuery = `
   SELECT
     (SELECT COUNT(*) FROM trapper_cages

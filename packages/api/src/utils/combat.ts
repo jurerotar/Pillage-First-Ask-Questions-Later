@@ -8,6 +8,7 @@ import type {
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
 import type { TroopAmounts } from '@pillage-first/types/models/troop';
+import type { UnitId } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
   calculateBattleUnitCasualties,
@@ -17,9 +18,11 @@ import {
 } from '@pillage-first/utils/game/combat';
 import type { resolveCombatWithDefence } from '../combat-engine';
 import {
+  deleteEliminatedDefendersQuery,
   selectCombatDefensesQuery,
   selectCombatHeroQuery,
   selectCombatParticipantsQuery,
+  updateSurvivingDefendersQuery,
 } from '../queries/troop-movement-queries';
 import {
   applyHeroBattleOutcome,
@@ -29,7 +32,6 @@ import {
 import { assessBattleQuestCompletion } from './quests';
 import { removeTroopWheatConsumption } from './reinforcements';
 import { subtractResourceSiteResourcesAt } from './resource-site';
-import { removeTroops } from './troops';
 import {
   combatDefensesSchema,
   combatHeroRowSchema,
@@ -268,6 +270,9 @@ export const applyCombatOutcome = (
   target: 'oasis' | 'village',
 ) => {
   let villageUpkeep = 0;
+  const eliminated: { sourceTileId: number; unitId: UnitId }[] = [];
+  const reduced: { sourceTileId: number; unitId: UnitId; amount: number }[] =
+    [];
 
   const applyParticipant = (
     role: 'attacker' | 'defender' | 'reinforcement',
@@ -277,7 +282,13 @@ export const applyCombatOutcome = (
     const { survivors, casualties } = getSurvivorsAndCasualties(units);
 
     if (role !== 'attacker') {
-      removeTroops(database, targetTileId, tileId, casualties);
+      for (const { unitId, amountBefore, amountAfter } of units) {
+        if (amountAfter === 0) {
+          eliminated.push({ sourceTileId: tileId, unitId });
+        } else if (amountAfter < amountBefore) {
+          reduced.push({ sourceTileId: tileId, unitId, amount: amountAfter });
+        }
+      }
     }
 
     // Only reinforcements stationed in a village eat at the destination.
@@ -326,6 +337,26 @@ export const applyCombatOutcome = (
         group,
       ).report,
   );
+
+  if (eliminated.length > 0) {
+    database.exec({
+      sql: deleteEliminatedDefendersQuery,
+      bind: {
+        $target: targetTileId,
+        $troops: JSON.stringify(eliminated),
+      },
+    });
+  }
+
+  if (reduced.length > 0) {
+    database.exec({
+      sql: updateSurvivingDefendersQuery,
+      bind: {
+        $target: targetTileId,
+        $troops: JSON.stringify(reduced),
+      },
+    });
+  }
 
   if (villageUpkeep > 0) {
     removeTroopWheatConsumption(
