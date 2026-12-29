@@ -1,15 +1,13 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from 'app/components/ui/dialog';
+import type { ReactNode } from 'react';
+import { Suspense } from 'react';
+import { Dialog, DialogContent } from 'app/components/ui/dialog';
 import { useSendResourcesForm } from '../hooks/use-send-resources-form';
 import type { VillageOption } from '../utils/villages';
 import {
   SendResourcesConfirmationStep,
   SendResourcesFormContent,
 } from './send-resources-form';
+import { SendResourcesModalSkeleton } from './send-resources-modal-skeleton';
 
 type SendResourcesModalProps = {
   initialTargetVillage?: VillageOption;
@@ -17,17 +15,18 @@ type SendResourcesModalProps = {
   isTargetVillageSelectorDisabled?: boolean;
   onClose: () => void;
   onSuccess?: () => void;
-  title?: string;
+  header?: ReactNode;
 };
 
-export const SendResourcesModal = ({
+type SendResourcesModalContentProps = Omit<SendResourcesModalProps, 'isOpen'>;
+
+const SendResourcesModalContent = ({
   initialTargetVillage,
-  isOpen,
   isTargetVillageSelectorDisabled = false,
   onClose,
   onSuccess,
-  title,
-}: SendResourcesModalProps) => {
+  header,
+}: SendResourcesModalContentProps) => {
   const formState = useSendResourcesForm({
     initialTargetVillage,
     onSuccess: () => {
@@ -36,31 +35,36 @@ export const SendResourcesModal = ({
     },
   });
 
+  return formState.isConfirmationOpen ? (
+    <SendResourcesConfirmationStep
+      formState={formState}
+      onConfirm={onClose}
+    />
+  ) : (
+    <SendResourcesFormContent
+      formState={formState}
+      header={header}
+      isTargetVillageSelectorDisabled={isTargetVillageSelectorDisabled}
+      onCancel={onClose}
+    />
+  );
+};
+
+export const SendResourcesModal = ({
+  isOpen,
+  ...props
+}: SendResourcesModalProps) => {
   return (
     <Dialog
       open={isOpen}
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && props.onClose()}
     >
       <DialogContent>
-        {formState.isConfirmationOpen ? (
-          <SendResourcesConfirmationStep
-            formState={formState}
-            onConfirm={onClose}
-          />
-        ) : (
-          <SendResourcesFormContent
-            formState={formState}
-            header={
-              title ? (
-                <DialogHeader>
-                  <DialogTitle>{title}</DialogTitle>
-                </DialogHeader>
-              ) : null
-            }
-            isTargetVillageSelectorDisabled={isTargetVillageSelectorDisabled}
-            onCancel={onClose}
-          />
-        )}
+        <Suspense
+          fallback={<SendResourcesModalSkeleton header={props.header} />}
+        >
+          <SendResourcesModalContent {...props} />
+        </Suspense>
       </DialogContent>
     </Dialog>
   );

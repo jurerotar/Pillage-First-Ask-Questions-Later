@@ -21,6 +21,7 @@ import {
 } from 'react-window';
 import type { Coordinates } from '@pillage-first/types/models/coordinates';
 import type { Tile } from '@pillage-first/types/models/tile';
+import { isOasisTile, isOccupiableTile } from '@pillage-first/utils/guards/map';
 import type { Route } from '@react-router/types/app/(game)/(village-slug)/(map)/+types/page';
 import { Cell } from 'app/(game)/(village-slug)/(map)/components/cell';
 import { MapFilters } from 'app/(game)/(village-slug)/(map)/components/map-filters';
@@ -40,6 +41,8 @@ import { useMapFilters } from 'app/(game)/(village-slug)/(map)/hooks/use-map-fil
 import { useMapMarkers } from 'app/(game)/(village-slug)/(map)/hooks/use-map-markers';
 import { MapContext } from 'app/(game)/(village-slug)/(map)/providers/map-context';
 import { MapProvider } from 'app/(game)/(village-slug)/(map)/providers/map-provider';
+import { defaultBattleTypes } from 'app/(game)/(village-slug)/components/send-troops/utils/attack-raid-form';
+import { defaultReinforcementActions } from 'app/(game)/(village-slug)/components/send-troops/utils/schema';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useMediaQuery } from 'app/(game)/(village-slug)/hooks/dom/use-media-query';
 import { useMap } from 'app/(game)/(village-slug)/hooks/use-map';
@@ -48,11 +51,13 @@ import { useReputations } from 'app/(game)/(village-slug)/hooks/use-reputations'
 import { GameLayoutContext } from 'app/(game)/(village-slug)/providers/game-layout-context';
 import { PageContents } from 'app/components/page-contents';
 import { Tooltip } from 'app/components/tooltip';
-import { Dialog } from 'app/components/ui/dialog';
+import { Dialog, DialogContent } from 'app/components/ui/dialog';
+import { Skeleton } from 'app/components/ui/skeleton';
 import { useDialog } from 'app/hooks/use-dialog';
 import { useWindowSize } from 'app/hooks/use-window-size';
 import { lazyWithRetry } from 'app/utils/imports';
 import { MapCoordinates } from './components/map-coordinates';
+import { TileDialogHeader } from './components/tile-dialog-header';
 import { TileTooltip } from './components/tile-tooltip';
 
 const TileDialog = lazyWithRetry(async () => ({
@@ -68,6 +73,28 @@ const DESKTOP_MAP_CHROME_HEIGHT = 80;
 const MOBILE_BOTTOM_NAVIGATION_HEIGHT = 90;
 const MOBILE_EXPANDED_TOP_HEADER_HEIGHT = 123;
 const MOBILE_COMPACT_TOP_HEADER_HEIGHT = 107;
+
+const TileDialogSkeleton = () => (
+  <div
+    aria-busy="true"
+    className="flex flex-col gap-5"
+  >
+    <div className="flex gap-1">
+      <Skeleton className="h-9 w-20" />
+      <Skeleton className="h-9 w-24" />
+      <Skeleton className="h-9 w-24" />
+    </div>
+    <div className="flex flex-col gap-2">
+      <Skeleton className="h-3 w-11/12" />
+      <Skeleton className="h-3 w-2/3" />
+    </div>
+    <div className="flex flex-col gap-3">
+      <Skeleton className="h-4 w-16" />
+      <Skeleton className="h-4 w-24" />
+      <Skeleton className="h-4 w-28" />
+    </div>
+  </div>
+);
 
 const MapPageContents = () => {
   const [searchParams] = useSearchParams();
@@ -384,6 +411,9 @@ const MapPageContents = () => {
     currentCenterTile.current = { x: startingX, y: startingY };
   }, [location.key]);
 
+  const centerMap = ({ x, y }: Coordinates) =>
+    syncScroll(scrollLeft(x), scrollTop(y), 'smooth');
+
   const renderTooltip = useCallback(
     ({
       activeAnchor,
@@ -421,49 +451,57 @@ const MapPageContents = () => {
         open={isTileModalOpened}
         onOpenChange={(open) => !open && closeTileModal()}
       >
-        <Suspense fallback={null}>
-          <TileDialog
-            createMapMarker={(marker) => {
-              createMapMarker(marker, { onSuccess: closeTileModal });
-            }}
-            deleteMapMarker={deleteMapMarker}
-            mapMarkersByTileId={mapMarkersByTileId}
-            tile={data!}
-            onAttackOrRaid={(tile) => {
-              const isOasis = tile.type === 'oasis';
+        {data && (isOasisTile(data) || isOccupiableTile(data)) && (
+          <DialogContent aria-describedby={undefined}>
+            <TileDialogHeader tile={data} />
+            <Suspense fallback={<TileDialogSkeleton />}>
+              <TileDialog
+                onCenterMap={(coordinates) => {
+                  closeTileModal();
+                  centerMap(coordinates);
+                }}
+                createMapMarker={(marker) => {
+                  createMapMarker(marker, { onSuccess: closeTileModal });
+                }}
+                deleteMapMarker={deleteMapMarker}
+                mapMarkersByTileId={mapMarkersByTileId}
+                tile={data}
+                onAttackOrRaid={(tile) => {
+                  const isOasis = tile.type === 'oasis';
 
-              openMapSendTroopsModal({
-                mode: 'attack-or-raid',
-                type: isOasis ? 'troopMovementRaid' : 'troopMovementAttack',
-                isOffensiveActionSelectionEnabled: !isOasis,
-                targetTileId: tile.id,
-              });
-            }}
-            onFoundNewVillage={(tile) => {
-              openMapSendTroopsModal({
-                mode: 'found-new-village',
-                targetTileId: tile.id,
-              });
-            }}
-            onReinforceVillage={(tile) => {
-              openMapSendTroopsModal({
-                mode: 'reinforcement',
-                isRelocationEnabled: tile.type !== 'oasis',
-                targetTileId: tile.id,
-              });
-            }}
-            onSendResources={(tile) => {
-              openMapSendResourcesModal({
-                targetVillage: {
-                  id: tile.ownerVillage.id,
-                  tileId: tile.id,
-                  coordinates: tile.coordinates,
-                  name: tile.ownerVillage.name,
-                },
-              });
-            }}
-          />
-        </Suspense>
+                  openMapSendTroopsModal({
+                    mode: 'attack-or-raid',
+                    allowedBattleTypes: isOasis
+                      ? ['troopMovementRaid']
+                      : defaultBattleTypes,
+                    tile,
+                  });
+                }}
+                onFoundNewVillage={(tile) => {
+                  openMapSendTroopsModal({
+                    mode: 'found-new-village',
+                    tile,
+                  });
+                }}
+                onReinforceVillage={(tile) => {
+                  openMapSendTroopsModal({
+                    mode: 'reinforcement',
+                    allowedActions:
+                      tile.type === 'oasis'
+                        ? ['reinforcement']
+                        : defaultReinforcementActions,
+                    targetSelector:
+                      tile.type === 'oasis' ? 'coordinates' : 'playerVillage',
+                    tile,
+                  });
+                }}
+                onSendResources={(tile) => {
+                  openMapSendResourcesModal({ tile });
+                }}
+              />
+            </Suspense>
+          </DialogContent>
+        )}
       </Dialog>
       <MapSendTroopsModal
         action={sendTroopsModalData}
@@ -548,7 +586,7 @@ const MapPageContents = () => {
         grid={mapGrid?.element ?? null}
         initialCenter={{ x: startingX, y: startingY }}
         village={currentVillage.coordinates}
-        onJump={({ x, y }) => syncScroll(scrollLeft(x), scrollTop(y), 'smooth')}
+        onJump={centerMap}
       />
       <MapFilters />
     </main>

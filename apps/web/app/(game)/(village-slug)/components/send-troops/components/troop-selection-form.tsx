@@ -3,11 +3,7 @@ import type { SubmitHandler, UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { Button } from 'app/components/ui/button';
-import {
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from 'app/components/ui/dialog';
+import { DialogFooter } from 'app/components/ui/dialog';
 import { Form } from 'app/components/ui/form';
 import { getFormErrorBag } from 'app/utils/forms';
 import type { BaseTroopFormValues, UnitSelection } from '../utils/schema';
@@ -40,7 +36,7 @@ export type TroopSelectionFormFooterOptions = {
 export type TroopSelectionFormProps<T extends BaseTroopFormValues> = {
   form: UseFormReturn<T, unknown, T>;
   onSubmit: SubmitHandler<T>;
-  title?: string;
+  header?: ReactNode;
   units?: TroopSelectionFormUnitsOptions;
   target?: TroopSelectionFormTargetOptions;
   footer?: TroopSelectionFormFooterOptions;
@@ -49,7 +45,7 @@ export type TroopSelectionFormProps<T extends BaseTroopFormValues> = {
 export const TroopSelectionForm = <T extends BaseTroopFormValues>({
   form,
   onSubmit,
-  title,
+  header,
   units,
   target,
   footer,
@@ -72,11 +68,7 @@ export const TroopSelectionForm = <T extends BaseTroopFormValues>({
 
   return (
     <>
-      {title ? (
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-      ) : null}
+      {header}
       <Form {...form}>
         <form
           className="space-y-6"

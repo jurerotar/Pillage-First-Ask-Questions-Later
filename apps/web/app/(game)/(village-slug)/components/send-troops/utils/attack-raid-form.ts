@@ -12,6 +12,13 @@ export type BattleType = Extract<
   'troopMovementAttack' | 'troopMovementRaid'
 >;
 
+export type AllowedBattleTypes = readonly [BattleType, ...BattleType[]];
+
+export const defaultBattleTypes: AllowedBattleTypes = [
+  'troopMovementAttack',
+  'troopMovementRaid',
+];
+
 export type AttackRaidConfirmationOption =
   | { type: 'scoutingTarget' }
   | { type: 'catapultTargets'; targetCount: 1 | 2 }

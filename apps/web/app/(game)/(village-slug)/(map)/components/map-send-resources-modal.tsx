@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
+import type { OccupiedOccupiableTile } from '@pillage-first/types/models/tile';
 import { SendResourcesModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/marketplace/components/send-resources-modal';
-import type { VillageOption } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/marketplace/utils/villages';
+import { TileDialogHeader } from './tile-dialog-header';
 
 export type MapSendResourcesAction = {
-  targetVillage: VillageOption;
+  tile: OccupiedOccupiableTile;
 };
 
 type MapSendResourcesModalProps = {
@@ -23,13 +24,25 @@ export const MapSendResourcesModal = ({
     return null;
   }
 
+  const { tile } = action;
+
   return (
     <SendResourcesModal
-      key={action.targetVillage.id}
+      key={tile.id}
       isOpen={isOpen}
       onClose={onClose}
-      title={t('Send resources')}
-      initialTargetVillage={action.targetVillage}
+      header={
+        <TileDialogHeader
+          tile={tile}
+          actionTitle={t('Send resources')}
+        />
+      }
+      initialTargetVillage={{
+        id: tile.ownerVillage.id,
+        tileId: tile.id,
+        coordinates: tile.coordinates,
+        name: tile.ownerVillage.name,
+      }}
       isTargetVillageSelectorDisabled
     />
   );

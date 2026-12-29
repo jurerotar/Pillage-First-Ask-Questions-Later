@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { SubmitHandler, UseFormReturn } from 'react-hook-form';
 import type { BaseTroopFormValues } from '../utils/schema';
 import {
@@ -13,14 +14,14 @@ type SendTroopsModalContentProps<T extends BaseTroopFormValues> = {
   onClose: () => void;
   onSubmit: SubmitHandler<T>;
   target?: TroopSelectionFormTargetOptions;
-  title: string;
+  header: ReactNode;
   units?: TroopSelectionFormUnitsOptions;
 };
 
 export const SendTroopsModalContent = <T extends BaseTroopFormValues>({
   onClose,
   onSubmit,
-  title,
+  header,
   form,
   units,
   target,
@@ -30,7 +31,7 @@ export const SendTroopsModalContent = <T extends BaseTroopFormValues>({
     <TroopSelectionForm
       form={form}
       onSubmit={onSubmit}
-      title={title}
+      header={header}
       units={units}
       target={target}
       footer={{

@@ -1,21 +1,32 @@
+import { type ReactNode, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Tile } from '@pillage-first/types/models/tile';
+import type {
+  OasisTile,
+  OccupiableTile,
+  Tile,
+} from '@pillage-first/types/models/tile';
 import { AttackRaidModal } from 'app/(game)/(village-slug)/(map)/components/attack-raid-modal';
 import { TroopMovementConfirmationContent } from 'app/(game)/(village-slug)/components/send-troops/components/confirmation-modal';
 import { ReinforcementRelocationActionSelector } from 'app/(game)/(village-slug)/components/send-troops/components/reinforcement-relocation-action-selector';
 import { SendTroopsModalContent } from 'app/(game)/(village-slug)/components/send-troops/components/send-troops-modal';
 import { useFoundNewVillageTroopForm } from 'app/(game)/(village-slug)/components/send-troops/hooks/use-found-new-village-troop-form';
 import { useReinforcementRelocationTroopForm } from 'app/(game)/(village-slug)/components/send-troops/hooks/use-reinforcement-relocation-troop-form';
-import type { BattleType } from 'app/(game)/(village-slug)/components/send-troops/utils/attack-raid-form';
+import type { AllowedBattleTypes } from 'app/(game)/(village-slug)/components/send-troops/utils/attack-raid-form';
+import type { AllowedReinforcementActions } from 'app/(game)/(village-slug)/components/send-troops/utils/schema';
 import { Dialog, DialogContent } from 'app/components/ui/dialog';
+import { SendTroopsModalSkeleton } from './send-troops-modal-skeleton';
+import { TileDialogHeader } from './tile-dialog-header';
 
-export type MapSendTroopsAction = {
-  mode: 'attack-or-raid' | 'found-new-village' | 'reinforcement';
-  type?: BattleType;
-  isOffensiveActionSelectionEnabled?: boolean;
-  isRelocationEnabled?: boolean;
-  targetTileId: Tile['id'];
+type ReinforcementTarget = {
+  allowedActions: AllowedReinforcementActions;
+  targetSelector: 'coordinates' | 'playerVillage';
 };
+
+export type MapSendTroopsAction = { tile: OasisTile | OccupiableTile } & (
+  | { mode: 'attack-or-raid'; allowedBattleTypes: AllowedBattleTypes }
+  | { mode: 'found-new-village' }
+  | ({ mode: 'reinforcement' } & ReinforcementTarget)
+);
 
 type MapSendTroopsModalProps = {
   action: MapSendTroopsAction | null;
@@ -23,17 +34,17 @@ type MapSendTroopsModalProps = {
   onClose: () => void;
 };
 
-type FoundNewVillageModalProps = {
-  isOpen: boolean;
+type FoundNewVillageModalContentProps = {
+  header: ReactNode;
   onClose: () => void;
   targetTileId: Tile['id'];
 };
 
-const FoundNewVillageModal = ({
-  isOpen,
+const FoundNewVillageModalContent = ({
+  header,
   onClose,
   targetTileId,
-}: FoundNewVillageModalProps) => {
+}: FoundNewVillageModalContentProps) => {
   const { t } = useTranslation();
   const {
     closeConfirmationStep,
@@ -47,55 +58,46 @@ const FoundNewVillageModal = ({
     tribe,
   } = useFoundNewVillageTroopForm({ targetTileId, onSuccess: onClose });
 
-  return (
-    <Dialog
-      open={isOpen}
-      onOpenChange={(open) => !open && onClose()}
-    >
-      <DialogContent>
-        {isConfirmationStepOpen && formData ? (
-          <TroopMovementConfirmationContent
-            onBack={closeConfirmationStep}
-            onConfirm={onConfirm}
-            formData={formData}
-            title={t('Found a new village')}
-            tribe={tribe}
-            backLabel={t('Back')}
-          />
-        ) : (
-          <SendTroopsModalContent
-            onClose={onClose}
-            onSubmit={onFormSubmit}
-            title={t('Found a new village')}
-            form={form}
-            units={{
-              disabledUnitTiers,
-              maxUnits,
-            }}
-            target={{
-              selector: 'coordinates',
-              isDisabled: true,
-            }}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+  return isConfirmationStepOpen && formData ? (
+    <TroopMovementConfirmationContent
+      onBack={closeConfirmationStep}
+      onConfirm={onConfirm}
+      formData={formData}
+      title={t('Found a new village')}
+      tribe={tribe}
+      backLabel={t('Back')}
+    />
+  ) : (
+    <SendTroopsModalContent
+      onClose={onClose}
+      onSubmit={onFormSubmit}
+      header={header}
+      form={form}
+      units={{
+        disabledUnitTiers,
+        maxUnits,
+      }}
+      target={{
+        selector: 'coordinates',
+        isDisabled: true,
+      }}
+    />
   );
 };
 
-type ReinforcementRelocationModalProps = {
-  isOpen: boolean;
-  isRelocationEnabled?: boolean;
+type ReinforcementRelocationModalContentProps = {
+  header: ReactNode;
   onClose: () => void;
   targetTileId: Tile['id'];
-};
+} & ReinforcementTarget;
 
-const ReinforcementRelocationModal = ({
-  isOpen,
-  isRelocationEnabled = true,
+const ReinforcementRelocationModalContent = ({
+  allowedActions,
+  targetSelector,
+  header,
   onClose,
   targetTileId,
-}: ReinforcementRelocationModalProps) => {
+}: ReinforcementRelocationModalContentProps) => {
   const { t } = useTranslation();
   const {
     closeConfirmationStep,
@@ -106,7 +108,7 @@ const ReinforcementRelocationModal = ({
     onFormSubmit,
     tribe,
   } = useReinforcementRelocationTroopForm({
-    action: 'reinforcement',
+    action: allowedActions[0],
     targetTileId,
     onSuccess: onClose,
   });
@@ -114,44 +116,31 @@ const ReinforcementRelocationModal = ({
   const confirmationTitle =
     formData?.action === 'reinforcement' ? t('Reinforcement') : t('Relocation');
 
-  return (
-    <Dialog
-      open={isOpen}
-      onOpenChange={(open) => !open && onClose()}
-    >
-      <DialogContent>
-        {isConfirmationStepOpen && formData ? (
-          <TroopMovementConfirmationContent
-            onBack={closeConfirmationStep}
-            onConfirm={onConfirm}
-            formData={formData}
-            title={confirmationTitle}
-            tribe={tribe}
-            backLabel={t('Back')}
+  return isConfirmationStepOpen && formData ? (
+    <TroopMovementConfirmationContent
+      onBack={closeConfirmationStep}
+      onConfirm={onConfirm}
+      formData={formData}
+      title={confirmationTitle}
+      tribe={tribe}
+      backLabel={t('Back')}
+    />
+  ) : (
+    <SendTroopsModalContent
+      onClose={onClose}
+      onSubmit={onFormSubmit}
+      header={header}
+      form={form}
+      target={{
+        selector: targetSelector,
+        isDisabled: true,
+        extraContent: (
+          <ReinforcementRelocationActionSelector
+            allowedActions={allowedActions}
           />
-        ) : (
-          <SendTroopsModalContent
-            onClose={onClose}
-            onSubmit={onFormSubmit}
-            title={
-              isRelocationEnabled
-                ? t('Reinforce or relocate')
-                : t('Reinforcement')
-            }
-            form={form}
-            target={{
-              selector: 'playerVillage',
-              isDisabled: true,
-              extraContent: (
-                <ReinforcementRelocationActionSelector
-                  isRelocationEnabled={isRelocationEnabled}
-                />
-              ),
-            }}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+        ),
+      }}
+    />
   );
 };
 
@@ -160,43 +149,64 @@ export const MapSendTroopsModal = ({
   isOpen,
   onClose,
 }: MapSendTroopsModalProps) => {
+  const { t } = useTranslation();
+
   if (!action) {
     return null;
   }
 
-  const key = `${action.mode}-${action.targetTileId}-${action.type ?? 'troopMovementAttack'}-${action.isOffensiveActionSelectionEnabled ?? true}-${action.isRelocationEnabled ?? true}`;
+  const key = `${action.mode}-${action.tile.id}`;
 
-  if (action.mode === 'found-new-village') {
-    return (
-      <FoundNewVillageModal
-        key={key}
-        isOpen={isOpen}
-        onClose={onClose}
-        targetTileId={action.targetTileId}
-      />
-    );
-  }
+  const header = (
+    <TileDialogHeader
+      tile={action.tile}
+      actionTitle={
+        action.mode === 'found-new-village'
+          ? t('Found a new village')
+          : t('Send troops')
+      }
+    />
+  );
 
   if (action.mode === 'attack-or-raid') {
     return (
       <AttackRaidModal
-        key={key}
-        type={action.type}
-        isActionSelectionEnabled={action.isOffensiveActionSelectionEnabled}
+        header={header}
+        key={`${key}-${action.allowedBattleTypes.join('-')}`}
+        allowedBattleTypes={action.allowedBattleTypes}
         isOpen={isOpen}
         onClose={onClose}
-        targetTileId={action.targetTileId}
+        targetTileId={action.tile.id}
       />
     );
   }
 
   return (
-    <ReinforcementRelocationModal
+    <Dialog
       key={key}
-      isOpen={isOpen}
-      isRelocationEnabled={action.isRelocationEnabled}
-      onClose={onClose}
-      targetTileId={action.targetTileId}
-    />
+      open={isOpen}
+      onOpenChange={(open) => !open && onClose()}
+    >
+      <DialogContent>
+        <Suspense fallback={<SendTroopsModalSkeleton header={header} />}>
+          {action.mode === 'found-new-village' ? (
+            <FoundNewVillageModalContent
+              header={header}
+              onClose={onClose}
+              targetTileId={action.tile.id}
+            />
+          ) : (
+            <ReinforcementRelocationModalContent
+              key={action.allowedActions.join('-')}
+              header={header}
+              allowedActions={action.allowedActions}
+              targetSelector={action.targetSelector}
+              onClose={onClose}
+              targetTileId={action.tile.id}
+            />
+          )}
+        </Suspense>
+      </DialogContent>
+    </Dialog>
   );
 };

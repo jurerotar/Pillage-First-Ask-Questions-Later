@@ -6,15 +6,25 @@ import {
   FormLabel,
 } from 'app/components/ui/form';
 import { RadioGroup, RadioGroupItem } from 'app/components/ui/radio-group';
+import {
+  type AllowedReinforcementActions,
+  defaultReinforcementActions,
+  type ReinforcementAction,
+} from '../utils/schema';
 
 type ReinforcementRelocationActionSelectorProps = {
-  isRelocationEnabled?: boolean;
+  allowedActions?: AllowedReinforcementActions;
 };
 
 export const ReinforcementRelocationActionSelector = ({
-  isRelocationEnabled = true,
+  allowedActions = defaultReinforcementActions,
 }: ReinforcementRelocationActionSelectorProps) => {
   const { t } = useTranslation();
+
+  const labels: Record<ReinforcementAction, string> = {
+    reinforcement: t('Reinforcement'),
+    relocation: t('Relocation'),
+  };
 
   return (
     <FormField
@@ -28,24 +38,19 @@ export const ReinforcementRelocationActionSelector = ({
               defaultValue={field.value}
               className="flex flex-col space-y-2"
             >
-              <FormItem className="flex items-center space-x-4 space-y-0">
-                <FormControl>
-                  <RadioGroupItem value="reinforcement" />
-                </FormControl>
-                <FormLabel className="font-normal">
-                  {t('Reinforcement')}
-                </FormLabel>
-              </FormItem>
-              {isRelocationEnabled && (
-                <FormItem className="flex items-center space-x-4 space-y-0">
+              {allowedActions.map((action) => (
+                <FormItem
+                  key={action}
+                  className="flex items-center space-x-4 space-y-0"
+                >
                   <FormControl>
-                    <RadioGroupItem value="relocation" />
+                    <RadioGroupItem value={action} />
                   </FormControl>
                   <FormLabel className="font-normal">
-                    {t('Relocation')}
+                    {labels[action]}
                   </FormLabel>
                 </FormItem>
-              )}
+              ))}
             </RadioGroup>
           </FormControl>
         </FormItem>

@@ -6,15 +6,21 @@ import {
   FormLabel,
 } from 'app/components/ui/form';
 import { RadioGroup, RadioGroupItem } from 'app/components/ui/radio-group';
+import type { AllowedBattleTypes, BattleType } from '../utils/attack-raid-form';
 
 type AttackRaidActionSelectorProps = {
-  isDisabled?: boolean;
+  allowedBattleTypes: AllowedBattleTypes;
 };
 
 export const AttackRaidActionSelector = ({
-  isDisabled = false,
+  allowedBattleTypes,
 }: AttackRaidActionSelectorProps) => {
   const { t } = useTranslation();
+
+  const labels: Record<BattleType, string> = {
+    troopMovementAttack: t('Attack'),
+    troopMovementRaid: t('Raid'),
+  };
 
   return (
     <FormField
@@ -26,21 +32,21 @@ export const AttackRaidActionSelector = ({
             <RadioGroup
               onValueChange={field.onChange}
               defaultValue={field.value}
-              disabled={isDisabled}
               className="flex flex-col space-y-2"
             >
-              <FormItem className="flex items-center space-x-4 space-y-0">
-                <FormControl>
-                  <RadioGroupItem value="troopMovementAttack" />
-                </FormControl>
-                <FormLabel className="font-normal">{t('Attack')}</FormLabel>
-              </FormItem>
-              <FormItem className="flex items-center space-x-4 space-y-0">
-                <FormControl>
-                  <RadioGroupItem value="troopMovementRaid" />
-                </FormControl>
-                <FormLabel className="font-normal">{t('Raid')}</FormLabel>
-              </FormItem>
+              {allowedBattleTypes.map((battleType) => (
+                <FormItem
+                  key={battleType}
+                  className="flex items-center space-x-4 space-y-0"
+                >
+                  <FormControl>
+                    <RadioGroupItem value={battleType} />
+                  </FormControl>
+                  <FormLabel className="font-normal">
+                    {labels[battleType]}
+                  </FormLabel>
+                </FormItem>
+              ))}
             </RadioGroup>
           </FormControl>
         </FormItem>

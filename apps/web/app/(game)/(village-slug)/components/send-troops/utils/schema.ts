@@ -80,10 +80,21 @@ export const foundNewVillageFormSchema = baseTroopFormSchema
     },
   );
 
+export const defaultReinforcementActions = [
+  'reinforcement',
+  'relocation',
+] as const;
+
+export type ReinforcementAction = (typeof defaultReinforcementActions)[number];
+export type AllowedReinforcementActions = readonly [
+  ReinforcementAction,
+  ...ReinforcementAction[],
+];
+
 export const reinforcementRelocationFormSchema = z
   .strictObject({
     ...baseTroopFormSchema.shape,
-    action: z.enum(['reinforcement', 'relocation']),
+    action: z.enum(defaultReinforcementActions),
   })
   .check(...troopFormChecks);
 

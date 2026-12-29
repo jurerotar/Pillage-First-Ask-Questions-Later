@@ -1,7 +1,11 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Tile } from '@pillage-first/types/models/tile';
 import { useAttackRaidTroopForm } from '../hooks/use-attack-raid-troop-form';
-import type { BattleType } from '../utils/attack-raid-form';
+import {
+  type AllowedBattleTypes,
+  defaultBattleTypes,
+} from '../utils/attack-raid-form';
 import { AttackRaidActionSelector } from './attack-raid-action-selector';
 import { AttackRaidConfirmationOptions } from './attack-raid-confirmation-options';
 import {
@@ -11,16 +15,16 @@ import {
 import { TroopSelectionForm } from './troop-selection-form';
 
 export type AttackRaidFormContentProps = {
-  type?: BattleType;
-  isActionSelectionEnabled?: boolean;
+  allowedBattleTypes?: AllowedBattleTypes;
+  header?: ReactNode;
   targetTileId?: Tile['id'];
   onClose?: () => void;
   onSuccess: () => void;
 };
 
 export const AttackRaidFormContent = ({
-  type,
-  isActionSelectionEnabled = true,
+  header,
+  allowedBattleTypes = defaultBattleTypes,
   targetTileId,
   onClose,
   onSuccess,
@@ -39,7 +43,7 @@ export const AttackRaidFormContent = ({
     onFormSubmit,
     tribe,
   } = useAttackRaidTroopForm({
-    type,
+    type: allowedBattleTypes[0],
     targetTileId,
     onSuccess,
   });
@@ -83,13 +87,13 @@ export const AttackRaidFormContent = ({
       <TroopSelectionForm
         form={form}
         onSubmit={onFormSubmit}
-        title={onClose ? t('Send troops') : undefined}
+        header={header}
         units={{ disabledUnitTiers }}
         target={{
           selector: 'coordinates',
           isDisabled: targetTileId !== undefined,
           extraContent: (
-            <AttackRaidActionSelector isDisabled={!isActionSelectionEnabled} />
+            <AttackRaidActionSelector allowedBattleTypes={allowedBattleTypes} />
           ),
         }}
         footer={{ onCancel: onClose }}

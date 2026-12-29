@@ -1,21 +1,25 @@
+import type { ReactNode } from 'react';
+import { Suspense } from 'react';
 import {
   AttackRaidFormContent,
   type AttackRaidFormContentProps,
 } from 'app/(game)/(village-slug)/components/send-troops/components/attack-raid-form-content';
 import { Dialog, DialogContent } from 'app/components/ui/dialog';
+import { SendTroopsModalSkeleton } from './send-troops-modal-skeleton';
 
 type AttackRaidModalProps = Pick<
   AttackRaidFormContentProps,
-  'type' | 'isActionSelectionEnabled'
+  'allowedBattleTypes'
 > & {
+  header: ReactNode;
   isOpen: boolean;
   onClose: () => void;
   targetTileId: NonNullable<AttackRaidFormContentProps['targetTileId']>;
 };
 
 export const AttackRaidModal = ({
-  type,
-  isActionSelectionEnabled,
+  header,
+  allowedBattleTypes,
   isOpen,
   onClose,
   targetTileId,
@@ -26,13 +30,15 @@ export const AttackRaidModal = ({
       onOpenChange={(open) => !open && onClose()}
     >
       <DialogContent>
-        <AttackRaidFormContent
-          type={type}
-          isActionSelectionEnabled={isActionSelectionEnabled}
-          targetTileId={targetTileId}
-          onSuccess={onClose}
-          onClose={onClose}
-        />
+        <Suspense fallback={<SendTroopsModalSkeleton header={header} />}>
+          <AttackRaidFormContent
+            header={header}
+            allowedBattleTypes={allowedBattleTypes}
+            targetTileId={targetTileId}
+            onSuccess={onClose}
+            onClose={onClose}
+          />
+        </Suspense>
       </DialogContent>
     </Dialog>
   );

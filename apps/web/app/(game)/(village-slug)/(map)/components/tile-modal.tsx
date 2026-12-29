@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
-import { getSettlerUnitIdByTribe } from '@pillage-first/game-assets/utils/units';
 import {
   type MapMarker,
   mapMarkerColorPresets,
@@ -19,47 +18,26 @@ import { isOffensiveTroopMovementType } from '@pillage-first/utils/guards/event'
 import {
   isOasisTile,
   isOccupiableOasisTile,
-  isOccupiableTile,
   isOccupiedOasisTile,
   isOccupiedOccupiableTile,
 } from '@pillage-first/utils/guards/map';
 import { parseResourcesFromRFC } from '@pillage-first/utils/map';
-import {
-  calculateDistanceBetweenPoints,
-  roundToNDecimalPoints,
-} from '@pillage-first/utils/math';
 import { useOasisBonuses } from 'app/(game)/(village-slug)/(map)/hooks/use-oasis-bonuses';
 import { useTileTroops } from 'app/(game)/(village-slug)/(map)/hooks/use-tile-troops';
 import { getReportSubject } from 'app/(game)/(village-slug)/(reports)/utils/report-subject';
-import { useMarketplaceMerchants } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/building-tabs/marketplace/hooks/use-marketplace-merchants';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { ReputationBadge } from 'app/(game)/(village-slug)/components/reputation-badge';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
-import {
-  useMeetsBuildingRequirements,
-  useVillageBuilding,
-} from 'app/(game)/(village-slug)/hooks/current-village/use-village-building';
-import { useGameNavigation } from 'app/(game)/(village-slug)/hooks/routes/use-game-navigation';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
 import { useReputations } from 'app/(game)/(village-slug)/hooks/use-reputations';
 import { useTileReports } from 'app/(game)/(village-slug)/hooks/use-tile-reports';
 import { useTileTroopMovements } from 'app/(game)/(village-slug)/hooks/use-tile-troop-movements';
-import { useTribe } from 'app/(game)/(village-slug)/hooks/use-tribe';
-import { useVillageTroopMovements } from 'app/(game)/(village-slug)/hooks/use-village-troop-movements';
-import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/use-village-troops';
-import { buildOasisSimulatorUrl } from 'app/(game)/(village-slug)/utils/combat-simulator-params';
 import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
-import { buttonVariants } from 'app/components/ui/cvas/button-cva';
-import {
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from 'app/components/ui/dialog';
+import { DialogDescription, DialogHeader } from 'app/components/ui/dialog';
 import { Input } from 'app/components/ui/input';
 import { Label } from 'app/components/ui/label';
 import { Pagination } from 'app/components/ui/pagination';
@@ -68,6 +46,13 @@ import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from 'app/components/ui/toggle-group';
 import { useIntl } from 'app/hooks/use-intl';
 import { CookieContext } from 'app/providers/cookie-context';
+import { EnterVillageAction } from './enter-village-action';
+import { FoundNewVillageAction } from './found-new-village-action';
+import { OasisSimulatorAction } from './oasis-simulator-action';
+import { OccupyOasisAction } from './occupy-oasis-action';
+import { SendResourcesAction } from './send-resources-action';
+import { TileActionsHeader } from './tile-actions-header';
+import { TroopAction } from './troop-action';
 
 type TileModalResourcesProps = {
   tile: OccupiableTile;
@@ -93,6 +78,7 @@ type TileModalProps = {
 };
 
 type TileModalActionsProps = {
+  onCenterMap: (coordinates: Tile['coordinates']) => void;
   onAttackOrRaid: (tile: OccupiedOccupiableTile | OasisTile) => void;
   onFoundNewVillage: (tile: OccupiableTile) => void;
   onReinforceVillage: (tile: OccupiedOccupiableTile | OasisTile) => void;
@@ -110,8 +96,9 @@ type TileModalMarkerProps = {
   deleteMapMarker: (args: { tileId: number }) => void;
 };
 
-type TileDialogProps = TileModalProps &
-  TileModalMarkerProps &
+type TileDialogProps = {
+  tile: OasisTile | OccupiableTile | OccupiedOccupiableTile;
+} & TileModalMarkerProps &
   TileModalActionsProps;
 
 type MapMarkerFormValues = {
@@ -299,25 +286,6 @@ const TileModalMarkerDescription = ({
   );
 };
 
-const TileModalLocation = ({ tile }: TileModalProps) => {
-  const { t } = useTranslation();
-  const { currentVillage } = useCurrentVillage();
-
-  const distance = roundToNDecimalPoints(
-    calculateDistanceBetweenPoints(
-      currentVillage.coordinates,
-      tile.coordinates,
-    ),
-  );
-  const { x, y } = tile.coordinates;
-
-  return (
-    <span className="text-xs text-gray-500">
-      ({x}|{y}) - {t('{{count}} fields', { count: distance })}
-    </span>
-  );
-};
-
 const TileModalPlayerInfo = ({ tile }: TileModalProps) => {
   const { t } = useTranslation();
   const { getReputation } = useReputations();
@@ -360,6 +328,7 @@ const TileModalPlayerInfo = ({ tile }: TileModalProps) => {
 };
 
 type OasisTileModalProps = {
+  onCenterMap: TileModalActionsProps['onCenterMap'];
   tile: OasisTile;
   onAttackOrRaid: (tile: OasisTile) => void;
   onReinforceVillage: (tile: OasisTile) => void;
@@ -370,13 +339,9 @@ type OasisTileModalAnimalsProps = {
 };
 
 const OasisTileModalAnimals = ({ tile }: OasisTileModalAnimalsProps) => {
-  const { t } = useTranslation();
   const { tileTroops } = useTileTroops(tile.id);
-
-  const rallyPoint = useVillageBuilding('RALLY_POINT', 1);
-
   return (
-    <div className="flex flex-col flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 empty:hidden">
       {tileTroops.map(({ unitId, amount }) => (
         <span
           key={unitId}
@@ -389,19 +354,6 @@ const OasisTileModalAnimals = ({ tile }: OasisTileModalAnimalsProps) => {
           {amount}
         </span>
       ))}
-      <Text as="h3">{t('Actions')}</Text>
-      {rallyPoint ? (
-        <Link
-          className={buttonVariants({ variant: 'textLink' })}
-          to={buildOasisSimulatorUrl(rallyPoint.id, tileTroops)}
-        >
-          {t('Open in simulator')}
-        </Link>
-      ) : (
-        <Text className="text-muted-foreground">
-          {t('Build a level 1 Rally Point to use the combat simulator.')}
-        </Text>
-      )}
     </div>
   );
 };
@@ -420,51 +372,27 @@ const OasisTileModalAnimalsSkeleton = () => {
   );
 };
 
-type ReinforceActionProps = {
-  onClick: () => void;
-  label: string;
-};
-
-const ReinforceAction = ({ onClick, label }: ReinforceActionProps) => {
-  const { t } = useTranslation();
-  const hasRallyPoint = useMeetsBuildingRequirements([['RALLY_POINT', 1]]);
-
-  if (!hasRallyPoint) {
-    return (
-      <Text className="text-muted-foreground">
-        {t('Build a Rally Point to send reinforcements.')}
-      </Text>
-    );
-  }
-
-  return (
-    <Button
-      variant="textLink"
-      onClick={onClick}
-    >
-      {label}
-    </Button>
-  );
-};
-
 const OasisTileModal = ({
+  onCenterMap,
   tile,
-  onAttackOrRaid: _onAttackOrRaid,
+  onAttackOrRaid,
   onReinforceVillage,
 }: OasisTileModalProps) => {
   const { t } = useTranslation();
-  const { currentVillage } = useCurrentVillage();
   const { oasisBonuses } = useOasisBonuses(tile.id);
 
   const isOccupiable = isOccupiableOasisTile(tile);
   const isOccupied = isOccupiedOasisTile(tile);
-  const _canAttackOrRaid =
-    isOccupiable && (!isOccupied || tile.owner.id !== PLAYER_ID);
+  const isOwnedByPlayer = isOccupied && tile.owner.id === PLAYER_ID;
 
   return (
     <DialogHeader>
       <DialogDescription>
-        {!isOccupiable && <span>{t('This is an un-occupiable oasis.')}</span>}
+        {!isOccupiable && (
+          <span>
+            {t('You cannot occupy wilderness or found a village here.')}
+          </span>
+        )}
         {isOccupiable && isOccupied && (
           <span>
             {tile.owner.id === PLAYER_ID
@@ -512,108 +440,45 @@ const OasisTileModal = ({
         </Suspense>
       )}
       {isOccupied && <TileModalPlayerInfo tile={tile} />}
-      {isOccupied && tile.owner.id === PLAYER_ID && (
-        <div className="flex flex-col gap-2">
-          <Text as="h3">{t('Actions')}</Text>
-          {tile.id !== currentVillage.tileId && (
-            <ReinforceAction
+      <div className="flex flex-col gap-2">
+        <TileActionsHeader
+          tile={tile}
+          onCenterMap={onCenterMap}
+        />
+        {isOccupiable && !isOccupied && (
+          <Suspense fallback={null}>
+            <OasisSimulatorAction tile={tile} />
+          </Suspense>
+        )}
+        {isOccupiable &&
+          (isOwnedByPlayer ? (
+            <TroopAction
               label={t('Reinforce oasis')}
               onClick={() => onReinforceVillage(tile)}
             />
-          )}
-        </div>
-      )}
-      {/*{canAttackOrRaid && (*/}
-      {/*  <div className="flex flex-col gap-2">*/}
-      {/*    <Text as="h3">{t('Actions')}</Text>*/}
-      {/*    <Button*/}
-      {/*      variant="textLink"*/}
-      {/*      onClick={() => onAttackOrRaid(tile)}*/}
-      {/*    >*/}
-      {/*      {t('Raid oasis')}*/}
-      {/*    </Button>*/}
-      {/*  </div>*/}
-      {/*)}*/}
+          ) : (
+            <>
+              <Suspense fallback={<Skeleton className="h-6 w-24" />}>
+                <OccupyOasisAction tile={tile} />
+              </Suspense>
+              <TroopAction
+                offensive
+                label={t('Send troops')}
+                onClick={() => onAttackOrRaid(tile)}
+              />
+            </>
+          ))}
+      </div>
     </DialogHeader>
-  );
-};
-
-type FoundNewVillageActionProps = {
-  tile: OccupiableTile;
-  onFoundNewVillage: (tile: OccupiableTile) => void;
-};
-
-const FoundNewVillageAction = ({
-  tile,
-  onFoundNewVillage,
-}: FoundNewVillageActionProps) => {
-  const { t } = useTranslation();
-  const { troopMovements } = useVillageTroopMovements();
-  const tribe = useTribe();
-  const { villageTroops } = useVillageTroops();
-  const { currentVillage } = useCurrentVillage();
-
-  const hasRallyPoint = useMeetsBuildingRequirements([['RALLY_POINT', 1]]);
-
-  const hasOngoingVillageFindEventOnThisTile = troopMovements.some(
-    (movement) =>
-      movement.type === 'troopMovementFindNewVillage' &&
-      movement.targetTileId === tile.id,
-  );
-
-  if (hasOngoingVillageFindEventOnThisTile) {
-    return (
-      <Text className="text-gray-500">
-        {t('Settlers are already on route to this location')}
-      </Text>
-    );
-  }
-
-  if (!hasRallyPoint) {
-    return (
-      <Text className="text-gray-500">
-        {t(
-          'You need a Rally Point of level 1 or higher before you can found a new village',
-        )}
-      </Text>
-    );
-  }
-
-  const settlerUnitId = getSettlerUnitIdByTribe(tribe);
-
-  const hasAtLeast3Settlers = villageTroops.some(
-    ({ unitId, amount, sourceTileId }) => {
-      return (
-        unitId === settlerUnitId &&
-        sourceTileId === currentVillage.tileId &&
-        amount >= 3
-      );
-    },
-  );
-
-  if (!hasAtLeast3Settlers) {
-    return (
-      <Text className="text-gray-500">
-        {t('You need at least 3 settlers before you can found a new village')}
-      </Text>
-    );
-  }
-
-  return (
-    <Button
-      variant="textLink"
-      onClick={() => onFoundNewVillage(tile)}
-    >
-      {t('Found new village')}
-    </Button>
   );
 };
 
 type OccupiableTileModalProps = {
   tile: OccupiableTile;
-} & Pick<TileModalActionsProps, 'onFoundNewVillage'>;
+} & Pick<TileModalActionsProps, 'onFoundNewVillage' | 'onCenterMap'>;
 
 const OccupiableTileModal = ({
+  onCenterMap,
   tile,
   onFoundNewVillage,
 }: OccupiableTileModalProps) => {
@@ -625,12 +490,15 @@ const OccupiableTileModal = ({
         <TileModalResources tile={tile} />
         <DialogDescription>
           {t(
-            'You can establish a new village on this tile. To settle it, make sure you have 3 settlers and an unused expansion slot from one of your villages.',
+            'To found a village here, send 3 settlers from a village with a level 1 Rally Point or higher.',
           )}
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-2">
-        <Text as="h3">{t('Actions')}</Text>
+        <TileActionsHeader
+          tile={tile}
+          onCenterMap={onCenterMap}
+        />
         <FoundNewVillageAction
           tile={tile}
           onFoundNewVillage={onFoundNewVillage}
@@ -644,66 +512,25 @@ type OccupiedOccupiableTileModalProps = {
   tile: OccupiedOccupiableTile;
 } & Pick<
   TileModalActionsProps,
-  'onAttackOrRaid' | 'onReinforceVillage' | 'onSendResources'
+  'onCenterMap' | 'onAttackOrRaid' | 'onReinforceVillage' | 'onSendResources'
 >;
 
-type SendResourcesActionProps = {
-  tile: OccupiedOccupiableTile;
-  onSendResources: (tile: OccupiedOccupiableTile) => void;
-};
-
-const SendResourcesAction = ({
-  tile,
-  onSendResources,
-}: SendResourcesActionProps) => {
-  const { t } = useTranslation();
-  const { marketplaceLevel, availableMerchantAmount } =
-    useMarketplaceMerchants();
-
-  if (marketplaceLevel <= 0) {
-    return (
-      <Text className="text-gray-500">
-        {t(
-          'You need a Marketplace of level 1 or higher before you can send resources',
-        )}
-      </Text>
-    );
-  }
-
-  if (availableMerchantAmount <= 0) {
-    return (
-      <Text className="text-gray-500">
-        {t('You need at least 1 free merchant before you can send resources')}
-      </Text>
-    );
-  }
-
-  return (
-    <Button
-      variant="textLink"
-      onClick={() => onSendResources(tile)}
-    >
-      {t('Send resources')}
-    </Button>
-  );
-};
-
 const OccupiedOccupiableTileModal = ({
+  onCenterMap,
   tile,
-  onAttackOrRaid: _onAttackOrRaid,
+  onAttackOrRaid,
   onReinforceVillage,
   onSendResources,
 }: OccupiedOccupiableTileModalProps) => {
   const { t } = useTranslation();
   const { currentVillage } = useCurrentVillage();
-  const { getVillageBasePath } = useGameNavigation();
 
   const { owner, ownerVillage } = tile;
   const { id: playerId } = owner;
   const { slug: villageSlug } = ownerVillage;
 
   const isOwnedByPlayer = playerId === PLAYER_ID;
-  const isNpcVillage = owner.faction !== 'player';
+  const isCurrentVillage = tile.id === currentVillage.tileId;
 
   return (
     <>
@@ -713,44 +540,35 @@ const OccupiedOccupiableTileModal = ({
           {isOwnedByPlayer
             ? t('This is your village.')
             : t(
-                'This village belongs to another player. You may trade with it or attack it. Beware though, attacking may provoke retaliation!',
+                'This village belongs to another player. Attacking or raiding it may provoke retaliation.',
               )}
         </DialogDescription>
       </DialogHeader>
       <TileModalPlayerInfo tile={tile} />
       <div className="flex flex-col gap-2">
-        <Text as="h3">{t('Actions')}</Text>
-        {/*{!isOwnedByPlayer && (*/}
-        {/*  <Button*/}
-        {/*    variant="textLink"*/}
-        {/*    onClick={() => onAttackOrRaid(tile)}*/}
-        {/*  >*/}
-        {/*    {t('Attack or raid')}*/}
-        {/*  </Button>*/}
-        {/*)}*/}
-        {!isOwnedByPlayer && isNpcVillage && (
-          <Text className="text-gray-500">
-            {t('Attacking and raiding is still in development')}
-          </Text>
-        )}
-        {isOwnedByPlayer && (
-          <Text variant="link">
-            <Link to={`${getVillageBasePath(villageSlug!)}/resources`}>
-              {t('Enter village')}
-            </Link>
-          </Text>
-        )}
-        {isOwnedByPlayer && tile.id !== currentVillage.tileId && (
-          <ReinforceAction
-            label={t('Reinforce village')}
-            onClick={() => onReinforceVillage(tile)}
+        <TileActionsHeader
+          tile={tile}
+          onCenterMap={onCenterMap}
+        />
+        {isOwnedByPlayer && <EnterVillageAction villageSlug={villageSlug!} />}
+        {!isOwnedByPlayer && (
+          <TroopAction
+            offensive
+            label={t('Send troops')}
+            onClick={() => onAttackOrRaid(tile)}
           />
         )}
-        {isOwnedByPlayer && tile.id !== currentVillage.tileId && (
-          <SendResourcesAction
-            tile={tile}
-            onSendResources={onSendResources}
-          />
+        {isOwnedByPlayer && !isCurrentVillage && (
+          <>
+            <TroopAction
+              label={t('Reinforce village')}
+              onClick={() => onReinforceVillage(tile)}
+            />
+            <SendResourcesAction
+              tile={tile}
+              onSendResources={onSendResources}
+            />
+          </>
         )}
       </div>
     </>
@@ -880,6 +698,7 @@ const TileModalReports = ({ tile }: TileModalProps) => {
 };
 
 export const TileDialog = ({
+  onCenterMap,
   tile,
   mapMarkersByTileId,
   createMapMarker,
@@ -890,99 +709,81 @@ export const TileDialog = ({
   onSendResources,
 }: TileDialogProps) => {
   const { t } = useTranslation();
-  if (!tile || (!isOasisTile(tile) && !isOccupiableTile(tile))) {
-    return null;
-  }
+
   const hasReports =
     isOccupiedOccupiableTile(tile) || isOccupiableOasisTile(tile);
-  const title = (() => {
-    if (isOasisTile(tile)) {
-      if (!isOccupiableOasisTile(tile)) {
-        return t('Wilderness');
-      }
-      return isOccupiedOasisTile(tile)
-        ? t('Occupied oasis')
-        : t('Unoccupied oasis');
-    }
-    return isOccupiedOccupiableTile(tile)
-      ? tile.ownerVillage.name
-      : t('Abandoned valley');
-  })();
   return (
-    <DialogContent aria-describedby={undefined}>
-      <DialogHeader className="pr-6">
-        <DialogTitle>{title}</DialogTitle>
-        <TileModalLocation tile={tile} />
-      </DialogHeader>
-      <Tabs
-        key={tile.id}
-        defaultValue="general"
-        className="min-w-0"
+    <Tabs
+      key={tile.id}
+      defaultValue="general"
+      className="min-w-0"
+    >
+      <TabList aria-label={t('Tile information')}>
+        <Tab value="general">{t('General')}</Tab>
+        <Tab value="marker">{t('Map marker')}</Tab>
+        <Tab value="movements">{t('Movements')}</Tab>
+        {hasReports && <Tab value="reports">{t('Reports')}</Tab>}
+      </TabList>
+      <TabPanel
+        value="general"
+        className="flex flex-col gap-4 border-0 p-0 pt-2"
       >
-        <TabList aria-label={t('Tile information')}>
-          <Tab value="general">{t('General')}</Tab>
-          <Tab value="marker">{t('Map marker')}</Tab>
-          <Tab value="movements">{t('Movements')}</Tab>
-          {hasReports && <Tab value="reports">{t('Reports')}</Tab>}
-        </TabList>
-        <TabPanel
-          value="general"
-          className="flex flex-col gap-4 border-0 p-0 pt-2"
-        >
-          {isOasisTile(tile) ? (
-            <OasisTileModal
-              tile={tile}
-              onAttackOrRaid={onAttackOrRaid}
-              onReinforceVillage={onReinforceVillage}
-            />
-          ) : isOccupiedOccupiableTile(tile) ? (
-            <OccupiedOccupiableTileModal
-              tile={tile}
-              onAttackOrRaid={onAttackOrRaid}
-              onReinforceVillage={onReinforceVillage}
-              onSendResources={onSendResources}
-            />
-          ) : (
-            <OccupiableTileModal
-              tile={tile}
-              onFoundNewVillage={onFoundNewVillage}
-            />
-          )}
-          <TileModalMarkerDescription
-            mapMarkersByTileId={mapMarkersByTileId}
+        {isOasisTile(tile) ? (
+          <OasisTileModal
+            onCenterMap={onCenterMap}
             tile={tile}
+            onAttackOrRaid={onAttackOrRaid}
+            onReinforceVillage={onReinforceVillage}
           />
-        </TabPanel>
-        <TabPanel
-          value="marker"
-          className="border-0 p-0 pt-2"
-        >
-          <TileModalMarker
-            createMapMarker={createMapMarker}
-            deleteMapMarker={deleteMapMarker}
-            mapMarkersByTileId={mapMarkersByTileId}
+        ) : isOccupiedOccupiableTile(tile) ? (
+          <OccupiedOccupiableTileModal
+            onCenterMap={onCenterMap}
             tile={tile}
+            onAttackOrRaid={onAttackOrRaid}
+            onReinforceVillage={onReinforceVillage}
+            onSendResources={onSendResources}
           />
-        </TabPanel>
+        ) : (
+          <OccupiableTileModal
+            onCenterMap={onCenterMap}
+            tile={tile}
+            onFoundNewVillage={onFoundNewVillage}
+          />
+        )}
+        <TileModalMarkerDescription
+          mapMarkersByTileId={mapMarkersByTileId}
+          tile={tile}
+        />
+      </TabPanel>
+      <TabPanel
+        value="marker"
+        className="border-0 p-0 pt-2"
+      >
+        <TileModalMarker
+          createMapMarker={createMapMarker}
+          deleteMapMarker={deleteMapMarker}
+          mapMarkersByTileId={mapMarkersByTileId}
+          tile={tile}
+        />
+      </TabPanel>
+      <TabPanel
+        value="movements"
+        className="border-0 p-0 pt-2"
+      >
+        <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+          <TileModalMovements tile={tile} />
+        </Suspense>
+      </TabPanel>
+      {hasReports && (
         <TabPanel
-          value="movements"
+          value="reports"
           className="border-0 p-0 pt-2"
         >
           <Suspense fallback={<Skeleton className="h-24 w-full" />}>
-            <TileModalMovements tile={tile} />
+            <TileModalReports tile={tile} />
           </Suspense>
         </TabPanel>
-        {hasReports && (
-          <TabPanel
-            value="reports"
-            className="border-0 p-0 pt-2"
-          >
-            <Suspense fallback={<Skeleton className="h-24 w-full" />}>
-              <TileModalReports tile={tile} />
-            </Suspense>
-          </TabPanel>
-        )}
-      </Tabs>
-    </DialogContent>
+      )}
+    </Tabs>
   );
 };
