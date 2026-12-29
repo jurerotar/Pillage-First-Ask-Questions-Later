@@ -1,6 +1,6 @@
 import { useClickOutside } from '@mantine/hooks';
 import { clsx } from 'clsx';
-import { Suspense, use, useCallback, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImHammer } from 'react-icons/im';
 import { IoIosArrowRoundForward } from 'react-icons/io';
@@ -20,20 +20,16 @@ import {
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useMediaQuery } from 'app/(game)/(village-slug)/hooks/dom/use-media-query';
-import { useCancelConstruction } from 'app/(game)/(village-slug)/hooks/use-cancel-construction';
 import { useComputedEffect } from 'app/(game)/(village-slug)/hooks/use-computed-effect';
+import { useConstructionQueue } from 'app/(game)/(village-slug)/hooks/use-construction-queue';
 import {
   type ConstructionQueueDragHandlers,
   useConstructionQueueDrag,
 } from 'app/(game)/(village-slug)/hooks/use-construction-queue-drag';
 import { useGameLayoutState } from 'app/(game)/(village-slug)/hooks/use-game-layout-state';
-import {
-  type ScheduledBuildingUpgrade,
-  useScheduledBuildingUpgrades,
-} from 'app/(game)/(village-slug)/hooks/use-scheduled-building-upgrades';
+import type { ScheduledBuildingUpgrade } from 'app/(game)/(village-slug)/hooks/use-scheduled-building-upgrades';
 import {
   type BuildingUpgradeQueueEntry,
-  CurrentVillageBuildingQueueContext,
   getBuildingUpgradeQueueEntryKey,
 } from 'app/(game)/(village-slug)/providers/current-village-building-queue-context';
 import { Icon } from 'app/components/icon';
@@ -331,10 +327,12 @@ const ConstructionQueueContent = ({
   onToggle,
 }: ConstructionQueueContentProps) => {
   const { t } = useTranslation();
-  const { mutate: cancelConstruction } = useCancelConstruction();
-  const { cancelScheduledBuildingUpgrade, reorderScheduledBuildingUpgrades } =
-    useScheduledBuildingUpgrades();
-  const { buildingUpgradeEvents } = use(CurrentVillageBuildingQueueContext);
+  const {
+    buildingUpgradeEvents,
+    getSlots,
+    cancelBuildingUpgradeQueueEntry,
+    reorderScheduledBuildingUpgrades,
+  } = useConstructionQueue();
   const isWiderThanLg = useMediaQuery('(min-width: 1024px)');
   const [selectedEventKey, setSelectedEventKey] = useState<string | null>(null);
 
@@ -370,20 +368,6 @@ const ConstructionQueueContent = ({
     [orderedScheduledEvents],
   );
 
-  const cancelBuildingUpgradeQueueEntry = useCallback(
-    (buildingEvent: BuildingUpgradeQueueEntry) => {
-      if (buildingEvent.type === 'scheduledBuildingUpgrade') {
-        cancelScheduledBuildingUpgrade({
-          scheduledUpgradeId: buildingEvent.id,
-        });
-        return;
-      }
-
-      cancelConstruction({ eventId: buildingEvent.id });
-    },
-    [cancelConstruction, cancelScheduledBuildingUpgrade],
-  );
-
   const orderedEvents = [...activeEvents, ...orderedScheduledEvents];
   const selectedEvent = orderedEvents.find(
     (event) => getBuildingUpgradeQueueEntryKey(event) === selectedEventKey,
@@ -399,27 +383,7 @@ const ConstructionQueueContent = ({
     setSelectedEventKey(null);
   });
 
-  // Queues of older game worlds may be longer than the limit
-  const emptySlotsCount = Math.max(
-    0,
-    MAX_BUILDING_QUEUE_LENGTH - orderedEvents.length,
-  );
-
-  const slots = [
-    ...orderedEvents.map((event) => ({
-      type: 'building' as const,
-      event,
-    })),
-    ...Array.from({ length: emptySlotsCount }, (_, index) => {
-      const slotIndex = orderedEvents.length + index;
-
-      return {
-        type: 'empty',
-        id: `empty-slot-${slotIndex}`,
-      } as const;
-    }),
-  ];
-
+  const slots = getSlots(orderedEvents);
   const visibleSlots = slots.slice(0, 1);
 
   const totalCost = orderedScheduledEvents.length > 0 && (
