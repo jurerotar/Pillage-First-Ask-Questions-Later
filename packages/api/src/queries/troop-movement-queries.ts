@@ -377,13 +377,8 @@ export const selectOasisOccupationTargetQuery = `
 
 export const selectOasisOccupationSlotsQuery = `
   SELECT
-    (
-      SELECT COUNT(DISTINCT tile_id)
-      FROM
-        oasis
-      WHERE
-        village_id = $village_id
-    ) AS occupiedOases,
+    (SELECT COUNT(DISTINCT tile_id) FROM oasis WHERE village_id = $owner_id) AS ownerHoldings,
+    (SELECT COUNT(DISTINCT tile_id) FROM oasis WHERE village_id = $village_id) AS occupiedOases,
     (
       SELECT
         CASE

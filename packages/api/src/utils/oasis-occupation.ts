@@ -58,21 +58,26 @@ export const validateOccupationTarget = (
   return { target, errors };
 };
 
-const getOccupationSlots = (database: DbFacade, villageId: number) =>
-  database.selectObject({
-    sql: selectOasisOccupationSlotsQuery,
-    bind: { $village_id: villageId },
-    schema: oasisOccupationSlotsRowSchema,
-  })!;
+const getOccupationSlots = (
+  database: DbFacade,
+  villageId: number,
+  ownerVillageId: number | null,
+) => {
+  const { occupiedOases, occupiedOasisSlots, ownerHoldings } =
+    database.selectObject({
+      sql: selectOasisOccupationSlotsQuery,
+      bind: { $village_id: villageId, $owner_id: ownerVillageId },
+      schema: oasisOccupationSlotsRowSchema,
+    })!;
 
-export const hasFreeOasisSlot = (database: DbFacade, villageId: number) => {
-  const { occupiedOases, occupiedOasisSlots } = getOccupationSlots(
-    database,
-    villageId,
-  );
-
-  return occupiedOases < (occupiedOasisSlots ?? 0);
+  return {
+    hasFreeSlot: occupiedOases < (occupiedOasisSlots ?? 0),
+    ownerHoldings,
+  };
 };
+
+export const hasFreeOasisSlot = (database: DbFacade, villageId: number) =>
+  getOccupationSlots(database, villageId, null).hasFreeSlot;
 
 const resolveConquest = (
   database: DbFacade,
@@ -95,15 +100,17 @@ const resolveConquest = (
     return { ...unchanged, failureReason: 'no-surviving-hero' as const };
   }
 
-  if (!hasFreeOasisSlot(database, villageId)) {
+  const { hasFreeSlot, ownerHoldings } = getOccupationSlots(
+    database,
+    villageId,
+    ownerVillageId,
+  );
+
+  if (!hasFreeSlot) {
     return { ...unchanged, failureReason: 'no-free-oasis-slot' as const };
   }
 
-  const holdings =
-    ownerVillageId === null
-      ? 0
-      : getOccupationSlots(database, ownerVillageId).occupiedOases;
-  const reduction = calculateOasisLoyaltyReduction(holdings);
+  const reduction = calculateOasisLoyaltyReduction(ownerHoldings);
 
   const loyalty = adjustLoyalty(database, targetTileId, -reduction, resolvesAt);
 

@@ -28,6 +28,7 @@ export const oasisOccupationTargetRowSchema = z.strictObject({
 });
 
 export const oasisOccupationSlotsRowSchema = z.strictObject({
+  ownerHoldings: numberSchema,
   occupiedOases: numberSchema,
   occupiedOasisSlots: numberSchema.nullable(),
 });
