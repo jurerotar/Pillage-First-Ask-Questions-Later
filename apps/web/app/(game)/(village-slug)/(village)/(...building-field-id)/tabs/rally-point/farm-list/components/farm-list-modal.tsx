@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useFarmLists } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/farm-list/hooks/use-farm-lists';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
 import { Button } from 'app/components/ui/button';
@@ -33,46 +32,43 @@ import {
   farmListFormSchema,
 } from '../utils/farm-list-form-schema';
 
-type CreateFarmListModalProps = {
-  isOpen: boolean;
+type FarmListModalProps = {
+  farmList: FarmListFormValues | null;
+  onSave: (values: FarmListFormValues) => void;
   onClose: () => void;
 };
 
-export const CreateFarmListModal = ({
-  isOpen,
+export const FarmListModal = ({
+  farmList,
+  onSave,
   onClose,
-}: CreateFarmListModalProps) => {
+}: FarmListModalProps) => {
   const { t } = useTranslation();
-  const { createFarmList } = useFarmLists();
   const { playerVillages } = usePlayerVillageListing();
   const { currentVillage } = useCurrentVillage();
 
   const form = useForm({
     resolver: zodResolver(farmListFormSchema),
     defaultValues: {
-      name: '',
-      villageId: currentVillage.id.toString(),
+      name: farmList?.name ?? '',
+      villageId: (farmList?.villageId ?? currentVillage.id).toString(),
     },
   });
 
-  const onSubmit = (values: FarmListFormValues) => {
-    createFarmList(values);
-    form.reset();
-    onClose();
-  };
-
   return (
     <Dialog
-      open={isOpen}
+      open
       onOpenChange={onClose}
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('Create Farm List')}</DialogTitle>
+          <DialogTitle>
+            {farmList ? t('Edit Farm List') : t('Create Farm List')}
+          </DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={form.handleSubmit(onSave)}
             className="flex flex-col gap-4"
           >
             <FormField
@@ -133,7 +129,12 @@ export const CreateFarmListModal = ({
               >
                 {t('Cancel')}
               </Button>
-              <Button type="submit">{t('Save')}</Button>
+              <Button
+                type="submit"
+                variant={farmList ? 'confirm' : 'default'}
+              >
+                {t('Save')}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

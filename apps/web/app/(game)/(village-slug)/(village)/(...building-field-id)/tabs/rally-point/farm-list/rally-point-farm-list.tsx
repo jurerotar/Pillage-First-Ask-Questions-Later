@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FaPen } from 'react-icons/fa6';
 import { LuTrash } from 'react-icons/lu';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import { CreateFarmListModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/farm-list/components/create-farm-list-modal';
-import { EditFarmListModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/farm-list/components/edit-farm-list-modal';
+import { FarmListModal } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/farm-list/components/farm-list-modal';
 import { useFarmLists } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/rally-point/farm-list/hooks/use-farm-lists';
 import {
   Section,
@@ -20,18 +19,14 @@ import { useDialog } from 'app/hooks/use-dialog';
 
 export const RallyPointFarmList = () => {
   const { t } = useTranslation();
+  const { farmLists, createFarmList, updateFarmList, deleteFarmList } =
+    useFarmLists();
   const {
-    isOpen: isCreateFarmListModalOpen,
-    openModal: openCreateFarmListModalOpen,
-    closeModal: closeCreateFarmListModal,
-  } = useDialog();
-  const {
-    isOpen: isEditFarmListModalOpen,
-    openModal: openEditFarmListModalOpen,
-    closeModal: closeEditFarmListModal,
-    data: editModalData,
-  } = useDialog<number>();
-  const { farmLists, deleteFarmList } = useFarmLists();
+    isOpen,
+    openModal,
+    closeModal,
+    data: listToEdit,
+  } = useDialog<(typeof farmLists)[number]>();
   const {
     data: listToDelete,
     openModal: requestDeletion,
@@ -104,7 +99,7 @@ export const RallyPointFarmList = () => {
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            openEditFarmListModalOpen(list.id);
+                            openModal(list);
                           }}
                         >
                           <FaPen className="size-4" />
@@ -140,7 +135,7 @@ export const RallyPointFarmList = () => {
         <div className="flex justify-end w-full">
           <Button
             size="fit"
-            onClick={() => openCreateFarmListModalOpen()}
+            onClick={() => openModal()}
           >
             {t('Create new list')}
           </Button>
@@ -159,15 +154,21 @@ export const RallyPointFarmList = () => {
           onConfirm={() => deleteFarmList(listToDelete.id)}
         />
       )}
-      <CreateFarmListModal
-        isOpen={isCreateFarmListModalOpen}
-        onClose={closeCreateFarmListModal}
-      />
-      <EditFarmListModal
-        isOpen={isEditFarmListModalOpen}
-        id={editModalData!}
-        onClose={closeEditFarmListModal}
-      />
+      {isOpen && (
+        <FarmListModal
+          farmList={listToEdit}
+          onClose={closeModal}
+          onSave={(values) => {
+            if (listToEdit) {
+              updateFarmList({ id: listToEdit.id, ...values });
+            } else {
+              createFarmList(values);
+            }
+
+            closeModal();
+          }}
+        />
+      )}
     </Section>
   );
 };
