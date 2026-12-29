@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import { useMarketplaceMerchants } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/marketplace/hooks/use-marketplace-merchants';
 import {
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { MerchantMovementTable } from 'app/(game)/(village-slug)/components/merchant-movement-table';
+import { useMarketplaceMerchants } from 'app/(game)/(village-slug)/features/send-resources/hooks/use-marketplace-merchants';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';

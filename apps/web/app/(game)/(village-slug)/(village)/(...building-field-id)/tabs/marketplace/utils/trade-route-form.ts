@@ -8,7 +8,7 @@ import {
   tradeRouteScheduleSchema,
   tradeRouteSchema,
 } from '@pillage-first/types/models/trade-route';
-import { getTotalResources } from './resources';
+import { getTotalResources } from 'app/(game)/(village-slug)/features/send-resources/utils/resources';
 
 const tradeRouteFormSchema = z
   .strictObject({

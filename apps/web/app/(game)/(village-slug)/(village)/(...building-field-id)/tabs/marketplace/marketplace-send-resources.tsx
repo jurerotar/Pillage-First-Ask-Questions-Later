@@ -4,10 +4,10 @@ import {
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
+import { SendResourcesForm } from 'app/(game)/(village-slug)/features/send-resources/components/send-resources-form';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
-import { SendResourcesForm } from './components/send-resources-form';
 
 export const MarketplaceSendResources = () => {
   const { t } = useTranslation();

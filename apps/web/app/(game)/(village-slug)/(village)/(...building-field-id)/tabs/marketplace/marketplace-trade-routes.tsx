@@ -17,6 +17,14 @@ import {
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
 import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
+import { ResourceSelector } from 'app/(game)/(village-slug)/features/send-resources/components/resource-selector';
+import { TargetVillageSelector } from 'app/(game)/(village-slug)/features/send-resources/components/target-village-selector';
+import { useMarketplaceMerchants } from 'app/(game)/(village-slug)/features/send-resources/hooks/use-marketplace-merchants';
+import {
+  emptyResources,
+  getMerchantAmount,
+  resourceTypes,
+} from 'app/(game)/(village-slug)/features/send-resources/utils/resources';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
 import { InformationPopover } from 'app/(game)/components/information-popover';
@@ -53,17 +61,9 @@ import { useDialog } from 'app/hooks/use-dialog';
 import { useIntl } from 'app/hooks/use-intl';
 import { invalidateQueries } from 'app/utils/react-query';
 import { formatTime } from 'app/utils/time';
-import { ResourceSelector } from './components/resource-selector';
-import { TargetVillageSelector } from './components/target-village-selector';
 import { TradeRouteAdvancedOptions } from './components/trade-route-advanced-options';
 import { TradeRouteIntervalSelector } from './components/trade-route-interval-selector';
 import { TradeRouteStartTimeSelector } from './components/trade-route-start-time-selector';
-import { useMarketplaceMerchants } from './hooks/use-marketplace-merchants';
-import {
-  emptyResources,
-  getMerchantAmount,
-  resourceTypes,
-} from './utils/resources';
 import {
   createTradeRouteFormSchema,
   type MarketplaceTradeRouteFormValues,

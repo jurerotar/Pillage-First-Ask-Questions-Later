@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown } from 'react-icons/lu';
+import { resourceTypes } from 'app/(game)/(village-slug)/features/send-resources/utils/resources';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
@@ -12,7 +13,6 @@ import {
   FormMessage,
 } from 'app/components/ui/form';
 import { Input } from 'app/components/ui/input';
-import { resourceTypes } from '../utils/resources';
 import type { MarketplaceTradeRouteFormValues } from '../utils/trade-route-form';
 
 export const TradeRouteAdvancedOptions = ({
