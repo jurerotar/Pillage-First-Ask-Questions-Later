@@ -5,15 +5,13 @@ import { buildings } from '@pillage-first/game-assets/buildings';
 import type { Building } from '@pillage-first/types/models/building';
 import { partition } from '@pillage-first/utils/array';
 import { assessBuildingRequirements } from '@pillage-first/utils/game/building-requirements';
-import {
-  BuildingActions,
-  BuildingBenefits,
-  BuildingCard,
-  BuildingCost,
-  BuildingOverview,
-  BuildingRequirements,
-  BuildingUnfinishedNotice,
-} from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card';
+import { BuildingActions } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-actions';
+import { BuildingBenefits } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-benefits';
+import { BuildingCard } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-card';
+import { BuildingCost } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-cost';
+import { BuildingOverview } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-overview';
+import { BuildingRequirements } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-requirements';
+import { BuildingUnfinishedNotice } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-unfinished-notice';
 import { BuildingFieldContext } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import {
   Section,

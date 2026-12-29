@@ -1,14 +1,12 @@
 import { type JSX, type LazyExoticComponent, Suspense, use } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Building } from '@pillage-first/types/models/building';
-import {
-  BuildingActions,
-  BuildingBenefits,
-  BuildingCard,
-  BuildingCost,
-  BuildingOverview,
-  BuildingUnfinishedNotice,
-} from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card';
+import { BuildingActions } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-actions';
+import { BuildingBenefits } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-benefits';
+import { BuildingCard } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-card';
+import { BuildingCost } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-cost';
+import { BuildingOverview } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-overview';
+import { BuildingUnfinishedNotice } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-unfinished-notice';
 import { BuildingFieldContext } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import { Bookmark } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/tabs/bookmark';
 import {
