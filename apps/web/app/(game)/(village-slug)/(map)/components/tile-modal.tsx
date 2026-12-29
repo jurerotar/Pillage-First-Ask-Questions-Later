@@ -11,6 +11,7 @@ import {
 import type {
   OasisTile,
   OccupiableTile,
+  OccupiedOasisTile,
   OccupiedOccupiableTile,
   Tile,
 } from '@pillage-first/types/models/tile';
@@ -286,12 +287,16 @@ const TileModalMarkerDescription = ({
   );
 };
 
-const TileModalPlayerInfo = ({ tile }: TileModalProps) => {
+type TileModalPlayerInfoProps = {
+  tile: OccupiedOasisTile | OccupiedOccupiableTile;
+};
+
+const TileModalPlayerInfo = ({ tile }: TileModalPlayerInfoProps) => {
   const { t } = useTranslation();
   const { getReputation } = useReputations();
 
-  const { tribe, name, faction, slug } = tile.owner!;
-  const { population } = tile.ownerVillage!;
+  const { tribe, name, faction, slug } = tile.owner;
+  const { population } = tile.ownerVillage;
 
   return (
     <div className="flex flex-col gap-2">
@@ -550,7 +555,9 @@ const OccupiedOccupiableTileModal = ({
           tile={tile}
           onCenterMap={onCenterMap}
         />
-        {isOwnedByPlayer && <EnterVillageAction villageSlug={villageSlug!} />}
+        {isOwnedByPlayer && villageSlug !== null && (
+          <EnterVillageAction villageSlug={villageSlug} />
+        )}
         {!isOwnedByPlayer && (
           <TroopAction
             offensive
