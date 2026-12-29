@@ -28,8 +28,8 @@ import { VillageBuildingLink } from 'app/(game)/(village-slug)/(village)/(...bui
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import { assessUnitResearchReadiness } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/academy/utils/unit-research-requirements';
 import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-unit-research';
-import { useUnitImprovementLevel } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/unit-production-buildings/components/hooks/use-unit-improvement-level';
-import { useUnitRecruitmentErrorBag } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/unit-production-buildings/components/hooks/use-unit-recruitment-error-bag';
+import { useUnitImprovementLevel } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/unit-production-buildings/hooks/use-unit-improvement-level';
+import { useUnitRecruitmentErrorBag } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/unit-production-buildings/hooks/use-unit-recruitment-error-bag';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';

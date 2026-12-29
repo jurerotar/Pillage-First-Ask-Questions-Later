@@ -6,7 +6,7 @@ import {
   getBuildingFieldByBuildingFieldId,
 } from '@pillage-first/game-assets/utils/buildings';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
-import { useDemolishBuildingErrorBag } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/main-building/components/hooks/use-demolish-building-error-bag';
+import { useDemolishBuildingErrorBag } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/main-building/hooks/use-demolish-building-error-bag';
 import { useBuildingActions } from 'app/(game)/(village-slug)/(village)/hooks/use-building-actions';
 import {
   Section,

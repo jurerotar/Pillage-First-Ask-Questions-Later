@@ -2,7 +2,7 @@ import { clsx } from 'clsx';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { usePlayerRankings } from 'app/(game)/(village-slug)/(statistics)/components/hooks/use-player-rankings';
+import { usePlayerRankings } from 'app/(game)/(village-slug)/(statistics)/hooks/use-player-rankings';
 import {
   OverflowContainer,
   Section,

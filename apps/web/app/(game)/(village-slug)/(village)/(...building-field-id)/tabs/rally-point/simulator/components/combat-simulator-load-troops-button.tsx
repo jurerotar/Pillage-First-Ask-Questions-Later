@@ -2,7 +2,7 @@ import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GiVisoredHelm } from 'react-icons/gi';
 import { sortTroops } from '@pillage-first/game-assets/utils/troops';
-import { useUnitImprovement } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/unit-production-buildings/components/hooks/use-unit-improvement';
+import { useUnitImprovement } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/unit-production-buildings/hooks/use-unit-improvement';
 import { useHero } from 'app/(game)/(village-slug)/hooks/hero/use-hero';
 import { useHeroLoadout } from 'app/(game)/(village-slug)/hooks/hero/use-hero-loadout';
 import { useVillageTroops } from 'app/(game)/(village-slug)/hooks/troops/use-village-troops';

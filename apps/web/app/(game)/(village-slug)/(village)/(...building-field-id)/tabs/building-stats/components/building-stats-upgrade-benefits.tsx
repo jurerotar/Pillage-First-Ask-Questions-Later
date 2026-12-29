@@ -6,8 +6,8 @@ import {
   calculateTotalPopulationForLevel,
   getBuildingDefinition,
 } from '@pillage-first/game-assets/utils/buildings';
-import { useEffectServerValue } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/components/hooks/use-effect-server-value';
 import { buildingEffectUnits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/constants/building-benefits';
+import { useEffectServerValue } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/hooks/use-effect-server-value';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import { calculateBuildingBenefits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/calculate-building-benefits';
 import { formatBuildingEffectValue } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/utils/format-building-effect-value';

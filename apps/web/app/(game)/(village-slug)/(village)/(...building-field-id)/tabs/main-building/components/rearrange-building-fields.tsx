@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import type { Building } from '@pillage-first/types/models/building';
 import type { BuildingField } from '@pillage-first/types/models/building-field';
-import { useDragImage } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/main-building/components/hooks/use-drag-image';
-import { useRearrangeBuildingFields } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/main-building/components/hooks/use-rearrange-building-fields';
 import {
   isSwappableBuildingField,
   villageViewBuildingFieldIds,
 } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/main-building/components/utils/building-field-rearrangement';
+import { useDragImage } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/main-building/hooks/use-drag-image';
+import { useRearrangeBuildingFields } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/main-building/hooks/use-rearrange-building-fields';
 import buildingFieldStyles from 'app/(game)/(village-slug)/(village)/components/building-field.module.scss';
 import {
   Section,

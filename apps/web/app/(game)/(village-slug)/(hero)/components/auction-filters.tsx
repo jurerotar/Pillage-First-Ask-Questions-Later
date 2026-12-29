@@ -13,7 +13,7 @@ import {
 import { LuListFilter } from 'react-icons/lu';
 import { PiPantsBold } from 'react-icons/pi';
 import type { HeroItemSlot } from '@pillage-first/types/models/hero-item';
-import type { useAuctionFilters } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-auction-filters';
+import type { useAuctionFilters } from 'app/(game)/(village-slug)/(hero)/hooks/use-auction-filters';
 import { SectionContent } from 'app/(game)/(village-slug)/components/building-layout';
 import { Text } from 'app/components/text';
 import { Badge } from 'app/components/ui/badge';

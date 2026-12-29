@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
 import { AuctionPrice } from 'app/(game)/(village-slug)/(hero)/components/auction-price';
-import { useHeroAuctionHistory } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-hero-auction-history';
 import { ItemTooltip } from 'app/(game)/(village-slug)/(hero)/components/item-tooltip';
+import { useHeroAuctionHistory } from 'app/(game)/(village-slug)/(hero)/hooks/use-hero-auction-history';
 import {
   Section,
   SectionContent,

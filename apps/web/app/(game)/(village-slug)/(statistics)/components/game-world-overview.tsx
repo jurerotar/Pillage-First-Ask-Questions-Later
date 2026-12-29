@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { factionSchema } from '@pillage-first/types/models/faction';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { formatPercentage } from '@pillage-first/utils/format';
-import { useGameWorldOverview } from 'app/(game)/(village-slug)/(statistics)/components/hooks/use-game-world-overview';
+import { useGameWorldOverview } from 'app/(game)/(village-slug)/(statistics)/hooks/use-game-world-overview';
 import {
   OverflowContainer,
   Section,

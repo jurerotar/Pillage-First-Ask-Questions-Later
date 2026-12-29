@@ -3,7 +3,7 @@ import {
   getAdventureDuration,
   getAdventurePointTimings,
 } from '@pillage-first/game-assets/utils/adventures';
-import { useAdventuresActionsErrorBag } from 'app/(game)/(village-slug)/(hero)/components/hooks/use-adventures-actions-error-bag';
+import { useAdventuresActionsErrorBag } from 'app/(game)/(village-slug)/(hero)/hooks/use-adventures-actions-error-bag';
 import {
   Section,
   SectionContent,
