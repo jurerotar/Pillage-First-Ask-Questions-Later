@@ -5,8 +5,10 @@ import {
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
+import { TownHallCelebrationTable } from 'app/(game)/(village-slug)/components/town-hall-celebration-table';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
+import { useActiveCelebration } from 'app/(game)/(village-slug)/hooks/use-active-celebration';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
@@ -17,6 +19,7 @@ const tabs = ['small-celebration', 'large-celebration'];
 export const TownHallCelebrations = () => {
   const { t } = useTranslation();
   const { currentVillage } = useCurrentVillage();
+  const hasActiveCelebration = !!useActiveCelebration();
   const { tabIndex, navigateToTab } = useTabParam(
     tabs,
     'town-hall-celebrations-tab',
@@ -42,6 +45,7 @@ export const TownHallCelebrations = () => {
             </Text>
           </InformationPopover>
         </SectionHeader>
+        {hasActiveCelebration && <TownHallCelebrationTable />}
       </SectionContent>
       <SectionContent>
         <Tabs
@@ -56,12 +60,14 @@ export const TownHallCelebrations = () => {
           </TabList>
           <TabPanel value="small-celebration">
             <CelebrationCard
+              hasActiveCelebration={hasActiveCelebration}
               celebrationType="small"
               townHallLevel={townHallLevel}
             />
           </TabPanel>
           <TabPanel value="large-celebration">
             <CelebrationCard
+              hasActiveCelebration={hasActiveCelebration}
               celebrationType="large"
               townHallLevel={townHallLevel}
             />

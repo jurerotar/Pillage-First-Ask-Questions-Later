@@ -7,12 +7,10 @@ import {
   calculateCulturePointsCelebrationReward,
 } from '@pillage-first/game-assets/utils/culture-points';
 import type { CulturePointsCelebrationType } from '@pillage-first/types/models/celebration';
-import { Countdown } from 'app/(game)/(village-slug)/components/countdown';
 import { ErrorBag } from 'app/(game)/(village-slug)/components/error-bag';
 import { Resources } from 'app/(game)/(village-slug)/components/resources';
 import { useCurrentVillage } from 'app/(game)/(village-slug)/hooks/current-village/use-current-village';
 import { useResourceAvailability } from 'app/(game)/(village-slug)/hooks/current-village/use-has-enough-resources';
-import { useActiveCelebration } from 'app/(game)/(village-slug)/hooks/use-active-celebration';
 import { useCulturePoints } from 'app/(game)/(village-slug)/hooks/use-culture-points';
 import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-developer-settings';
 import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
@@ -37,11 +35,13 @@ import { invalidateQueries } from 'app/utils/react-query';
 import { formatTime } from 'app/utils/time';
 
 type CelebrationCardProps = {
+  hasActiveCelebration: boolean;
   celebrationType: CulturePointsCelebrationType;
   townHallLevel: number;
 };
 
 export const CelebrationCard = ({
+  hasActiveCelebration,
   celebrationType,
   townHallLevel,
 }: CelebrationCardProps) => {
@@ -101,7 +101,6 @@ export const CelebrationCard = ({
       });
 
   const { hasEnoughResources, errorBag } = useResourceAvailability(cost);
-  const activeCelebration = useActiveCelebration();
   const isLargeCelebrationLocked =
     celebrationType === 'large' && townHallLevel < 10;
 
@@ -165,7 +164,7 @@ export const CelebrationCard = ({
           size="fit"
           disabled={
             isPending ||
-            !!activeCelebration ||
+            hasActiveCelebration ||
             isLargeCelebrationLocked ||
             !hasEnoughResources
           }
@@ -178,12 +177,6 @@ export const CelebrationCard = ({
             isLargeCelebrationLocked &&
               t('Large celebrations require Town Hall level 10.'),
             ...errorBag,
-            activeCelebration && (
-              <span key="celebration-cooldown">
-                {t('Another celebration can start in')}{' '}
-                <Countdown endsAt={activeCelebration.endsAt} />
-              </span>
-            ),
           ]}
         />
       </section>
