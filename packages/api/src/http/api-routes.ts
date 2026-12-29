@@ -82,7 +82,7 @@ import {
 } from './controllers/marketplace-controllers';
 import { getOasesWithAnimals } from './controllers/oasis-animal-finder-controllers';
 import { getTilesWithBonuses } from './controllers/oasis-bonus-finder-controllers';
-import { abandonOasis, occupyOasis } from './controllers/oasis-controllers';
+import { abandonOasis } from './controllers/oasis-controllers';
 import {
   getMe,
   getPlayerBySlug,
@@ -260,7 +260,6 @@ export const apiRoutes = [
   createRoute(returnReinforcements),
   createRoute(relocateSentReinforcements),
   createRoute(returnSentReinforcements),
-  createRoute(occupyOasis),
   createRoute(abandonOasis),
   createRoute(getOccupiableOasisInRange),
   createRoute(rearrangeBuildingFields),

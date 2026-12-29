@@ -1,9 +1,4 @@
-import { z } from 'zod';
 import type { TroopAmounts } from '@pillage-first/types/models/troop';
-import {
-  nullableVillageIdSchema,
-  villageSchema,
-} from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { oasisReinforcementToReturnSchema } from '../http/controllers/schemas/oasis-schemas';
 import type { CreateEvents } from '../http/events/resolver';
@@ -14,24 +9,12 @@ import {
   insertOasisEffectsForVillageQuery,
   occupyOasisQuery,
   selectEligibleOasisForRepopulationQuery,
-  selectOasisOccupationContextQuery,
   selectOasisReinforcementsToReturnQuery,
   updateOasisEffectsForVillageQuery,
 } from '../queries/oasis-queries';
 import { returnStationedTroops } from './reinforcements';
 import { updateResourceSiteResourcesAt } from './resource-site';
 import { numberSchema } from './zod/primitive-schemas';
-
-type OccupyOasisForVillageResult = {
-  previousOwnerVillageId: number | null;
-};
-
-const oasisOccupationContextSchema = z.strictObject({
-  player_id: villageSchema.shape.playerId,
-  village_tile_id: villageSchema.shape.tileId,
-  previous_owner_village_id: nullableVillageIdSchema,
-  previous_owner_tile_id: villageSchema.shape.tileId.nullable(),
-});
 
 export const updateOasisEffectsForVillage = (
   db: DbFacade,
@@ -43,39 +26,6 @@ export const updateOasisEffectsForVillage = (
       $village_id: villageId,
     },
   });
-};
-
-export const occupyOasisForVillage = (
-  db: DbFacade,
-  villageId: number,
-  oasisTileId: number,
-  timestamp: number,
-): OccupyOasisForVillageResult => {
-  const {
-    player_id: playerId,
-    village_tile_id: villageTileId,
-    previous_owner_village_id: previousOwnerVillageId,
-    previous_owner_tile_id: previousOwnerTileId,
-  } = db.selectObject({
-    sql: selectOasisOccupationContextQuery,
-    bind: {
-      $village_id: villageId,
-      $oasis_tile_id: oasisTileId,
-    },
-    schema: oasisOccupationContextSchema,
-  })!;
-
-  if (previousOwnerVillageId === villageId) {
-    return { previousOwnerVillageId };
-  }
-
-  applyOasisOccupation(db, villageId, oasisTileId, timestamp, {
-    playerId,
-    originTileId: villageTileId,
-    ownerTileId: previousOwnerTileId,
-  });
-
-  return { previousOwnerVillageId };
 };
 
 export const applyOasisOccupation = (
@@ -133,11 +83,6 @@ export const applyOasisOccupation = (
 
   db.exec({
     sql: "DELETE FROM events WHERE type = 'oasisRepopulation' AND meta ->> '$.oasisTileId' = $tile",
-    bind: { $tile: oasisTileId },
-  });
-
-  db.exec({
-    sql: 'DELETE FROM troops WHERE tile_id = $tile AND source_tile_id = $tile',
     bind: { $tile: oasisTileId },
   });
 };

@@ -6,28 +6,6 @@ export const occupyOasisQuery = `
     tile_id = $oasis_tile_id;
 `;
 
-export const selectOasisOccupationContextQuery = `
-  WITH previous_owner AS (
-    SELECT MAX(village_id) AS village_id
-    FROM
-      oasis
-    WHERE
-      tile_id = $oasis_tile_id
-  )
-  SELECT
-    v.player_id,
-    v.tile_id AS village_tile_id,
-    po.village_id AS previous_owner_village_id,
-    pv.tile_id AS previous_owner_tile_id
-  FROM
-    villages v
-      CROSS JOIN previous_owner po
-      LEFT JOIN villages pv ON pv.id = po.village_id
-  WHERE
-    v.id = $village_id
-  LIMIT 1;
-`;
-
 export const insertOasisEffectsForVillageQuery = `
   WITH waterworks_bonus_multiplier(value) AS (
     SELECT

@@ -22,6 +22,23 @@ import {
 } from './troop-movement-helpers';
 
 describe('creation validation', () => {
+  test('occupying an oasis requires a Rally Point', async () => {
+    using database = await prepareTestDatabase();
+
+    const route = prepareOccupation(database);
+    setTestBuildingLevel(database, route.villageId, 'RALLY_POINT', 0, 39);
+
+    expect(
+      getCreationRules(
+        database,
+        createTroopMovementOasisOccupationEventMock({
+          ...route,
+          troops: { HERO: 1 },
+        }),
+      ).validate(Date.now()),
+    ).toContain('A Rally Point is needed to send troops');
+  });
+
   test('troopMovementOasisOccupation - rejects the movement if no free oasis occupation slots', async () => {
     using database = await prepareTestDatabase();
 
@@ -244,6 +261,15 @@ test('a victorious hero occupies the oasis and returns with experience', async (
   });
 
   expect(conquest).toEqual({ succeeded: 1, loyalty_after: 0 });
+
+  expect(
+    database.selectValue({
+      sql: 'SELECT COUNT(*) FROM troops WHERE tile_id = $tile AND source_tile_id = $tile',
+      bind: { $tile: route.targetTileId },
+      schema: z.number(),
+    }),
+  ).toBe(0);
+
   expect(getRepopulationCount(database, route.targetTileId)).toBe(0);
 
   const arrival = getReturnEvent(database).startsAt;

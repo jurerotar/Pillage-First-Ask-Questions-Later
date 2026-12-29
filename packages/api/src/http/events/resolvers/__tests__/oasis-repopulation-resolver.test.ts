@@ -1,13 +1,15 @@
 import { expect, test } from 'vitest';
 import { z } from 'zod';
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { Server } from '@pillage-first/types/models/server';
 import {
+  getTestVillage,
   prepareTestDatabase,
   setTestServerConfiguration,
 } from '../../../../db/testing';
 import { createEvents } from '../../../../utils/create-event';
 import {
-  occupyOasisForVillage,
+  applyOasisOccupation,
   scheduleOasisRepopulationIfEligible,
 } from '../../../../utils/oasis';
 import { resolveEvent } from '../../resolve-event';
@@ -118,12 +120,13 @@ const verifyOasisRepopulation = async (
 
   schedule();
 
-  const village = db.selectValue({
-    sql: 'SELECT id FROM villages LIMIT 1',
-    schema: z.number(),
-  })!;
+  const village = getTestVillage(db);
 
-  occupyOasisForVillage(db, village, tile, Date.now());
+  applyOasisOccupation(db, village.id, tile, Date.now(), {
+    playerId: PLAYER_ID,
+    originTileId: village.tileId,
+    ownerTileId: null,
+  });
 
   const afterOccupation = events();
 

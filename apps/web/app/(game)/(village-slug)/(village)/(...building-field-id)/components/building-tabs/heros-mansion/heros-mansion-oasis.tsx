@@ -26,6 +26,7 @@ import {
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';
+import { buttonVariants } from 'app/components/ui/cvas/button-cva';
 import {
   Table,
   TableBody,
@@ -157,7 +158,6 @@ const OccupiableOasisSlotActions = ({
   const { t } = useTranslation();
   const { player: me } = useMe();
   const hasRallyPoint = useMeetsBuildingRequirements([['RALLY_POINT', 1]]);
-  const { occupyOasis } = useOccupiableOasisInRange();
   const { villageTroops } = useVillageTroops();
   const { currentVillage } = useCurrentVillage();
 
@@ -189,12 +189,12 @@ const OccupiableOasisSlotActions = ({
   }
 
   return (
-    <Button
-      size="fit"
-      onClick={() => occupyOasis({ oasisTileId: oasis.id })}
+    <Link
+      className={buttonVariants({ size: 'fit' })}
+      to={`../village/39?tab=send-troops&rally-point-send-troops-tab=occupy-oasis&x=${oasis.coordinates.x}&y=${oasis.coordinates.y}`}
     >
       {t('Occupy')}
-    </Button>
+    </Link>
   );
 };
 

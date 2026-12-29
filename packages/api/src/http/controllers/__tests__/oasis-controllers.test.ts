@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import {
-  getTestVillage,
   prepareTestDatabase,
   setTestBuildingLevel,
 } from '@pillage-first/api/testing';
@@ -11,8 +10,9 @@ import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { createEvents } from '../../../utils/create-event';
+import { applyOasisOccupation } from '../../../utils/oasis';
 import { buildingLevelChangeResolver } from '../../events/resolvers/building-level-change-resolver';
-import { abandonOasis, occupyOasis } from '../oasis-controllers';
+import { abandonOasis } from '../oasis-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
 describe('oasis-controllers', () => {
@@ -21,6 +21,24 @@ describe('oasis-controllers', () => {
     player_id: z.number(),
     tile_id: tileIdSchema,
   });
+
+  const occupyClearedOasis = (
+    database: DbFacade,
+    village: z.infer<typeof villageRowSchema>,
+    oasisTileId: number,
+    ownerTileId: number | null = null,
+  ) => {
+    database.exec({
+      sql: 'DELETE FROM troops WHERE tile_id = $tile AND source_tile_id = $tile',
+      bind: { $tile: oasisTileId },
+    });
+
+    applyOasisOccupation(database, village.id, oasisTileId, Date.now(), {
+      playerId: village.player_id,
+      originTileId: village.tile_id,
+      ownerTileId,
+    });
+  };
 
   const insertResourceSite = (database: DbFacade, tileId: number) => {
     database.exec({
@@ -121,57 +139,7 @@ describe('oasis-controllers', () => {
     });
   };
 
-  test('occupying an oasis from the Hero’s Mansion requires a Rally Point', async () => {
-    using database = await prepareTestDatabase();
-
-    const { id: villageId, tileId } = getTestVillage(database);
-    setTestBuildingLevel(database, villageId, 'RALLY_POINT', 0, 39);
-
-    const oasisTileId = database.selectValue({
-      sql: 'SELECT tile_id FROM oasis WHERE village_id IS NULL LIMIT 1',
-      schema: tileIdSchema,
-    })!;
-
-    expect(() =>
-      occupyOasis(
-        database,
-        createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
-          path: { tileId, oasisTileId },
-        }),
-      ),
-    ).toThrow('A Rally Point is needed to occupy an oasis');
-  });
-
-  test('occupyOasis should occupy an oasis', async () => {
-    using database = await prepareTestDatabase();
-
-    const village = database.selectObject({
-      sql: 'SELECT id, player_id, tile_id FROM villages LIMIT 1',
-      schema: villageRowSchema,
-    })!;
-
-    const oasisTileId = database.selectValue({
-      sql: 'SELECT tile_id FROM oasis WHERE village_id IS NULL LIMIT 1',
-      schema: z.number(),
-    })!;
-
-    occupyOasis(
-      database,
-      createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
-        path: { tileId: village.tile_id, oasisTileId },
-      }),
-    );
-
-    const occupyingVillageId = database.selectValue({
-      sql: 'SELECT village_id FROM oasis WHERE tile_id = $tile_id',
-      bind: { $tile_id: oasisTileId },
-      schema: z.number().nullable(),
-    });
-
-    expect(occupyingVillageId).toBe(village.id);
-  });
-
-  test("occupyOasis removes the oasis only from the occupying player's farm lists", async () => {
+  test("applyOasisOccupation removes the oasis only from the occupying player's farm lists", async () => {
     using database = await prepareTestDatabase();
 
     const [owner, other] = database.selectObjects({
@@ -200,12 +168,7 @@ describe('oasis-controllers', () => {
       bind: { $tile_id: oasisTileId },
     });
 
-    occupyOasis(
-      database,
-      createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
-        path: { tileId: owner.tile_id, oasisTileId },
-      }),
-    );
+    occupyClearedOasis(database, owner, oasisTileId);
 
     const remainingLists = database.selectValues({
       sql: `
@@ -220,7 +183,7 @@ describe('oasis-controllers', () => {
     expect(remainingLists).toStrictEqual(['Other']);
   });
 
-  test('occupyOasis should move oasis effects from previous owner', async () => {
+  test('applyOasisOccupation should move oasis effects from previous owner', async () => {
     using database = await prepareTestDatabase();
 
     const [previousOwner, nextOwner] = database.selectObjects({
@@ -233,19 +196,9 @@ describe('oasis-controllers', () => {
       schema: z.number(),
     })!;
 
-    occupyOasis(
-      database,
-      createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
-        path: { tileId: previousOwner.tile_id, oasisTileId },
-      }),
-    );
+    occupyClearedOasis(database, previousOwner, oasisTileId);
 
-    occupyOasis(
-      database,
-      createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
-        path: { tileId: nextOwner.tile_id, oasisTileId },
-      }),
-    );
+    occupyClearedOasis(database, nextOwner, oasisTileId, previousOwner.tile_id);
 
     const previousOwnerEffectCount = database.selectValue({
       sql: `
@@ -285,7 +238,7 @@ describe('oasis-controllers', () => {
     expect(nextOwnerEffectCount).toBeGreaterThan(0);
   });
 
-  test('occupyOasis should apply current Waterworks multiplier to oasis effects', async () => {
+  test('applyOasisOccupation should apply current Waterworks multiplier to oasis effects', async () => {
     using database = await prepareTestDatabase();
 
     const village = database.selectObject({
@@ -300,12 +253,7 @@ describe('oasis-controllers', () => {
       schema: z.number(),
     })!;
 
-    occupyOasis(
-      database,
-      createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
-        path: { tileId: village.tile_id, oasisTileId },
-      }),
-    );
+    occupyClearedOasis(database, village, oasisTileId);
 
     const effects = selectOccupiedOasisBonusEffects(
       database,
@@ -333,12 +281,7 @@ describe('oasis-controllers', () => {
       schema: z.number(),
     })!;
 
-    occupyOasis(
-      database,
-      createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
-        path: { tileId: village.tile_id, oasisTileId },
-      }),
-    );
+    occupyClearedOasis(database, village, oasisTileId);
 
     setTestBuildingLevel(database, village.id, 'WATERWORKS', 1, 19);
 
@@ -380,12 +323,7 @@ describe('oasis-controllers', () => {
       schema: z.number(),
     })!;
 
-    occupyOasis(
-      database,
-      createControllerArgs<'/tiles/:tileId/oasis/:oasisTileId', 'post'>({
-        path: { tileId: village.tile_id, oasisTileId },
-      }),
-    );
+    occupyClearedOasis(database, village, oasisTileId);
 
     abandonOasis(
       database,

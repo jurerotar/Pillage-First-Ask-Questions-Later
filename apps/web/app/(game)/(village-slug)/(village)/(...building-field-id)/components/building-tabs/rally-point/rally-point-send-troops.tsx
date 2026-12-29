@@ -7,18 +7,17 @@ import {
   Section,
   SectionContent,
 } from 'app/(game)/(village-slug)/components/building-layout';
+import { OasisOccupationForm } from 'app/(game)/(village-slug)/components/send-troops/oasis-occupation-form';
 import { useTabParam } from 'app/(game)/(village-slug)/hooks/routes/use-tab-param';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
 
-// import { OasisOccupationForm } from './send-troops/oasis-occupation-form';
-
 const tabs = [
   // 'attack-or-raid',
   'reinforce-or-relocate',
-  // 'occupy-oasis',
+  'occupy-oasis',
   'found-new-village',
 ];
 
@@ -52,7 +51,7 @@ export const RallyPointSendTroops = () => {
         <TabList>
           <Tab value="attack-or-raid">{t('Attack or raid')}</Tab>
           <Tab value="reinforce-or-relocate">{t('Reinforce or relocate')}</Tab>
-          {/*<Tab value="occupy-oasis">{t('Occupy oasis')}</Tab>*/}
+          <Tab value="occupy-oasis">{t('Occupy oasis')}</Tab>
           <Tab value="found-new-village">{t('Found new village')}</Tab>
         </TabList>
         {/*<TabPanel value="attack-or-raid">*/}
@@ -61,9 +60,9 @@ export const RallyPointSendTroops = () => {
         <TabPanel value="reinforce-or-relocate">
           <ReinforcementRelocationForm />
         </TabPanel>
-        {/*<TabPanel value="occupy-oasis">*/}
-        {/*  <OasisOccupationForm />*/}
-        {/*</TabPanel>*/}
+        <TabPanel value="occupy-oasis">
+          <OasisOccupationForm />
+        </TabPanel>
         <TabPanel value="found-new-village">
           <FoundNewVillageForm />
         </TabPanel>
