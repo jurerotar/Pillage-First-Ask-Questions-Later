@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { getGameWorldListing } from 'app/(public)/(game-worlds)/utils/game-world-listing';
-import { availableServerCacheKey } from 'app/(public)/constants/query-keys';
+import { availableServerCacheKey } from 'app/constants/query-keys';
+import { getGameWorldListing } from 'app/utils/game-world-listing';
 
 export const useGameWorldListing = () => {
   const { data: gameWorldListing } = useQuery({

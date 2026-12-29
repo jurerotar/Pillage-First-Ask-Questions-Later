@@ -34,13 +34,13 @@ import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
 import { useServer } from 'app/(game)/hooks/use-server';
 import { useTabFocus } from 'app/(game)/hooks/use-tab-focus';
+import { useIntl } from 'app/hooks/use-intl';
 import {
   isControllerMessageErrorNotificationMessageEvent,
   isEventCreatedNotificationMessageEvent,
   isEventResolvedNotificationMessageEvent,
   isScheduledBuildingConstructionCancelledNotificationMessageEvent,
-} from 'app/(game)/providers/api/guards/api-notification-event-guards';
-import { useIntl } from 'app/hooks/use-intl';
+} from 'app/utils/api-notification-event-guards';
 
 type NotificationFactoryArgs = {
   formatNumber: (value: number) => string;

@@ -1,5 +1,5 @@
 import type { Server } from '@pillage-first/types/models/server';
-import { availableServerCacheKey } from 'app/(public)/constants/query-keys';
+import { availableServerCacheKey } from 'app/constants/query-keys';
 
 export type GameWorldListingEntry = Server & { lastOpenedAt?: number };
 

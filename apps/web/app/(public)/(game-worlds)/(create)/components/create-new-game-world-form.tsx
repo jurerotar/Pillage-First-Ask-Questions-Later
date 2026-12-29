@@ -22,7 +22,6 @@ import type {
 } from 'app/(public)/(game-worlds)/(create)/workers/create-new-game-world-worker';
 import CreateNewGameWorldWorker from 'app/(public)/(game-worlds)/(create)/workers/create-new-game-world-worker?worker&url';
 import { useGameWorldActions } from 'app/(public)/(game-worlds)/hooks/use-game-world-actions';
-import { availableServerCacheKey } from 'app/(public)/constants/query-keys';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
@@ -42,6 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'app/components/ui/select';
+import { availableServerCacheKey } from 'app/constants/query-keys';
 import { pushGameWorldCreated } from 'app/instrumentation/product-events';
 import { reportError } from 'app/instrumentation/report-error';
 import { invalidateQueries } from 'app/utils/react-query';

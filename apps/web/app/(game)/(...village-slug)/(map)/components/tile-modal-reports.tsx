@@ -1,7 +1,7 @@
 import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { useTileReports } from 'app/(game)/(...village-slug)/hooks/reports/use-tile-reports';
+import { useTileReports } from 'app/(game)/(...village-slug)/(map)/hooks/use-tile-reports';
 import { getReportSubject } from 'app/(game)/(...village-slug)/utils/report-subject';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';

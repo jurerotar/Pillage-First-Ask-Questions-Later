@@ -16,7 +16,6 @@ import { GameStartupSplash } from 'app/(game)/components/game-startup-splash';
 import { Notifier } from 'app/(game)/components/notifier';
 import { serverExistAndLockMiddleware } from 'app/(game)/middleware/server-already-open-middleware';
 import { ApiProvider } from 'app/(game)/providers/api/api-provider';
-import { getGameWorldListing } from 'app/(public)/(game-worlds)/utils/game-world-listing';
 import { HeadLinks } from 'app/components/head-links';
 import { ThemedDocument } from 'app/components/themed-document';
 import { Toaster } from 'app/components/ui/toaster';
@@ -25,6 +24,7 @@ import { pushGameWorldOpened } from 'app/instrumentation/product-events';
 import { loadAppTranslations } from 'app/localization/loaders/app';
 import { CookieContext } from 'app/providers/cookie-context';
 import { CookieProvider } from 'app/providers/cookie-provider';
+import { getGameWorldListing } from 'app/utils/game-world-listing';
 
 export { ErrorBoundary } from 'app/(game)/error-boundary';
 

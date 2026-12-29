@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
+import type { ScheduledBuildingUpgrade } from 'app/(game)/(...village-slug)/hooks/construction/use-scheduled-building-upgrades';
 import {
   getOrderedScheduledConstructionEvents,
   getValidScheduledConstructionDropTargetIds,
-} from 'app/(game)/(...village-slug)/hooks/construction/use-construction-queue-drag';
-import type { ScheduledBuildingUpgrade } from 'app/(game)/(...village-slug)/hooks/construction/use-scheduled-building-upgrades';
+} from 'app/(game)/(...village-slug)/layout/hooks/use-construction-queue-drag';
 
 const scheduledUpgrade = (
   override: Partial<ScheduledBuildingUpgrade> &

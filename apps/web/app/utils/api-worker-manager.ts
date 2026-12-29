@@ -5,7 +5,7 @@ import { isFileSystemLockError } from '@pillage-first/utils/opfs-lock-retry';
 import {
   isDatabaseInitializationErrorNotificationMessageEvent,
   isDatabaseInitializationSuccessNotificationMessageEvent,
-} from 'app/(game)/providers/api/guards/api-notification-event-guards';
+} from 'app/utils/api-notification-event-guards';
 import { acquireGameWorldLock } from 'app/utils/middleware';
 
 type WorkerNotificationListener = (event: MessageEvent) => void;

@@ -11,10 +11,10 @@ import {
   type ApiContextReturn,
 } from 'app/(game)/providers/api/api-context';
 import { cachesToClearOnResolve } from 'app/(game)/providers/api/constants/caches-to-clear-on-resolve';
-import { isEventResolvedSuccessfullyNotificationMessageEvent } from 'app/(game)/providers/api/guards/api-notification-event-guards';
 import { createTypedApiClient } from 'app/(game)/providers/api/utils/typed-api-client';
 import { createWorkerFetcher } from 'app/(game)/providers/api/utils/worker-fetch';
 import { reportError } from 'app/instrumentation/report-error';
+import { isEventResolvedSuccessfullyNotificationMessageEvent } from 'app/utils/api-notification-event-guards';
 
 type ApiProviderProps = {
   serverSlug: Server['slug'];

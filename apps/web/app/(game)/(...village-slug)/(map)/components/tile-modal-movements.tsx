@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { isOffensiveTroopMovementType } from '@pillage-first/utils/guards/event';
+import { useTileTroopMovements } from 'app/(game)/(...village-slug)/(map)/hooks/use-tile-troop-movements';
 import { Countdown } from 'app/(game)/(...village-slug)/components/countdown';
-import { useTileTroopMovements } from 'app/(game)/(...village-slug)/hooks/troops/use-tile-troop-movements';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Pagination } from 'app/components/ui/pagination';

@@ -20,13 +20,13 @@ import {
 import { Countdown } from 'app/(game)/(...village-slug)/components/countdown';
 import { Resources } from 'app/(game)/(...village-slug)/components/resources';
 import { useConstructionQueue } from 'app/(game)/(...village-slug)/hooks/construction/use-construction-queue';
-import {
-  type ConstructionQueueDragHandlers,
-  useConstructionQueueDrag,
-} from 'app/(game)/(...village-slug)/hooks/construction/use-construction-queue-drag';
 import type { ScheduledBuildingUpgrade } from 'app/(game)/(...village-slug)/hooks/construction/use-scheduled-building-upgrades';
 import { useComputedEffect } from 'app/(game)/(...village-slug)/hooks/use-computed-effect';
 import { useGameLayoutState } from 'app/(game)/(...village-slug)/hooks/use-game-layout-state';
+import {
+  type ConstructionQueueDragHandlers,
+  useConstructionQueueDrag,
+} from 'app/(game)/(...village-slug)/layout/hooks/use-construction-queue-drag';
 import {
   type BuildingUpgradeQueueEntry,
   getBuildingUpgradeQueueEntryKey,
