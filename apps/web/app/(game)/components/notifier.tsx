@@ -26,8 +26,8 @@ import {
   isUnitResearchEvent,
 } from '@pillage-first/utils/guards/event';
 import { tileIdToCoordinates } from '@pillage-first/utils/map';
-import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
-import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
+import { usePlayerVillageListing } from 'app/(game)/(...village-slug)/hooks/use-player-village-listing';
+import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { useApiWorker } from 'app/(game)/hooks/use-api-worker';
 import { isGameNotificationEnabled } from 'app/(game)/hooks/use-game-notification-preferences';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';

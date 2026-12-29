@@ -17,13 +17,13 @@ import type { Coordinates } from '@pillage-first/types/models/coordinates';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { TroopLike } from '@pillage-first/types/models/troop';
-import { OverflowContainer } from 'app/(game)/(village-slug)/components/building-layout';
+import { OverflowContainer } from 'app/(game)/(...village-slug)/components/building-layout';
 import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
 import { Text } from 'app/components/text';
 import { useIntl } from 'app/hooks/use-intl';
-import { Countdown } from '../(village-slug)/components/countdown';
-import { Resources } from '../(village-slug)/components/resources';
+import { Countdown } from '../(...village-slug)/components/countdown';
+import { Resources } from '../(...village-slug)/components/resources';
 
 type UnitTableContextValue = {
   tribe: Tribe;
