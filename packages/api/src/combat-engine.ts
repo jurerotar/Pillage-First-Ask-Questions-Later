@@ -300,9 +300,16 @@ export const resolveScouting = ({
 };
 
 export const resolveCombat = (
-  { combatMode, attacker, defender, catapultTargets }: CombatInput,
+  input: CombatInput,
   effects: BattleEffects = {},
 ): CombatResult => {
+  return resolveCombatWithDefence(input, effects).battle;
+};
+
+export const resolveCombatWithDefence = (
+  { combatMode, attacker, defender, catapultTargets }: CombatInput,
+  effects: BattleEffects = {},
+) => {
   const attackingTroops = prepareTroops(
     attacker.troops,
     defender.tribe === 'gauls' ? defender.village.trapCount : 0,
@@ -337,6 +344,7 @@ export const resolveCombat = (
 
   let infantryDefence = 0;
   let cavalryDefence = 0;
+  const defenceStrengths: number[] = [];
   let unitCount = attackingTroops.fightingCount;
 
   for (const [index, participant] of defenders.entries()) {
@@ -350,29 +358,34 @@ export const resolveCombat = (
     const context =
       reinforcement && effects.reinforcements?.get(reinforcement.id);
 
-    infantryDefence += applyCombatEffects(
+    const infantry = applyCombatEffects(
       applyCombatEffects(strength.infantry, 'infantryDefence', context),
       'defence',
       context,
     );
-    cavalryDefence += applyCombatEffects(
+    const cavalry = applyCombatEffects(
       applyCombatEffects(strength.cavalry, 'cavalryDefence', context),
       'defence',
       context,
     );
+    infantryDefence += infantry;
+    cavalryDefence += cavalry;
+    defenceStrengths.push(infantry + (cavalry - infantry) * cavalryShare);
     unitCount += troops.fightingCount;
   }
 
   const { wallLevel, residenceLevel, stonemasonLevel = 0 } = defender.village;
-  const defenceAtWallLevel = (effectiveWallLevel: number) => {
-    const { flatDefence, wallMultiplier } = getBuildingDefence(
-      defender.tribe,
-      wallLevel,
-      residenceLevel,
-      effectiveWallLevel,
-    );
+  const { flatDefence, wallMultiplier } = getBuildingDefence(
+    defender.tribe,
+    wallLevel,
+    residenceLevel,
+  );
+  const staticDefence = flatDefence + 10;
 
-    const staticDefence = flatDefence + 10;
+  // The host contributes the fortifications. The wall multiplier benefits all groups equally.
+  defenceStrengths[0] += staticDefence;
+
+  const defenceWithWall = (multiplier: number) => {
     const infantry = applyCombatEffects(
       infantryDefence + staticDefence,
       'infantryDefence',
@@ -390,11 +403,11 @@ export const resolveCombat = (
         applyCombatEffects(weightedDefence, 'defence', effects.defender),
         'defenceBonus',
         effects.defender,
-      ) * wallMultiplier
+      ) * multiplier
     );
   };
 
-  const originalDefence = defenceAtWallLevel(wallLevel);
+  const originalDefence = defenceWithWall(wallMultiplier);
   const ramPower =
     combatMode === 'attack' && wallLevel > 0
       ? calculateSiegePower(attackingTroops.units, 'siege-ram')
@@ -440,10 +453,16 @@ export const resolveCombat = (
       attack,
       originalDefence,
     );
-    defence =
-      effectiveLevel === wallLevel
-        ? originalDefence
-        : defenceAtWallLevel(effectiveLevel);
+    if (effectiveLevel !== wallLevel) {
+      const damagedWall = getBuildingDefence(
+        defender.tribe,
+        wallLevel,
+        residenceLevel,
+        effectiveLevel,
+      );
+
+      defence = defenceWithWall(damagedWall.wallMultiplier);
+    }
 
     const buildingId = getWallBuildingId(defender.tribe);
     const fieldId = 40;
@@ -597,7 +616,7 @@ export const resolveCombat = (
     );
   }
 
-  return {
+  const battle: CombatResult = {
     attacker: resolvedAttacker,
     defender: {
       ...resolvedDefenders[0],
@@ -624,4 +643,6 @@ export const resolveCombat = (
       defender: { ...defenderStatistics, points: Math.round(defence) },
     },
   };
+
+  return { battle, defenceStrengths };
 };

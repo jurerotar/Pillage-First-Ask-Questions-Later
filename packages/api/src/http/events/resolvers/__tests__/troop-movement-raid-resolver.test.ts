@@ -463,6 +463,193 @@ test('raid losses reduce both armies and limit loot to surviving troops', async 
   expect(remaining).toBeGreaterThan(0);
 
   expect(remaining).toBeLessThan(10);
+
+  // Both villages belong to the player.
+  expect(
+    database.selectValue({
+      sql: 'SELECT COUNT(*) FROM enemy_casualty_totals',
+      schema: z.number(),
+    }),
+  ).toBe(0);
+});
+
+test('raids accumulate enemy casualties for overall and per-unit kill quests', async () => {
+  using database = await prepareTestDatabase();
+
+  const home = getTestVillage(database);
+  const playerId = database.selectValue({
+    sql: 'SELECT player_id FROM villages WHERE player_id <> $player LIMIT 1',
+    bind: { $player: PLAYER_ID },
+    schema: z.number(),
+  })!;
+  const target = createTestVillage(database, 'Enemy', {
+    playerId,
+    resourceSite: { updatedAt: 5000 },
+  });
+
+  for (const startsAt of [5000, 6000]) {
+    setTestIdleTroops(database, 'PHALANX', 5, target.tileId);
+
+    raidMovementResolver.resolve(
+      database,
+      createTroopMovementRaidEventMock({
+        villageId: home.id,
+        originTileId: home.tileId,
+        targetTileId: target.tileId,
+        startsAt,
+        duration: 500,
+        troops: { LEGIONNAIRE: 1000 },
+      }),
+      createEvents,
+    );
+
+    const milestones = database.selectValues({
+      sql: `
+        SELECT completed_at FROM quests
+        WHERE player_id = $player AND village_id IS NULL
+          AND quest_id IN ('killCount-10', 'unitKillCount-PHALANX-10')
+      `,
+      bind: { $player: PLAYER_ID },
+      schema: z.number().nullable(),
+    });
+
+    expect(milestones).toEqual(startsAt === 5000 ? [null, null] : [6500, 6500]);
+  }
+});
+
+test.each([
+  { role: 'sole defender', kills: 20 },
+  { role: 'reinforced defender', kills: 8 },
+  { role: 'reinforcement', kills: 12 },
+])('credits defensive kills by strength as $role', async ({ role, kills }) => {
+  using database = await prepareTestDatabase();
+
+  const home = getTestVillage(database);
+  const npc = database.selectValue({
+    sql: 'SELECT player_id FROM villages WHERE player_id <> $player LIMIT 1',
+    bind: { $player: PLAYER_ID },
+    schema: z.number(),
+  })!;
+  const enemy = createTestVillage(database, 'Enemy', {
+    playerId: npc,
+    resourceSite: { updatedAt: 5000 },
+  });
+  const ally = createTestVillage(database, 'Ally', {
+    playerId: npc,
+    resourceSite: { updatedAt: 5000 },
+  });
+  const target = role === 'reinforcement' ? ally : home;
+  const source = role === 'reinforcement' ? home : ally;
+
+  clearDefenders(database, target.tileId);
+  setTestIdleTroops(database, 'PHALANX', 1000, target.tileId);
+
+  if (role !== 'sole defender') {
+    // Equal headcounts, but Praetorians contribute 65 infantry defence vs 40.
+    database.exec({
+      sql: `
+        INSERT INTO troops (tile_id, source_tile_id, unit_id, amount)
+        SELECT $target, $source, id, 1000 FROM unit_ids WHERE unit = 'PRAETORIAN'
+      `,
+      bind: { $target: target.tileId, $source: source.tileId },
+    });
+  }
+
+  raidMovementResolver.resolve(
+    database,
+    createTroopMovementRaidEventMock({
+      villageId: enemy.id,
+      originTileId: enemy.tileId,
+      targetTileId: target.tileId,
+      startsAt: 5000,
+      duration: 500,
+      troops: { LEGIONNAIRE: 20 },
+    }),
+    createEvents,
+  );
+
+  expect(
+    database.selectValue({
+      sql: `
+        SELECT amount FROM enemy_casualty_totals
+        JOIN unit_ids ON unit_ids.id = unit_id
+        WHERE player_id = $player AND unit = 'LEGIONNAIRE'
+      `,
+      bind: { $player: PLAYER_ID },
+      schema: z.number(),
+    }),
+  ).toBe(kills);
+
+  expect(
+    database.selectValue({
+      sql: "SELECT completed_at FROM quests WHERE player_id = $player AND quest_id = 'killCount-10'",
+      bind: { $player: PLAYER_ID },
+      schema: z.number().nullable(),
+    }),
+  ).toBe(kills >= 10 ? 5500 : null);
+});
+
+test('NPC-only raids do not record kills or evaluate kill milestones', async () => {
+  using database = await prepareTestDatabase();
+
+  const playerId = database.selectValue({
+    sql: 'SELECT player_id FROM villages WHERE player_id <> $player LIMIT 1',
+    bind: { $player: PLAYER_ID },
+    schema: z.number(),
+  })!;
+  const enemy = createTestVillage(database, 'Enemy', {
+    playerId,
+    resourceSite: { updatedAt: 5000 },
+  });
+
+  const home = createTestVillage(database, 'Target', {
+    playerId,
+    resourceSite: { updatedAt: 5000 },
+  });
+
+  // An already eligible quest would complete if the NPC's milestones ran.
+  database.exec({
+    sql: "INSERT INTO quests (player_id, quest_id) VALUES ($player, 'killCount-10')",
+    bind: { $player: playerId },
+  });
+
+  database.exec({
+    sql: `
+      INSERT INTO enemy_casualty_totals (player_id, unit_id, amount)
+      SELECT $player, id, 10 FROM unit_ids WHERE unit = 'PHALANX'
+    `,
+    bind: { $player: playerId },
+  });
+
+  setTestIdleTroops(database, 'PHALANX', 5, home.tileId);
+
+  raidMovementResolver.resolve(
+    database,
+    createTroopMovementRaidEventMock({
+      villageId: enemy.id,
+      originTileId: enemy.tileId,
+      targetTileId: home.tileId,
+      startsAt: 5000,
+      duration: 500,
+      troops: { LEGIONNAIRE: 1000 },
+    }),
+    createEvents,
+  );
+
+  expect(
+    database.selectValue({
+      sql: 'SELECT SUM(amount) FROM enemy_casualty_totals',
+      schema: z.number(),
+    }),
+  ).toBe(10);
+
+  expect(
+    database.selectValue({
+      sql: "SELECT completed_at FROM quests WHERE player_id = $player AND quest_id = 'killCount-10'",
+      bind: { $player: playerId },
+      schema: z.number().nullable(),
+    }),
+  ).toBeNull();
 });
 
 test('raid leaves the wall and targeted warehouse intact', async () => {

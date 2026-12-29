@@ -2,7 +2,7 @@ import { calculateOasisLoyaltyReduction } from '@pillage-first/game-assets/utils
 import type { CombatResult } from '@pillage-first/types/models/combat';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { resolveCombat } from '../combat-engine';
+import { resolveCombatWithDefence } from '../combat-engine';
 import {
   selectOasisOccupationSlotsQuery,
   selectOasisOccupationTargetQuery,
@@ -173,8 +173,9 @@ export const fightForOasis = (
   ownerVillageId: number | null,
 ) => {
   const context = getCombatContext(database, event);
-  const battle = resolveCombat(context.input);
-  const result = applyCombatOutcome(database, event, context, battle, 'oasis');
+  const combat = resolveCombatWithDefence(context.input);
+  const { battle } = combat;
+  const result = applyCombatOutcome(database, event, context, combat, 'oasis');
   const conquest = resolveConquest(database, event, ownerVillageId, battle);
 
   reportOasisOccupation(

@@ -1,3 +1,4 @@
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import type {
   CombatInput,
@@ -6,12 +7,15 @@ import type {
 } from '@pillage-first/types/models/combat';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { ResourceBundle } from '@pillage-first/types/models/resource';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
+  calculateBattleUnitCasualties,
   calculateLootableCarryCapacity,
   distributeLoot,
   getSurvivorsAndCasualties,
 } from '@pillage-first/utils/game/combat';
+import type { resolveCombatWithDefence } from '../combat-engine';
 import {
   selectCombatDefensesQuery,
   selectCombatHeroQuery,
@@ -22,6 +26,7 @@ import {
   type BattleHeroState,
   resolveHeroHealthState,
 } from './hero';
+import { assessBattleQuestCompletion } from './quests';
 import { removeTroopWheatConsumption } from './reinforcements';
 import { subtractResourceSiteResourcesAt } from './resource-site';
 import { removeTroops } from './troops';
@@ -205,11 +210,59 @@ export const getLossOutcome = (units: CombatResult['attacker']['units']) => {
     : 'FullLoss';
 };
 
+const recordEnemyCasualties = (
+  database: DbFacade,
+  enemies: {
+    playerId: number | null;
+    units: CombatResult['defender']['units'];
+  }[],
+  timestamp: number,
+  share = 1,
+) => {
+  const amounts: TroopAmounts = {};
+
+  for (const { playerId, units } of enemies) {
+    if (playerId === PLAYER_ID) {
+      continue;
+    }
+
+    for (const unit of units) {
+      const losses = Math.round(calculateBattleUnitCasualties(unit) * share);
+
+      if (losses > 0) {
+        amounts[unit.unitId] = (amounts[unit.unitId] ?? 0) + losses;
+      }
+    }
+  }
+
+  if (Object.keys(amounts).length === 0) {
+    return;
+  }
+
+  database.exec({
+    sql: `
+      INSERT INTO enemy_casualty_totals (player_id, unit_id, amount)
+      SELECT $player_id, u.id, a.value
+      FROM json_each($amounts) a
+      JOIN unit_ids u ON u.unit = a.key
+      WHERE a.value > 0
+      ON CONFLICT (player_id, unit_id) DO UPDATE
+      SET amount = enemy_casualty_totals.amount + excluded.amount
+    `,
+    bind: { $player_id: PLAYER_ID, $amounts: JSON.stringify(amounts) },
+  });
+
+  assessBattleQuestCompletion(database, timestamp, PLAYER_ID);
+};
+
 export const applyCombatOutcome = (
   database: DbFacade,
   { targetTileId, resolvesAt }: OffensiveMovement,
   { participants, heroes }: ReturnType<typeof getCombatContext>,
-  { attacker, defender }: CombatResult,
+  {
+    battle: { attacker, defender },
+    defenceStrengths,
+  }: ReturnType<typeof resolveCombatWithDefence>,
   target: 'oasis' | 'village',
 ) => {
   const applyParticipant = (
@@ -269,6 +322,32 @@ export const applyCombatOutcome = (
         group,
       ).report,
   );
+
+  const defenders = [defendingParty.report, ...reinforcements];
+
+  if (participants.attacker.ownerId === PLAYER_ID) {
+    recordEnemyCasualties(database, defenders, resolvesAt);
+  } else {
+    let playerStrength = 0;
+    let totalStrength = 0;
+
+    for (const [index, group] of defenders.entries()) {
+      totalStrength += defenceStrengths[index];
+
+      if (group.playerId === PLAYER_ID) {
+        playerStrength += defenceStrengths[index];
+      }
+    }
+
+    if (playerStrength > 0) {
+      recordEnemyCasualties(
+        database,
+        [attackingParty.report],
+        resolvesAt,
+        playerStrength / totalStrength,
+      );
+    }
+  }
 
   return {
     survivors: attackingParty.survivors,

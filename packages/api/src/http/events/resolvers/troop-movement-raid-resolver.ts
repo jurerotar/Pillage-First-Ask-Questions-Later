@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
-import { resolveCombat } from '../../../combat-engine';
+import { resolveCombatWithDefence } from '../../../combat-engine';
 import { selectMovementTargetExistsQuery } from '../../../queries/troop-movement-queries';
 import {
   applyCombatOutcome,
@@ -11,7 +11,6 @@ import {
 } from '../../../utils/combat';
 import { getVillageEffects } from '../../../utils/effects';
 import { scheduleOasisRepopulationIfEligible } from '../../../utils/oasis';
-import { assessBattleQuestCompletion } from '../../../utils/quests';
 import { insertBattleReports } from '../../../utils/report';
 import { capturePrisoners } from '../../../utils/traps';
 import {
@@ -85,7 +84,8 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
 
     const context = getCombatContext(database, event);
 
-    const battle = resolveCombat(context.input);
+    const combat = resolveCombatWithDefence(context.input);
+    const { battle } = combat;
 
     if (
       target.kind === 'village' &&
@@ -97,7 +97,7 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
 
     const { villageId, resolvesAt, originTileId, targetTileId } = event;
     const { survivors, attacker, defender, reinforcements } =
-      applyCombatOutcome(database, event, context, battle, target.kind);
+      applyCombatOutcome(database, event, context, combat, target.kind);
 
     const { totalCarryCapacity, ...outcome } = battle.outcome;
 
@@ -129,7 +129,6 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
     const defenders = [defender, ...reinforcements].flatMap(
       ({ units }) => units,
     );
-    const defenderLoss = getLossOutcome(defenders);
 
     insertBattleReports(
       database,
@@ -153,13 +152,9 @@ export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
         ? undefined
         : {
             villageId: target.villageId,
-            outcome: `defender${defenderLoss}`,
+            outcome: `defender${getLossOutcome(defenders)}`,
           },
     );
-
-    if (attacker.playerId !== null && defenderLoss !== 'NoLoss') {
-      assessBattleQuestCompletion(database, resolvesAt, attacker.playerId);
-    }
 
     if (
       target.kind === 'oasis' &&
