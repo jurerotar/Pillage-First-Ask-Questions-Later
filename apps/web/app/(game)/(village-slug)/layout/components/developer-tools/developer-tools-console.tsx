@@ -14,6 +14,7 @@ import { useHero } from 'app/(game)/(village-slug)/hooks/hero/use-hero';
 import { useHeroAdventures } from 'app/(game)/(village-slug)/hooks/hero/use-hero-adventures';
 import { useDeveloperActions } from 'app/(game)/(village-slug)/hooks/use-developer-actions';
 import { useDeveloperSettings } from 'app/(game)/(village-slug)/hooks/use-developer-settings';
+import { useLoyalty } from 'app/(game)/(village-slug)/hooks/use-loyalty';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
@@ -36,7 +37,6 @@ import {
 import { Separator } from 'app/components/ui/separator';
 import { Switch } from 'app/components/ui/switch';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
-import { useLoyalty } from '../hooks/use-loyalty';
 
 type DevToolsConsoleProps = {
   isOpen: boolean;

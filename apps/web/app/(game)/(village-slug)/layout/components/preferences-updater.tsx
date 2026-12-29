@@ -1,8 +1,8 @@
 import { clsx } from 'clsx';
 import { use, useEffect } from 'react';
+import layoutStyles from 'app/(game)/(village-slug)/layout.module.scss';
 import { useTextDirection } from 'app/hooks/use-text-direction';
 import { CookieContext } from 'app/providers/cookie-context';
-import layoutStyles from '../layout.module.scss';
 
 export const PreferencesUpdater = () => {
   const { locale } = use(CookieContext);
