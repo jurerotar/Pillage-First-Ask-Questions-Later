@@ -4,7 +4,7 @@ import type { Building } from '@pillage-first/types/models/building';
 import type { ResourceProductionEffectId } from '@pillage-first/types/models/effect';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import { ProductionOverview } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/resource-production/production-overview';
+import { ProductionOverview } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/resource-production/components/production-overview';
 import {
   Section,
   SectionContent,
