@@ -7,13 +7,13 @@ import {
 import {
   setGameNotificationEnabled,
   useGameNotificationEnabled,
-} from 'app/(game)/hooks/use-game-notification-preferences';
-import { useGetNotificationPreference } from 'app/(game)/hooks/use-get-notification-preference';
+} from 'app/(game)/hooks/notifications/use-game-notification-preferences';
+import { useGetNotificationPreference } from 'app/(game)/hooks/notifications/use-get-notification-preference';
 import {
   requestNotificationPermission,
   useNotificationPermission,
-} from 'app/(game)/hooks/use-notification-permission';
-import { useUpdateNotificationPreference } from 'app/(game)/hooks/use-update-notification-preference';
+} from 'app/(game)/hooks/notifications/use-notification-permission';
+import { useUpdateNotificationPreference } from 'app/(game)/hooks/notifications/use-update-notification-preference';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';

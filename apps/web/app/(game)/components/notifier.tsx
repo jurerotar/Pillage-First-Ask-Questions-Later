@@ -26,11 +26,11 @@ import {
   isUnitResearchEvent,
 } from '@pillage-first/utils/guards/event';
 import { tileIdToCoordinates } from '@pillage-first/utils/map';
+import { isGameNotificationEnabled } from 'app/(game)/hooks/notifications/use-game-notification-preferences';
+import { useGetNotificationPreference } from 'app/(game)/hooks/notifications/use-get-notification-preference';
+import { useNotificationPermission } from 'app/(game)/hooks/notifications/use-notification-permission';
 import { useApiWorker } from 'app/(game)/hooks/use-api-worker';
-import { isGameNotificationEnabled } from 'app/(game)/hooks/use-game-notification-preferences';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
-import { useGetNotificationPreference } from 'app/(game)/hooks/use-get-notification-preference';
-import { useNotificationPermission } from 'app/(game)/hooks/use-notification-permission';
 import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
 import { useServer } from 'app/(game)/hooks/use-server';
 import { useTabFocus } from 'app/(game)/hooks/use-tab-focus';

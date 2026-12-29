@@ -31,9 +31,10 @@ const subscribe = (listener: () => void) => {
 
 const getServerSnapshot = () => true;
 
-export const useGameNotificationEnabled = (channel: Channel) =>
-  useSyncExternalStore(
+export const useGameNotificationEnabled = (channel: Channel) => {
+  return useSyncExternalStore(
     subscribe,
     () => isGameNotificationEnabled(channel),
     getServerSnapshot,
   );
+};
