@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { MapMarker } from '@pillage-first/types/models/map-marker';
 import { mapMarkersCacheKey } from 'app/(game)/constants/query-keys';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 
 export const useMapMarkers = () => {

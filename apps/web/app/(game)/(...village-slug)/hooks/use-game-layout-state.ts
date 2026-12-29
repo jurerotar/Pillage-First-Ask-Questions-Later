@@ -1,5 +1,5 @@
 import { useMatches } from 'react-router';
-import { useMediaQuery } from 'app/(game)/(...village-slug)/hooks/dom/use-media-query';
+import { useMediaQuery } from 'app/hooks/use-media-query';
 
 export const useGameLayoutState = () => {
   const matches = useMatches();

@@ -8,7 +8,7 @@ import {
 import type { CombatTroop } from '@pillage-first/types/models/combat';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { UnitId } from '@pillage-first/types/models/unit';
-import { UnitTableUnitIcons } from 'app/(game)/components/unit-table';
+import { UnitTableUnitIcons } from 'app/(game)/(...village-slug)/components/unit-table';
 import { LevelInputPopover } from './level-input-popover';
 import { SimulatorNumberInput } from './simulator-number-input';
 

@@ -9,11 +9,11 @@ import { useUpdateGameWorldListing } from 'app/(game)/hooks/use-update-game-worl
 import {
   ApiContext,
   type ApiContextReturn,
-} from 'app/(game)/providers/api-context';
-import { cachesToClearOnResolve } from 'app/(game)/providers/constants/caches-to-clear-on-resolve';
-import { isEventResolvedSuccessfullyNotificationMessageEvent } from 'app/(game)/providers/guards/api-notification-event-guards';
-import { createTypedApiClient } from 'app/(game)/providers/utils/typed-api-client';
-import { createWorkerFetcher } from 'app/(game)/providers/utils/worker-fetch';
+} from 'app/(game)/providers/api/api-context';
+import { cachesToClearOnResolve } from 'app/(game)/providers/api/constants/caches-to-clear-on-resolve';
+import { isEventResolvedSuccessfullyNotificationMessageEvent } from 'app/(game)/providers/api/guards/api-notification-event-guards';
+import { createTypedApiClient } from 'app/(game)/providers/api/utils/typed-api-client';
+import { createWorkerFetcher } from 'app/(game)/providers/api/utils/worker-fetch';
 import { reportError } from 'app/instrumentation/report-error';
 
 type ApiProviderProps = {

@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { use } from 'react';
 import type { Tile } from '@pillage-first/types/models/tile';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 
 export const useOasisBonuses = (tileId: Tile['id']) => {
   const { apiClient } = use(ApiContext);

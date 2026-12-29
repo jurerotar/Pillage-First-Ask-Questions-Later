@@ -4,7 +4,7 @@ import { ResourceSelector } from 'app/(game)/(...village-slug)/features/send-res
 import { TargetVillageSelector } from 'app/(game)/(...village-slug)/features/send-resources/components/target-village-selector';
 import type { useMarketplaceMerchants } from 'app/(game)/(...village-slug)/features/send-resources/hooks/use-marketplace-merchants';
 import type { emptyResources } from 'app/(game)/(...village-slug)/features/send-resources/utils/resources';
-import type { usePlayerVillageListing } from 'app/(game)/(...village-slug)/hooks/use-player-village-listing';
+import type { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
 import { Button } from 'app/components/ui/button';
 import { Form } from 'app/components/ui/form';
 import type { MarketplaceTradeRouteFormValues } from '../utils/trade-route-form';

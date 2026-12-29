@@ -1,7 +1,7 @@
 import { type PropsWithChildren, useCallback, useMemo, useState } from 'react';
 import { calculateGridLayout } from '@pillage-first/utils/map';
-import { useMediaQuery } from 'app/(game)/(...village-slug)/hooks/dom/use-media-query';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
+import { useServer } from 'app/(game)/hooks/use-server';
+import { useMediaQuery } from 'app/hooks/use-media-query';
 import { MapContext } from './map-context';
 
 const MAX_MAGNIFICATION = 5;

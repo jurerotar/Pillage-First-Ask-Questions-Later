@@ -9,9 +9,9 @@ import {
   Section,
   SectionContent,
 } from 'app/(game)/(...village-slug)/components/building-layout';
-import { usePlayerVillageListing } from 'app/(game)/(...village-slug)/hooks/use-player-village-listing';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
+import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';

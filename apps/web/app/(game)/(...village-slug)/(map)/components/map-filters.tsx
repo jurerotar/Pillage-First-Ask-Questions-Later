@@ -7,10 +7,10 @@ import { OasisAnimalFinderLink } from 'app/(game)/(...village-slug)/(map)/compon
 import { OasisBonusFinderLink } from 'app/(game)/(...village-slug)/(map)/components/oasis-bonus-finder-link';
 import { useMapFilters } from 'app/(game)/(...village-slug)/(map)/hooks/use-map-filters';
 import { MapContext } from 'app/(game)/(...village-slug)/(map)/providers/map-context';
-import { useMediaQuery } from 'app/(game)/(...village-slug)/hooks/dom/use-media-query';
 import { GameLayoutContext } from 'app/(game)/(...village-slug)/providers/game-layout-context';
 import { Icon } from 'app/components/icon';
 import { ToggleGroup, ToggleGroupItem } from 'app/components/ui/toggle-group';
+import { useMediaQuery } from 'app/hooks/use-media-query';
 
 const MagnificationButton = ({
   direction,

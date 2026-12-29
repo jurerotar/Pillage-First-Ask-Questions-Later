@@ -6,7 +6,7 @@ import {
   Report,
   ReportHeader,
 } from 'app/(game)/(...village-slug)/components/report/report';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { CombatSimulatorContext } from '../providers/combat-simulator-context';

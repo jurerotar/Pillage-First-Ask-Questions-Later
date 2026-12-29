@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { usePreferences } from 'app/(game)/(...village-slug)/hooks/use-preferences';
+import { usePreferences } from 'app/(game)/hooks/use-preferences';
 import { Text } from 'app/components/text';
 import { Badge } from 'app/components/ui/badge';
 import { Button } from 'app/components/ui/button';

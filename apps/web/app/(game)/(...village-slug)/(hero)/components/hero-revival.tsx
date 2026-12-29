@@ -16,10 +16,10 @@ import { useHasEnoughStorageCapacity } from 'app/(game)/(...village-slug)/hooks/
 import { useHero } from 'app/(game)/(...village-slug)/hooks/hero/use-hero';
 import { useDeveloperSettings } from 'app/(game)/(...village-slug)/hooks/use-developer-settings';
 import { useEventsByType } from 'app/(game)/(...village-slug)/hooks/use-events-by-type';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(...village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';

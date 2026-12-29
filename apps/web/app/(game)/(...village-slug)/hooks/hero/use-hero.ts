@@ -13,7 +13,7 @@ import {
   effectsCacheKey,
   heroCacheKey,
 } from 'app/(game)/constants/query-keys';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { getCurrentTime, subscribeToTimer } from 'app/(game)/utils/timer';
 import { invalidateQueries } from 'app/utils/react-query';
 

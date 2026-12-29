@@ -3,7 +3,7 @@ import { getBuildingFieldByBuildingFieldId } from '@pillage-first/game-assets/ut
 import type { Route } from '@react-router/types/app/(game)/(...village-slug)/(village)/(...building-field-id)/+types/page';
 import { BuildingConstructionTabs } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-construction-tabs';
 import { BuildingDetails } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-details';
-import { buildingFieldIdIsInRangeMiddleware } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/middlewares/building-field-id-in-range-middleware';
+import { buildingFieldIdIsInRangeMiddleware } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/middleware/building-field-id-in-range-middleware';
 import { BuildingFieldProvider } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/providers/building-field-provider';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
 import { PageContents } from 'app/components/page-contents';

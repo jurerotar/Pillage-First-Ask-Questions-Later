@@ -16,7 +16,7 @@ import {
   UnitTableRow,
   UnitTableTitle,
   UnitTableUnitIcons,
-} from 'app/(game)/components/unit-table';
+} from 'app/(game)/(...village-slug)/components/unit-table';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { useIntl } from 'app/hooks/use-intl';

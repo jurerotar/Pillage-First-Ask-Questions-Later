@@ -2,7 +2,7 @@ import { use } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuEraser, LuX } from 'react-icons/lu';
 import { TRIBES, type Tribe } from '@pillage-first/types/models/tribe';
-import { UnitTable } from 'app/(game)/components/unit-table';
+import { UnitTable } from 'app/(game)/(...village-slug)/components/unit-table';
 import { Button } from 'app/components/ui/button';
 import {
   Select,

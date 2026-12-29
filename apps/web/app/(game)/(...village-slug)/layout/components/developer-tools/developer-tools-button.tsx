@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { VscTerminal } from 'react-icons/vsc';
-import { usePreferences } from 'app/(game)/(...village-slug)/hooks/use-preferences';
+import { usePreferences } from 'app/(game)/hooks/use-preferences';
 
 export const DeveloperToolsButton = ({
   className,

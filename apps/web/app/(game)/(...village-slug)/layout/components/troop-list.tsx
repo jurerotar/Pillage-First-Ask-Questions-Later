@@ -6,13 +6,13 @@ import { sortTroopsByUnitOrder } from '@pillage-first/game-assets/utils/troops';
 import type { Troop } from '@pillage-first/types/models/troop';
 import { partition } from '@pillage-first/utils/array';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
-import { useMediaQuery } from 'app/(game)/(...village-slug)/hooks/dom/use-media-query';
 import { useVillageTroops } from 'app/(game)/(...village-slug)/hooks/troops/use-village-troops';
 import { useGameLayoutState } from 'app/(game)/(...village-slug)/hooks/use-game-layout-state';
 import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
 import { Text } from 'app/components/text';
 import { useIntl } from 'app/hooks/use-intl';
+import { useMediaQuery } from 'app/hooks/use-media-query';
 
 const TroopListContent = () => {
   const { formatNumber } = useIntl();

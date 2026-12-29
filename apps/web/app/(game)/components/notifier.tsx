@@ -26,20 +26,20 @@ import {
   isUnitResearchEvent,
 } from '@pillage-first/utils/guards/event';
 import { tileIdToCoordinates } from '@pillage-first/utils/map';
-import { usePlayerVillageListing } from 'app/(game)/(...village-slug)/hooks/use-player-village-listing';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { useApiWorker } from 'app/(game)/hooks/use-api-worker';
 import { isGameNotificationEnabled } from 'app/(game)/hooks/use-game-notification-preferences';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
 import { useGetNotificationPreference } from 'app/(game)/hooks/use-get-notification-preference';
 import { useNotificationPermission } from 'app/(game)/hooks/use-notification-permission';
+import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { useTabFocus } from 'app/(game)/hooks/use-tab-focus';
 import {
   isControllerMessageErrorNotificationMessageEvent,
   isEventCreatedNotificationMessageEvent,
   isEventResolvedNotificationMessageEvent,
   isScheduledBuildingConstructionCancelledNotificationMessageEvent,
-} from 'app/(game)/providers/guards/api-notification-event-guards';
+} from 'app/(game)/providers/api/guards/api-notification-event-guards';
 import { useIntl } from 'app/hooks/use-intl';
 
 type NotificationFactoryArgs = {

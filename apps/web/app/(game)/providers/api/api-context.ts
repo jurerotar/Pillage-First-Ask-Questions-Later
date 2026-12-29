@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { ApiClient } from 'app/(game)/providers/utils/typed-api-client';
+import type { ApiClient } from 'app/(game)/providers/api/utils/typed-api-client';
 
 export type ApiContextReturn = {
   apiWorker: Worker;

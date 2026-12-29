@@ -10,7 +10,7 @@ import {
   UnitTablePlayer,
   UnitTableRow,
   UnitTableUnitIcons,
-} from 'app/(game)/components/unit-table';
+} from 'app/(game)/(...village-slug)/components/unit-table';
 import { Text } from 'app/components/text';
 import {
   Table,

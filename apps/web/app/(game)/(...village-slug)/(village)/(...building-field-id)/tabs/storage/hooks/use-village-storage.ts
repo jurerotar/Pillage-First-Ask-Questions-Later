@@ -3,7 +3,7 @@ import { use } from 'react';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
 import { CurrentVillageComputedEffectsContext } from 'app/(game)/(...village-slug)/providers/current-village-computed-effects-context';
 import { currentVillageCacheKey } from 'app/(game)/constants/query-keys';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 
 export const useVillageStorage = () => {
   const { apiClient } = use(ApiContext);

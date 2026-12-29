@@ -10,7 +10,7 @@ import {
   questsCacheKey,
   scheduledBuildingUpgradesCacheKey,
 } from 'app/(game)/constants/query-keys';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 
 export type ScheduledBuildingUpgrade = {

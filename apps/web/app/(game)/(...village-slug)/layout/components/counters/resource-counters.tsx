@@ -1,9 +1,9 @@
 import { Fragment, use } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Resource } from '@pillage-first/types/models/resource';
-import { useMediaQuery } from 'app/(game)/(...village-slug)/hooks/dom/use-media-query';
 import { ResourceCounter } from 'app/(game)/(...village-slug)/layout/components/counters/resource-counter';
 import { GameLayoutContext } from 'app/(game)/(...village-slug)/providers/game-layout-context';
+import { useMediaQuery } from 'app/hooks/use-media-query';
 
 export const ResourceCounters = () => {
   const { t } = useTranslation();

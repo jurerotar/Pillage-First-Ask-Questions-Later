@@ -9,7 +9,6 @@ import {
 } from 'app/(game)/(...village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
 import { useGameNavigation } from 'app/(game)/(...village-slug)/hooks/routes/use-game-navigation';
-import { usePlayerVillageListing } from 'app/(game)/(...village-slug)/hooks/use-player-village-listing';
 import {
   currentVillageCacheKey,
   effectsCacheKey,
@@ -30,7 +29,8 @@ import {
   villageUnitCountCacheKey,
   woundedTroopsCacheKey,
 } from 'app/(game)/constants/query-keys';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';

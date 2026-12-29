@@ -11,7 +11,7 @@ import {
   unreadReportCountQueryKey,
 } from 'app/(game)/constants/query-keys';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 
 export const useReports = (scope: ReportScope = 'global') => {

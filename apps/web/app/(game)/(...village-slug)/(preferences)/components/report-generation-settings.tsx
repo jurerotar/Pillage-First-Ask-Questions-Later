@@ -14,7 +14,7 @@ import {
   reportListingFilterSchema,
 } from '@pillage-first/types/dtos/report';
 import { reportGenerationSettingsCacheKey } from 'app/(game)/constants/query-keys';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Badge } from 'app/components/ui/badge';

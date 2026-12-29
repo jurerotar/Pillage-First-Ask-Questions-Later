@@ -1,7 +1,6 @@
 import { memo, Suspense } from 'react';
 import { Outlet, type ShouldRevalidateFunction } from 'react-router';
 import type { Route } from '@react-router/types/app/(game)/(...village-slug)/+types/layout';
-import { useMediaQuery } from 'app/(game)/(...village-slug)/hooks/dom/use-media-query';
 import { ConstructionQueue } from 'app/(game)/(...village-slug)/layout/components/construction-queue';
 import { MobileBottomNavigation } from 'app/(game)/(...village-slug)/layout/components/navigation/mobile-bottom-navigation';
 import { TopNavigation } from 'app/(game)/(...village-slug)/layout/components/navigation/top-navigation';
@@ -17,6 +16,7 @@ import { GameStartupContentReady } from 'app/(game)/components/game-startup-spla
 import { Tooltip } from 'app/components/tooltip';
 import { Spinner } from 'app/components/ui/spinner';
 import { useDialog } from 'app/hooks/use-dialog';
+import { useMediaQuery } from 'app/hooks/use-media-query';
 import { lazyWithRetry } from 'app/utils/imports';
 
 const DeveloperToolsConsole = lazyWithRetry(async () => ({

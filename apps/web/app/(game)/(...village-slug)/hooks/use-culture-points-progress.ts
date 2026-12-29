@@ -1,7 +1,7 @@
 import { calculateCulturePointsRequirementForVillageCount } from '@pillage-first/game-assets/utils/culture-points';
 import { useCountdown } from 'app/(game)/(...village-slug)/hooks/use-countdown';
 import { useCulturePoints } from 'app/(game)/(...village-slug)/hooks/use-culture-points';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
+import { useServer } from 'app/(game)/hooks/use-server';
 
 export const useCulturePointsProgress = () => {
   const now = useCountdown();

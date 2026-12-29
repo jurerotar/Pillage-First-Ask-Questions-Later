@@ -5,7 +5,7 @@ import {
   PLAYABLE_TRIBES,
   type PlayableTribe,
 } from '@pillage-first/types/models/tribe';
-import { UnitTable } from 'app/(game)/components/unit-table';
+import { UnitTable } from 'app/(game)/(...village-slug)/components/unit-table';
 import { Button } from 'app/components/ui/button';
 import {
   Select,

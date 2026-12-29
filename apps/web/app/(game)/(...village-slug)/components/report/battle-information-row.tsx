@@ -4,7 +4,7 @@ import { CapturedAnimals } from 'app/(game)/(...village-slug)/components/capture
 import type { BattleReport } from 'app/(game)/(...village-slug)/components/report/report';
 import { ReportItem } from 'app/(game)/(...village-slug)/components/report/report-item';
 import { SiegeResultInformation } from 'app/(game)/(...village-slug)/components/report/siege-result-information';
-import { UnitTableContentRow } from 'app/(game)/components/unit-table';
+import { UnitTableContentRow } from 'app/(game)/(...village-slug)/components/unit-table';
 import { useIntl } from 'app/hooks/use-intl';
 
 type BattleInformationRowProps = {

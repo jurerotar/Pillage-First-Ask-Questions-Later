@@ -1,5 +1,5 @@
 import type { ApiRoutesByMethod } from '@pillage-first/api/api-route-types';
-import type { Fetcher } from 'app/(game)/providers/utils/worker-fetch';
+import type { Fetcher } from 'app/(game)/providers/api/utils/worker-fetch';
 
 type HttpMethod = 'get' | 'post' | 'patch' | 'delete' | 'query';
 

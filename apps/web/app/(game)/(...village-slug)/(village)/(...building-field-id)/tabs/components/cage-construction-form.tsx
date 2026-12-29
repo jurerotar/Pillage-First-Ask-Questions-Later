@@ -16,9 +16,9 @@ import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-vi
 import { useResourceAvailability } from 'app/(game)/(...village-slug)/hooks/current-village/use-has-enough-resources';
 import { useCreateEvent } from 'app/(game)/(...village-slug)/hooks/use-create-event';
 import { useDeveloperSettings } from 'app/(game)/(...village-slug)/hooks/use-developer-settings';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(...village-slug)/providers/current-village-live-resources-context';
 import { currentVillageCacheKey } from 'app/(game)/constants/query-keys';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';

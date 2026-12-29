@@ -8,9 +8,9 @@ import {
   Section,
   SectionContent,
 } from 'app/(game)/(...village-slug)/components/building-layout';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { Text } from 'app/components/text';
 import {
   Table,

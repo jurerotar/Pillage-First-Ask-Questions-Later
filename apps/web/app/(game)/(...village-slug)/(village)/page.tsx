@@ -8,12 +8,12 @@ import { BuildingField } from 'app/(game)/(...village-slug)/(village)/components
 import { BuildingFieldTooltip } from 'app/(game)/(...village-slug)/(village)/components/building-field-tooltip';
 import { VillageMapContext } from 'app/(game)/(...village-slug)/(village)/providers/village-map-context';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
-import { useMediaQuery } from 'app/(game)/(...village-slug)/hooks/dom/use-media-query';
 import { useBookmarks } from 'app/(game)/(...village-slug)/hooks/use-bookmarks';
-import { usePreferences } from 'app/(game)/(...village-slug)/hooks/use-preferences';
 import layoutStyles from 'app/(game)/(...village-slug)/layout.module.scss';
+import { usePreferences } from 'app/(game)/hooks/use-preferences';
 import { PageContents } from 'app/components/page-contents';
 import { Tooltip } from 'app/components/tooltip';
+import { useMediaQuery } from 'app/hooks/use-media-query';
 
 const resourceViewBuildingFieldIds = Array.from(
   { length: 18 },

@@ -8,7 +8,7 @@ import { TroopMovementConfirmationModal } from 'app/(game)/(...village-slug)/fea
 import { ReinforcementRelocationActionSelector } from 'app/(game)/(...village-slug)/features/send-troops/components/reinforcement-relocation-action-selector';
 import { TroopSelectionForm } from 'app/(game)/(...village-slug)/features/send-troops/components/troop-selection-form';
 import { useReinforcementRelocationTroopForm } from 'app/(game)/(...village-slug)/features/send-troops/hooks/use-reinforcement-relocation-troop-form';
-import { usePreferences } from 'app/(game)/(...village-slug)/hooks/use-preferences';
+import { usePreferences } from 'app/(game)/hooks/use-preferences';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 

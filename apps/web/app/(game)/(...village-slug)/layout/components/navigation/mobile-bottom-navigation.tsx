@@ -6,8 +6,6 @@ import { MdSettings } from 'react-icons/md';
 import { RxExit } from 'react-icons/rx';
 import { TbDotsVertical } from 'react-icons/tb';
 import { Link } from 'react-router';
-import { useCenterHorizontally } from 'app/(game)/(...village-slug)/hooks/dom/use-center-horizontally';
-import { usePreferences } from 'app/(game)/(...village-slug)/hooks/use-preferences';
 import { DeveloperToolsButton } from 'app/(game)/(...village-slug)/layout/components/developer-tools/developer-tools-button';
 import {
   AdventuresNavigationItem,
@@ -18,6 +16,7 @@ import {
   ResourcesNavigationItem,
   VillageNavigationItem,
 } from 'app/(game)/(...village-slug)/layout/components/navigation/navigation-items';
+import { usePreferences } from 'app/(game)/hooks/use-preferences';
 import {
   Popover,
   PopoverClose,
@@ -25,6 +24,7 @@ import {
   PopoverTrigger,
 } from 'app/components/ui/popover';
 import { Separator } from 'app/components/ui/separator';
+import { useCenterHorizontally } from 'app/hooks/use-center-horizontally';
 
 type MobileBottomNavigationProps = {
   onDeveloperToolsToggle: () => void;

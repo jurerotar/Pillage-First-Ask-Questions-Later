@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { getItemDefinition } from '@pillage-first/game-assets/utils/items';
 import { AuctionFilters } from 'app/(game)/(...village-slug)/(hero)/components/auction-filters';
 import { AuctionPrice } from 'app/(game)/(...village-slug)/(hero)/components/auction-price';
+import { useAuctionFilters } from 'app/(game)/(...village-slug)/(hero)/hooks/use-auction-filters';
+import { useHeroAuctionBuyListings } from 'app/(game)/(...village-slug)/(hero)/hooks/use-hero-auctions';
 import {
   getAuctionWearableOwnershipStatus,
   isAuctionItemVisible,
-} from 'app/(game)/(...village-slug)/(hero)/components/utils/auction-items';
-import { useAuctionFilters } from 'app/(game)/(...village-slug)/(hero)/hooks/use-auction-filters';
-import { useHeroAuctionBuyListings } from 'app/(game)/(...village-slug)/(hero)/hooks/use-hero-auctions';
+} from 'app/(game)/(...village-slug)/(hero)/utils/auction-items';
 import {
   OverflowContainer,
   Section,

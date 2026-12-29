@@ -14,7 +14,7 @@ import {
 } from 'app/(game)/(...village-slug)/(oasis-bonus-finder)/utils/oasis-bonus';
 import { useOasisSearchOrigin } from 'app/(game)/(...village-slug)/hooks/use-oasis-search-origin';
 import { oasisBonusFinderCacheKey } from 'app/(game)/constants/query-keys';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 
 export const useOasisBonusFinder = () => {
   const { apiClient } = use(ApiContext);

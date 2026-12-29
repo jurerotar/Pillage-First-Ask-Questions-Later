@@ -17,7 +17,7 @@ import {
   villageListingCacheKey,
 } from 'app/(game)/constants/query-keys';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import {

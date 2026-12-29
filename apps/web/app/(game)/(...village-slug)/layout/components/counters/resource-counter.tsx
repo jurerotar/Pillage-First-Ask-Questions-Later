@@ -5,9 +5,9 @@ import {
   truncateToShortForm,
 } from '@pillage-first/utils/format';
 import { Countdown } from 'app/(game)/(...village-slug)/components/countdown';
-import { useMediaQuery } from 'app/(game)/(...village-slug)/hooks/dom/use-media-query';
 import { useCalculatedResource } from 'app/(game)/(...village-slug)/hooks/use-calculated-resource';
 import { Icon } from 'app/components/icon';
+import { useMediaQuery } from 'app/hooks/use-media-query';
 
 type ResourceCounterProps = {
   resource: Resource;

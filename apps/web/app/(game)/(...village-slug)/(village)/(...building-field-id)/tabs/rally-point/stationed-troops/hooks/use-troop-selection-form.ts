@@ -7,7 +7,7 @@ import {
   createTroopFormTargetFromTileId,
   createUnitSelections,
 } from 'app/(game)/(...village-slug)/features/send-troops/utils/troop-form';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
+import { useServer } from 'app/(game)/hooks/use-server';
 
 type UseTroopSelectionFormOptions = {
   isOpen: boolean;

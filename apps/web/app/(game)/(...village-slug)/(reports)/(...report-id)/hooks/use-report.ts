@@ -7,7 +7,7 @@ import {
   reportsCacheKey,
   unreadReportCountQueryKey,
 } from 'app/(game)/constants/query-keys';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 
 const markRead = <T extends { isRead: boolean }>(report: T): T => {
   if (report.isRead) {

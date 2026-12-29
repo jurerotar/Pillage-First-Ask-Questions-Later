@@ -3,7 +3,7 @@ import type {
   RequestContext,
 } from '@pillage-first/types/api-request';
 import { deserializeError } from '@pillage-first/utils/errors';
-import { isControllerMessageErrorNotificationMessageEvent } from 'app/(game)/providers/guards/api-notification-event-guards';
+import { isControllerMessageErrorNotificationMessageEvent } from 'app/(game)/providers/api/guards/api-notification-event-guards';
 
 export type Fetcher = ReturnType<typeof createWorkerFetcher>;
 

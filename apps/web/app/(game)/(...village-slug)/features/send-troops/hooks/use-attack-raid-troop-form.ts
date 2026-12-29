@@ -6,8 +6,8 @@ import { getCatapultTargetBuildingIds } from '@pillage-first/utils/game/combat';
 import { useVillageBuilding } from 'app/(game)/(...village-slug)/hooks/current-village/use-village-building';
 import { useHeroLoadout } from 'app/(game)/(...village-slug)/hooks/hero/use-hero-loadout';
 import { useMap } from 'app/(game)/(...village-slug)/hooks/use-map';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { useTribe } from 'app/(game)/(...village-slug)/hooks/use-tribe';
+import { useServer } from 'app/(game)/hooks/use-server';
 import {
   type AttackRaidFormValues,
   type BattleType,

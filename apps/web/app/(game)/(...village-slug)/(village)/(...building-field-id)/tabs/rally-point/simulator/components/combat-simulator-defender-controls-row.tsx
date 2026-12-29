@@ -8,7 +8,7 @@ import {
   LuShieldPlus,
 } from 'react-icons/lu';
 import { TRIBES, type Tribe } from '@pillage-first/types/models/tribe';
-import { UnitTable } from 'app/(game)/components/unit-table';
+import { UnitTable } from 'app/(game)/(...village-slug)/components/unit-table';
 import { Icon } from 'app/components/icon';
 import { Button } from 'app/components/ui/button';
 import {

@@ -16,8 +16,8 @@ import {
   type TroopMission,
   useVillageTroops,
 } from 'app/(game)/(...village-slug)/hooks/troops/use-village-troops';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { useTribe } from 'app/(game)/(...village-slug)/hooks/use-tribe';
+import { useServer } from 'app/(game)/hooks/use-server';
 import type { BaseTroopFormValues, UnitSelection } from '../utils/schema';
 import {
   createTroopFormTargetFromCoordinates,

@@ -44,16 +44,16 @@ import { MapProvider } from 'app/(game)/(...village-slug)/(map)/providers/map-pr
 import { defaultBattleTypes } from 'app/(game)/(...village-slug)/features/send-troops/utils/attack-raid-form';
 import { defaultReinforcementActions } from 'app/(game)/(...village-slug)/features/send-troops/utils/schema';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
-import { useMediaQuery } from 'app/(game)/(...village-slug)/hooks/dom/use-media-query';
 import { useMap } from 'app/(game)/(...village-slug)/hooks/use-map';
-import { usePreferences } from 'app/(game)/(...village-slug)/hooks/use-preferences';
 import { useReputations } from 'app/(game)/(...village-slug)/hooks/use-reputations';
 import { GameLayoutContext } from 'app/(game)/(...village-slug)/providers/game-layout-context';
+import { usePreferences } from 'app/(game)/hooks/use-preferences';
 import { PageContents } from 'app/components/page-contents';
 import { Tooltip } from 'app/components/tooltip';
 import { Dialog, DialogContent } from 'app/components/ui/dialog';
 import { Skeleton } from 'app/components/ui/skeleton';
 import { useDialog } from 'app/hooks/use-dialog';
+import { useMediaQuery } from 'app/hooks/use-media-query';
 import { useWindowSize } from 'app/hooks/use-window-size';
 import { lazyWithRetry } from 'app/utils/imports';
 import { MapCoordinates } from './components/map-coordinates';

@@ -8,7 +8,7 @@ import { calculateProductionBreakdown } from 'app/(game)/(...village-slug)/(vill
 import { Section } from 'app/(game)/(...village-slug)/components/building-layout';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
 import { useEffects } from 'app/(game)/(...village-slug)/hooks/use-effects';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
+import { useServer } from 'app/(game)/hooks/use-server';
 
 export type ProductionTableProps = {
   mapSize: number;

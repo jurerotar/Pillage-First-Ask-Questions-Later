@@ -21,11 +21,11 @@ import {
 import { useCreateEvent } from 'app/(game)/(...village-slug)/hooks/use-create-event';
 import { useDeveloperSettings } from 'app/(game)/(...village-slug)/hooks/use-developer-settings';
 import { useEventsByType } from 'app/(game)/(...village-slug)/hooks/use-events-by-type';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(...village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { currentVillageCacheKey } from 'app/(game)/constants/query-keys';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { RadioGroup, RadioGroupItem } from 'app/components/ui/radio-group';

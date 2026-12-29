@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { Building } from '@pillage-first/types/models/building';
-import { UnitTableContentRow } from 'app/(game)/components/unit-table';
+import { UnitTableContentRow } from 'app/(game)/(...village-slug)/components/unit-table';
 import {
   Form,
   FormControl,

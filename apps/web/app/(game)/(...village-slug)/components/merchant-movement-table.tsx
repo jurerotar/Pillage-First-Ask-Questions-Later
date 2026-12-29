@@ -8,7 +8,7 @@ import { Countdown } from 'app/(game)/(...village-slug)/components/countdown';
 import { Resources } from 'app/(game)/(...village-slug)/components/resources';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
 import { useEventsByType } from 'app/(game)/(...village-slug)/hooks/use-events-by-type';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { Text } from 'app/components/text';
 import {
   Table,

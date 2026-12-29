@@ -22,8 +22,8 @@ import { Icon } from 'app/components/icon';
 import { unitIdToUnitIconMapper } from 'app/components/icons/icons';
 import { Text } from 'app/components/text';
 import { useIntl } from 'app/hooks/use-intl';
-import { Countdown } from '../(...village-slug)/components/countdown';
-import { Resources } from '../(...village-slug)/components/resources';
+import { Countdown } from './countdown';
+import { Resources } from './resources';
 
 type UnitTableContextValue = {
   tribe: Tribe;

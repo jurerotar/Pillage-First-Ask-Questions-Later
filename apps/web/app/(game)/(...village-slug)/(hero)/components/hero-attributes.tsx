@@ -13,7 +13,7 @@ import { HeroRevival } from 'app/(game)/(...village-slug)/(hero)/components/hero
 import {
   allocateHeroAttributePoints,
   getHeroAllocationStats,
-} from 'app/(game)/(...village-slug)/(hero)/components/utils/hero-attribute-points';
+} from 'app/(game)/(...village-slug)/(hero)/utils/hero-attribute-points';
 import {
   Section,
   SectionContent,
@@ -21,11 +21,11 @@ import {
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
 import { useHero } from 'app/(game)/(...village-slug)/hooks/hero/use-hero';
 import { useGameNavigation } from 'app/(game)/(...village-slug)/hooks/routes/use-game-navigation';
-import { usePlayerVillageListing } from 'app/(game)/(...village-slug)/hooks/use-player-village-listing';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { useTribe } from 'app/(game)/(...village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
+import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';

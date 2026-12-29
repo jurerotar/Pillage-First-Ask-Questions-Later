@@ -14,7 +14,7 @@ import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Progress } from 'app/components/ui/progress';
 import { useIntl } from 'app/hooks/use-intl';
-import { useTrapperCageStats } from './use-trapper-cage-stats';
+import { useTrapperCageStats } from './hooks/use-trapper-cage-stats';
 
 export const TrapperCages = () => {
   const { formatNumber } = useIntl();

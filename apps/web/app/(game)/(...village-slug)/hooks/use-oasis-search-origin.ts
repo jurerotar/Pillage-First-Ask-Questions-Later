@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { calculateGridLayout } from '@pillage-first/utils/map';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
+import { useServer } from 'app/(game)/hooks/use-server';
 
 export const useOasisSearchOrigin = (searchParams: URLSearchParams) => {
   const { currentVillage } = useCurrentVillage();

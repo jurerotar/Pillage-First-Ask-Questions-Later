@@ -3,7 +3,7 @@ import { use } from 'react';
 import {
   isSwappableBuildingField,
   type RearrangeBuildingField,
-} from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/tabs/main-building/components/utils/building-field-rearrangement';
+} from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/tabs/main-building/utils/building-field-rearrangement';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
 import {
   currentVillageCacheKey,
@@ -11,7 +11,7 @@ import {
   eventsCacheKey,
   scheduledBuildingUpgradesCacheKey,
 } from 'app/(game)/constants/query-keys';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 
 export const useRearrangeBuildingFields = () => {

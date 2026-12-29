@@ -9,9 +9,9 @@ import {
 import { CulturePoints } from 'app/(game)/(...village-slug)/components/culture-points';
 import { useTabParam } from 'app/(game)/(...village-slug)/hooks/routes/use-tab-param';
 import { useCulturePoints } from 'app/(game)/(...village-slug)/hooks/use-culture-points';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { Text } from 'app/components/text';
 import {
   Table,

@@ -13,7 +13,6 @@ import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-vi
 import { useResourceAvailability } from 'app/(game)/(...village-slug)/hooks/current-village/use-has-enough-resources';
 import { useCulturePoints } from 'app/(game)/(...village-slug)/hooks/use-culture-points';
 import { useDeveloperSettings } from 'app/(game)/(...village-slug)/hooks/use-developer-settings';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(...village-slug)/providers/current-village-live-resources-context';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
@@ -26,7 +25,8 @@ import {
   villageCelebrationCacheKey,
 } from 'app/(game)/constants/query-keys';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { useServer } from 'app/(game)/hooks/use-server';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';

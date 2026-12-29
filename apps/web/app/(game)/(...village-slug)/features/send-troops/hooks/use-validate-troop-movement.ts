@@ -3,7 +3,7 @@ import { use } from 'react';
 import { z } from 'zod';
 import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { TroopMission } from 'app/(game)/(...village-slug)/hooks/troops/use-village-troops';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 
 type ValidateTroopMovementArgs = TroopMission & {
   troops: TroopAmounts;

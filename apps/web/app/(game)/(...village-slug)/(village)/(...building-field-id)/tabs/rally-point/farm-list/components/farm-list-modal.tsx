@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
-import { usePlayerVillageListing } from 'app/(game)/(...village-slug)/hooks/use-player-village-listing';
+import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
 import { Button } from 'app/components/ui/button';
 import {
   Dialog,

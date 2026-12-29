@@ -3,15 +3,15 @@ import { use, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
-import { usePlayerVillageListing } from 'app/(game)/(...village-slug)/hooks/use-player-village-listing';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(...village-slug)/providers/current-village-live-resources-context';
 import {
   currentVillageCacheKey,
   eventsCacheKey,
 } from 'app/(game)/constants/query-keys';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
+import { useServer } from 'app/(game)/hooks/use-server';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { invalidateQueries } from 'app/utils/react-query';
 import {
   emptyResources,

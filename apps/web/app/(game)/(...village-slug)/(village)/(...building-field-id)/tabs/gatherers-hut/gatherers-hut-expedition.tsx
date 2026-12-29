@@ -41,7 +41,6 @@ import { useVillageTroops } from 'app/(game)/(...village-slug)/hooks/troops/use-
 import { useCreateEvent } from 'app/(game)/(...village-slug)/hooks/use-create-event';
 import { useDeveloperSettings } from 'app/(game)/(...village-slug)/hooks/use-developer-settings';
 import { useEventsByType } from 'app/(game)/(...village-slug)/hooks/use-events-by-type';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import { useTribe } from 'app/(game)/(...village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
@@ -49,6 +48,7 @@ import {
   currentVillageCacheKey,
   villageTroopsCacheKey,
 } from 'app/(game)/constants/query-keys';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { Dialog, DialogContent } from 'app/components/ui/dialog';

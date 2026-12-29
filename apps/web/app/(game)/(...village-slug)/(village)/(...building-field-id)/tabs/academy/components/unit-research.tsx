@@ -17,9 +17,9 @@ import { useComputedEffect } from 'app/(game)/(...village-slug)/hooks/use-comput
 import { useCreateEvent } from 'app/(game)/(...village-slug)/hooks/use-create-event';
 import { useDeveloperSettings } from 'app/(game)/(...village-slug)/hooks/use-developer-settings';
 import { useEventsByType } from 'app/(game)/(...village-slug)/hooks/use-events-by-type';
-import { usePreferences } from 'app/(game)/(...village-slug)/hooks/use-preferences';
 import { CurrentVillageLiveResourcesSnapshotContext } from 'app/(game)/(...village-slug)/providers/current-village-live-resources-context';
 import { currentVillageCacheKey } from 'app/(game)/constants/query-keys';
+import { usePreferences } from 'app/(game)/hooks/use-preferences';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';

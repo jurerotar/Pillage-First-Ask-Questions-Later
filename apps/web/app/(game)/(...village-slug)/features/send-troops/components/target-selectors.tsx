@@ -1,8 +1,8 @@
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
-import { usePlayerVillageListing } from 'app/(game)/(...village-slug)/hooks/use-player-village-listing';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
+import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { Input } from 'app/components/ui/input';
 import {
   Select,

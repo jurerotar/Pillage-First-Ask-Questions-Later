@@ -25,7 +25,6 @@ import {
   useConstructionQueueDrag,
 } from 'app/(game)/(...village-slug)/hooks/construction/use-construction-queue-drag';
 import type { ScheduledBuildingUpgrade } from 'app/(game)/(...village-slug)/hooks/construction/use-scheduled-building-upgrades';
-import { useMediaQuery } from 'app/(game)/(...village-slug)/hooks/dom/use-media-query';
 import { useComputedEffect } from 'app/(game)/(...village-slug)/hooks/use-computed-effect';
 import { useGameLayoutState } from 'app/(game)/(...village-slug)/hooks/use-game-layout-state';
 import {
@@ -33,6 +32,7 @@ import {
   getBuildingUpgradeQueueEntryKey,
 } from 'app/(game)/(...village-slug)/providers/current-village-building-queue-context';
 import { Icon } from 'app/components/icon';
+import { useMediaQuery } from 'app/hooks/use-media-query';
 import { formatTime } from 'app/utils/time';
 
 const iconClassName =

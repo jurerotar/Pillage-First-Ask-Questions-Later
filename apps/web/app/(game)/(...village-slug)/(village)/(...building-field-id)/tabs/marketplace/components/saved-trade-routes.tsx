@@ -12,10 +12,10 @@ import {
   resourceTypes,
 } from 'app/(game)/(...village-slug)/features/send-resources/utils/resources';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
-import { usePlayerVillageListing } from 'app/(game)/(...village-slug)/hooks/use-player-village-listing';
 import { tradeRoutesCacheKey } from 'app/(game)/constants/query-keys';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';

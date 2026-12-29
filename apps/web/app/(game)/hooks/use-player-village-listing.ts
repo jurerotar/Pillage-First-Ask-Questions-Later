@@ -1,8 +1,8 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { use, useMemo } from 'react';
-import { usePreferences } from 'app/(game)/(...village-slug)/hooks/use-preferences';
 import { villageListingCacheKey } from 'app/(game)/constants/query-keys';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { usePreferences } from 'app/(game)/hooks/use-preferences';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 
 export const usePlayerVillageListing = () => {
   const { apiClient } = use(ApiContext);

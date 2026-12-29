@@ -10,8 +10,8 @@ import {
   tileIdToCoordinates,
 } from '@pillage-first/utils/map';
 import { tilesCacheKey } from 'app/(game)/constants/query-keys';
-import { ApiContext } from 'app/(game)/providers/api-context';
-import { useServer } from './use-server';
+import { useServer } from 'app/(game)/hooks/use-server';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 
 const useTiles = () => {
   const { apiClient } = use(ApiContext);

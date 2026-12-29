@@ -12,16 +12,16 @@ import {
   calculateDistanceBetweenTiles,
   tileIdToCoordinates,
 } from '@pillage-first/utils/map';
-import { getSelectedTroopAmounts } from 'app/(game)/(...village-slug)/features/send-troops/utils/troop-form';
-import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
-import { useHero } from 'app/(game)/(...village-slug)/hooks/hero/use-hero';
-import { useEffects } from 'app/(game)/(...village-slug)/hooks/use-effects';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import {
   UnitTable,
   UnitTableRow,
   UnitTableUnitIcons,
-} from 'app/(game)/components/unit-table';
+} from 'app/(game)/(...village-slug)/components/unit-table';
+import { getSelectedTroopAmounts } from 'app/(game)/(...village-slug)/features/send-troops/utils/troop-form';
+import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
+import { useHero } from 'app/(game)/(...village-slug)/hooks/hero/use-hero';
+import { useEffects } from 'app/(game)/(...village-slug)/hooks/use-effects';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import {

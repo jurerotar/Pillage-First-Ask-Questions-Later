@@ -4,7 +4,7 @@ import {
   reportListingsCacheKey,
   unreadReportCountQueryKey,
 } from 'app/(game)/constants/query-keys';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 
 export const useUnreadReportCount = () => {
   const { apiClient } = use(ApiContext);

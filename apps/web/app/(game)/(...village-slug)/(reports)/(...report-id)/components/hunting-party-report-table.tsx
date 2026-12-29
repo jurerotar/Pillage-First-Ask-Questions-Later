@@ -8,7 +8,7 @@ import {
   UnitTablePlayer,
   UnitTableRow,
   UnitTableUnitIcons,
-} from 'app/(game)/components/unit-table';
+} from 'app/(game)/(...village-slug)/components/unit-table';
 
 type HuntingPartyReport = Extract<ReportType, { type: 'huntingParty' }>;
 

@@ -3,7 +3,7 @@ import { parseResourcesFromRFC } from '@pillage-first/utils/map';
 import { Resources } from 'app/(game)/(...village-slug)/components/resources';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
 import { useVillageSwitchNavigation } from 'app/(game)/(...village-slug)/hooks/routes/use-village-switch-navigation';
-import { usePlayerVillageListing } from 'app/(game)/(...village-slug)/hooks/use-player-village-listing';
+import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
 import { Text } from 'app/components/text';
 import {
   DropdownMenu,

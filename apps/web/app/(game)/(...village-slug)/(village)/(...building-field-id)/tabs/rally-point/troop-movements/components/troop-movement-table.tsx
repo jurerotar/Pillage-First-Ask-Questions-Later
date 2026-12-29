@@ -3,8 +3,6 @@ import { Link } from 'react-router';
 import type { TroopMovementItemDto } from '@pillage-first/types/dtos/troop-movement';
 import { tileIdToCoordinates } from '@pillage-first/utils/map';
 import { CapturedAnimals } from 'app/(game)/(...village-slug)/components/captured-animals';
-import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
 import {
   UnitTable,
   UnitTableArrivalRow,
@@ -13,7 +11,9 @@ import {
   UnitTableRow,
   UnitTableTitle,
   UnitTableUnitIcons,
-} from 'app/(game)/components/unit-table';
+} from 'app/(game)/(...village-slug)/components/unit-table';
+import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { CancelTroopMovementButton } from './cancel-troop-movement-button';
 
 const getMovementBackground = (

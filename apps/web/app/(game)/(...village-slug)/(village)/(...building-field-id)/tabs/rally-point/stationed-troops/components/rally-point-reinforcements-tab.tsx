@@ -11,19 +11,19 @@ import {
   Section,
   SectionContent,
 } from 'app/(game)/(...village-slug)/components/building-layout';
-import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
-import { useVillageTroops } from 'app/(game)/(...village-slug)/hooks/troops/use-village-troops';
-import { usePlayerVillages } from 'app/(game)/(...village-slug)/hooks/use-player-villages';
-import { useTribe } from 'app/(game)/(...village-slug)/hooks/use-tribe';
-import { InformationPopover } from 'app/(game)/components/information-popover';
-import { SectionHeader } from 'app/(game)/components/section-header';
 import {
   UnitTable,
   UnitTableRow,
   UnitTableTitle,
   UnitTableUnitIcons,
   UnitTableWheatConsumption,
-} from 'app/(game)/components/unit-table';
+} from 'app/(game)/(...village-slug)/components/unit-table';
+import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
+import { useVillageTroops } from 'app/(game)/(...village-slug)/hooks/troops/use-village-troops';
+import { usePlayerVillages } from 'app/(game)/(...village-slug)/hooks/use-player-villages';
+import { useTribe } from 'app/(game)/(...village-slug)/hooks/use-tribe';
+import { InformationPopover } from 'app/(game)/components/information-popover';
+import { SectionHeader } from 'app/(game)/components/section-header';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';
 import { Pagination } from 'app/components/ui/pagination';

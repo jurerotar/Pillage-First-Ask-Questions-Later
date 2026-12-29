@@ -10,7 +10,7 @@ import {
   UnitTableTitle,
   UnitTableUnitIcons,
   UnitTableWheatConsumption,
-} from 'app/(game)/components/unit-table';
+} from 'app/(game)/(...village-slug)/components/unit-table';
 
 type TroopMovementReport = Extract<ReportType, { type: 'movement' }>;
 

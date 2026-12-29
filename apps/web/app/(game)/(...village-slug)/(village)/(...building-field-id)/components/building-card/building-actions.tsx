@@ -9,9 +9,9 @@ import { BuildingFieldContext } from 'app/(game)/(...village-slug)/(village)/(..
 import { useBuildingActions } from 'app/(game)/(...village-slug)/(village)/hooks/use-building-actions';
 import { ErrorBag } from 'app/(game)/(...village-slug)/components/error-bag';
 import { useBuildingConstructionErrorBag } from 'app/(game)/(...village-slug)/hooks/construction/use-building-construction-error-bag';
-import { usePreferences } from 'app/(game)/(...village-slug)/hooks/use-preferences';
 import { useTribe } from 'app/(game)/(...village-slug)/hooks/use-tribe';
 import { CurrentVillageBuildingQueueContext } from 'app/(game)/(...village-slug)/providers/current-village-building-queue-context';
+import { usePreferences } from 'app/(game)/hooks/use-preferences';
 import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
 import { ConfirmationDialog } from 'app/components/ui/confirmation-dialog';

@@ -8,7 +8,7 @@ import {
   Section,
   SectionContent,
 } from 'app/(game)/(...village-slug)/components/building-layout';
-import { usePreferences } from 'app/(game)/(...village-slug)/hooks/use-preferences';
+import { usePreferences } from 'app/(game)/hooks/use-preferences';
 import { Text } from 'app/components/text';
 import {
   Select,

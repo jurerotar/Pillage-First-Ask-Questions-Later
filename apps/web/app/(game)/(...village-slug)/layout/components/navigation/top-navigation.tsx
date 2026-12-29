@@ -6,8 +6,6 @@ import { MdSettings } from 'react-icons/md';
 import { RiAuctionLine } from 'react-icons/ri';
 import { RxExit } from 'react-icons/rx';
 import { Link } from 'react-router';
-import { useMediaQuery } from 'app/(game)/(...village-slug)/hooks/dom/use-media-query';
-import { usePreferences } from 'app/(game)/(...village-slug)/hooks/use-preferences';
 import { ResourceCounters } from 'app/(game)/(...village-slug)/layout/components/counters/resource-counters';
 import { DeveloperToolsButton } from 'app/(game)/(...village-slug)/layout/components/developer-tools/developer-tools-button';
 import { HeroNavigationItem } from 'app/(game)/(...village-slug)/layout/components/navigation/hero-navigation-item';
@@ -28,6 +26,8 @@ import {
 } from 'app/(game)/(...village-slug)/layout/components/village-overview/village-overview';
 import { VillageSelect } from 'app/(game)/(...village-slug)/layout/components/village-overview/village-select';
 import { TOOLTIP_DELAY_SHOW } from 'app/(game)/(...village-slug)/layout/constants';
+import { usePreferences } from 'app/(game)/hooks/use-preferences';
+import { useMediaQuery } from 'app/hooks/use-media-query';
 
 const DesktopTopRowItem = ({
   children,

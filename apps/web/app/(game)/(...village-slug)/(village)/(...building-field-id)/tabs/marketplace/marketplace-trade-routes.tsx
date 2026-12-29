@@ -13,12 +13,12 @@ import {
 } from 'app/(game)/(...village-slug)/components/building-layout';
 import { useMarketplaceMerchants } from 'app/(game)/(...village-slug)/features/send-resources/hooks/use-marketplace-merchants';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
-import { usePlayerVillageListing } from 'app/(game)/(...village-slug)/hooks/use-player-village-listing';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
 import { tradeRoutesCacheKey } from 'app/(game)/constants/query-keys';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
-import { ApiContext } from 'app/(game)/providers/api-context';
+import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
+import { ApiContext } from 'app/(game)/providers/api/api-context';
 import { Text } from 'app/components/text';
 import {
   Dialog,
