@@ -8,16 +8,15 @@ import { Link, useSearchParams } from 'react-router';
 import { z } from 'zod';
 import { natureUnits } from '@pillage-first/game-assets/units';
 import { natureUnitIdSchema } from '@pillage-first/types/models/unit';
-import { calculateGridLayout } from '@pillage-first/utils/map';
 import type { Route } from '@react-router/types/app/(game)/(...village-slug)/(hero)/+types/page';
 import {
   OverflowContainer,
   Section,
   SectionContent,
 } from 'app/(game)/(...village-slug)/components/building-layout';
-import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
+import { OasisSearchOrigin } from 'app/(game)/(...village-slug)/components/oasis-search-origin';
 import { useVillageBuilding } from 'app/(game)/(...village-slug)/hooks/current-village/use-village-building';
-import { useServer } from 'app/(game)/(...village-slug)/hooks/use-server';
+import { useOasisSearchOrigin } from 'app/(game)/(...village-slug)/hooks/use-oasis-search-origin';
 import { buildOasisSimulatorUrl } from 'app/(game)/(...village-slug)/utils/combat-simulator-params';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
@@ -69,36 +68,22 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
   const { serverSlug, villageSlug } = params;
   const { t } = useTranslation();
   const { apiClient } = use(ApiContext);
-  const { currentVillage } = useCurrentVillage();
-  const { mapSize } = useServer();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
-  const { halfSize } = calculateGridLayout(mapSize);
+  const { halfSize, origin, originSchema } = useOasisSearchOrigin(searchParams);
+  const { x, y } = origin;
 
   const formSchema = z.strictObject({
-    origin: z.strictObject({
-      x: z.number().min(-halfSize).max(halfSize),
-      y: z.number().min(-halfSize).max(halfSize),
-    }),
+    origin: originSchema,
     animalFilters: z.array(animalFilterSchema).min(1),
   });
 
-  const { coordinates } = currentVillage;
   const rallyPoint = useVillageBuilding('RALLY_POINT', 1);
-
-  const searchParamX = Number.parseInt(searchParams.get('x') ?? '', 10);
-  const searchParamY = Number.parseInt(searchParams.get('y') ?? '', 10);
-
-  const x = Number.isNaN(searchParamX) ? coordinates.x : searchParamX;
-  const y = Number.isNaN(searchParamY) ? coordinates.y : searchParamY;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      origin: {
-        x,
-        y,
-      },
+      origin,
       animalFilters: [{ animal: 'ELEPHANT', amount: 1 }],
     },
   });
@@ -156,66 +141,7 @@ const OasisAnimalFinderPage = ({ params }: Route.ComponentProps) => {
               })}
               className="flex gap-4 flex-col"
             >
-              <div className="flex gap-4 items-end">
-                <FormField
-                  name="origin.x"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-col gap-2">
-                      <FormLabel>{t('Start position (x)')}</FormLabel>
-                      <FormControl>
-                        <Input
-                          className="max-w-20"
-                          type="number"
-                          min={-halfSize}
-                          max={halfSize}
-                          {...form.register('origin.x', {
-                            valueAsNumber: true,
-                          })}
-                          onChange={(event) => {
-                            field.onChange(event);
-                            setSearchParams(
-                              (prev) => {
-                                prev.set('x', event.target.value);
-                                return prev;
-                              },
-                              { replace: true },
-                            );
-                          }}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  name="origin.y"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-col gap-2">
-                      <FormLabel>{t('Start position (y)')}</FormLabel>
-                      <FormControl>
-                        <Input
-                          className="max-w-20"
-                          type="number"
-                          min={-halfSize}
-                          max={halfSize}
-                          {...form.register('origin.y', {
-                            valueAsNumber: true,
-                          })}
-                          onChange={(event) => {
-                            field.onChange(event);
-                            setSearchParams(
-                              (prev) => {
-                                prev.set('y', event.target.value);
-                                return prev;
-                              },
-                              { replace: true },
-                            );
-                          }}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
+              <OasisSearchOrigin halfSize={halfSize} />
 
               <div className="flex flex-col gap-3">
                 {fields.map((field, index) => (
