@@ -3,18 +3,16 @@ import { useTranslation } from 'react-i18next';
 import type { TroopTrainingBuildingId } from '@pillage-first/types/models/building';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import {
-  troopTrainingBuildingConfigMap,
-  UnitAttributes,
-  UnitCard,
-  UnitCost,
-  UnitOverview,
-  UnitOwnedTroops,
-  UnitRecruitment,
-  UnitRequirements,
-} from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card';
+import { troopTrainingBuildingConfigMap } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/troop-training-building-config';
+import { UnitAttributes } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-attributes';
+import { UnitCard } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-card';
+import { UnitCost } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-cost';
+import { UnitOverview } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-overview';
+import { UnitRequirements } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-requirements';
 import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-unit-research';
 import { useUnits } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-units';
+import { UnitOwnedTroops } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/unit-production-buildings/components/unit-owned-troops';
+import { UnitRecruitment } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/unit-production-buildings/components/unit-recruitment';
 import {
   Section,
   SectionContent,

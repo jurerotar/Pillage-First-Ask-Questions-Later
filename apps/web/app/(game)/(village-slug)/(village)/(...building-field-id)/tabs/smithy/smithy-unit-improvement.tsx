@@ -1,12 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { getSmithyUpgradeableUnitsByTribe } from '@pillage-first/game-assets/utils/units';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import {
-  UnitCard,
-  UnitImprovement,
-  UnitOverview,
-} from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card';
+import { UnitCard } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-card';
+import { UnitOverview } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-overview';
 import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-unit-research';
+import { UnitImprovement } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/smithy/components/unit-improvement';
 import {
   Section,
   SectionContent,

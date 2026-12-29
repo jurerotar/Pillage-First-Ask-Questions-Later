@@ -4,14 +4,14 @@ import type { TroopTrainingBuildingId } from '@pillage-first/types/models/buildi
 import { isAsclepeion } from '@pillage-first/utils/guards/building';
 import { BuildingFieldContext } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/providers/building-field-context';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
+import { UnitAttributes } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-attributes';
+import { UnitCard } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-card';
+import { UnitOverview } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-overview';
+import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-unit-research';
 import {
-  UnitAttributes,
-  UnitCard,
   UnitHealing,
   UnitHealingCost,
-  UnitOverview,
-} from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card';
-import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-unit-research';
+} from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/unit-production-buildings/components/unit-healing';
 import { useWoundedTroops } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/unit-production-buildings/hooks/use-wounded-troops';
 import {
   Section,

@@ -1,12 +1,10 @@
 import { useTranslation } from 'react-i18next';
+import { UnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/academy/components/unit-research';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import {
-  UnitCard,
-  UnitCost,
-  UnitOverview,
-  UnitRequirements,
-  UnitResearch,
-} from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card';
+import { UnitCard } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-card';
+import { UnitCost } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-cost';
+import { UnitOverview } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-overview';
+import { UnitRequirements } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/components/unit-card/unit-requirements';
 import { useUnitResearch } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/hooks/use-unit-research';
 import { assessUnitResearchReadiness } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/utils/unit-research-requirements';
 import { AcademyResearchTable } from 'app/(game)/(village-slug)/components/academy-research-table';
