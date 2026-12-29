@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Bookmark } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/bookmark';
-import { AbandonVillage } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/main-building/components/abandon-village';
+// import { AbandonVillage } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/main-building/components/abandon-village';
 import { DemolishBuilding } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/main-building/components/demolish-building';
 import { RearrangeBuildingFields } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/main-building/components/rearrange-building-fields';
 import { RenameVillage } from 'app/(game)/(village-slug)/(village)/(...building-field-id)/tabs/main-building/components/rename-village';
@@ -18,7 +18,7 @@ const tabs = [
   'rename-village',
   'demolish-buildings',
   'rearrange-building-fields',
-  'abandon-village',
+  // 'abandon-village',
 ];
 
 export const MainBuildingVillageManagement = () => {
@@ -54,7 +54,7 @@ export const MainBuildingVillageManagement = () => {
           <Tab value="rearrange-building-fields">
             {t('Rearrange buildings')}
           </Tab>
-          <Tab value="abandon-village">{t('Abandon village')}</Tab>
+          {/* <Tab value="abandon-village">{t('Abandon village')}</Tab> */}
         </TabList>
         <TabPanel value="rename-village">
           <RenameVillage />
@@ -65,9 +65,9 @@ export const MainBuildingVillageManagement = () => {
         <TabPanel value="rearrange-building-fields">
           <RearrangeBuildingFields />
         </TabPanel>
-        <TabPanel value="abandon-village">
+        {/* <TabPanel value="abandon-village">
           <AbandonVillage />
-        </TabPanel>
+        </TabPanel> */}
       </Tabs>
     </Section>
   );
