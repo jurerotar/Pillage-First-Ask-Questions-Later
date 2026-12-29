@@ -62,8 +62,7 @@ import { useIntl } from 'app/hooks/use-intl';
 import { invalidateQueries } from 'app/utils/react-query';
 import { formatTime } from 'app/utils/time';
 import { TradeRouteAdvancedOptions } from './components/trade-route-advanced-options';
-import { TradeRouteIntervalSelector } from './components/trade-route-interval-selector';
-import { TradeRouteStartTimeSelector } from './components/trade-route-start-time-selector';
+import { TradeRouteTimeSelector } from './components/trade-route-time-selector';
 import {
   createTradeRouteFormSchema,
   type MarketplaceTradeRouteFormValues,
@@ -141,8 +140,8 @@ const MarketplaceTradeRouteForm = ({
         <div className="flex gap-2 flex-wrap">
           <TargetVillageSelector targetVillages={targetVillages} />
 
-          <TradeRouteStartTimeSelector />
-          <TradeRouteIntervalSelector />
+          <TradeRouteTimeSelector type="start" />
+          <TradeRouteTimeSelector type="interval" />
         </div>
 
         <TradeRouteAdvancedOptions marketplaceLevel={marketplaceLevel} />
