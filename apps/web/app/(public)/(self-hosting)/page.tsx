@@ -12,7 +12,7 @@ import {
   BreadcrumbList,
   BreadcrumbSeparator,
 } from 'app/components/ui/breadcrumb';
-import { HostingButtons } from './hosting-buttons';
+import { HostingButtons } from './components/hosting-buttons';
 import SelfHostingMdx from './mdx/self-hosting.mdx';
 
 const mdxComponents: ComponentProps<typeof MDXProvider>['components'] = {

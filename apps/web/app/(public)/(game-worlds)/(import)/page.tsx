@@ -2,13 +2,13 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { GameWorldTransferProgress } from 'app/(public)/(game-worlds)/components/transfer-progress';
+import { useGameWorldActions } from 'app/(public)/(game-worlds)/hooks/use-game-world-actions';
 import type {
   ImportGameWorldWorkerPayload,
   ImportGameWorldWorkerResponse,
-} from 'app/(public)/(game-worlds)/(import)/workers/import-game-world-worker';
-import ImportGameWorldWorker from 'app/(public)/(game-worlds)/(import)/workers/import-game-world-worker?worker&url';
-import { GameWorldTransferProgress } from 'app/(public)/(game-worlds)/components/transfer-progress';
-import { useGameWorldActions } from 'app/(public)/(game-worlds)/hooks/use-game-world-actions';
+} from 'app/(public)/(game-worlds)/workers/import-game-world-worker';
+import ImportGameWorldWorker from 'app/(public)/(game-worlds)/workers/import-game-world-worker?worker&url';
 import { PageMetadata } from 'app/(public)/components/page-metadata';
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';

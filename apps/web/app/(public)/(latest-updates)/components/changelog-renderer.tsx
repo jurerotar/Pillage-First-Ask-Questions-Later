@@ -8,12 +8,12 @@ import {
 import { CopySectionLinkButton } from 'app/(public)/components/copy-section-link-button';
 import { Alert } from 'app/components/ui/alert';
 import changelogRaw from '../../../../../../CHANGELOG.md?raw';
-import { BugFixesBlock } from './components/bug-fixes-block';
-import { CopyReleaseButton } from './components/copy-release-button';
-import { FeaturesBlock } from './components/features-block';
-import { PerformanceBlock } from './components/performance-block';
-import { TechnicalImprovementBlock } from './components/technical-improvement-block';
-import { UIUXImprovementBlock } from './components/ui-ux-improvement-block';
+import { BugFixesBlock } from './bug-fixes-block';
+import { CopyReleaseButton } from './copy-release-button';
+import { FeaturesBlock } from './features-block';
+import { PerformanceBlock } from './performance-block';
+import { TechnicalImprovementBlock } from './technical-improvement-block';
+import { UIUXImprovementBlock } from './ui-ux-improvement-block';
 
 const tagToBlock = {
   Feature: FeaturesBlock,

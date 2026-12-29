@@ -1,8 +1,8 @@
 import type { SAHPoolUtil } from '@sqlite.org/sqlite-wasm';
 import type { OpfsSahPoolOptions } from '@pillage-first/utils/facades/database';
-import { toTransferableArrayBuffer } from 'app/(public)/workers/utils/array-buffer';
+import { toTransferableArrayBuffer } from 'app/(public)/(game-worlds)/workers/utils/array-buffer';
 
-export type ExportServerWorkerReturn =
+export type ExportGameWorldWorkerReturn =
   | {
       resolved: true;
       databaseBuffer: ArrayBuffer;
@@ -38,14 +38,14 @@ globalThis.addEventListener(
         {
           resolved: true,
           databaseBuffer: buffer,
-        } satisfies ExportServerWorkerReturn,
+        } satisfies ExportGameWorldWorkerReturn,
         [buffer],
       );
     } catch (error) {
       globalThis.postMessage({
         resolved: false,
         error: error instanceof Error ? error.message : 'Unknown error',
-      } satisfies ExportServerWorkerReturn);
+      } satisfies ExportGameWorldWorkerReturn);
     } finally {
       opfsSahPool?.pauseVfs();
       globalThis.close();
