@@ -30,7 +30,11 @@ export const BattleInformationRow = ({
     entries.set(`siege:${index}`, <SiegeResultInformation result={result} />);
   }
 
-  if (outcome.loyaltyBefore !== null && outcome.loyaltyAfter !== null) {
+  if (
+    !outcome.conquest?.succeeded &&
+    outcome.loyaltyBefore !== null &&
+    outcome.loyaltyAfter !== null
+  ) {
     entries.set(
       'loyalty',
       <>
@@ -39,14 +43,21 @@ export const BattleInformationRow = ({
     );
   }
 
-  if (outcome.conquest !== null) {
+  if (outcome.conquest?.succeeded) {
+    entries.set(
+      'conquest',
+      outcome.conquest.target === 'oasis'
+        ? t('The oasis was occupied.')
+        : t('The village was occupied.'),
+    );
+  } else if (outcome.conquest !== null) {
     entries.set(
       'conquest',
       <>
         {outcome.conquest.target === 'oasis'
           ? t('Oasis capture')
           : t('Village conquest')}
-        : {outcome.conquest.succeeded ? t('Successful') : t('Unsuccessful')}
+        : {t('Unsuccessful')}
         {outcome.conquest.failureReason !== null && (
           <span>{`. ${t(`REPORTS.CONQUEST_FAILURE_REASONS.${outcome.conquest.failureReason}`)}`}</span>
         )}
