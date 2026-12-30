@@ -25,10 +25,12 @@ const createInsertReportQuery = (
         report_outcome = recipients.outcome
     )
   FROM recipients
+  JOIN villages v ON v.id = recipients.village_id
+  JOIN players p ON p.id = v.player_id
+  JOIN faction_ids f ON f.id = p.faction_id AND f.faction = 'player'
   WHERE NOT EXISTS (
     SELECT 1 FROM report_generation_settings s
-    JOIN villages v ON v.player_id = s.player_id
-    WHERE v.id = recipients.village_id
+    WHERE s.player_id = v.player_id
       AND (
         s.filter = $type
         OR (

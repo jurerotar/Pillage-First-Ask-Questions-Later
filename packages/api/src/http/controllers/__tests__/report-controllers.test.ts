@@ -34,6 +34,16 @@ import {
 } from '../report-controllers';
 import { createControllerArgs } from './utils/controller-args';
 
+const markRecipientAsHuman = (database: DbFacade, villageId: number) => {
+  database.exec({
+    sql: `
+      UPDATE players SET faction_id = (SELECT id FROM faction_ids WHERE faction = 'player')
+      WHERE id = (SELECT player_id FROM villages WHERE id = $village_id)
+    `,
+    bind: { $village_id: villageId },
+  });
+};
+
 const expectedHiddenUnits = (tribe: Tribe) =>
   getUnitsByTribeWithHero(tribe).map(({ id }) => ({
     unitId: id,
@@ -741,6 +751,7 @@ describe('report-controllers', () => {
     createCombatOutcomeReport(database);
 
     const { input } = createScoutingIntelligenceFixture(database);
+    markRecipientAsHuman(database, input.villageId);
     insertScoutingReport(database, {
       ...input,
       target: 'defensiveStructures',
@@ -806,6 +817,7 @@ describe('research, improvement, founding, and construction cancellation reports
       }),
     });
 
+    markRecipientAsHuman(database, origin.id);
     const commonInput = { villageId: origin.id, timestamp: 7000 };
 
     const villageSummary = {
@@ -990,6 +1002,7 @@ const readScoutingReport = (
   database: DbFacade,
   input: Parameters<typeof insertScoutingReport>[1],
 ) => {
+  markRecipientAsHuman(database, input.villageId);
   const reportId = insertScoutingReport(database, input);
 
   expect(reportId).toBeDefined();
@@ -1686,6 +1699,8 @@ describe('battle combat outcome reports', () => {
         bind: { $tile_id: tileId },
         schema: integerVillageIdSchema,
       })!;
+
+      markRecipientAsHuman(database, villageId);
 
       const ownerReportId = insertBattleReport(database, {
         ...input,

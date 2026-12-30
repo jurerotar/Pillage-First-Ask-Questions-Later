@@ -422,7 +422,7 @@ const assignEnemyOasis = (database: DbFacade, tileId: number) => {
   return owner;
 };
 
-test('a victory against reinforcements reduces loyalty and reports to both villages', async () => {
+test('a victory against reinforcements reduces loyalty and reports only to the human attacker', async () => {
   using database = await prepareTestDatabase();
 
   const route = prepareOccupation(database);
@@ -474,7 +474,7 @@ test('a victory against reinforcements reduces loyalty and reports to both villa
     schema: z.number(),
   });
 
-  expect(reports).toEqual(expect.arrayContaining([owner.id, route.villageId]));
+  expect(reports).toEqual([route.villageId]);
 });
 
 const attackEnemyOasis = (
