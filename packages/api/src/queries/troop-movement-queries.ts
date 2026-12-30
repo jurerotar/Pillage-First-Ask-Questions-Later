@@ -170,7 +170,7 @@ export const selectNewVillageFoundationTileByTileIdAndPlayerIdQuery = `
 export const insertVillageForPlayerQuery = `
   WITH
     next_slug AS (
-      SELECT 'v-' || (COUNT(*) + 1) AS slug
+      SELECT 'v-' || (COALESCE(MAX(CAST(substr(slug, 3) AS INTEGER)), 0) + 1) AS slug
       FROM
         villages
       WHERE

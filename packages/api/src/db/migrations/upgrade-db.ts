@@ -50,6 +50,7 @@ import { oasisCaptureFailureReasonIdsSeeder } from '../seeders/oasis-capture-fai
 import { oasisTroopSeeder } from '../seeders/troop-seeder';
 import { villageConquestFailureReasonIdsSeeder } from '../seeders/village-conquest-failure-reason-ids-seeder';
 import { setupGlobalWriteTriggers } from '../triggers/global-write-triggers';
+import { setupHistoryTriggers } from '../triggers/history-triggers';
 import createReportRetentionTriggers from '../triggers/report-retention-triggers.sql?raw';
 import { migrateTo } from './migrate-db';
 
@@ -999,11 +1000,23 @@ export const upgradeDb = (
   });
 
   migrate('0.4.94', (db) => {
-    db.exec({
-      sql: `
-        ALTER TABLE trapper_cages ADD COLUMN source_village_id INTEGER
-          REFERENCES villages (id) ON DELETE SET NULL ON UPDATE CASCADE
-      `,
+    db.transaction((tx) => {
+      tx.exec({
+        sql: `
+          ALTER TABLE trapper_cages ADD COLUMN source_village_id INTEGER
+            REFERENCES villages (id) ON DELETE SET NULL ON UPDATE CASCADE
+        `,
+      });
+
+      // Rebuilding events in 0.4.91 dropped its training history trigger.
+      setupHistoryTriggers(tx);
+
+      tx.execMulti({
+        sql: `
+          DROP INDEX IF EXISTS idx_villages_slug;
+          CREATE UNIQUE INDEX idx_villages_slug ON villages (slug) WHERE slug IS NOT NULL;
+        `,
+      });
     });
   });
 
