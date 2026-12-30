@@ -12,6 +12,7 @@ import { useGameNavigation } from 'app/(game)/(...village-slug)/hooks/routes/use
 import {
   bookmarksCacheKey,
   collectableQuestCountCacheKey,
+  culturePointsCacheKey,
   currentVillageCacheKey,
   effectsCacheKey,
   eventsCacheKey,
@@ -91,6 +92,7 @@ const AbandonVillageConfirmation = ({
         [eventsCacheKey, 'troopTraining', villageId],
         [woundedTroopsCacheKey, villageId],
         [effectsCacheKey],
+        [culturePointsCacheKey],
         [occupiableOasisInRangeCacheKey],
         [heroCacheKey],
         [eventsCacheKey, 'heroRevival'],

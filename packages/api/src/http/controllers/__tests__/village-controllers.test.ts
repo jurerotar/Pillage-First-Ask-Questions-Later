@@ -28,6 +28,7 @@ import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { effectIdSchema } from '@pillage-first/types/models/effect';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { insertEventFixture } from '../../../testing/event-resolver-helpers';
+import { calculatePlayerCulturePointsProduction } from '../../../utils/culture-points';
 import { insertEvents } from '../../../utils/insert-events';
 import { applyOasisOccupation } from '../../../utils/oasis';
 import { moveStationedTroops } from '../../../utils/reinforcements';
@@ -638,7 +639,9 @@ describe('village-controllers', () => {
         troops: { LEGIONNAIRE: 4, EQUITES_IMPERATORIS: 1 },
       });
 
-      expect(getTroopWheatProductionEffectValue(database, target.id)).toBe(0);
+      expect(
+        getTroopWheatProductionEffectValue(database, target.id),
+      ).toBeUndefined();
       expect(getTroopWheatProductionEffectValue(database, host.id)).toBe(
         hostUpkeep + 7,
       );
@@ -699,7 +702,9 @@ describe('village-controllers', () => {
         }),
       ).toEqual([other.id, other.id]);
 
-      expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(0);
+      expect(
+        getTroopWheatProductionEffectValue(database, home.id),
+      ).toBeUndefined();
     });
 
     test('kills a hero stationed away and assigns the oldest remaining home', async () => {
@@ -934,7 +939,9 @@ describe('village-controllers', () => {
 
       abandonVillage(database, request(home.id));
 
-      expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(0);
+      expect(
+        getTroopWheatProductionEffectValue(database, home.id),
+      ).toBeUndefined();
 
       expect(
         database.selectObjects({
@@ -1287,6 +1294,49 @@ describe('village-controllers', () => {
         ).toBe(0);
       },
     );
+
+    test('credits accrued culture points and removes only the abandoned village’s fields, resources and effects', async () => {
+      using database = await prepareTestDatabase();
+      const target = getTestVillage(database);
+      createTestVillage(database, 'Second village');
+      const bind = { $village: target.id, $tile: target.tileId };
+      const counts = () =>
+        database.selectObject({
+          sql: `
+            SELECT
+              (SELECT COUNT(*) FROM building_fields WHERE village_id = $village) AS fields,
+              (SELECT COUNT(*) FROM resource_sites WHERE tile_id = $tile) AS sites,
+              (SELECT COUNT(*) FROM effects WHERE tile_id = $tile) AS effects,
+              (SELECT COUNT(*) FROM building_fields WHERE village_id <> $village) AS otherFields,
+              (SELECT COUNT(*) FROM resource_sites WHERE tile_id <> $tile) AS otherSites,
+              (SELECT COUNT(*) FROM effects WHERE tile_id IS NOT $tile) AS otherEffects
+          `,
+          bind,
+          schema: z.record(z.string(), z.number()),
+        })!;
+      const before = counts();
+      expect(before.fields).toBeGreaterThan(0);
+      expect(before.sites).toBe(1);
+      expect(before.effects).toBeGreaterThan(0);
+
+      const production = calculatePlayerCulturePointsProduction(database);
+      expect(production).toBeGreaterThan(0);
+      database.exec({
+        sql: 'UPDATE culture_points SET culture_points = 0, culture_points_updated_at = $start WHERE player_id = $player',
+        bind: { $start: Date.now() - 86_400_000, $player: PLAYER_ID },
+      });
+
+      abandonVillage(database, request(target.id));
+
+      expect(counts()).toEqual({ ...before, fields: 0, sites: 0, effects: 0 });
+      expect(
+        database.selectValue({
+          sql: 'SELECT culture_points FROM culture_points WHERE player_id = $player',
+          bind: { $player: PLAYER_ID },
+          schema: z.number(),
+        }),
+      ).toBeCloseTo(production);
+    });
 
     test('validates an owned village without deleting it when another exists', async () => {
       using database = await prepareTestDatabase();

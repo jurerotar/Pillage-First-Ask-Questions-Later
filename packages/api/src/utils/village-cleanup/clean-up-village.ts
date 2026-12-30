@@ -485,6 +485,25 @@ export const setMerchantArrivalActions = (
   });
 };
 
+export const deleteVillageBuildingsAndResources = (
+  database: DbFacade,
+  villageId: number,
+) => {
+  const bind = { $tile: getVillageTileId(database, villageId) };
+
+  database.exec({
+    sql: 'DELETE FROM building_fields WHERE village_id = $village',
+    bind: { $village: villageId },
+  });
+
+  database.exec({
+    sql: 'DELETE FROM resource_sites WHERE tile_id = $tile',
+    bind,
+  });
+
+  database.exec({ sql: 'DELETE FROM effects WHERE tile_id = $tile', bind });
+};
+
 export const cleanUpVillage = (
   database: DbFacade,
   villageId: number,
@@ -512,4 +531,5 @@ export const cleanUpVillage = (
   deleteTradeRoutes(database, villageId);
   cancelMerchantRepeats(database, villageId);
   setMerchantArrivalActions(database, villageId);
+  deleteVillageBuildingsAndResources(database, villageId);
 };

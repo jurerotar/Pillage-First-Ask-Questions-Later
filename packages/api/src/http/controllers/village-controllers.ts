@@ -94,7 +94,9 @@ export const abandonVillage = createController(
       throw new Error('Cannot abandon your last village');
     }
 
-    cleanUpVillage(tx, villageId, Date.now());
+    const now = Date.now();
+    updatePlayerCulturePointsAt(tx, now, playerId);
+    cleanUpVillage(tx, villageId, now);
   });
 });
 
