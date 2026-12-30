@@ -38,6 +38,27 @@ export const cancelUnitImprovementEvents = (
   });
 };
 
+export const clearConstructionQueues = (
+  database: DbFacade,
+  villageId: number,
+) => {
+  const bind = { $village_id: villageId };
+
+  database.exec({
+    sql: `
+      DELETE FROM events
+      WHERE village_id = $village_id
+        AND type IN ('buildingConstruction', 'buildingLevelChange', 'buildingDestruction')
+    `,
+    bind,
+  });
+
+  database.exec({
+    sql: 'DELETE FROM scheduled_building_upgrades WHERE village_id = $village_id',
+    bind,
+  });
+};
+
 export const cancelTroopTrainingEvents = (tx: DbFacade, villageId: number) => {
   const bind = { $village_id: villageId };
 
@@ -54,6 +75,20 @@ export const cancelTroopTrainingEvents = (tx: DbFacade, villageId: number) => {
   tx.exec({
     sql: "DELETE FROM events WHERE village_id = $village_id AND type = 'cancelledTroopTraining'",
     bind,
+  });
+};
+
+export const deleteFarmLists = (database: DbFacade, villageId: number) => {
+  database.exec({
+    sql: 'DELETE FROM farm_lists WHERE village_id = $village_id',
+    bind: { $village_id: villageId },
+  });
+};
+
+export const deleteBookmarks = (database: DbFacade, villageId: number) => {
+  database.exec({
+    sql: 'DELETE FROM bookmarks WHERE village_id = $village_id',
+    bind: { $village_id: villageId },
   });
 };
 
@@ -412,6 +447,9 @@ export const cleanUpVillage = (
   cancelUnitResearchEvents(database, villageId);
   cancelUnitImprovementEvents(database, villageId);
   cancelTroopTrainingEvents(database, villageId);
+  clearConstructionQueues(database, villageId);
+  deleteBookmarks(database, villageId);
+  deleteFarmLists(database, villageId);
   deleteUnitResearch(database, villageId);
   deleteWoundedTroops(database, villageId);
   handleHero(database, villageId, timestamp);

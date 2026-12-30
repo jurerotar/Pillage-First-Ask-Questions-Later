@@ -108,6 +108,115 @@ describe('village-controllers', () => {
       );
     });
 
+    test('removes only the abandoned village’s farm lists and target links', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+
+      const createList = (villageId: number, name: string) => {
+        const id = database.selectValue({
+          sql: 'INSERT INTO farm_lists (village_id, name) VALUES ($village, $name) RETURNING id',
+          bind: { $village: villageId, $name: name },
+          schema: z.number(),
+        })!;
+        database.exec({
+          sql: 'INSERT INTO farm_list_tiles (farm_list_id, tile_id) VALUES ($list, $tile)',
+          bind: { $list: id, $tile: target.tileId },
+        });
+        return id;
+      };
+
+      const kept = createList(home.id, 'Home');
+      const first = createList(target.id, 'First');
+      const second = createList(target.id, 'Second');
+
+      abandonVillage(database, request(target.id));
+
+      const bind = { $kept: kept, $first: first, $second: second };
+      expect(
+        database.selectObjects({
+          sql: 'SELECT id FROM farm_lists WHERE id IN ($kept, $first, $second)',
+          bind,
+          schema: z.object({ id: z.number() }),
+        }),
+      ).toEqual([{ id: kept }]);
+      expect(
+        database.selectObjects({
+          sql: 'SELECT farm_list_id, tile_id FROM farm_list_tiles WHERE farm_list_id IN ($kept, $first, $second)',
+          bind,
+          schema: z.object({ farm_list_id: z.number(), tile_id: z.number() }),
+        }),
+      ).toEqual([{ farm_list_id: kept, tile_id: target.tileId }]);
+    });
+
+    test('clears construction, demolition and scheduled upgrades only in the abandoned village', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+
+      for (const { id: villageId } of [home, target]) {
+        insertEvents(database, [
+          createBuildingConstructionEventMock({ villageId }),
+          createBuildingLevelChangeEventMock({ villageId }),
+          createBuildingDestructionEventMock({ villageId }),
+        ]);
+        database.exec({
+          sql: `
+            INSERT INTO scheduled_building_upgrades
+              (building_id, village_id, building_field_id, level)
+            SELECT id, $id, 19, 9 FROM building_ids WHERE building = 'MAIN_BUILDING'
+          `,
+          bind: { $id: villageId },
+        });
+      }
+
+      abandonVillage(database, request(target.id));
+
+      const queues = (id: number) =>
+        database.selectObject({
+          sql: `
+            SELECT COUNT(*) AS active,
+              (SELECT COUNT(*) FROM scheduled_building_upgrades WHERE village_id = $id) AS scheduled
+            FROM events
+            WHERE village_id = $id
+              AND type IN ('buildingConstruction', 'buildingLevelChange', 'buildingDestruction')
+          `,
+          bind: { $id: id },
+          schema: z.object({ active: z.number(), scheduled: z.number() }),
+        });
+
+      expect(queues(target.id)).toEqual({ active: 0, scheduled: 0 });
+      expect(queues(home.id)).toEqual({ active: 3, scheduled: 1 });
+    });
+
+    test('removes all bookmarks only from the abandoned village', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+
+      for (const { id } of [home, target]) {
+        database.exec({
+          sql: `
+            INSERT INTO bookmarks (village_id, building_id, tab_name)
+            SELECT $id, id, 'overview' FROM building_ids ORDER BY id LIMIT 2
+          `,
+          bind: { $id: id },
+        });
+      }
+
+      abandonVillage(database, request(target.id));
+
+      const countBookmarks = (id: number) =>
+        database.selectValue({
+          sql: 'SELECT COUNT(*) FROM bookmarks WHERE village_id = $id',
+          bind: { $id: id },
+          schema: z.number(),
+        });
+
+      expect(countBookmarks(target.id)).toBe(0);
+      expect(countBookmarks(home.id)).toBe(2);
+    });
+
     test('removes Academy research only from the abandoned village', async () => {
       using database = await prepareTestDatabase();
 

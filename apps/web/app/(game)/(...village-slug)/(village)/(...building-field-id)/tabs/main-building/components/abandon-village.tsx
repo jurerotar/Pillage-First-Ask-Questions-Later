@@ -10,12 +10,15 @@ import {
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
 import { useGameNavigation } from 'app/(game)/(...village-slug)/hooks/routes/use-game-navigation';
 import {
+  bookmarksCacheKey,
   currentVillageCacheKey,
   effectsCacheKey,
   eventsCacheKey,
+  farmListsCacheKey,
   gatherersHutExpeditionsCacheKey,
   heroCacheKey,
   playerVillagesCacheKey,
+  scheduledBuildingUpgradesCacheKey,
   sentReinforcementsCacheKey,
   tilesCacheKey,
   tileTroopsCacheKey,
@@ -72,6 +75,12 @@ const AbandonVillageConfirmation = ({
         [currentVillageCacheKey],
         [villageListingCacheKey],
         [playerVillagesCacheKey],
+        [bookmarksCacheKey, villageId],
+        [farmListsCacheKey],
+        [eventsCacheKey, 'buildingConstruction', villageId],
+        [eventsCacheKey, 'buildingLevelChange', villageId],
+        [eventsCacheKey, 'buildingDestruction', villageId],
+        [scheduledBuildingUpgradesCacheKey, villageId],
         [unitResearchCacheKey, villageId],
         [eventsCacheKey, 'unitResearch', villageId],
         [eventsCacheKey, 'unitImprovement', villageId],
