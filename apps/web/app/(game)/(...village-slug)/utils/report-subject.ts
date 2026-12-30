@@ -109,7 +109,7 @@ export const getReportSubject = (
   }
 
   if (isHuntingPartyReport(report)) {
-    return t('Hunting party returned to {{villageName}} ({{x}}|{{y}})', {
+    return t('Animals captured in {{villageName}} ({{x}}|{{y}})', {
       villageName: report.summary.villageName,
       x: report.summary.villageCoordinates.x,
       y: report.summary.villageCoordinates.y,

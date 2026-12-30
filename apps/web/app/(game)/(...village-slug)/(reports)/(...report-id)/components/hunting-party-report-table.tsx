@@ -5,7 +5,6 @@ import type { ReportDto as ReportType } from '@pillage-first/types/dtos/report';
 import { ReportContext } from 'app/(game)/(...village-slug)/components/report/report';
 import {
   UnitTable,
-  UnitTablePlayer,
   UnitTableRow,
   UnitTableUnitIcons,
 } from 'app/(game)/(...village-slug)/components/unit-table';
@@ -20,11 +19,6 @@ export const HuntingPartyReportTable = () => {
 
   return (
     <UnitTable tribe={report.tribe}>
-      <UnitTablePlayer
-        playerName={t('Hunting party')}
-        tileName={report.summary.villageName}
-        coordinates={report.summary.villageCoordinates}
-      />
       <UnitTableUnitIcons />
       <UnitTableRow
         label={t('Captured animals')}

@@ -14,7 +14,7 @@ import { selectVillageEventExistsByTypeQuery } from '../../../queries/event-quer
 import { selectVillageAndFirstOasisTileIdsQuery } from '../../../queries/map-queries';
 import { getVillageBuildingLevel } from '../../../utils/buildings';
 import { recordCapturedAnimals } from '../../../utils/hunting-history';
-import { insertHuntingPartyReport } from '../../../utils/report';
+import { insertAnimalCaptureReport } from '../../../utils/report';
 import { addTroops } from '../../../utils/troops';
 import { coercedBooleanSchema } from '../../../utils/zod/primitive-schemas';
 import { defineEventResolver, type Resolver } from '../resolver';
@@ -41,25 +41,23 @@ const resolveHuntersLodgeHunt: Resolver<GameEvent<'huntersLodgeHunt'>> = (
 
   const catchableAnimals = getHunterLodgeCatchableAnimals(huntingPartyLevel);
   const unitId = randomArrayElement(catchableAnimals);
+  const animals = { [unitId]: 1 };
 
-  addTroops(database, huntersLodge.villageTileId, huntersLodge.sourceTileId, {
-    [unitId]: 1,
-  });
+  addTroops(
+    database,
+    huntersLodge.villageTileId,
+    huntersLodge.sourceTileId,
+    animals,
+  );
 
-  insertHuntingPartyReport(database, {
+  insertAnimalCaptureReport(database, {
     villageId,
     timestamp: resolvesAt,
     villageTileId: huntersLodge.villageTileId,
-    unitId,
-    amount: 1,
+    animals: [{ unitId, amount: 1 }],
   });
 
-  recordCapturedAnimals(
-    database,
-    { [unitId]: 1 },
-    huntersLodge.playerId,
-    resolvesAt,
-  );
+  recordCapturedAnimals(database, animals, huntersLodge.playerId, resolvesAt);
 
   return {
     affectedVillageIds: [villageId],

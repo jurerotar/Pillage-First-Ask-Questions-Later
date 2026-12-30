@@ -176,7 +176,7 @@ export const ReportFilters = ({
                 <div className="grid gap-1">
                   <ReportFilterCheckbox
                     isChecked={activeFilters.has('huntingParty')}
-                    label={t('Hunting party')}
+                    label={t('Captured animals')}
                     onCheckedChange={updateFilter}
                     value="huntingParty"
                   >

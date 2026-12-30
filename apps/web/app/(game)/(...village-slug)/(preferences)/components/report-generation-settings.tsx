@@ -213,7 +213,7 @@ export const ReportGenerationSettings = () => {
               <div className="grid gap-1">
                 <ReportGenerationCheckbox
                   isChecked={selected.has('huntingParty')}
-                  label={t('Hunting party')}
+                  label={t('Captured animals')}
                   onCheckedChange={updateGenerationFilter}
                   disabled={isPending}
                   value="huntingParty"

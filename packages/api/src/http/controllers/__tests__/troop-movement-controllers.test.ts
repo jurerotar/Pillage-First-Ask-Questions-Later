@@ -1213,6 +1213,7 @@ const resolveReturn = (
   database: DbFacade,
   id: number,
   unit: 'RAT' | 'ROMAN_SCOUT',
+  sourceTileId?: number,
 ) => {
   const home = getTestVillage(database);
 
@@ -1223,9 +1224,13 @@ const resolveReturn = (
       sql: `
         SELECT amount FROM troops
         JOIN unit_ids ON unit_ids.id = troops.unit_id
-        WHERE tile_id = $tile AND source_tile_id = $tile AND unit = $unit
+        WHERE tile_id = $tile AND source_tile_id = $source AND unit = $unit
       `,
-      bind: { $tile: home.tileId, $unit: unit },
+      bind: {
+        $tile: home.tileId,
+        $source: sourceTileId ?? home.tileId,
+        $unit: unit,
+      },
       schema: z.number(),
     }),
   ).toBe(1);
@@ -1280,7 +1285,7 @@ const scout = (
   return report;
 };
 
-test('shows captured animals on the return trip and delivers them to the village', async () => {
+test('shows captured animals on the return trip and stations them as oasis reinforcements', async () => {
   using database = await prepareTestDatabase();
 
   const targetTileId = prepareTestOasisWithAnimals(database, 'RAT', 2);
@@ -1304,7 +1309,7 @@ test('shows captured animals on the return trip and delivers them to the village
     capturedAnimals: [{ unitId: 'RAT', amount: 1 }],
   });
 
-  resolveReturn(database, returning.id, 'RAT');
+  resolveReturn(database, returning.id, 'RAT', targetTileId);
 });
 
 test('scouting oasis resources reports animals and resources', async () => {

@@ -50,12 +50,16 @@ export const MovementReportTable = () => {
             colSpan={12}
             className="p-2 text-left font-medium"
           >
-            <Link
-              to={`../players/${originPlayerSlug}`}
-              className="text-link"
-            >
-              {originPlayerName}
-            </Link>{' '}
+            {originPlayerSlug ? (
+              <Link
+                to={`../players/${originPlayerSlug}`}
+                className="text-link"
+              >
+                {originPlayerName}
+              </Link>
+            ) : (
+              originPlayerName
+            )}{' '}
             {t('from')}{' '}
             <Link
               to={`../map?x=${originCoordinates.x}&y=${originCoordinates.y}`}

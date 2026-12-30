@@ -1,4 +1,15 @@
-import type { NatureUnitId } from '@pillage-first/types/models/unit';
+import type { TroopAmounts } from '@pillage-first/types/models/troop';
+import {
+  type NatureUnitId,
+  natureUnitIdSchema,
+} from '@pillage-first/types/models/unit';
+
+export const getCapturedAnimals = (troops: TroopAmounts) => {
+  return natureUnitIdSchema.options.flatMap((unitId) => {
+    const amount = troops[unitId];
+    return amount ? [{ unitId, amount }] : [];
+  });
+};
 
 type OasisAnimal = {
   unit: NatureUnitId;

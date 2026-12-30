@@ -107,9 +107,9 @@ const selectReportListingsBaseQuery = `
         'tribe', adventure_tribe.tribe
       )
       WHEN 'movement' THEN json_object(
-        'originPlayerName', movement_origin_p.name,
+        'originPlayerName', COALESCE(movement_origin_p.name, 'Nature'),
         'originPlayerSlug', movement_origin_p.slug,
-        'originName', movement_origin_v.name,
+        'originName', COALESCE(movement_origin_v.name, 'Oasis'),
         'originCoordinates', json_object('x', movement_origin_t.x, 'y', movement_origin_t.y),
         'targetPlayerName', movement_target_p.name,
         'targetPlayerSlug', movement_target_p.slug,
@@ -491,12 +491,12 @@ export const selectMovementReportQuery = `
   SELECT
     ${reportColumns},
     mr.id AS movement_id, mr.movement_type,
-    origin_tribe.tribe AS movement_tribe,
+    COALESCE(origin_tribe.tribe, 'nature') AS movement_tribe,
     mr.origin_tile_id AS movement_origin_tile_id,
     mr.target_tile_id AS movement_target_tile_id,
-    origin_p.name AS movement_origin_player_name,
+    COALESCE(origin_p.name, 'Nature') AS movement_origin_player_name,
     origin_p.slug AS movement_origin_player_slug,
-    origin_v.name AS movement_origin_name,
+    COALESCE(origin_v.name, 'Oasis') AS movement_origin_name,
     origin_t.x AS movement_origin_x, origin_t.y AS movement_origin_y,
     target_p.name AS movement_target_player_name,
     target_p.slug AS movement_target_player_slug,
@@ -505,9 +505,9 @@ export const selectMovementReportQuery = `
   FROM report r
   JOIN movement_reports mr ON mr.report_id = r.id
   JOIN tiles origin_t ON origin_t.id = mr.origin_tile_id
-  JOIN villages origin_v ON origin_v.tile_id = origin_t.id
-  JOIN players origin_p ON origin_p.id = origin_v.player_id
-  JOIN tribe_ids origin_tribe ON origin_tribe.id = origin_p.tribe_id
+  LEFT JOIN villages origin_v ON origin_v.tile_id = origin_t.id
+  LEFT JOIN players origin_p ON origin_p.id = origin_v.player_id
+  LEFT JOIN tribe_ids origin_tribe ON origin_tribe.id = origin_p.tribe_id
   JOIN tiles target_t ON target_t.id = mr.target_tile_id
   LEFT JOIN villages target_v ON target_v.tile_id = target_t.id
   LEFT JOIN players target_p ON target_p.id = target_v.player_id

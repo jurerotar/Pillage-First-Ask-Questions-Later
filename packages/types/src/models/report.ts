@@ -118,7 +118,7 @@ export const tradeReportSchema = z.strictObject({
 
 export const movementReportSummarySchema = z.strictObject({
   originPlayerName: z.string(),
-  originPlayerSlug: z.string(),
+  originPlayerSlug: z.string().nullable(),
   originName: z.string(),
   originCoordinates: coordinatesSchema,
   targetPlayerName: z.string().nullable(),

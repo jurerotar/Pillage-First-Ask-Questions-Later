@@ -142,8 +142,15 @@ export const cachesToClearOnResolve: Handlers = {
       ...affectedTileIds.map((tileId) => [villageTroopsCacheKey, tileId]),
     ];
   },
-  troopMovementReturn: ({ affectedVillageIds, affectedTileIds }) => {
+  troopMovementReturn: ({
+    affectedVillageIds,
+    affectedTileIds,
+    originalMovementType,
+  }) => {
     return [
+      ...(originalMovementType === 'troopMovementAnimalCapture'
+        ? [[reportListingsCacheKey]]
+        : []),
       [heroCacheKey],
       [currentVillageCacheKey],
       [troopMovementsCacheKey],
@@ -198,6 +205,7 @@ export const cachesToClearOnResolve: Handlers = {
     ...getVillageUnitCountQueryKeys(affectedVillageIds),
   ],
   troopMovementAnimalCapture: ({ affectedVillageIds, affectedTileIds }) => [
+    [reportListingsCacheKey],
     [questsCacheKey],
     [collectableQuestCountCacheKey],
     [heroLoadoutCacheKey],
