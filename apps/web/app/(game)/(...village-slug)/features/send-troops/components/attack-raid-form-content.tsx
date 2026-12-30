@@ -34,7 +34,6 @@ export const AttackRaidFormContent = ({
     catapultTargetBuildingIds,
     closeConfirmationStep,
     confirmationOption,
-    disabledUnitTiers,
     form,
     formData,
     isConfirmDisabled,
@@ -89,7 +88,6 @@ export const AttackRaidFormContent = ({
         form={form}
         onSubmit={onFormSubmit}
         header={header}
-        units={{ disabledUnitTiers }}
         target={{
           selector: 'coordinates',
           isDisabled: targetTileId !== undefined,

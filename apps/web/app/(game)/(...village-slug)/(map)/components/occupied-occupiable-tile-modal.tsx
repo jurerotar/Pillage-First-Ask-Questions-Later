@@ -58,7 +58,6 @@ export const OccupiedOccupiableTileModal = ({
         )}
         {!isOwnedByPlayer && (
           <TroopAction
-            offensive
             label={t('Send troops')}
             onClick={() => onAttackOrRaid(tile)}
           />

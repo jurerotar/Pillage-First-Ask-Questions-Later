@@ -15,7 +15,7 @@ import {
   isConfirmationValid,
   prepareConfirmation,
 } from '../utils/attack-raid-form';
-import { attackRaidFormSchema, type UnitSelection } from '../utils/schema';
+import { attackRaidFormSchema } from '../utils/schema';
 import { createTroopFormTargetFromTileId } from '../utils/troop-form';
 import { useTroopMovementForm } from './use-troop-movement-form';
 
@@ -24,11 +24,6 @@ type UseAttackRaidTroopFormOptions = {
   targetTileId?: Tile['id'];
   onSuccess?: () => void;
 };
-
-export const disabledAttackRaidUnitTiers = [
-  'siege-ram',
-  'administration',
-] as const satisfies UnitSelection['tier'][];
 
 export const useAttackRaidTroopForm = ({
   type,
@@ -114,7 +109,6 @@ export const useAttackRaidTroopForm = ({
     ...troopMovementForm,
     catapultTargetBuildingIds,
     confirmationOption,
-    disabledUnitTiers: [...disabledAttackRaidUnitTiers],
     isConfirmDisabled,
     tribe,
   };

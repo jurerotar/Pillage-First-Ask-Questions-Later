@@ -154,7 +154,6 @@ export const OasisTileModal = ({
                 <OccupyOasisAction tile={tile} />
               </Suspense>
               <TroopAction
-                offensive
                 label={t('Send troops')}
                 onClick={() => onAttackOrRaid(tile)}
               />
