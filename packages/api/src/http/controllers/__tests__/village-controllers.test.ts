@@ -268,6 +268,38 @@ describe('village-controllers', () => {
       );
     });
 
+    test('removes village quests at every stage and preserves global and other village quests', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+      const questIds = () =>
+        database.selectValues({
+          sql: 'SELECT id FROM quests WHERE player_id = $player ORDER BY id',
+          bind: { $player: PLAYER_ID },
+          schema: z.number(),
+        });
+      const original = questIds();
+
+      database.exec({
+        sql: `
+          INSERT INTO quests (player_id, village_id, quest_id, completed_at, collected_at)
+          SELECT player_id, $target, quest_id,
+            CASE WHEN stage >= 2 THEN 100 END,
+            CASE WHEN stage = 3 THEN 200 END
+          FROM (
+            SELECT player_id, quest_id, ROW_NUMBER() OVER (ORDER BY id) AS stage
+            FROM quests WHERE village_id = $home LIMIT 3
+          )
+        `,
+        bind: { $home: home.id, $target: target.id },
+      });
+      expect(questIds()).toHaveLength(original.length + 3);
+
+      abandonVillage(database, request(target.id));
+
+      expect(questIds()).toEqual(original);
+    });
+
     test('clears only the abandoned village’s celebration and end time', async () => {
       using database = await prepareTestDatabase();
       const home = getTestVillage(database);

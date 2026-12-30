@@ -11,6 +11,7 @@ import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-vi
 import { useGameNavigation } from 'app/(game)/(...village-slug)/hooks/routes/use-game-navigation';
 import {
   bookmarksCacheKey,
+  collectableQuestCountCacheKey,
   currentVillageCacheKey,
   effectsCacheKey,
   eventsCacheKey,
@@ -19,6 +20,7 @@ import {
   heroCacheKey,
   occupiableOasisInRangeCacheKey,
   playerVillagesCacheKey,
+  questsCacheKey,
   scheduledBuildingUpgradesCacheKey,
   sentReinforcementsCacheKey,
   tilesCacheKey,
@@ -101,6 +103,8 @@ const AbandonVillageConfirmation = ({
         [trapperCagesCacheKey],
         [troopMovementsCacheKey],
         [villageCelebrationCacheKey, villageId],
+        [questsCacheKey, villageId],
+        [collectableQuestCountCacheKey, villageId],
         [gatherersHutExpeditionsCacheKey, villageId],
         [eventsCacheKey, 'gatherersHutGatheringTrip', villageId],
         [sentReinforcementsCacheKey],
