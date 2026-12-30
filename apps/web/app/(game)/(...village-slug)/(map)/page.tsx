@@ -69,6 +69,10 @@ const TileDialog = lazyWithRetry(async () => ({
 // Height/width of ruler on the left-bottom.
 const RULER_SIZE = 20;
 const DRAG_CLICK_THRESHOLD = 3;
+// The mouse wheel stays on the three closest zoom levels
+const MIN_WHEEL_MAGNIFICATION = 3;
+// Trackpads send many wheel events per gesture
+const WHEEL_ZOOM_COOLDOWN = 120;
 const DESKTOP_MAP_CHROME_HEIGHT = 80;
 const MOBILE_BOTTOM_NAVIGATION_HEIGHT = 90;
 const MOBILE_EXPANDED_TOP_HEADER_HEIGHT = 123;
@@ -123,7 +127,14 @@ const MapPageContents = () => {
   const { mapFilters } = useMapFilters();
   const { mapMarkersByTileId, createMapMarker, deleteMapMarker } =
     useMapMarkers();
-  const { gridSize, tileSize, magnification } = use(MapContext);
+  const {
+    gridSize,
+    tileSize,
+    magnification,
+    increaseMagnification,
+    decreaseMagnification,
+    MAX_MAGNIFICATION,
+  } = use(MapContext);
   const { currentVillage } = useCurrentVillage();
   const location = useLocation();
   const { preferences } = usePreferences();
@@ -160,6 +171,7 @@ const MapPageContents = () => {
     x: startingX,
     y: startingY,
   });
+  const lastWheelZoomAt = useRef<number>(0);
   const mouseDownPosition = useRef<Coordinates>({
     x: 0,
     y: 0,
@@ -249,6 +261,76 @@ const MapPageContents = () => {
       controller.abort();
     };
   }, [mapGrid]);
+
+  useEffect(() => {
+    const node = mapGrid?.element;
+    if (!node) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const handleWheel = (event: WheelEvent) => {
+      const { clientX, clientY, deltaX, deltaY, timeStamp } = event;
+
+      if (Math.abs(deltaY) <= Math.abs(deltaX)) {
+        return;
+      }
+
+      event.preventDefault();
+
+      const isZoomingIn = deltaY < 0;
+      const isAtLimit = isZoomingIn
+        ? magnification >= MAX_MAGNIFICATION
+        : magnification <= MIN_WHEEL_MAGNIFICATION;
+
+      if (
+        isAtLimit ||
+        isScrolling.current ||
+        timeStamp - lastWheelZoomAt.current < WHEEL_ZOOM_COOLDOWN
+      ) {
+        return;
+      }
+
+      lastWheelZoomAt.current = timeStamp;
+
+      // Keep the tile under the cursor in place
+      const { left, top } = node.getBoundingClientRect();
+      const nextTileSize =
+        (tileSize / magnification) * (magnification + (isZoomingIn ? 1 : -1));
+      const tilesShift = 1 / tileSize - 1 / nextTileSize;
+      const { x, y } = currentCenterTile.current;
+
+      currentCenterTile.current = {
+        x: x + (clientX - left - width / 2) * tilesShift,
+        y: y - (clientY - top - mapHeight / 2) * tilesShift,
+      };
+
+      if (isZoomingIn) {
+        increaseMagnification();
+      } else {
+        decreaseMagnification();
+      }
+    };
+
+    node.addEventListener('wheel', handleWheel, {
+      signal: controller.signal,
+      passive: false,
+    });
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    mapGrid,
+    magnification,
+    tileSize,
+    width,
+    mapHeight,
+    increaseMagnification,
+    decreaseMagnification,
+    MAX_MAGNIFICATION,
+  ]);
 
   const syncRulers = useCallback(
     (scrollX: number, scrollY: number) => {
