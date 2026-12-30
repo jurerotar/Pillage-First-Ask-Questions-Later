@@ -10,14 +10,17 @@ import {
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import {
+  createAnimalCageProductionEventMock,
   createBuildingConstructionEventMock,
   createBuildingDestructionEventMock,
   createBuildingLevelChangeEventMock,
   createGameEventMock,
   createGatherersHutGatheringTripEventMock,
   createHeroRevivalEventMock,
+  createHuntersLodgeHuntEventMock,
   createResourceTransferEventMock,
   createTradeRouteEventMock,
+  createTrapperCageProductionEventMock,
   createTroopMovementAttackEventMock,
   createTroopMovementReturnEventMock,
   createTroopTrainingEventMock,
@@ -499,6 +502,40 @@ describe('village-controllers', () => {
           schema: z.number(),
         }),
       ).toBe(3);
+    });
+
+    test('cancels cage production and hunts only in the abandoned village', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+
+      for (const { id: villageId } of [home, target]) {
+        insertEvents(database, [
+          createAnimalCageProductionEventMock({ villageId }),
+          createTrapperCageProductionEventMock({ villageId }),
+          createHuntersLodgeHuntEventMock({ villageId }),
+        ]);
+      }
+
+      abandonVillage(database, request(target.id));
+
+      expect(
+        database.selectObjects({
+          sql: `
+            SELECT type, village_id FROM events
+            WHERE type IN ('animalCageProduction', 'trapperCageProduction', 'huntersLodgeHunt')
+            ORDER BY type
+          `,
+          schema: z.object({
+            type: z.string(),
+            village_id: z.number().nullable(),
+          }),
+        }),
+      ).toEqual([
+        { type: 'animalCageProduction', village_id: home.id },
+        { type: 'huntersLodgeHunt', village_id: home.id },
+        { type: 'trapperCageProduction', village_id: home.id },
+      ]);
     });
 
     test('cancels training and healing and clears completed training history', async () => {

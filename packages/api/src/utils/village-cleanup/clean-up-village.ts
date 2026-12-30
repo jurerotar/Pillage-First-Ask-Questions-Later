@@ -39,6 +39,20 @@ export const cancelUnitImprovementEvents = (
   });
 };
 
+export const cancelCageProductionAndHunts = (
+  database: DbFacade,
+  villageId: number,
+) => {
+  database.exec({
+    sql: `
+      DELETE FROM events
+      WHERE village_id = $village_id
+        AND type IN ('animalCageProduction', 'trapperCageProduction', 'huntersLodgeHunt')
+    `,
+    bind: { $village_id: villageId },
+  });
+};
+
 export const clearConstructionQueues = (
   database: DbFacade,
   villageId: number,
@@ -531,6 +545,7 @@ export const cleanUpVillage = (
   cancelUnitResearchEvents(database, villageId);
   cancelUnitImprovementEvents(database, villageId);
   cancelTroopTrainingEvents(database, villageId);
+  cancelCageProductionAndHunts(database, villageId);
   clearConstructionQueues(database, villageId);
   deleteBookmarks(database, villageId);
   deleteFarmLists(database, villageId);
