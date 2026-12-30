@@ -141,14 +141,42 @@ const AbandonVillageConfirmation = ({
         open={isOpen}
         title={title}
         description={t(
-          'This village will lose its Academy research and all wounded, stationed and travelling troops, including those returning home or on gathering trips. It will also cancel pending research, Smithy improvements, troop training and healing. If this is your hero’s home, your hero will die and any pending revival will be cancelled. Your oldest remaining village will become their new home. Reinforcements from other villages, including visiting heroes, will return home. Troops trapped here will be freed and sent home. This village’s troops trapped elsewhere will be lost. Troops already heading here will turn back on arrival, even if the tile has been resettled. All trade routes to and from this village will be deleted and their scheduled departures cancelled. Incoming merchants will return home with their cargo. Outgoing merchants will deliver their cargo and disband. Neither trip will repeat, even if the tile is resettled. Completed Smithy improvements and the village itself will remain.',
+          'This permanently deletes the village and frees its tile for settlement. You cannot undo this.',
         )}
-        confirmLabel={t('Confirm village cleanup')}
+        confirmLabel={t('Abandon village')}
         confirmDisabled={isPending}
         onClose={closeModal}
         onConfirm={() => abandonVillage()}
-      />
-      {isError && <Alert>{t('Could not complete village cleanup.')}</Alert>}
+      >
+        <ul className="list-disc space-y-2 pl-5 text-sm">
+          <li>
+            {t(
+              'You lose all buildings, stored resources, captured animals and troops belonging to this village, including troops away from home.',
+            )}
+          </li>
+          <li>
+            {t(
+              'If this is your hero’s home, your hero dies and any revival is cancelled. Your oldest remaining village becomes their new home.',
+            )}
+          </li>
+          <li>
+            {t(
+              'Your oases become independent. Visiting reinforcements and prisoners go home. Incoming troops turn back on arrival.',
+            )}
+          </li>
+          <li>
+            {t(
+              'Trade routes to and from this village end. Incoming merchants take their cargo home. Outgoing merchants deliver once and disband.',
+            )}
+          </li>
+          <li>
+            {t(
+              'All queues are cancelled. Village research, quests, reports, history, bookmarks and farm lists are deleted. Completed Smithy improvements are kept.',
+            )}
+          </li>
+        </ul>
+      </ConfirmationDialog>
+      {isError && <Alert>{t('Could not abandon the village.')}</Alert>}
     </>
   );
 };
