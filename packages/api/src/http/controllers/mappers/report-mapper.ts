@@ -320,7 +320,7 @@ export const mapBattleReportRowToDto = (
 
   const redactParticipant = (
     participant: BattleType['attacker'],
-    isAttacker = false,
+    role: 'attacker' | 'defender' | 'reinforcement',
   ) => {
     if (ownsParticipant(participant)) {
       return participant;
@@ -328,11 +328,19 @@ export const mapBattleReportRowToDto = (
 
     const { troops } = participant;
 
+    const showHospitalized =
+      role === 'reinforcement' &&
+      ownsParticipant(battle.defender) &&
+      participant.player.id !== null &&
+      participant.player.id === battle.defender.player.id;
+
     const units =
-      isAttacker || canSeeDefenders
+      role === 'attacker' || canSeeDefenders
         ? troops.units.map((unit) => ({
             ...unit,
-            amountHospitalized: null,
+            amountHospitalized: showHospitalized
+              ? unit.amountHospitalized
+              : null,
             amountBandaged: null,
           }))
         : getUnitsByTribeWithHero(troops.tribe).map(({ id }) => ({
@@ -357,14 +365,16 @@ export const mapBattleReportRowToDto = (
     summary: mapBattleReportRowToSummaryDto(row),
     battle: {
       ...battle,
-      attacker: redactParticipant(battle.attacker, true),
+      attacker: redactParticipant(battle.attacker, 'attacker'),
       defender: {
-        ...redactParticipant(battle.defender),
+        ...redactParticipant(battle.defender, 'defender'),
         reinforcements: battle.defender.reinforcements
           .filter(
             (participant) => canSeeDefenders || ownsParticipant(participant),
           )
-          .map((participant) => redactParticipant(participant)),
+          .map((participant) =>
+            redactParticipant(participant, 'reinforcement'),
+          ),
       },
       outcome: canSeeDefenders
         ? battle.outcome

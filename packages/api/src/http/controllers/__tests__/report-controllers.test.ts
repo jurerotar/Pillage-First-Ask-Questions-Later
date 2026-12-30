@@ -1205,7 +1205,7 @@ describe('scouting intelligence reports', () => {
 
 describe('battle combat outcome reports', () => {
   test.each([0, 1, 2, 3])(
-    'redacts battle information according to reporting village %s, independently of player ownership',
+    'limits recovery details to village %s and its player’s hospitalized reinforcements',
     async (ownerIndex) => {
       using database = await prepareReportsTestDatabase();
 
@@ -1257,7 +1257,8 @@ describe('battle combat outcome reports', () => {
       input.reinforcements[0].units = [{ ...input.defender.units[0] }];
 
       input.reinforcements.push({
-        playerId: villages[0].player_id,
+        // This village belonged to another player at the time of battle.
+        playerId: villages[3].player_id,
         tileId: villages[3].tile_id,
         units: [{ ...input.defender.units[0] }],
         hero: { ...input.reinforcements[0].hero!, heroId: 7004 },
@@ -1306,6 +1307,8 @@ describe('battle combat outcome reports', () => {
         ...report.battle.defender.reinforcements,
       ]) {
         const isOwn = participant.village.id === report.villageId;
+        const isOwnReinforcement =
+          ownerIndex === 1 && participant.village.id === villages[2].id;
 
         const original = [
           input.attacker,
@@ -1323,9 +1326,10 @@ describe('battle combat outcome reports', () => {
           for (const [index, unit] of participant.troops.units.entries()) {
             expect(unit).toStrictEqual({
               ...original.units[index],
-              amountHospitalized: isOwn
-                ? original.units[index].amountHospitalized
-                : null,
+              amountHospitalized:
+                isOwn || isOwnReinforcement
+                  ? original.units[index].amountHospitalized
+                  : null,
               amountBandaged: isOwn
                 ? original.units[index].amountBandaged
                 : null,
@@ -1377,6 +1381,10 @@ describe('battle combat outcome reports', () => {
     const { input } = createCombatOutcomeReport(database);
 
     input.defender.units = [{ ...input.attacker.units[0] }];
+    input.reinforcements[0].playerId = input.defender.playerId;
+    input.reinforcements[0].units = [
+      { ...input.defender.units[0], amountHospitalized: 5 },
+    ];
 
     const id = insertBattleReport(database, input);
 
@@ -1398,6 +1406,10 @@ describe('battle combat outcome reports', () => {
     ]);
     expect(report.battle.defender.troops.hero).toBeNull();
     expect(report.battle.defender.reinforcements).toHaveLength(1);
+    expect(
+      report.battle.defender.reinforcements[0].troops.units[0]
+        .amountHospitalized,
+    ).toBeNull();
     expect(report.battle.defender.reinforcements[0].troops.hero).toBeNull();
     expect(report.battle.statistics.defender).not.toBeNull();
     expect(report.battle.siegeResults).toStrictEqual(input.siegeResults);
