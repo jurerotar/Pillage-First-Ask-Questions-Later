@@ -504,6 +504,25 @@ export const deleteVillageBuildingsAndResources = (
   database.exec({ sql: 'DELETE FROM effects WHERE tile_id = $tile', bind });
 };
 
+export const deleteVillageHistory = (database: DbFacade, villageId: number) => {
+  const bind = { $village: villageId };
+
+  database.exec({
+    sql: 'DELETE FROM building_level_change_history WHERE village_id = $village',
+    bind,
+  });
+
+  database.exec({
+    sql: 'DELETE FROM scheduled_building_construction_cancellation_history WHERE village_id = $village',
+    bind,
+  });
+
+  database.exec({
+    sql: 'DELETE FROM unit_training_history WHERE village_id = $village',
+    bind,
+  });
+};
+
 export const cleanUpVillage = (
   database: DbFacade,
   villageId: number,
@@ -532,4 +551,6 @@ export const cleanUpVillage = (
   cancelMerchantRepeats(database, villageId);
   setMerchantArrivalActions(database, villageId);
   deleteVillageBuildingsAndResources(database, villageId);
+  // Deleting built fields records their final level changes.
+  deleteVillageHistory(database, villageId);
 };

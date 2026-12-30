@@ -97,6 +97,11 @@ export const abandonVillage = createController(
     const now = Date.now();
     updatePlayerCulturePointsAt(tx, now, playerId);
     cleanUpVillage(tx, villageId, now);
+
+    tx.exec({
+      sql: 'DELETE FROM villages WHERE id = $village AND player_id = $player',
+      bind: { $village: villageId, $player: playerId },
+    });
   });
 });
 

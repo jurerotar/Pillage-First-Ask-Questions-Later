@@ -327,7 +327,7 @@ describe('village-controllers', () => {
           }),
         });
 
-      expect(celebration(target.id)).toEqual({ type: null, endsAt: null });
+      expect(celebration(target.id)).toBeUndefined();
       expect(celebration(home.id)).toEqual({ type: 'large', endsAt });
     });
 
@@ -501,7 +501,7 @@ describe('village-controllers', () => {
       ).toBe(3);
     });
 
-    test('cancels training and healing without recording cancelled units in history', async () => {
+    test('cancels training and healing and clears completed training history', async () => {
       using database = await prepareTestDatabase();
 
       const target = getTestVillage(database);
@@ -551,7 +551,7 @@ describe('village-controllers', () => {
           bind: { $id: target.id },
           schema: z.number(),
         }),
-      ).toEqual([1]);
+      ).toEqual([]);
     });
 
     test('removes all wounded units only from the abandoned village', async () => {
@@ -876,11 +876,6 @@ describe('village-controllers', () => {
           upkeep,
         );
 
-        database.exec({
-          sql: 'DELETE FROM villages WHERE id = $id',
-          bind: { $id: target.id },
-        });
-
         const replacement = createTestVillage(database, 'Replacement');
 
         expect(replacement.tileId).toBe(target.tileId);
@@ -1148,10 +1143,16 @@ describe('village-controllers', () => {
 
       expect(transfers()).toEqual([
         { ...before[0], repeatRemaining: 0, onArrival: 'returnWithCargo' },
-        { ...before[1], repeatRemaining: 0, onArrival: 'deliverAndDisband' },
+        {
+          ...before[1],
+          villageId: null,
+          repeatRemaining: 0,
+          onArrival: 'deliverAndDisband',
+        },
         { ...before[2], repeatRemaining: 0 },
         {
           ...before[3],
+          villageId: null,
           repeatRemaining: 0,
           onArrival: 'disband',
         },
@@ -1195,11 +1196,6 @@ describe('village-controllers', () => {
         const id = insertEventFixture(database, transfer);
 
         abandonVillage(database, request(abandoned.id));
-
-        database.exec({
-          sql: 'DELETE FROM villages WHERE id = $id',
-          bind: { $id: abandoned.id },
-        });
 
         const replacement = createTestVillage(database, 'Replacement', {
           resourceSite: { resources: initial, updatedAt: startsAt },
@@ -1272,11 +1268,6 @@ describe('village-controllers', () => {
 
         for (const village of villages) {
           abandonVillage(database, request(village.id));
-
-          database.exec({
-            sql: 'DELETE FROM villages WHERE id = $id',
-            bind: { $id: village.id },
-          });
         }
         expect(
           database.selectValue({
@@ -1338,7 +1329,58 @@ describe('village-controllers', () => {
       ).toBeCloseTo(production);
     });
 
-    test('validates an owned village without deleting it when another exists', async () => {
+    test('removes only the abandoned village’s history', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+
+      for (const { id } of [home, target]) {
+        const bind = { $id: id };
+        database.exec({
+          sql: `INSERT INTO building_level_change_history
+            (village_id, field_id, building_id, previous_level, new_level, timestamp)
+            SELECT $id, 19, id, 1, 2, 100 FROM building_ids WHERE building = 'MAIN_BUILDING'`,
+          bind,
+        });
+        database.exec({
+          sql: `INSERT INTO scheduled_building_construction_cancellation_history
+            (village_id, field_id, building_id, level, timestamp)
+            SELECT $id, 19, id, 3, 101 FROM building_ids WHERE building = 'MAIN_BUILDING'`,
+          bind,
+        });
+        database.exec({
+          sql: `INSERT INTO unit_training_history
+            (village_id, batch_id, unit_id, building_id, amount, timestamp)
+            SELECT $id, 'batch-' || $id, u.id, b.id, 5, 102
+            FROM unit_ids u CROSS JOIN building_ids b
+            WHERE u.unit = 'LEGIONNAIRE' AND b.building = 'BARRACKS'`,
+          bind,
+        });
+      }
+
+      const history = (id: number) =>
+        database.selectValues({
+          sql: `
+            SELECT timestamp FROM building_level_change_history WHERE village_id = $id
+            UNION ALL
+            SELECT timestamp FROM scheduled_building_construction_cancellation_history WHERE village_id = $id
+            UNION ALL
+            SELECT timestamp FROM unit_training_history WHERE village_id = $id
+            ORDER BY timestamp
+          `,
+          bind: { $id: id },
+          schema: z.number(),
+        });
+      const kept = history(home.id);
+      expect(history(target.id)).toEqual([100, 101, 102]);
+
+      abandonVillage(database, request(target.id));
+
+      expect(history(target.id)).toEqual([]);
+      expect(history(home.id)).toEqual(kept);
+    });
+
+    test('deletes the abandoned village record', async () => {
       using database = await prepareTestDatabase();
 
       const { id } = createTestVillage(database, 'Second village');
@@ -1347,11 +1389,11 @@ describe('village-controllers', () => {
 
       expect(
         database.selectValue({
-          sql: 'SELECT player_id FROM villages WHERE id = $id',
+          sql: 'SELECT COUNT(*) FROM villages WHERE id = $id',
           bind: { $id: id },
-          schema: villageSchema.shape.playerId,
+          schema: z.number(),
         }),
-      ).toBe(PLAYER_ID);
+      ).toBe(0);
     });
   });
 
