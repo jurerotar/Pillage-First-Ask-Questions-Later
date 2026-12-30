@@ -4,6 +4,7 @@ import {
   createTestVillage,
   getTestVillage,
   prepareTestDatabase,
+  setTestBuildingLevel,
   setTestIdleTroops,
   setTestVillageResources,
 } from '@pillage-first/api/testing';
@@ -12,6 +13,7 @@ import { createTroopMovementRaidEventMock } from '@pillage-first/mocks/event';
 import { resourcesSchema } from '@pillage-first/types/models/resource';
 import { getCreationRules } from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
+import { getWoundedTroopAmountAt } from '../../../../utils/troops';
 import { getVillageTileId } from '../../../../utils/village';
 import { raidMovementResolver } from '../troop-movement-raid-resolver';
 import { returnMovementResolver } from '../troop-movement-return-resolver';
@@ -57,6 +59,45 @@ describe('creation validation', () => {
 });
 
 describe('raid movement', () => {
+  test.each([
+    ['HOSPITAL', 1, 3, 1],
+    ['HOSPITAL', 0, 10, 0],
+    ['ASCLEPEION', 1, 10, 6],
+  ] as const)(
+    'sends eligible casualties home to %s level %i',
+    async (building, level, amount, expected) => {
+      using database = await prepareTestDatabase();
+
+      const route = prepareOasisMovement(database);
+      setTestBuildingLevel(database, route.villageId, building, level, 22);
+      setTestIdleTroops(database, 'ELEPHANT', 1000, route.targetTileId);
+
+      const event = createTroopMovementRaidEventMock({
+        ...route,
+        troops: { LEGIONNAIRE: amount, ROMAN_RAM: 5 },
+      });
+
+      raidMovementResolver.resolve(database, event, createEvents);
+
+      const wounded = (unitId: 'LEGIONNAIRE' | 'ROMAN_RAM') =>
+        getWoundedTroopAmountAt(
+          database,
+          route.villageId,
+          unitId,
+          event.resolvesAt + 1000,
+        );
+
+      expect(wounded('LEGIONNAIRE')).toBe(expected);
+      expect(wounded('ROMAN_RAM')).toBe(0);
+      expect(
+        database.selectValue({
+          sql: 'SELECT SUM(amount_hospitalized) FROM battle_report_units',
+          schema: z.number(),
+        }),
+      ).toBe(expected);
+    },
+  );
+
   test('should create a return event starting at the raid resolution time', async () => {
     using database = await prepareTestDatabase();
 

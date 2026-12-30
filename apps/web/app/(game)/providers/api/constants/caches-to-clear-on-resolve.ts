@@ -30,6 +30,7 @@ import {
   villageListingCacheKey,
   villageTroopsCacheKey,
   villageUnitCountCacheKey,
+  woundedTroopsCacheKey,
 } from 'app/(game)/constants/query-keys';
 
 type HandlerFor<K extends GameEventType> = (
@@ -178,6 +179,7 @@ export const cachesToClearOnResolve: Handlers = {
   ],
   troopMovementAttack: ({ affectedVillageIds, affectedTileIds }) => {
     return [
+      [woundedTroopsCacheKey],
       [currentVillageCacheKey],
       [reportListingsCacheKey],
       [loyaltyCacheKey],
@@ -191,6 +193,7 @@ export const cachesToClearOnResolve: Handlers = {
   },
   troopMovementRaid: ({ affectedVillageIds, affectedTileIds }) => {
     return [
+      [woundedTroopsCacheKey],
       [currentVillageCacheKey],
       [reportListingsCacheKey],
       [effectsCacheKey],
@@ -219,6 +222,7 @@ export const cachesToClearOnResolve: Handlers = {
   ],
   troopMovementOasisOccupation: ({ affectedVillageIds, affectedTileIds }) => {
     return [
+      [woundedTroopsCacheKey],
       [occupiableOasisInRangeCacheKey],
       [oasisAnimalFinderCacheKey],
       ...affectedTileIds.flatMap((tileId) => [

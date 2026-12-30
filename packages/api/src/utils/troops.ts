@@ -1,8 +1,12 @@
 import { z } from 'zod';
+import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { woundedTroopDtoSchema } from '@pillage-first/types/dtos/player';
+import type { BattleUnit } from '@pillage-first/types/models/battle';
+import { buildingIdSchema } from '@pillage-first/types/models/building';
 import type { Troop, TroopAmounts } from '@pillage-first/types/models/troop';
 import type { Unit } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { calculateBattleUnitCasualties } from '@pillage-first/utils/game/combat';
 
 const woundedTroopStateRowSchema = z.strictObject({
   amount: woundedTroopDtoSchema.shape.amount,
@@ -189,10 +193,81 @@ const calculateWoundedTroopAmountAt = (
 ): number => {
   const elapsed = Math.max(0, timestamp - updatedAt);
 
-  return Math.floor(
+  return Math.round(
     amount *
       (1 - WOUNDED_TROOP_DECAY_RATE_PER_DAY) ** (elapsed / DAY_IN_MILLISECONDS),
   );
+};
+
+export const hospitalizeBattleCasualties = (
+  database: DbFacade,
+  sourceTileId: number,
+  units: readonly BattleUnit[],
+  timestamp: number,
+) => {
+  const hospital = database.selectObject({
+    sql: `
+      SELECT v.id AS villageId, bi.building
+      FROM villages v
+        JOIN building_fields bf ON bf.village_id = v.id
+        JOIN building_ids bi ON bi.id = bf.building_id
+      WHERE v.tile_id = $source
+        AND bi.building IN ('HOSPITAL', 'ASCLEPEION')
+        AND bf.level > 0
+      LIMIT 1;
+    `,
+    bind: { $source: sourceTileId },
+    schema: z.strictObject({
+      villageId: z.number(),
+      building: buildingIdSchema.extract(['HOSPITAL', 'ASCLEPEION']),
+    }),
+  });
+
+  if (!hospital) {
+    return;
+  }
+
+  const rate = hospital.building === 'ASCLEPEION' ? 0.6 : 0.4;
+  const wounded: TroopAmounts = {};
+
+  for (const unit of units) {
+    const { category } = getUnitDefinition(unit.unitId);
+
+    if (category !== 'infantry' && category !== 'cavalry') {
+      continue;
+    }
+
+    const losses = calculateBattleUnitCasualties(unit) - unit.amountBandaged;
+    unit.amountHospitalized = Math.floor(losses * rate);
+
+    if (unit.amountHospitalized > 0) {
+      wounded[unit.unitId] = unit.amountHospitalized;
+    }
+  }
+
+  if (Object.keys(wounded).length === 0) {
+    return;
+  }
+
+  materializeWoundedTroopsAt(database, hospital.villageId, timestamp);
+
+  database.exec({
+    sql: `
+      INSERT INTO wounded_troops (village_id, unit_id, amount, updated_at)
+      SELECT $village, ui.id, w.value, $timestamp
+      FROM json_each($wounded) w
+        JOIN unit_ids ui ON ui.unit = w.key
+      WHERE true
+      ON CONFLICT (village_id, unit_id) DO UPDATE SET
+        amount = wounded_troops.amount + excluded.amount,
+        updated_at = excluded.updated_at;
+    `,
+    bind: {
+      $village: hospital.villageId,
+      $timestamp: timestamp,
+      $wounded: JSON.stringify(wounded),
+    },
+  });
 };
 
 export const getWoundedTroopAmountAt = (

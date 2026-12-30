@@ -32,6 +32,7 @@ import {
 import { assessBattleQuestCompletion } from './quests';
 import { removeTroopWheatConsumption } from './reinforcements';
 import { subtractResourceSiteResourcesAt } from './resource-site';
+import { hospitalizeBattleCasualties } from './troops';
 import {
   combatDefensesSchema,
   combatHeroRowSchema,
@@ -280,6 +281,10 @@ export const applyCombatOutcome = (
     { units, hero }: CombatResult['attacker'],
   ) => {
     const { survivors, casualties } = getSurvivorsAndCasualties(units);
+
+    if (ownerId !== null && Object.keys(casualties).length > 0) {
+      hospitalizeBattleCasualties(database, tileId, units, resolvesAt);
+    }
 
     if (role !== 'attacker') {
       for (const { unitId, amountBefore, amountAfter } of units) {
