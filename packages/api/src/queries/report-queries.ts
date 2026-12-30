@@ -79,6 +79,22 @@ const reportFilterSource = `
   LEFT JOIN villages trade_target_v ON trade_target_v.tile_id = trade_target_t.id
 `;
 
+// The defending participant records the owner before conquest changes the oasis.
+const battleTargetName = `
+  CASE
+    WHEN target_v.id IS NOT NULL THEN target_v.name
+    WHEN target_t.type_id != (SELECT id FROM tile_type_ids WHERE type = 'oasis') THEN ''
+    WHEN EXISTS (
+      SELECT 1
+      FROM battle_report_participants defender
+      WHERE defender.battle_id = b.id
+        AND defender.tile_id = b.target_tile_id
+        AND defender.player_id IS NOT NULL
+    ) THEN 'Occupied oasis'
+    ELSE 'Unoccupied oasis'
+  END
+`;
+
 const selectReportListingsBaseQuery = `
   SELECT
     r.id,
@@ -90,12 +106,7 @@ const selectReportListingsBaseQuery = `
       WHEN 'battle' THEN json_object(
         'originName', origin_v.name,
         'originCoordinates', json_object('x', origin_t.x, 'y', origin_t.y),
-        'targetName', CASE
-          WHEN target_v.id IS NOT NULL THEN target_v.name
-          WHEN target_o.tile_id IS NOT NULL AND target_o.village_id IS NOT NULL THEN 'Occupied oasis'
-          WHEN target_o.tile_id IS NOT NULL THEN 'Unoccupied oasis'
-          ELSE ''
-        END,
+        'targetName', ${battleTargetName},
         'targetCoordinates', json_object('x', target_t.x, 'y', target_t.y),
         'movementType', CASE WHEN b.is_raid = 1 THEN 'raid' ELSE 'attack' END
       )
@@ -191,9 +202,6 @@ const selectReportListingsBaseQuery = `
   LEFT JOIN villages origin_v ON origin_v.tile_id = origin_t.id
   LEFT JOIN tiles target_t ON target_t.id = b.target_tile_id
   LEFT JOIN villages target_v ON target_v.tile_id = target_t.id
-  LEFT JOIN oasis target_o ON target_o.id = (
-    SELECT MIN(id) FROM oasis WHERE tile_id = target_t.id
-  )
   LEFT JOIN villages adventure_v ON adventure_v.id = r.village_id
   LEFT JOIN players adventure_p ON adventure_p.id = adventure_v.player_id
   LEFT JOIN tiles adventure_t ON adventure_t.id = adventure_v.tile_id
@@ -368,12 +376,7 @@ export const selectBattleReportQuery = `
     origin_v.name AS battle_origin_name,
     origin_t.x AS battle_origin_x,
     origin_t.y AS battle_origin_y,
-    CASE
-      WHEN target_v.id IS NOT NULL THEN target_v.name
-      WHEN target_o.id IS NOT NULL AND target_o.village_id IS NOT NULL THEN 'Occupied oasis'
-      WHEN target_o.id IS NOT NULL THEN 'Unoccupied oasis'
-      ELSE ''
-    END AS battle_target_name,
+    ${battleTargetName} AS battle_target_name,
     target_t.x AS battle_target_x,
     target_t.y AS battle_target_y,
     b.id AS battle_id,
@@ -403,12 +406,12 @@ export const selectBattleReportQuery = `
     CASE WHEN bp.tile_id = b.origin_tile_id THEN 'attacker' ELSE 'defender' END AS participant_role,
     COALESCE(participant_tribe.tribe, 'nature') AS participant_tribe,
     CASE WHEN bp.tile_id NOT IN (b.origin_tile_id, b.target_tile_id) THEN 1 ELSE 0 END AS participant_is_reinforcement,
-    COALESCE(participant_p.name, oasis_p.name, 'Nature') AS participant_player_name,
-    COALESCE(participant_p.slug, oasis_p.slug) AS participant_player_slug,
+    COALESCE(participant_p.name, 'Nature') AS participant_player_name,
+    participant_p.slug AS participant_player_slug,
     participant_v.id AS participant_village_id,
     CASE
       WHEN participant_v.id IS NOT NULL THEN participant_v.name
-      WHEN participant_o.village_id IS NOT NULL THEN 'Occupied oasis'
+      WHEN bp.player_id IS NOT NULL THEN 'Occupied oasis'
       ELSE 'Unoccupied oasis'
     END AS participant_location_name,
     participant_t.x AS participant_x,
@@ -430,19 +433,11 @@ export const selectBattleReportQuery = `
   LEFT JOIN villages origin_v ON origin_v.tile_id = origin_t.id
   JOIN tiles target_t ON target_t.id = b.target_tile_id
   LEFT JOIN villages target_v ON target_v.tile_id = target_t.id
-  LEFT JOIN oasis target_o ON target_o.id = (
-    SELECT MIN(id) FROM oasis WHERE tile_id = target_t.id
-  )
   JOIN battle_report_participants bp ON bp.battle_id = b.id
   JOIN tiles participant_t ON participant_t.id = bp.tile_id
   LEFT JOIN villages participant_v ON participant_v.tile_id = participant_t.id
-  LEFT JOIN players participant_p ON participant_p.id = participant_v.player_id
+  LEFT JOIN players participant_p ON participant_p.id = bp.player_id
   LEFT JOIN tribe_ids participant_tribe ON participant_tribe.id = participant_p.tribe_id
-  LEFT JOIN oasis participant_o ON participant_o.id = (
-    SELECT MIN(id) FROM oasis WHERE tile_id = participant_t.id
-  )
-  LEFT JOIN villages oasis_v ON oasis_v.id = participant_o.village_id
-  LEFT JOIN players oasis_p ON oasis_p.id = oasis_v.player_id
   LEFT JOIN battle_report_units bru ON bru.battle_participant_id = bp.id
   LEFT JOIN unit_ids participant_ui ON participant_ui.id = bru.unit_id
   ;

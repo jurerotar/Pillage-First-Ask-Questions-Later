@@ -14,6 +14,8 @@ import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { getCreationRules } from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { adjustLoyalty, getLoyalty } from '../../../../utils/loyalty';
+import { createControllerArgs } from '../../../controllers/__tests__/utils/controller-args';
+import { getReport, getReports } from '../../../controllers/report-controllers';
 import { resolveEvent } from '../../resolve-event';
 import {
   getRepopulationCount,
@@ -221,6 +223,51 @@ const getOwner = (database: DbFacade, tileId: number) =>
     schema: z.number().nullable(),
   });
 
+const expectOasisReport = (
+  database: DbFacade,
+  player: { id: number | null; name: string },
+) => {
+  const targetName = player.id === null ? 'Unoccupied oasis' : 'Occupied oasis';
+  const reports = getReports(database, createControllerArgs<'/reports'>({}));
+
+  expect(reports).toMatchObject([{ summary: { targetName } }]);
+
+  const report = getReport(
+    database,
+    createControllerArgs<'/reports/:reportId'>({
+      path: { reportId: reports[0].id },
+    }),
+  );
+
+  expect(report).toMatchObject({
+    summary: { targetName },
+    battle: { defender: { player, village: { name: targetName } } },
+  });
+};
+
+test('occupying a previously raided oasis keeps Nature as the raid defender', async () => {
+  using database = await prepareTestDatabase();
+  const route = prepareOccupation(database);
+  setTestIdleTroops(database, 'LEGIONNAIRE', 5, route.originTileId);
+
+  createEvents<'troopMovementRaid'>(database, {
+    ...route,
+    type: 'troopMovementRaid',
+    troops: { LEGIONNAIRE: 5 },
+  });
+  const raidId = database.selectValue({
+    sql: "SELECT id FROM events WHERE type = 'troopMovementRaid'",
+    schema: z.int(),
+  })!;
+  resolveEvent(database, raidId, null);
+
+  database.exec({
+    sql: 'UPDATE oasis SET village_id = $village WHERE tile_id = $tile',
+    bind: { $village: route.villageId, $tile: route.targetTileId },
+  });
+  expectOasisReport(database, { id: null, name: 'Nature' });
+});
+
 test('a victorious hero occupies the oasis and returns with experience', async () => {
   using database = await prepareTestDatabase();
 
@@ -239,6 +286,7 @@ test('a victorious hero occupies the oasis and returns with experience', async (
   resolveOccupation(database);
 
   expect(getOwner(database, route.targetTileId)).toBe(route.villageId);
+  expectOasisReport(database, { id: null, name: 'Nature' });
   expect(getReturnEvent(database)).toMatchObject({
     originTileId: route.targetTileId,
     targetTileId: route.originTileId,
@@ -507,7 +555,7 @@ const attackEnemyOasis = (
 
   resolveOccupation(database);
 
-  return route;
+  return { ...route, previousOwner: owner };
 };
 
 test('transfers an occupied oasis when the last loyalty is lost', async () => {
@@ -516,6 +564,19 @@ test('transfers an occupied oasis when the last loyalty is lost', async () => {
   const route = attackEnemyOasis(database, 1, 10);
 
   expect(getOwner(database, route.targetTileId)).toBe(route.villageId);
+
+  const defender = database.selectObject({
+    sql: 'SELECT p.id, p.name FROM players p JOIN villages v ON v.player_id = p.id WHERE v.id = $village',
+    bind: { $village: route.previousOwner.id },
+    schema: z.object({ id: z.int(), name: z.string() }),
+  })!;
+  expectOasisReport(database, defender);
+
+  database.exec({
+    sql: 'UPDATE oasis SET village_id = NULL WHERE tile_id = $tile',
+    bind: { $tile: route.targetTileId },
+  });
+  expectOasisReport(database, defender);
 });
 
 test('a village holding two oases loses 60 loyalty per victory', async () => {
