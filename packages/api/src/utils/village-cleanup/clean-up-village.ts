@@ -7,7 +7,10 @@ import {
 import { troopMovementTypeSchema } from '@pillage-first/types/models/game-event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { troopAmountsSchema } from '@pillage-first/types/models/troop';
-import { unitIdSchema } from '@pillage-first/types/models/unit';
+import {
+  natureUnitIdSchema,
+  unitIdSchema,
+} from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { createEvents } from '../create-event';
 import { onHeroDeath } from '../hero';
@@ -287,6 +290,24 @@ export const releaseVillageOases = (
   }
 };
 
+export const deleteCapturedAnimals = (
+  database: DbFacade,
+  villageId: number,
+) => {
+  database.exec({
+    sql: `
+      DELETE FROM troops
+      WHERE tile_id = $tile AND unit_id IN (
+        SELECT id FROM unit_ids WHERE unit IN (SELECT value FROM json_each($animals))
+      )
+    `,
+    bind: {
+      $tile: getVillageTileId(database, villageId),
+      $animals: JSON.stringify(natureUnitIdSchema.options),
+    },
+  });
+};
+
 export const returnVillageReinforcements = (
   database: DbFacade,
   villageId: number,
@@ -560,6 +581,7 @@ export const cleanUpVillage = (
   releaseVillageOases(database, villageId, timestamp);
   deleteTrappedTroops(database, villageId, timestamp);
   markIncomingTroopsForReturn(database, villageId);
+  deleteCapturedAnimals(database, villageId);
   returnVillageReinforcements(database, villageId, timestamp);
   releaseTrappedTroops(database, villageId, timestamp);
   deleteTradeRoutes(database, villageId);

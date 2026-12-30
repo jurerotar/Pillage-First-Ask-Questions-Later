@@ -615,6 +615,34 @@ describe('village-controllers', () => {
       expect(woundedAmounts(home.id)).toEqual([7]);
     });
 
+    test('deletes captured animals only on the abandoned tile without returning them', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+      const oasis = prepareTestOasisWithAnimals(database, 'RAT', 4);
+      addTroops(database, target.tileId, oasis, { RAT: 2, BEAR: 1 });
+      addTroops(database, home.tileId, oasis, { RAT: 3 });
+
+      abandonVillage(database, request(target.id));
+
+      const animalsAt = (tile: number) =>
+        database.selectValues({
+          sql: 'SELECT amount FROM troops WHERE tile_id = $tile AND source_tile_id = $oasis',
+          bind: { $tile: tile, $oasis: oasis },
+          schema: z.number(),
+        });
+      expect(animalsAt(target.tileId)).toEqual([]);
+      expect(animalsAt(home.tileId)).toEqual([3]);
+      expect(animalsAt(oasis)).toEqual([4]);
+      expect(
+        database.selectValue({
+          sql: "SELECT COUNT(*) FROM events WHERE type = 'troopMovementReturn' AND meta ->> '$.originTileId' = $tile",
+          bind: { $tile: target.tileId },
+          schema: z.number(),
+        }),
+      ).toBe(0);
+    });
+
     test('removes troops by origin and reduces upkeep where they were fed', async () => {
       using database = await prepareTestDatabase();
 
