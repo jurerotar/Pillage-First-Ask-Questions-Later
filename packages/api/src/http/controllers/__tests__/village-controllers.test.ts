@@ -194,6 +194,69 @@ describe('village-controllers', () => {
       expect(queues(home.id)).toEqual({ active: 3, scheduled: 1 });
     });
 
+    test('returns incoming reinforcements even if the released oasis is reoccupied', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village', {
+        resourceSite: { updatedAt: Date.now() },
+      });
+      const [released, kept] = database.selectValues({
+        sql: 'SELECT DISTINCT tile_id FROM oasis WHERE village_id IS NULL LIMIT 2',
+        schema: z.number(),
+      });
+      const occupy = (tile: number, owner: typeof target) =>
+        applyOasisOccupation(database, owner.id, tile, Date.now(), {
+          playerId: PLAYER_ID,
+          originTileId: owner.tileId,
+          ownerTileId: null,
+        });
+      occupy(released, target);
+      occupy(kept, home);
+
+      const reinforce = (targetTileId: number) =>
+        createGameEventMock('troopMovementReinforcements', {
+          villageId: home.id,
+          originTileId: home.tileId,
+          targetTileId,
+          troops: { LEGIONNAIRE: 3 },
+          duration: 60000,
+        });
+      const movement = reinforce(released);
+      const incoming = insertEventFixture(database, movement);
+      const unaffected = insertEventFixture(database, reinforce(kept));
+      const stationed = (tile: number) =>
+        database.selectValue({
+          sql: `SELECT COALESCE(SUM(amount), 0) FROM troops
+            WHERE tile_id = $tile AND source_tile_id = $home
+              AND unit_id = (SELECT id FROM unit_ids WHERE unit = 'LEGIONNAIRE')`,
+          bind: { $tile: tile, $home: home.tileId },
+          schema: z.number(),
+        })!;
+      const before = stationed(home.tileId);
+      const upkeep = getTroopWheatProductionEffectValue(database, home.id);
+
+      abandonVillage(database, request(target.id));
+      occupy(released, home);
+      resolveEvent(database, incoming, null);
+      resolveEvent(database, unaffected, null);
+
+      expect(stationed(released)).toBe(0);
+      expect(stationed(kept)).toBe(3);
+      const returning = getReturnEvent(database);
+      expect(returning).toMatchObject({
+        startsAt: movement.resolvesAt,
+        villageId: home.id,
+        originTileId: released,
+        targetTileId: home.tileId,
+        troops: movement.troops,
+      });
+      resolveEvent(database, returning.id, null);
+      expect(stationed(home.tileId)).toBe(before + 3);
+      expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(
+        upkeep,
+      );
+    });
+
     test('releases owned oases and returns only visiting troops to their home', async () => {
       using database = await prepareTestDatabase();
       const home = getTestVillage(database);

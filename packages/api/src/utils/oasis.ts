@@ -184,6 +184,17 @@ export const releaseOasis = (
   });
 
   if (abandonedRows) {
+    // Keep the return order even if the oasis is occupied again before arrival.
+    db.exec({
+      sql: `
+        UPDATE events
+        SET meta = json_set(meta, '$.onArrival', 'return')
+        WHERE type = 'troopMovementReinforcements'
+          AND meta ->> '$.targetTileId' = $tile
+      `,
+      bind: { $tile: oasisTileId },
+    });
+
     scheduleOasisRepopulationIfEligible(
       createEvents,
       db,
