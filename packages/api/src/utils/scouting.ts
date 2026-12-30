@@ -55,6 +55,7 @@ export const reportScoutingMission = (
   const report = {
     originTileId,
     targetTileId,
+    targetPlayerId: defender.ownerId,
     timestamp: resolvesAt,
     target: scoutingTarget,
     successful,

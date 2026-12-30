@@ -115,6 +115,7 @@ type CreateNewScoutingReport = Pick<
 > & {
   originTileId: number;
   targetTileId: number;
+  targetPlayerId: number | null;
   perspective: 'attacker' | 'defender';
   successful: boolean;
   target: 'resources' | 'defensiveStructures';
@@ -1079,6 +1080,7 @@ export const insertScoutingReport = (
         report_id,
         origin_tile_id,
         target_tile_id,
+        target_player_id,
         perspective,
         successful,
         scouting_target,
@@ -1093,6 +1095,7 @@ export const insertScoutingReport = (
         $report_id,
         $origin_tile_id,
         $target_tile_id,
+        $target_player_id,
         $perspective,
         $successful,
         $target,
@@ -1109,6 +1112,7 @@ export const insertScoutingReport = (
       $report_id: reportId,
       $origin_tile_id: report.originTileId,
       $target_tile_id: report.targetTileId,
+      $target_player_id: report.targetPlayerId,
       $perspective: report.perspective,
       $successful: report.successful ? 1 : 0,
       $target: report.target,

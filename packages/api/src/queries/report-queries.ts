@@ -227,8 +227,7 @@ const selectReportListingsBaseQuery = `
   LEFT JOIN players scouting_origin_p ON scouting_origin_p.id = scouting_origin_v.player_id
   LEFT JOIN tiles scouting_target_t ON scouting_target_t.id = sr.target_tile_id
   LEFT JOIN villages scouting_target_v ON scouting_target_v.tile_id = scouting_target_t.id
-  LEFT JOIN villages scouting_owner ON scouting_owner.id = (SELECT MAX(village_id) FROM oasis WHERE tile_id = sr.target_tile_id)
-  LEFT JOIN players scouting_target_p ON scouting_target_p.id = COALESCE(scouting_target_v.player_id, scouting_owner.player_id)
+  LEFT JOIN players scouting_target_p ON scouting_target_p.id = sr.target_player_id
   LEFT JOIN unit_research_reports urr ON urr.report_id = r.id
   LEFT JOIN unit_ids unit_research_ui ON unit_research_ui.id = urr.unit_id
   LEFT JOIN villages unit_research_v ON unit_research_v.id = r.village_id
@@ -589,8 +588,7 @@ export const selectScoutingReportQuery = `
   JOIN tribe_ids origin_tribe ON origin_tribe.id = origin_p.tribe_id
   JOIN tiles target_t ON target_t.id = sr.target_tile_id
   LEFT JOIN villages target_v ON target_v.tile_id = target_t.id
-  LEFT JOIN villages owner_v ON owner_v.id = (SELECT MAX(village_id) FROM oasis WHERE tile_id = sr.target_tile_id)
-  LEFT JOIN players target_p ON target_p.id = COALESCE(target_v.player_id, owner_v.player_id)
+  LEFT JOIN players target_p ON target_p.id = sr.target_player_id
   LEFT JOIN tribe_ids target_tribe ON target_tribe.id = target_p.tribe_id;
 `;
 

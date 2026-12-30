@@ -1331,6 +1331,75 @@ test('scouting oasis resources reports animals and resources', async () => {
   });
 });
 
+test('scouting reports retain the oasis owner at each visit after abandonment', async () => {
+  using database = await prepareTestDatabase();
+
+  const tileId = prepareTestOasisWithAnimals(database, 'RAT', 2);
+  const owner = database.selectObject({
+    sql: `
+      SELECT v.id, p.name, p.slug
+      FROM villages v
+      JOIN players p ON p.id = v.player_id
+      WHERE p.id != $player
+      LIMIT 1
+    `,
+    bind: { $player: PLAYER_ID },
+    schema: z.object({ id: z.int(), name: z.string(), slug: z.string() }),
+  })!;
+
+  const setOwner = (villageId: number | null) => {
+    database.exec({
+      sql: 'UPDATE oasis SET village_id = $village WHERE tile_id = $tile',
+      bind: { $village: villageId, $tile: tileId },
+    });
+  };
+
+  const wild = scout(database, tileId, 'resources')!;
+
+  setOwner(owner.id);
+
+  expect(
+    getReport(
+      database,
+      createControllerArgs<'/reports/:reportId'>({
+        path: { reportId: wild.id },
+      }),
+    ),
+  ).toMatchObject({
+    summary: { targetPlayerName: 'Nature', targetPlayerSlug: '' },
+    scouting: { defender: { tribe: 'nature' } },
+  });
+
+  const occupied = scout(database, tileId, 'defensiveStructures')!;
+
+  setOwner(null);
+
+  const listings = getTileReports(
+    database,
+    createControllerArgs<'/tiles/:tileId/reports'>({ path: { tileId } }),
+  );
+
+  expect(listings).toHaveLength(2);
+
+  for (const [reportId, targetPlayerName, targetPlayerSlug] of [
+    [wild.id, 'Nature', ''],
+    [occupied.id, owner.name, owner.slug],
+  ] as const) {
+    const summary = { targetPlayerName, targetPlayerSlug };
+
+    expect(listings.find(({ id }) => id === reportId)).toMatchObject({
+      summary,
+    });
+
+    expect(
+      getReport(
+        database,
+        createControllerArgs<'/reports/:reportId'>({ path: { reportId } }),
+      ),
+    ).toMatchObject({ summary });
+  }
+});
+
 test('scouting village defenses reports the residence without resources', async () => {
   using database = await prepareTestDatabase();
 

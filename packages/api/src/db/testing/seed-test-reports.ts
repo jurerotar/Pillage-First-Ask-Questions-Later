@@ -240,6 +240,7 @@ export const createScoutingIntelligenceFixture = (database: DbFacade) => {
     outcome: 'scoutAttackerSomeLoss',
     originTileId: origin.tile_id,
     targetTileId: target.tile_id,
+    targetPlayerId: target.player_id,
     perspective: 'attacker',
     successful: true,
     target: 'resources',

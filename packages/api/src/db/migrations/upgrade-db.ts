@@ -1015,6 +1015,9 @@ export const upgradeDb = (
 
       tx.execMulti({
         sql: `
+          ALTER TABLE scouting_reports ADD COLUMN target_player_id INTEGER
+            REFERENCES players (id) ON DELETE SET NULL;
+
           DROP INDEX IF EXISTS idx_villages_slug;
           CREATE UNIQUE INDEX idx_villages_slug ON villages (slug) WHERE slug IS NOT NULL;
 
