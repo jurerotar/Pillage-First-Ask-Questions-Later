@@ -268,6 +268,36 @@ describe('village-controllers', () => {
       );
     });
 
+    test('clears only the abandoned village’s celebration and end time', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+      const endsAt = Date.now() + 60_000;
+
+      database.exec({
+        sql: `
+          UPDATE villages SET celebration_type = 'large', celebration_ends_at = $endsAt
+          WHERE id IN ($home, $target)
+        `,
+        bind: { $home: home.id, $target: target.id, $endsAt: endsAt },
+      });
+
+      abandonVillage(database, request(target.id));
+
+      const celebration = (id: number) =>
+        database.selectObject({
+          sql: 'SELECT celebration_type AS type, celebration_ends_at AS endsAt FROM villages WHERE id = $id',
+          bind: { $id: id },
+          schema: z.object({
+            type: z.string().nullable(),
+            endsAt: z.number().nullable(),
+          }),
+        });
+
+      expect(celebration(target.id)).toEqual({ type: null, endsAt: null });
+      expect(celebration(home.id)).toEqual({ type: 'large', endsAt });
+    });
+
     test('clears Gatherer’s Hut progress only in the abandoned village', async () => {
       using database = await prepareTestDatabase();
       const home = getTestVillage(database);
