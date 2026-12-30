@@ -268,6 +268,35 @@ describe('village-controllers', () => {
       );
     });
 
+    test('clears Gatherer’s Hut progress only in the abandoned village', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village');
+      const bind = { $home: home.id, $target: target.id };
+
+      database.exec({
+        sql: `
+          INSERT INTO gatherers_hut_expeditions (village_id, completed)
+          VALUES ($home, 5), ($target, 3)
+          ON CONFLICT(village_id) DO UPDATE SET completed = excluded.completed
+        `,
+        bind,
+      });
+
+      abandonVillage(database, request(target.id));
+
+      expect(
+        database.selectObjects({
+          sql: `
+            SELECT village_id, completed FROM gatherers_hut_expeditions
+            WHERE village_id IN ($home, $target)
+          `,
+          bind,
+          schema: z.object({ village_id: z.number(), completed: z.number() }),
+        }),
+      ).toEqual([{ village_id: home.id, completed: 5 }]);
+    });
+
     test('removes all bookmarks only from the abandoned village', async () => {
       using database = await prepareTestDatabase();
       const home = getTestVillage(database);

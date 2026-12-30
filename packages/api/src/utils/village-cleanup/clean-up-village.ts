@@ -79,6 +79,16 @@ export const cancelTroopTrainingEvents = (tx: DbFacade, villageId: number) => {
   });
 };
 
+export const deleteGatherersHutExpeditions = (
+  database: DbFacade,
+  villageId: number,
+) => {
+  database.exec({
+    sql: 'DELETE FROM gatherers_hut_expeditions WHERE village_id = $village_id',
+    bind: { $village_id: villageId },
+  });
+};
+
 export const deleteFarmLists = (database: DbFacade, villageId: number) => {
   database.exec({
     sql: 'DELETE FROM farm_lists WHERE village_id = $village_id',
@@ -468,6 +478,7 @@ export const cleanUpVillage = (
   clearConstructionQueues(database, villageId);
   deleteBookmarks(database, villageId);
   deleteFarmLists(database, villageId);
+  deleteGatherersHutExpeditions(database, villageId);
   deleteUnitResearch(database, villageId);
   deleteWoundedTroops(database, villageId);
   handleHero(database, villageId, timestamp);
