@@ -76,6 +76,7 @@ export const AttackRaidFormContent = ({
     return (
       <TroopMovementConfirmationContent
         {...confirmationProps}
+        autoFocusConfirm
         onBack={closeConfirmationStep}
         formData={formData}
       />

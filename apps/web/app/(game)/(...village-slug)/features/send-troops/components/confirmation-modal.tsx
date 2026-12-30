@@ -81,6 +81,7 @@ type TroopConfirmationContentProps = PropsWithChildren<{
 }>;
 
 type TroopMovementConfirmationContentProps = {
+  autoFocusConfirm?: boolean;
   onBack: () => void;
   onConfirm: () => void;
   formData: BaseTroopFormValues;
@@ -164,7 +165,11 @@ export const TroopConfirmationUnitTable = () => {
   );
 };
 
-export const TroopConfirmationFooter = () => {
+export const TroopConfirmationFooter = ({
+  autoFocusConfirm = false,
+}: {
+  autoFocusConfirm?: boolean;
+}) => {
   const { t } = useTranslation();
   const { onBack, onConfirm, backLabel, isConfirmDisabled } = use(
     TroopConfirmationContext,
@@ -179,6 +184,12 @@ export const TroopConfirmationFooter = () => {
         {backLabel ?? t('Cancel')}
       </Button>
       <Button
+        autoFocus={autoFocusConfirm}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && event.repeat) {
+            event.preventDefault();
+          }
+        }}
         onClick={onConfirm}
         disabled={isConfirmDisabled}
       >
@@ -270,6 +281,7 @@ const TroopConfirmationMovementDetails = ({
 };
 
 export const TroopMovementConfirmationContent = ({
+  autoFocusConfirm,
   onBack,
   onConfirm,
   formData,
@@ -310,7 +322,7 @@ export const TroopMovementConfirmationContent = ({
         {details}
       </div>
 
-      <TroopConfirmationFooter />
+      <TroopConfirmationFooter autoFocusConfirm={autoFocusConfirm} />
     </TroopConfirmationContent>
   );
 };
