@@ -221,12 +221,10 @@ export const BattleParticipantTable = ({
           <div className="flex items-center gap-4">
             <Text>
               {t('Health')}: {troops.hero.healthBefore}% →{' '}
-              {troops.hero.healthAfter}%{' '}
-              {troops.hero.healthAfter === 0 && <span>{t('(Died)')}</span>}
+              {troops.hero.healthAfter}%
             </Text>
             <Text>
-              {t('Experience gained')}:{' '}
-              {formatNumber(troops.hero.experienceGained)}
+              {t('Experience')}: {formatNumber(troops.hero.experienceGained)}
             </Text>
           </div>
         </UnitTableContentRow>

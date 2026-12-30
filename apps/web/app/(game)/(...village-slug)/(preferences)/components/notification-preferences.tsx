@@ -114,6 +114,18 @@ const PerEventNotificationMatrix = ({
           label: t('Hero revival started'),
         },
         {
+          id: 'event-started:troopMovementRaid',
+          label: t('Raid sent'),
+        },
+        {
+          id: 'event-started:troopMovementScouting',
+          label: t('Scouts sent'),
+        },
+        {
+          id: 'event-started:troopMovementAnimalCapture',
+          label: t('Hero sent to capture animals'),
+        },
+        {
           id: 'event-started:troopMovementReinforcements',
           label: t('Reinforcements sent'),
         },

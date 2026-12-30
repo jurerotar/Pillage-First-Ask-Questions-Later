@@ -7,7 +7,6 @@ import type { BattleReport } from 'app/(game)/(...village-slug)/components/repor
 import { ReportContext } from 'app/(game)/(...village-slug)/components/report/report';
 import { Resources } from 'app/(game)/(...village-slug)/components/resources';
 import { InformationPopover } from 'app/(game)/components/information-popover';
-import { SectionHeader } from 'app/(game)/components/section-header';
 import { Icon } from 'app/components/icon';
 import type { IconType } from 'app/components/icons/icons';
 import { Text } from 'app/components/text';
@@ -65,7 +64,17 @@ const ResourcesLostCell = ({ stats }: ResourcesLostCellProps) => {
   const tooltipId = useId();
 
   if (stats === null) {
-    return <TableCell className="text-left">?</TableCell>;
+    return (
+      <TableCell className="text-left">
+        <span className="inline-flex items-center gap-2">
+          <Icon
+            type="unitCarryCapacity"
+            className="size-5"
+          />
+          ?
+        </span>
+      </TableCell>
+    );
   }
 
   return (
@@ -128,7 +137,8 @@ export const BattleStatisticsTable = () => {
               colSpan={3}
               className="text-left col-span-full"
             >
-              <SectionHeader title={<Text>{t('Statistics')}</Text>}>
+              <div className="flex items-center justify-between gap-2">
+                <Text>{t('Statistics')}</Text>
                 <InformationPopover ariaLabel={t('Statistics')}>
                   <div className="flex flex-col gap-2">
                     <Text>
@@ -157,7 +167,7 @@ export const BattleStatisticsTable = () => {
                     </Text>
                   </div>
                 </InformationPopover>
-              </SectionHeader>
+              </div>
             </TableHeaderCell>
           </TableRow>
         </TableHeader>

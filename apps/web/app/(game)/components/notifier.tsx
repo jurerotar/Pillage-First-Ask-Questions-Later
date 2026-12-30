@@ -18,9 +18,10 @@ import {
   isGatherersHutGatheringTripEvent,
   isHeroRevivalEvent,
   isHuntersLodgeHuntEvent,
-  isOasisOccupationTroopMovementEvent,
+  isOffensiveTroopMovementType,
   isReinforcementsTroopMovementEvent,
   isRelocationTroopMovementEvent,
+  isTroopMovementEvent,
   isTroopTrainingEvent,
   isUnitImprovementEvent,
   isUnitResearchEvent,
@@ -380,20 +381,46 @@ const getEventCreatedInfo = (
     };
   }
 
-  if (isOasisOccupationTroopMovementEvent(event)) {
-    const villageName = playerVillagesMap.get(event.villageId)!;
-    const { x, y } = getTileCoordinates(event.targetTileId, mapSize);
+  if (isTroopMovementEvent(event) && isOffensiveTroopMovementType(event.type)) {
+    const villageName = playerVillagesMap.get(event.villageId);
 
-    return {
-      toastTitle: t(
-        'Troops sent to occupy oasis at coordinates ({{x}}|{{y}}) from {{villageName}}',
-        {
-          villageName,
-          x,
-          y,
-        },
-      ),
-    };
+    if (!villageName) {
+      return;
+    }
+
+    const { x, y } = getTileCoordinates(event.targetTileId, mapSize);
+    const route = { villageName, x, y };
+
+    switch (event.type) {
+      case 'troopMovementRaid':
+        return {
+          toastTitle: t(
+            'Raid sent from {{villageName}} to ({{x}}|{{y}})',
+            route,
+          ),
+        };
+      case 'troopMovementScouting':
+        return {
+          toastTitle: t(
+            'Scouts sent from {{villageName}} to ({{x}}|{{y}})',
+            route,
+          ),
+        };
+      case 'troopMovementAnimalCapture':
+        return {
+          toastTitle: t(
+            'Hero sent from {{villageName}} to capture animals at ({{x}}|{{y}})',
+            route,
+          ),
+        };
+      case 'troopMovementOasisOccupation':
+        return {
+          toastTitle: t(
+            'Troops sent to occupy oasis at coordinates ({{x}}|{{y}}) from {{villageName}}',
+            route,
+          ),
+        };
+    }
   }
 
   if (isGatherersHutGatheringTripEvent(event)) {
