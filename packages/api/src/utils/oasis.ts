@@ -4,6 +4,7 @@ import { oasisReinforcementToReturnSchema } from '../http/controllers/schemas/oa
 import type { CreateEvents } from '../http/events/resolver';
 import { deletePlayerFarmListTileQuery } from '../queries/farm-list-queries';
 import {
+  abandonOasisQuery,
   deleteOasisEffectsByTileIdQuery,
   incrementEligibleOasisClearCountQuery,
   insertOasisEffectsForVillageQuery,
@@ -147,4 +148,48 @@ export const scheduleOasisRepopulationIfEligible = (
     oasisTileId,
     startsAt,
   });
+};
+
+export const releaseOasis = (
+  createEvents: CreateEvents,
+  db: DbFacade,
+  villageId: number,
+  tileId: number,
+  oasisTileId: number,
+  now: number,
+) => {
+  updateResourceSiteResourcesAt(db, tileId, now);
+
+  returnOasisReinforcements(createEvents, db, oasisTileId, villageId, now);
+
+  db.exec({
+    sql: deleteOasisEffectsByTileIdQuery,
+    bind: {
+      $tile_id: tileId,
+      $source_specifier: oasisTileId,
+    },
+  });
+
+  db.exec({
+    sql: abandonOasisQuery,
+    bind: {
+      $oasis_tile_id: oasisTileId,
+      $village_id: villageId,
+    },
+  });
+
+  const abandonedRows = db.selectValue({
+    sql: 'SELECT changes()',
+    schema: numberSchema,
+  });
+
+  if (abandonedRows) {
+    scheduleOasisRepopulationIfEligible(
+      createEvents,
+      db,
+      oasisTileId,
+      now,
+      'abandonment',
+    );
+  }
 };

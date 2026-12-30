@@ -29,6 +29,7 @@ import { effectIdSchema } from '@pillage-first/types/models/effect';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { insertEventFixture } from '../../../testing/event-resolver-helpers';
 import { insertEvents } from '../../../utils/insert-events';
+import { applyOasisOccupation } from '../../../utils/oasis';
 import { moveStationedTroops } from '../../../utils/reinforcements';
 import { addTroops } from '../../../utils/troops';
 import {
@@ -187,6 +188,84 @@ describe('village-controllers', () => {
 
       expect(queues(target.id)).toEqual({ active: 0, scheduled: 0 });
       expect(queues(home.id)).toEqual({ active: 3, scheduled: 1 });
+    });
+
+    test('releases owned oases and returns only visiting troops to their home', async () => {
+      using database = await prepareTestDatabase();
+      const home = getTestVillage(database);
+      const target = createTestVillage(database, 'Second village', {
+        resourceSite: { updatedAt: Date.now() },
+      });
+      const [first, second, kept] = database.selectValues({
+        sql: 'SELECT tile_id FROM oasis WHERE village_id IS NULL AND bonus > 0 LIMIT 3',
+        schema: z.number(),
+      });
+
+      for (const tile of [first, second, kept]) {
+        const owner = tile === kept ? home : target;
+        database.exec({
+          sql: 'DELETE FROM troops WHERE tile_id = $tile',
+          bind: { $tile: tile },
+        });
+        applyOasisOccupation(database, owner.id, tile, Date.now(), {
+          playerId: PLAYER_ID,
+          originTileId: owner.tileId,
+          ownerTileId: null,
+        });
+      }
+
+      addTroops(database, first, target.tileId, { LEGIONNAIRE: 2 });
+      addTroops(database, first, home.tileId, { PRAETORIAN: 3 });
+      const upkeep = getTroopWheatProductionEffectValue(database, home.id);
+
+      abandonVillage(database, request(target.id));
+
+      const bind = { $first: first, $second: second, $kept: kept };
+      expect(
+        database.selectValues({
+          sql: 'SELECT tile_id FROM oasis WHERE tile_id IN ($first, $second, $kept) AND village_id IS NOT NULL',
+          bind,
+          schema: z.number(),
+        }),
+      ).toEqual([kept]);
+      expect(
+        database.selectValues({
+          sql: `
+            SELECT DISTINCT source_specifier FROM effects
+            WHERE source_id = (SELECT id FROM effect_source_ids WHERE source = 'oasis')
+              AND source_specifier IN ($first, $second, $kept)
+              AND tile_id IN ($home, $target)
+          `,
+          bind: { ...bind, $home: home.tileId, $target: target.tileId },
+          schema: z.number(),
+        }),
+      ).toEqual([kept]);
+      expect(
+        database.selectValues({
+          sql: `
+            SELECT meta ->> '$.oasisTileId' FROM events
+            WHERE type = 'oasisRepopulation' AND meta ->> '$.oasisTileId' IN ($first, $second, $kept)
+          `,
+          bind,
+          schema: z.number(),
+        }),
+      ).toEqual(expect.arrayContaining([first, second]));
+      expect(
+        database.selectValue({
+          sql: 'SELECT COUNT(*) FROM troops WHERE tile_id = $first',
+          bind: { $first: first },
+          schema: z.number(),
+        }),
+      ).toBe(0);
+      expect(getReturnEvent(database)).toMatchObject({
+        villageId: home.id,
+        originTileId: first,
+        targetTileId: home.tileId,
+        troops: { PRAETORIAN: 3 },
+      });
+      expect(getTroopWheatProductionEffectValue(database, home.id)).toBe(
+        upkeep,
+      );
     });
 
     test('removes all bookmarks only from the abandoned village', async () => {

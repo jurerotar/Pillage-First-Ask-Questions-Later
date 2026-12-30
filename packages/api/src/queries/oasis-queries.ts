@@ -108,16 +108,6 @@ export const insertNpcOasisProductionBonusesQuery = `
   ${selectNpcOasisProductionBonusesQuery}
 `;
 
-export const deleteOasisEffectsQuery = `
-  DELETE
-  FROM
-    effects
-  WHERE
-    source_id = 3 /* oasis */
-    AND tile_id = (SELECT tile_id FROM villages WHERE id = $village_id)
-    AND source_specifier = $source_specifier;
-`;
-
 export const deleteOasisEffectsByTileIdQuery = `
   DELETE
   FROM

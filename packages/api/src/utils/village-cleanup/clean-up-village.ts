@@ -11,6 +11,7 @@ import { unitIdSchema } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { createEvents } from '../create-event';
 import { onHeroDeath } from '../hero';
+import { releaseOasis } from '../oasis';
 import {
   moveTroopWheatConsumption,
   removeTroopWheatConsumption,
@@ -224,6 +225,23 @@ export const handleHero = (
       `,
       bind: { $player: playerId, $village: villageId },
     });
+  }
+};
+
+export const releaseVillageOases = (
+  database: DbFacade,
+  villageId: number,
+  timestamp: number,
+) => {
+  const oases = database.selectValues({
+    sql: 'SELECT tile_id FROM oasis WHERE village_id = $village_id',
+    bind: { $village_id: villageId },
+    schema: tileIdSchema,
+  });
+  const tileId = getVillageTileId(database, villageId);
+
+  for (const oasis of oases) {
+    releaseOasis(createEvents, database, villageId, tileId, oasis, timestamp);
   }
 };
 
@@ -455,6 +473,7 @@ export const cleanUpVillage = (
   handleHero(database, villageId, timestamp);
   cancelTroopMovements(database, villageId, timestamp);
   deleteStationedTroops(database, villageId, timestamp);
+  releaseVillageOases(database, villageId, timestamp);
   deleteTrappedTroops(database, villageId, timestamp);
   markIncomingTroopsForReturn(database, villageId);
   returnVillageReinforcements(database, villageId, timestamp);
