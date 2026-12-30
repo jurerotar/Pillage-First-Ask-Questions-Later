@@ -3,7 +3,7 @@ import { reputationLevels } from '@pillage-first/game-assets/reputation';
 import { factionSchema } from '@pillage-first/types/models/faction';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
-import { batchInsert } from '../utils/batch-insert';
+import { batchInsert } from './utils/batch-insert';
 
 export const factionReputationSeeder = (
   database: DbFacade,

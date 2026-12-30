@@ -21,7 +21,7 @@ import {
   insertEffectQuery,
   selectWheatProductionEffectIdQuery,
 } from '../../../../queries/effect-queries';
-import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import { getCreationRules } from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import {
   addPlayerCulturePoints,

@@ -12,7 +12,7 @@ import {
 import { TRIBES, type Tribe } from '@pillage-first/types/models/tribe';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
-import { batchInsert } from '../utils/batch-insert';
+import { batchInsert } from './utils/batch-insert';
 
 type BuildingDataRow = [
   buildingId: string,

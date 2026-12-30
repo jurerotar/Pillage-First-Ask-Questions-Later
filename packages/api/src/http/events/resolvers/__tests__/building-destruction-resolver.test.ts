@@ -11,7 +11,7 @@ import {
   createBuildingLevelChangeEventMock,
 } from '@pillage-first/mocks/event';
 import type { Building } from '@pillage-first/types/models/building';
-import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import { getCreationRules } from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { insertEvents } from '../../../../utils/insert-events';
 import { buildingDestructionResolver } from '../building-destruction-resolver';

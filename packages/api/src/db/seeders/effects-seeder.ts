@@ -18,7 +18,7 @@ import { isVillageEffect } from '@pillage-first/utils/guards/effect';
 import { getEffectIds } from '../../cache/effect-id-cache';
 import { selectNpcOasisProductionBonusesQuery } from '../../queries/oasis-queries';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
-import { batchInsert } from '../utils/batch-insert';
+import { batchInsert } from './utils/batch-insert';
 
 const heroEffectsFactory = (server: Server, tileId: number): HeroEffect[] => {
   const { tribe } = server.playerConfiguration;

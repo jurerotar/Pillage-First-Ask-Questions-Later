@@ -24,7 +24,7 @@ import {
   getCreationRules,
   getDatabaseChangeCount,
   insertEventsWithSideEffects,
-} from '../../../../utils/__tests__/event-resolver-helpers';
+} from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { insertReport } from '../../../../utils/report';
 import { getVillageTileId } from '../../../../utils/village';

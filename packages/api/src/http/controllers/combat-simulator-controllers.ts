@@ -3,7 +3,7 @@ import {
   combatDtoSchema,
   combatRequestDtoSchema,
 } from '@pillage-first/types/dtos/combat';
-import { resolveCombat } from '../../combat-engine';
+import { resolveCombat } from '../../utils/combat-engine';
 import { createController } from '../controller';
 
 export const simulateCombat = createController('/combat-simulator', 'query', {

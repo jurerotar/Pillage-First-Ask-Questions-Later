@@ -5,8 +5,8 @@ import {
 } from '@pillage-first/types/models/resource';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
-import { batchInsert } from '../utils/batch-insert';
-import type { GeneratedOasisBonus } from '../utils/oasis-bonus-generator';
+import { batchInsert } from './utils/batch-insert';
+import type { GeneratedOasisBonus } from './utils/generate-oasis-bonuses';
 
 export const oasisSeeder = (
   database: DbFacade,

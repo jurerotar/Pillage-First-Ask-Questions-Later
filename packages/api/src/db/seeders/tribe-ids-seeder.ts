@@ -4,7 +4,7 @@ import {
   playableTribeSchema,
 } from '@pillage-first/types/models/tribe';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { batchInsert } from '../utils/batch-insert';
+import { batchInsert } from './utils/batch-insert';
 
 export const tribeIdsSeeder = (database: DbFacade): void => {
   const tribes = [

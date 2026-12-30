@@ -14,8 +14,8 @@ import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
 import { getOasisBaselineTroops } from '../../utils/oasis-animals';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
-import { batchInsert } from '../utils/batch-insert';
-import { getVillageSize } from '../utils/village-size';
+import { batchInsert } from './utils/batch-insert';
+import { getVillageSize } from './utils/get-village-size';
 
 // Each number array determines [min, max] of units.
 // - Scouts are introduced from sm and up.

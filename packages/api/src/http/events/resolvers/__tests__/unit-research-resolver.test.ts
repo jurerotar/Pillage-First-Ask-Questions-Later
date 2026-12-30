@@ -13,7 +13,7 @@ import {
 import { type Unit, unitIdSchema } from '@pillage-first/types/models/unit';
 import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
 import { selectVillageResearchedUnitsQuery } from '../../../../queries/unit-queries';
-import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import { getCreationRules } from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { insertEvents } from '../../../../utils/insert-events';
 import { unitResearchResolver } from '../unit-research-resolver';

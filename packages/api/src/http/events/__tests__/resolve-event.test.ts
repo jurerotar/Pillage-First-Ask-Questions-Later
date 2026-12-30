@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prepareTestDatabase } from '@pillage-first/api/testing';
 import { createTrapperCageProductionEventMock } from '@pillage-first/mocks/event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
+import { insertEventFixture } from '../../../testing/event-resolver-helpers';
 import { createFollowUpEvents } from '../../../utils/create-event';
 import { resolveEvent } from '../resolve-event';
 import { trapperCageProductionResolver } from '../resolvers/trapper-cage-production-resolver';

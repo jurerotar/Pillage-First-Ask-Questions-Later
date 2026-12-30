@@ -10,7 +10,7 @@ import {
 } from '@pillage-first/game-assets/utils/hunters-lodge';
 import { createAnimalCageProductionEventMock } from '@pillage-first/mocks/event';
 import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
-import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import { getCreationRules } from '../../../../testing/event-resolver-helpers';
 
 describe('creation validation', () => {
   test("rejects animal cage production without a Hunter's Lodge", async () => {

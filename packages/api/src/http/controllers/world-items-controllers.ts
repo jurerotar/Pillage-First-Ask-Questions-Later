@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { mapTileWorldItemDtoSchema } from '@pillage-first/types/dtos/map';
-import { selectArtifactsAroundVillageQuery } from '../../queries/world-item-queries';
+import { selectArtifactsAroundVillageQuery } from '../../queries/world-items-queries';
 import { createController } from '../controller';
 import { mapArtifactRowToDto } from './mappers/world-items-mapper';
 import { getArtifactsAroundVillageRowSchema } from './schemas/world-items-schemas';

@@ -29,7 +29,7 @@ import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
+import { insertEventFixture } from '../../../testing/event-resolver-helpers';
 import { insertEvents } from '../../../utils/insert-events';
 import { resolveEvent } from '../../events/resolve-event';
 import { createNewEvents } from '../event-controllers';

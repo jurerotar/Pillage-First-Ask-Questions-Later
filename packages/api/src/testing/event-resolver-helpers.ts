@@ -4,8 +4,8 @@ import type {
   GameEventType,
 } from '@pillage-first/types/models/game-event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { getEventResolver } from '../../http/events/resolver-registry';
-import { insertEvents } from '../insert-events';
+import { getEventResolver } from '../http/events/resolver-registry';
+import { insertEvents } from '../utils/insert-events';
 
 export const getCreationRules = (
   database: DbFacade,

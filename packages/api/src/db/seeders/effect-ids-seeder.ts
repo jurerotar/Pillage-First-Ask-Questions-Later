@@ -1,6 +1,6 @@
 import { effectIdSchema } from '@pillage-first/types/models/effect';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { batchInsert } from '../utils/batch-insert';
+import { batchInsert } from './utils/batch-insert';
 
 export const effectIdsSeeder = (database: DbFacade): void => {
   const effectIds = [

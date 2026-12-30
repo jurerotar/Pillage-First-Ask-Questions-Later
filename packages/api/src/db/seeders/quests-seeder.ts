@@ -8,7 +8,7 @@ import type { QuestId } from '@pillage-first/types/models/quest';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { batchInsert } from '../utils/batch-insert';
+import { batchInsert } from './utils/batch-insert';
 
 export const questsSeeder = (database: DbFacade, playerId: number): void => {
   const playerStartingVillageId = database.selectValue({

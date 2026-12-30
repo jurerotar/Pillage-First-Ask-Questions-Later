@@ -1,17 +1,17 @@
 import { z } from 'zod';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
-import { resolveCombatWithDefence } from '../../../combat-engine';
 import {
   selectMovementTargetExistsQuery,
   selectRaidTargetQuery,
 } from '../../../queries/troop-movement-queries';
+import { resolveCombatWithDefence } from '../../../utils/combat-engine';
 import {
   applyCombatOutcome,
   getCombatContext,
   getLossOutcome,
   stealResourcesFromTarget,
-} from '../../../utils/combat';
+} from '../../../utils/combat-state';
 import { getVillageEffects } from '../../../utils/effects';
 import { scheduleOasisRepopulationIfEligible } from '../../../utils/oasis';
 import { insertBattleReports } from '../../../utils/report';

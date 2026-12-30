@@ -1,8 +1,8 @@
 import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { troopEntries } from '@pillage-first/types/models/troop';
-import { resolveScouting } from '../../../combat-engine';
-import { getCombatParticipants } from '../../../utils/combat';
+import { resolveScouting } from '../../../utils/combat-engine';
+import { getCombatParticipants } from '../../../utils/combat-state';
 import { removeTroopWheatConsumption } from '../../../utils/reinforcements';
 import {
   getScoutingTarget,

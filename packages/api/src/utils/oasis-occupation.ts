@@ -3,12 +3,16 @@ import { calculateOasisLoyaltyReduction } from '@pillage-first/game-assets/utils
 import type { CombatResult } from '@pillage-first/types/models/combat';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { resolveCombatWithDefence } from '../combat-engine';
 import {
   selectOasisOccupationSlotsQuery,
   selectOasisOccupationTargetQuery,
 } from '../queries/troop-movement-queries';
-import { applyCombatOutcome, getCombatContext, getLossOutcome } from './combat';
+import { resolveCombatWithDefence } from './combat-engine';
+import {
+  applyCombatOutcome,
+  getCombatContext,
+  getLossOutcome,
+} from './combat-state';
 import { adjustLoyalty } from './loyalty';
 import { applyOasisOccupation } from './oasis';
 import { insertBattleReports } from './report';

@@ -13,8 +13,8 @@ import {
   seededRandomIntFromInterval,
   seededShuffle,
 } from '@pillage-first/utils/random';
-import { batchInsert } from '../utils/batch-insert';
-import { getVillageSize } from '../utils/village-size';
+import { batchInsert } from './utils/batch-insert';
+import { getVillageSize } from './utils/get-village-size';
 
 const rowSchema = z.strictObject({
   tile_id: villageSchema.shape.tileId,

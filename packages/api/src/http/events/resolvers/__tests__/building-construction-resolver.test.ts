@@ -13,8 +13,8 @@ import {
 } from '@pillage-first/mocks/event';
 import type { Building } from '@pillage-first/types/models/building';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
-import { captureWorkerNotifications } from '../../../../utils/__tests__/worker-notifications';
+import { captureWorkerNotifications } from '../../../../testing/capture-worker-notifications';
+import { getCreationRules } from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import {
   getHeroIdByPlayerId,

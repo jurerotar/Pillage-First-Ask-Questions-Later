@@ -18,6 +18,7 @@ import { resourcesSchema } from '@pillage-first/types/models/resource';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { setDeveloperSetting } from '../../cache/developer-settings-cache';
 import { createSchedulerDataSource } from '../../http/events/scheduler/scheduler-data-source';
+import { captureWorkerNotifications } from '../../testing/capture-worker-notifications';
 import { createBuildingPlaceholder } from '../buildings';
 import { createEvents } from '../create-event';
 import { insertEvents } from '../insert-events';
@@ -27,7 +28,6 @@ import {
   selectScheduledBuildingUpgrades,
 } from '../scheduled-building-upgrades';
 import { getVillageTileId } from '../village';
-import { captureWorkerNotifications } from './worker-notifications';
 
 const expectAtMostOneActiveConstructionPerLane = (
   database: DbFacade,

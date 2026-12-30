@@ -4,7 +4,7 @@ import { mapFiltersDtoSchema } from '@pillage-first/types/dtos/map-filters';
 import {
   createUpdateMapFilterQuery,
   selectMapFiltersQuery,
-} from '../../queries/map-filter-queries';
+} from '../../queries/map-filters-queries';
 import { createController } from '../controller';
 import { mapMapFiltersRowToDto } from './mappers/map-filters-mapper';
 import { getMapFiltersRowSchema } from './schemas/map-filters-schemas';

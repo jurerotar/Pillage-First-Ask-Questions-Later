@@ -4,7 +4,7 @@ import { villageSchema } from '@pillage-first/types/models/village';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { selectMovementTargetExistsQuery } from '../../../queries/troop-movement-queries';
 import { selectPlayerVillageIdByTileIdQuery } from '../../../queries/village-queries';
-import { stealResourcesFromTarget } from '../../../utils/combat';
+import { stealResourcesFromTarget } from '../../../utils/combat-state';
 import { getVillageEffects } from '../../../utils/effects';
 import { scheduleOasisRepopulationIfEligible } from '../../../utils/oasis';
 import {

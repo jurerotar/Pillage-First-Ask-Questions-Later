@@ -18,7 +18,7 @@ import {
   getCreationRules,
   getDatabaseChangeCount,
   insertEventsWithSideEffects,
-} from '../../../../utils/__tests__/event-resolver-helpers';
+} from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { insertEvents } from '../../../../utils/insert-events';
 import { calculateResourceSiteResourcesAt } from '../../../../utils/resource-site';

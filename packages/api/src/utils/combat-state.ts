@@ -16,7 +16,6 @@ import {
   distributeLoot,
   getSurvivorsAndCasualties,
 } from '@pillage-first/utils/game/combat';
-import type { resolveCombatWithDefence } from '../combat-engine';
 import {
   deleteEliminatedDefendersQuery,
   selectCombatDefensesQuery,
@@ -24,6 +23,7 @@ import {
   selectCombatParticipantsQuery,
   updateSurvivingDefendersQuery,
 } from '../queries/troop-movement-queries';
+import type { resolveCombatWithDefence } from './combat-engine';
 import {
   applyHeroBattleOutcome,
   type BattleHeroState,

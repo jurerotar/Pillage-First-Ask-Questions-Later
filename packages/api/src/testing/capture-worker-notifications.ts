@@ -3,7 +3,7 @@ import {
   areWorkerNotificationsEnabled,
   setNotificationPort,
   setShouldPostNotifications,
-} from '../../worker/notification-port';
+} from '../worker/notification-port';
 
 export const captureWorkerNotifications = (enabled = true) => {
   const { port1, port2 } = new MessageChannel();

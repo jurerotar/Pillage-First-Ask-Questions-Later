@@ -16,8 +16,8 @@ import {
   seededRandomIntFromInterval,
 } from '@pillage-first/utils/random';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
-import { batchInsert } from '../utils/batch-insert';
-import { getVillageSize } from '../utils/village-size';
+import { batchInsert } from './utils/batch-insert';
+import { getVillageSize } from './utils/get-village-size';
 
 type OccupiableField = {
   id: number;

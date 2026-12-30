@@ -6,8 +6,8 @@ import {
 } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
-import { batchInsert } from '../utils/batch-insert';
-import { getVillageSize } from '../utils/village-size';
+import { batchInsert } from './utils/batch-insert';
+import { getVillageSize } from './utils/get-village-size';
 
 const VillageSelectResultRowSchema = z.strictObject({
   id: numberSchema,

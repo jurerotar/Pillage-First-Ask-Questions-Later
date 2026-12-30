@@ -20,7 +20,7 @@ import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { setDeveloperSetting } from '../../../cache/developer-settings-cache';
 import { selectEventByIdQuery } from '../../../queries/event-queries';
 import { updateResourceSiteResourcesByTileIdToValuesQuery } from '../../../queries/resource-site-queries';
-import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
+import { insertEventFixture } from '../../../testing/event-resolver-helpers';
 import { insertEvents } from '../../../utils/insert-events';
 import { insertScheduledBuildingUpgrade } from '../../../utils/scheduled-building-upgrades';
 import {

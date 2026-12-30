@@ -6,7 +6,7 @@ import {
 } from '@pillage-first/api/testing';
 import { createTroopMovementReturnEventMock } from '@pillage-first/mocks/event';
 import { insertEffectByEffectNameQuery } from '../../../../queries/effect-queries';
-import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import { getCreationRules } from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { getTileIdByCoordinates } from './troop-movement-helpers';
 

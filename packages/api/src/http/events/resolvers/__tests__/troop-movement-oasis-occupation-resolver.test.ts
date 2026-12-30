@@ -11,7 +11,7 @@ import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { createTroopMovementOasisOccupationEventMock } from '@pillage-first/mocks/event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import { getCreationRules } from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { adjustLoyalty, getLoyalty } from '../../../../utils/loyalty';
 import { resolveEvent } from '../../resolve-event';

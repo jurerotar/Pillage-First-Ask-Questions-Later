@@ -17,7 +17,7 @@ import { villageSchema } from '@pillage-first/types/models/village';
 import {
   getCreationRules,
   insertEventsWithSideEffects,
-} from '../../../../utils/__tests__/event-resolver-helpers';
+} from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { getVillageTileId } from '../../../../utils/village';
 import { attackMovementResolver } from '../troop-movement-attack-resolver';

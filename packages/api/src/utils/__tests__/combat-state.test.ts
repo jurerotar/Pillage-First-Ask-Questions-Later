@@ -11,9 +11,9 @@ import {
   createTroopMovementRaidEventMock,
 } from '@pillage-first/mocks/event';
 import { combatInputSchema } from '@pillage-first/types/models/combat';
-import { resolveCombat } from '../../combat-engine';
 import { setTestBuildingLevel } from '../../db/testing';
-import { getCombatContext, getCombatParticipants } from '../combat';
+import { resolveCombat } from '../combat-engine';
+import { getCombatContext, getCombatParticipants } from '../combat-state';
 import { getVillageTileId } from '../village';
 
 test('builds an attack with smithy levels, defenses and separate reinforcements', async () => {

@@ -7,8 +7,8 @@ import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { buildingIdRowSchema } from '../../utils/zod/building-schemas';
-import { batchInsert } from '../utils/batch-insert';
-import { getVillageSize } from '../utils/village-size';
+import { batchInsert } from './utils/batch-insert';
+import { getVillageSize } from './utils/get-village-size';
 
 type TemplateField = [fieldId: number, buildingId: number, level: number];
 type TemplateFieldInsertRow = [
