@@ -20,7 +20,7 @@ import { createTroopFormTargetFromTileId } from '../utils/troop-form';
 import { useTroopMovementForm } from './use-troop-movement-form';
 
 type UseAttackRaidTroopFormOptions = {
-  type?: BattleType;
+  type: BattleType;
   targetTileId?: Tile['id'];
   onSuccess?: () => void;
 };
@@ -31,10 +31,10 @@ export const disabledAttackRaidUnitTiers = [
 ] as const satisfies UnitSelection['tier'][];
 
 export const useAttackRaidTroopForm = ({
-  type = 'troopMovementAttack',
+  type,
   targetTileId,
   onSuccess,
-}: UseAttackRaidTroopFormOptions = {}) => {
+}: UseAttackRaidTroopFormOptions) => {
   const tribe = useTribe();
   const { mapSize } = useServer();
   const { map } = useMap();

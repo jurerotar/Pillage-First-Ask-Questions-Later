@@ -16,7 +16,7 @@ export const AttackRaidForm = () => {
   return (
     <Section>
       <SectionContent>
-        <Text as="h2">{t('Attack or raid')}</Text>
+        <Text as="h2">{t('Raid')}</Text>
       </SectionContent>
       <SectionContent>
         <AttackRaidFormContent
