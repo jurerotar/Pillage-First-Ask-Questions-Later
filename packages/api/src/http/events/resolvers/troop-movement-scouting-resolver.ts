@@ -23,7 +23,11 @@ export const scoutingMovementResolver =
   defineEventResolver<'troopMovementScouting'>(
     (database, event) => ({
       validate: () => {
-        const { troops, targetTileId } = event;
+        const { troops, originTileId, targetTileId } = event;
+
+        if (originTileId === targetTileId) {
+          return ['A village cannot scout itself'];
+        }
 
         const units = troopEntries(troops);
 

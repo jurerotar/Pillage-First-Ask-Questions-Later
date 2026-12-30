@@ -11,10 +11,11 @@ import {
   FormLabel,
 } from 'app/components/ui/form';
 import { RadioGroup, RadioGroupItem } from 'app/components/ui/radio-group';
-import type {
-  AttackRaidConfirmationOption,
-  AttackRaidFormValues,
-  BattleType,
+import {
+  type AttackRaidConfirmationOption,
+  type AttackRaidFormValues,
+  type BattleType,
+  defaultScoutingTarget,
 } from '../utils/attack-raid-form';
 import { CatapultTargetSelect } from './catapult-target-select';
 
@@ -30,6 +31,8 @@ const ScoutingTargetSelector = () => {
   return (
     <FormField
       name="scoutingTarget"
+      defaultValue={defaultScoutingTarget}
+      shouldUnregister
       render={({ field }) => (
         <FormItem>
           <FormControl>

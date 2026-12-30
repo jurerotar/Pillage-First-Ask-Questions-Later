@@ -157,6 +157,38 @@ describe('troop-movement-controllers', () => {
     ).toBe(0);
   });
 
+  test('rejects scouting the sending village in preview and event creation', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id, tileId } = getTestVillage(database);
+    setTestIdleTroops(database, 'ROMAN_SCOUT', 1, tileId);
+
+    const body = {
+      type: 'troopMovementScouting',
+      scoutingTarget: 'resources',
+      originTileId: tileId,
+      targetTileId: tileId,
+      troops: { ROMAN_SCOUT: 1 },
+    } as const;
+
+    const error = 'A village cannot scout itself';
+    const preview = validateTroopMovement(
+      database,
+      createControllerArgs<'/troop-movements/validate', 'post'>({ body }),
+    );
+
+    expect(preview.errors).toEqual([error]);
+
+    expect(() =>
+      createNewEvents(
+        database,
+        createControllerArgs<'/events', 'post'>({
+          body: { ...body, villageId: id },
+        }),
+      ),
+    ).toThrow(error);
+  });
+
   test('a raid requires a completed Rally Point in the sending village', async () => {
     using database = await prepareTestDatabase();
 

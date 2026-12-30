@@ -76,6 +76,8 @@ export const getConfirmationOption = (
     : null;
 };
 
+export const defaultScoutingTarget = 'defensiveStructures';
+
 export const prepareConfirmation = (
   data: AttackRaidFormValues,
   option: AttackRaidConfirmationOption | null,
@@ -85,7 +87,7 @@ export const prepareConfirmation = (
       units: data.units,
       target: data.target,
       type: 'troopMovementScouting',
-      scoutingTarget: 'defensiveStructures',
+      scoutingTarget: defaultScoutingTarget,
     };
   }
 
