@@ -6,9 +6,9 @@ CREATE TABLE building_fields
   -- Reserved village building fields:
   -- -- Rally point - 39
   -- -- Wall - 40
-  field_id INTEGER NOT NULL,
+  field_id INTEGER NOT NULL CHECK (field_id BETWEEN 1 AND 40),
   building_id INTEGER NOT NULL,
-  level INTEGER NOT NULL DEFAULT 0,
+  level INTEGER NOT NULL DEFAULT 0 CHECK (level >= 0),
 
   PRIMARY KEY (village_id, field_id),
 
