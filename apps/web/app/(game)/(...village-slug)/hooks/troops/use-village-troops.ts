@@ -89,7 +89,7 @@ export const useVillageTroops = () => {
     );
   }, [villageTroops, currentVillage]);
 
-  const { mutate: sendTroops } = useMutation({
+  const { mutate: sendTroops, isPending: isSendingTroops } = useMutation({
     mutationFn: async ({
       villageId,
       originTileId,
@@ -213,6 +213,7 @@ export const useVillageTroops = () => {
     villageTroops,
     sentReinforcements,
     sendTroops,
+    isSendingTroops,
     relocateReinforcements,
     returnReinforcements,
     relocateSentReinforcements,

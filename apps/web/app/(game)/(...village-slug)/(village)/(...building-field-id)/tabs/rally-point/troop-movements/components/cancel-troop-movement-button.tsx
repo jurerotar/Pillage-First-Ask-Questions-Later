@@ -17,8 +17,8 @@ export const CancelTroopMovementButton = ({
     movement.startsAt,
     Math.min(movement.startsAt + 60_000, movement.resolvesAt),
   );
-  const { mutate: cancelTroopMovement, isPending: isCancelling } =
-    useCancelTroopMovement();
+
+  const { cancelTroopMovement, isCancelling } = useCancelTroopMovement();
 
   if (!canCancel) {
     return null;

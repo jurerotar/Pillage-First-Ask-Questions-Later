@@ -37,7 +37,11 @@ const raidTargetSchema = combatDefensesSchema.extend({
 export const raidMovementResolver = defineEventResolver<'troopMovementRaid'>(
   (database, event) => ({
     validate: () => {
-      const { targetTileId } = event;
+      const { originTileId, targetTileId } = event;
+
+      if (originTileId === targetTileId) {
+        return ['A village cannot raid itself'];
+      }
 
       const tileExists = database.selectValue({
         sql: selectMovementTargetExistsQuery,

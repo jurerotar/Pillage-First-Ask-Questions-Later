@@ -120,6 +120,43 @@ describe('troop-movement-controllers', () => {
     expect(result.errors).toContain('Target must be a village or an oasis');
   });
 
+  test('rejects self-raids in both preview and event creation', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id, tileId } = getTestVillage(database);
+
+    const body = {
+      type: 'troopMovementRaid' as const,
+      originTileId: tileId,
+      targetTileId: tileId,
+      troops: { HERO: 1 },
+    };
+
+    const error = 'A village cannot raid itself';
+    const preview = validateTroopMovement(
+      database,
+      createControllerArgs<'/troop-movements/validate', 'post'>({ body }),
+    );
+
+    expect(preview.errors).toEqual([error]);
+
+    expect(() =>
+      createNewEvents(
+        database,
+        createControllerArgs<'/events', 'post'>({
+          body: { ...body, villageId: id },
+        }),
+      ),
+    ).toThrow(error);
+
+    expect(
+      database.selectValue({
+        sql: "SELECT COUNT(*) FROM events WHERE type = 'troopMovementRaid'",
+        schema: z.number(),
+      }),
+    ).toBe(0);
+  });
+
   test('a raid requires a completed Rally Point in the sending village', async () => {
     using database = await prepareTestDatabase();
 

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { FieldValues } from 'react-hook-form';
 import type { z } from 'zod';
 import {
@@ -28,7 +29,7 @@ export const useTroopMovementForm = <
   canConfirm,
   onSuccess,
 }: UseTroopMovementFormOptions<T>) => {
-  const { sendTroops } = useVillageTroops();
+  const { sendTroops, isSendingTroops } = useVillageTroops();
   const { form, getBaseEventArgs, resetForm, validateTroopMovementAsync } =
     useTroopForm(schema, formOptions);
 
@@ -38,6 +39,8 @@ export const useTroopMovementForm = <
     closeModal: closeConfirmationStep,
     data: confirmation,
   } = useDialog<{ original: T; validatedType: TroopMission['type'] }>();
+
+  const confirming = useRef(false);
 
   const dismissConfirmation = () => {
     if (confirmation && prepareConfirmation) {
@@ -62,47 +65,68 @@ export const useTroopMovementForm = <
       form.reset(prepared, { keepDefaultValues: true });
     }
 
+    confirming.current = false;
+
     openConfirmationStep({ original, validatedType: mission.type });
   };
 
-  const onConfirm = form.handleSubmit(async (latestFormData) => {
-    if (!confirmation) {
+  const onConfirm = async () => {
+    if (!confirmation || confirming.current) {
       return;
     }
 
-    if (canConfirm && !canConfirm(latestFormData)) {
-      return;
+    // Lock before form validation yields, until failure or a new confirmation.
+    confirming.current = true;
+
+    let dispatched = false;
+
+    try {
+      await form.handleSubmit(async (latestFormData) => {
+        if (canConfirm && !canConfirm(latestFormData)) {
+          return;
+        }
+
+        const mission = getMission(latestFormData);
+
+        if (
+          mission.type !== confirmation.validatedType &&
+          !(await validateTroopMovementAsync(latestFormData, mission))
+        ) {
+          dismissConfirmation();
+          return;
+        }
+
+        sendTroops(
+          {
+            ...mission,
+            ...getBaseEventArgs(latestFormData),
+          },
+          {
+            onError: () => {
+              confirming.current = false;
+            },
+            onSuccess: () => {
+              resetForm();
+              closeConfirmationStep();
+              onSuccess?.();
+            },
+          },
+        );
+
+        dispatched = true;
+      }, dismissConfirmation)();
+    } finally {
+      if (!dispatched) {
+        confirming.current = false;
+      }
     }
-
-    const mission = getMission(latestFormData);
-
-    if (
-      mission.type !== confirmation.validatedType &&
-      !(await validateTroopMovementAsync(latestFormData, mission))
-    ) {
-      dismissConfirmation();
-      return;
-    }
-
-    sendTroops(
-      {
-        ...mission,
-        ...getBaseEventArgs(latestFormData),
-      },
-      {
-        onSuccess: () => {
-          resetForm();
-          closeConfirmationStep();
-          onSuccess?.();
-        },
-      },
-    );
-  }, dismissConfirmation);
+  };
 
   return {
     form,
     formData: confirmation?.original ?? null,
     isConfirmationStepOpen,
+    isConfirming: form.formState.isSubmitting || isSendingTroops,
     onConfirm,
     onFormSubmit,
     closeConfirmationStep: dismissConfirmation,

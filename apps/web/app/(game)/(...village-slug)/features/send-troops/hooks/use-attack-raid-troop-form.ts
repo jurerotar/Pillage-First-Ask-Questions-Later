@@ -89,21 +89,26 @@ export const useAttackRaidTroopForm = ({
   const targetTribe = formData
     ? map[formData.target.tileId - 1]?.owner?.tribe
     : undefined;
+
   const catapultTargetBuildingIds = useMemo(
     () => getCatapultTargetBuildingIds(rallyPointLevel, targetTribe),
     [rallyPointLevel, targetTribe],
   );
+
   const confirmationOption = formData ? getOption(formData) : null;
   const [eventType, scoutingTarget, catapultTargets] = form.watch([
     'type',
     'scoutingTarget',
     'catapultTargets',
   ]);
-  const isConfirmDisabled = !isConfirmationValid(confirmationOption, {
-    type: eventType,
-    scoutingTarget,
-    catapultTargets,
-  });
+
+  const isConfirmDisabled =
+    troopMovementForm.isConfirming ||
+    !isConfirmationValid(confirmationOption, {
+      type: eventType,
+      scoutingTarget,
+      catapultTargets,
+    });
 
   return {
     ...troopMovementForm,
