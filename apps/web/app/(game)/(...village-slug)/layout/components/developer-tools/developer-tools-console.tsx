@@ -528,6 +528,7 @@ export const DeveloperToolsConsole = ({
                   )}
                 </Text>
                 <Button
+                  className="w-fit"
                   disabled={isRespawningNpcTroops}
                   onClick={() => respawnNpcTroops()}
                 >

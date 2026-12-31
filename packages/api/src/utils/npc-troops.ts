@@ -60,7 +60,7 @@ export const respawnEmptyNpcVillages = (database: DbFacade, server: Server) => {
         AND NOT EXISTS (SELECT 1 FROM troops WHERE tile_id = tiles.id)
         AND NOT EXISTS (
           SELECT 1 FROM events
-          WHERE village_id = villages.id AND type IN ('troopMovementRaid', 'troopMovementReturn')
+          WHERE village_id = villages.id AND type IN ('troopMovementRaid', 'troopMovementScouting', 'troopMovementReturn')
         );
     `,
     bind: { $player_id: PLAYER_ID },

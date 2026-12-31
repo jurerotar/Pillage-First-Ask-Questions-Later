@@ -7,6 +7,7 @@ import {
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { getVillageSize } from '@pillage-first/game-assets/utils/get-village-size';
 import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
+import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import {
   createAnimalCageProductionEventMock,
   createBuildingConstructionEventMock,
@@ -21,7 +22,10 @@ import {
   createUnitResearchEventMock,
 } from '@pillage-first/mocks/event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
-import { getTroopAmount } from '@pillage-first/types/models/troop';
+import {
+  getTroopAmount,
+  troopEntries,
+} from '@pillage-first/types/models/troop';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
@@ -35,6 +39,7 @@ import {
   mapEventRowToTypedEvent,
 } from '../../../utils/zod/event-schemas';
 import { raidMovementResolver } from '../../events/resolvers/troop-movement-raid-resolver';
+import { scoutingMovementResolver } from '../../events/resolvers/troop-movement-scouting-resolver';
 import {
   cancelScheduling,
   resetSchedulerForTesting,
@@ -58,8 +63,9 @@ import { createControllerArgs } from './utils/controller-args';
 describe('developer-tools-controllers', () => {
   const playerId = PLAYER_ID;
 
-  test('an NPC raid sends the selected size’s stationed troops to the player village', async () => {
+  test('NPC scouting counts and sends only idle scouts', async () => {
     using database = await prepareTestDatabase();
+
     const targetTileId = database.selectValue({
       sql: 'SELECT tile_id FROM villages WHERE player_id = $player LIMIT 1',
       bind: { $player: playerId },
@@ -68,7 +74,75 @@ describe('developer-tools-controllers', () => {
 
     const options = getNpcRaidOptions(
       database,
-      createControllerArgs<'/developer/npc/raid-options'>({}),
+      createControllerArgs<'/developer/npc/raid-options'>({
+        query: { mode: 'scout' },
+      }),
+    );
+
+    expect(options.map(({ size }) => size)).not.toContain('xxs');
+
+    const { size, min, max } = options.find((option) => option.size === 'md')!;
+    const { amount } = launchNpcRaid(
+      database,
+      createControllerArgs<'/developer/npc/raid', 'post'>({
+        body: { mode: 'scout', size, targetTileId },
+      }),
+    );
+
+    const event = mapEventRowToTypedEvent(
+      database.selectObject({
+        sql: "SELECT * FROM events WHERE type = 'troopMovementScouting'",
+        schema: baseEventRowSchema,
+      })!,
+    );
+
+    if (event.type !== 'troopMovementScouting') {
+      throw new Error('Expected an incoming scouting mission');
+    }
+
+    expect(event.targetTileId).toBe(targetTileId);
+    expect(event.scoutingTarget).toBe('resources');
+    expect(getTroopAmount(event.troops)).toBe(amount);
+    expect(amount).toBeGreaterThanOrEqual(min);
+    expect(amount).toBeLessThanOrEqual(max);
+
+    for (const [unit] of troopEntries(event.troops)) {
+      expect(getUnitDefinition(unit).tier).toBe('scout');
+    }
+
+    const remaining = database.selectValues({
+      sql: `
+        SELECT u.unit
+        FROM troops t
+        JOIN unit_ids u ON u.id = t.unit_id
+        WHERE t.tile_id = $tile AND t.source_tile_id = $tile
+      `,
+      bind: { $tile: event.originTileId },
+      schema: unitIdSchema,
+    });
+
+    expect(remaining.length).toBeGreaterThan(0);
+    expect(
+      remaining.some((unit) => getUnitDefinition(unit).tier === 'scout'),
+    ).toBe(false);
+
+    scoutingMovementResolver.resolve(database, event, createEvents);
+  });
+
+  test('an NPC raid sends the selected size’s stationed troops to the player village', async () => {
+    using database = await prepareTestDatabase();
+
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE player_id = $player LIMIT 1',
+      bind: { $player: playerId },
+      schema: tileIdSchema,
+    })!;
+
+    const options = getNpcRaidOptions(
+      database,
+      createControllerArgs<'/developer/npc/raid-options'>({
+        query: { mode: 'raid' },
+      }),
     );
 
     expect(options).toHaveLength(9);
@@ -77,7 +151,7 @@ describe('developer-tools-controllers', () => {
     const { amount, x, y } = launchNpcRaid(
       database,
       createControllerArgs<'/developer/npc/raid', 'post'>({
-        body: { size, targetTileId },
+        body: { mode: 'raid', size, targetTileId },
       }),
     );
 

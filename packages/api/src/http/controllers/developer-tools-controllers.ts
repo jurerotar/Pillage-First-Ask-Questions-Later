@@ -15,7 +15,11 @@ import { materializeHeroAdventurePointsAt } from '../../utils/adventures';
 import { addPlayerCulturePoints } from '../../utils/culture-points';
 import { onHeroDeath } from '../../utils/hero';
 import { adjustLoyalty } from '../../utils/loyalty';
-import { getNpcRaidCandidates, sendNpcRaid } from '../../utils/npc-raids';
+import {
+  getNpcRaidCandidates,
+  npcAttackModeSchema,
+  sendNpcRaid,
+} from '../../utils/npc-raids';
 import { respawnEmptyNpcVillages } from '../../utils/npc-troops';
 import {
   addResourceSiteResourcesAt,
@@ -391,7 +395,8 @@ export const respawnNpcTroops = createController(
 export const getNpcRaidOptions = createController(
   '/developer/npc/raid-options',
   {
-    summary: 'Get live NPC raid troop ranges by village size',
+    summary: 'Get live NPC attack troop ranges by village size',
+    requestParams: { query: z.strictObject({ mode: npcAttackModeSchema }) },
     response: z.array(
       z.strictObject({
         size: villageSizeSchema,
@@ -400,8 +405,8 @@ export const getNpcRaidOptions = createController(
       }),
     ),
   },
-)(({ database }) => {
-  const groups = getNpcRaidCandidates(database);
+)(({ database, query: { mode } }) => {
+  const groups = getNpcRaidCandidates(database, mode);
 
   return villageSizeSchema.options.flatMap((size) => {
     const candidates = groups.get(size);
@@ -416,8 +421,9 @@ export const getNpcRaidOptions = createController(
 });
 
 export const launchNpcRaid = createController('/developer/npc/raid', 'post', {
-  summary: 'Send a raid from a random NPC village',
+  summary: 'Send a raid or scouts from a random NPC village',
   requestBody: z.strictObject({
+    mode: npcAttackModeSchema,
     size: villageSizeSchema,
     targetTileId: tileIdSchema,
   }),
@@ -426,14 +432,14 @@ export const launchNpcRaid = createController('/developer/npc/raid', 'post', {
     x: z.number(),
     y: z.number(),
   }),
-})(({ database, body: { size, targetTileId } }) => {
-  const candidates = getNpcRaidCandidates(database).get(size);
+})(({ database, body: { size, targetTileId, mode } }) => {
+  const candidates = getNpcRaidCandidates(database, mode).get(size);
 
   if (!candidates) {
     throw new Error('No NPC villages available for this size');
   }
 
   const source = candidates[Math.floor(Math.random() * candidates.length)];
-  database.transaction((tx) => sendNpcRaid(tx, source, targetTileId));
+  database.transaction((tx) => sendNpcRaid(tx, source, targetTileId, mode));
   return { amount: source.amount, x: source.x, y: source.y };
 });
