@@ -14,6 +14,7 @@ import {
   incrementHeroAdventurePoints,
   killHero,
   levelUpHero,
+  respawnNpcTroops,
   spawnHeroItem,
   updateDeveloperSettings,
   updateVillageResources,
@@ -174,6 +175,7 @@ export const apiRoutes = [
   createRoute(incrementHeroAdventurePoints),
   createRoute(killHero),
   createRoute(adjustVillageLoyalty),
+  createRoute(respawnNpcTroops),
 
   // Auctions
   createRoute(getHeroAuctionBuyListings),

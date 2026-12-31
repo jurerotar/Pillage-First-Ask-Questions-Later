@@ -5,6 +5,7 @@ import {
   setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import {
   createAnimalCageProductionEventMock,
   createBuildingConstructionEventMock,
@@ -19,6 +20,7 @@ import {
   createUnitResearchEventMock,
 } from '@pillage-first/mocks/event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
 import { calculatePlayerCulturePointsProduction } from '../../../utils/culture-points';
@@ -35,6 +37,7 @@ import {
   adjustVillageLoyalty,
   incrementHeroAdventurePoints,
   levelUpHero,
+  respawnNpcTroops,
   spawnHeroItem,
   updateDeveloperSettings,
 } from '../developer-tools-controllers';
@@ -43,6 +46,66 @@ import { createControllerArgs } from './utils/controller-args';
 
 describe('developer-tools-controllers', () => {
   const playerId = PLAYER_ID;
+
+  test('respawns only empty NPC villages and records upkeep once', async () => {
+    using database = await prepareTestDatabase();
+
+    const targets = database.selectValues({
+      sql: 'SELECT tile_id FROM villages WHERE player_id <> $player LIMIT 2',
+      bind: { $player: playerId },
+      schema: tileIdSchema,
+    });
+
+    database.exec({
+      sql: `
+        DELETE FROM troops
+        WHERE tile_id IN (SELECT value FROM json_each($targets))
+           OR tile_id IN (SELECT tile_id FROM villages WHERE player_id = $player)
+      `,
+      bind: { $targets: JSON.stringify(targets), $player: playerId },
+    });
+
+    const respawn = () =>
+      respawnNpcTroops(
+        database,
+        createControllerArgs<'/developer/npc/respawn-troops', 'post'>({}),
+      );
+
+    expect(respawn()).toEqual({ restored: 2 });
+    expect(respawn()).toEqual({ restored: 0 });
+
+    for (const tileId of targets) {
+      const troops = database.selectObjects({
+        sql: `
+          SELECT u.unit AS unitId, t.amount
+          FROM troops t
+          JOIN unit_ids u ON u.id = t.unit_id
+          WHERE t.tile_id = $tile AND t.source_tile_id = $tile
+        `,
+        bind: { $tile: tileId },
+        schema: z.object({
+          unitId: unitIdSchema,
+          amount: z.number().positive(),
+        }),
+      });
+
+      const upkeep = calculateTotalUnitWheatConsumption(troops);
+      expect(upkeep).toBeGreaterThan(0);
+
+      expect(
+        database.selectValues({
+          sql: `
+          SELECT value FROM effects
+          WHERE tile_id = $tile
+            AND source_id = (SELECT id FROM effect_source_ids WHERE source = 'troops')
+            AND effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
+        `,
+          bind: { $tile: tileId },
+          schema: z.number(),
+        }),
+      ).toEqual([upkeep]);
+    }
+  });
 
   test('culture-point adjustments settle accrued points and apply each signed amount', async () => {
     using database = await prepareTestDatabase();

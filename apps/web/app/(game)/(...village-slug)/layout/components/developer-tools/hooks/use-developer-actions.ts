@@ -1,5 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { use } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import type { DeveloperSettings } from '@pillage-first/types/models/developer-settings';
 import type { HeroItem } from '@pillage-first/types/models/hero-item';
 import type { Resource } from '@pillage-first/types/models/resource';
@@ -11,10 +13,12 @@ import {
   currentVillageCacheKey,
   developerSettingsCacheKey,
   effectsCacheKey,
+  gameWorldOverviewStatisticsCacheKey,
   heroCacheKey,
   heroInventoryCacheKey,
   heroLoadoutCacheKey,
   loyaltyCacheKey,
+  tileTroopsCacheKey,
   villageCelebrationCacheKey,
   villageTroopsCacheKey,
 } from 'app/(game)/constants/query-keys';
@@ -42,6 +46,7 @@ type AdjustLoyaltyArgs = { amount: number };
 type AdjustCulturePointsArgs = { amount: -10_000 | -1000 | 1000 | 10_000 };
 
 export const useDeveloperActions = () => {
+  const { t } = useTranslation();
   const { apiClient } = use(ApiContext);
   const { villageSlug } = use(VillageSlugContext);
   const { hero } = useHero();
@@ -196,7 +201,39 @@ export const useDeveloperActions = () => {
     },
   );
 
+  const { mutate: respawnNpcTroops, isPending: isRespawningNpcTroops } =
+    useMutation({
+      mutationFn: async () => {
+        const { data } = await apiClient.post('/developer/npc/respawn-troops');
+        return data.restored;
+      },
+      onError: () => toast.error(t('Failed to respawn NPC troops.')),
+      onSuccess: async (restored, _args, _result, context) => {
+        if (!restored) {
+          toast.success(t('No NPC troops were respawned.'));
+          return;
+        }
+
+        toast.success(
+          restored === 1
+            ? t('Respawned troops in one NPC village.')
+            : t('Respawned troops in {{count}} NPC villages.', {
+                count: restored,
+              }),
+        );
+
+        await invalidateQueries(context, [
+          [tileTroopsCacheKey],
+          [villageTroopsCacheKey],
+          [effectsCacheKey],
+          [gameWorldOverviewStatisticsCacheKey],
+        ]);
+      },
+    });
+
   return {
+    respawnNpcTroops,
+    isRespawningNpcTroops,
     adjustCulturePoints,
     updateDeveloperSetting,
     updateVillageResources,

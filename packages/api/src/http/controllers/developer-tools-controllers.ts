@@ -9,10 +9,12 @@ import {
   getDeveloperSettings as readDeveloperSettings,
   setDeveloperSetting,
 } from '../../cache/developer-settings-cache';
+import { getServer } from '../../cache/server-cache';
 import { materializeHeroAdventurePointsAt } from '../../utils/adventures';
 import { addPlayerCulturePoints } from '../../utils/culture-points';
 import { onHeroDeath } from '../../utils/hero';
 import { adjustLoyalty } from '../../utils/loyalty';
+import { respawnEmptyNpcVillages } from '../../utils/npc-troops';
 import {
   addResourceSiteResourcesAt,
   subtractResourceSiteResourcesAt,
@@ -367,4 +369,19 @@ export const adjustVillageLoyalty = createController(
   },
 )(({ database, path: { tileId }, body: { amount } }) => {
   adjustLoyalty(database, tileId, amount);
+});
+
+export const respawnNpcTroops = createController(
+  '/developer/npc/respawn-troops',
+  'post',
+  {
+    summary: 'Respawn troops in empty NPC villages',
+    response: z.strictObject({ restored: z.number() }),
+  },
+)(({ database }) => {
+  let restored = 0;
+  database.transaction((tx) => {
+    restored = respawnEmptyNpcVillages(tx, getServer(tx));
+  });
+  return { restored };
 });

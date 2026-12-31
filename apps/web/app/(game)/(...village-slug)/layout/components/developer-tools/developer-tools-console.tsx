@@ -67,6 +67,8 @@ export const DeveloperToolsConsole = ({
     killHero,
     adjustLoyalty,
     adjustCulturePoints,
+    respawnNpcTroops,
+    isRespawningNpcTroops,
   } = useDeveloperActions();
   const { hero, isHeroAlive } = useHero();
   const { available: adventurePoints } = useHeroAdventures();
@@ -203,6 +205,7 @@ export const DeveloperToolsConsole = ({
             <Tab value="general">{t('General')}</Tab>
             <Tab value="hero">{t('Hero')}</Tab>
             <Tab value="village">{t('Village')}</Tab>
+            <Tab value="npc">{t('NPC')}</Tab>
           </TabList>
           <TabPanel value="general">
             <Section>
@@ -509,6 +512,26 @@ export const DeveloperToolsConsole = ({
                     +10
                   </Button>
                 </div>
+              </SectionContent>
+            </Section>
+          </TabPanel>
+          <TabPanel value="npc">
+            <Section>
+              <SectionContent>
+                <Text as="h3">{t('NPC troops')}</Text>
+                <Text>
+                  {t(
+                    'Restore troops in empty NPC villages based on village size and available wheat. Villages with stationed troops are skipped.',
+                  )}
+                </Text>
+                <Button
+                  disabled={isRespawningNpcTroops}
+                  onClick={() => respawnNpcTroops()}
+                >
+                  {isRespawningNpcTroops
+                    ? t('Respawning…')
+                    : t('Respawn NPC troops')}
+                </Button>
               </SectionContent>
             </Section>
           </TabPanel>

@@ -2,11 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import { natureUnits } from '@pillage-first/game-assets/units';
+import { getVillageSize } from '@pillage-first/game-assets/utils/get-village-size';
 import { serverMock } from '@pillage-first/mocks/server';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { getVillageEffects } from '../../../utils/effects';
 import { prepareTestDatabase } from '../../testing';
-import { getVillageSize } from '../utils/get-village-size';
 
 describe('troopSeeder', () => {
   test('NPC garrisons only consume wheat left after population', async () => {
