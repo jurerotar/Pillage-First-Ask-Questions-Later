@@ -11,8 +11,10 @@ import {
   adjustCulturePoints,
   adjustVillageLoyalty,
   getDeveloperSettings,
+  getNpcRaidOptions,
   incrementHeroAdventurePoints,
   killHero,
+  launchNpcRaid,
   levelUpHero,
   respawnNpcTroops,
   spawnHeroItem,
@@ -175,6 +177,8 @@ export const apiRoutes = [
   createRoute(incrementHeroAdventurePoints),
   createRoute(killHero),
   createRoute(adjustVillageLoyalty),
+  createRoute(getNpcRaidOptions),
+  createRoute(launchNpcRaid),
   createRoute(respawnNpcTroops),
 
   // Auctions

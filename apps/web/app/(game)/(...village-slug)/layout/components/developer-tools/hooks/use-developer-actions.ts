@@ -18,6 +18,7 @@ import {
   heroInventoryCacheKey,
   heroLoadoutCacheKey,
   loyaltyCacheKey,
+  npcRaidOptionsCacheKey,
   tileTroopsCacheKey,
   villageCelebrationCacheKey,
   villageTroopsCacheKey,
@@ -223,6 +224,7 @@ export const useDeveloperActions = () => {
         );
 
         await invalidateQueries(context, [
+          [npcRaidOptionsCacheKey],
           [tileTroopsCacheKey],
           [villageTroopsCacheKey],
           [effectsCacheKey],

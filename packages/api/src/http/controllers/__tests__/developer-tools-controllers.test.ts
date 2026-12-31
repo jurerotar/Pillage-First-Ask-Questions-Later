@@ -5,6 +5,7 @@ import {
   setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { getVillageSize } from '@pillage-first/game-assets/utils/get-village-size';
 import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import {
   createAnimalCageProductionEventMock,
@@ -20,12 +21,20 @@ import {
   createUnitResearchEventMock,
 } from '@pillage-first/mocks/event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import { getTroopAmount } from '@pillage-first/types/models/troop';
 import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
+import { getServer } from '../../../cache/server-cache';
+import { createEvents } from '../../../utils/create-event';
 import { calculatePlayerCulturePointsProduction } from '../../../utils/culture-points';
 import { insertEvents } from '../../../utils/insert-events';
 import { getLoyalty } from '../../../utils/loyalty';
+import {
+  baseEventRowSchema,
+  mapEventRowToTypedEvent,
+} from '../../../utils/zod/event-schemas';
+import { raidMovementResolver } from '../../events/resolvers/troop-movement-raid-resolver';
 import {
   cancelScheduling,
   resetSchedulerForTesting,
@@ -35,7 +44,9 @@ import { createSchedulerDataSource } from '../../events/scheduler/scheduler-data
 import {
   adjustCulturePoints,
   adjustVillageLoyalty,
+  getNpcRaidOptions,
   incrementHeroAdventurePoints,
+  launchNpcRaid,
   levelUpHero,
   respawnNpcTroops,
   spawnHeroItem,
@@ -46,6 +57,75 @@ import { createControllerArgs } from './utils/controller-args';
 
 describe('developer-tools-controllers', () => {
   const playerId = PLAYER_ID;
+
+  test('an NPC raid sends the selected size’s stationed troops to the player village', async () => {
+    using database = await prepareTestDatabase();
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE player_id = $player LIMIT 1',
+      bind: { $player: playerId },
+      schema: tileIdSchema,
+    })!;
+
+    const options = getNpcRaidOptions(
+      database,
+      createControllerArgs<'/developer/npc/raid-options'>({}),
+    );
+
+    expect(options).toHaveLength(9);
+
+    const { size, min, max } = options.find((option) => option.size === 'md')!;
+    const { amount, x, y } = launchNpcRaid(
+      database,
+      createControllerArgs<'/developer/npc/raid', 'post'>({
+        body: { size, targetTileId },
+      }),
+    );
+
+    expect(
+      getVillageSize(getServer(database).configuration.mapSize, x, y),
+    ).toBe(size);
+    expect(amount).toBeGreaterThanOrEqual(min);
+    expect(amount).toBeLessThanOrEqual(max);
+
+    const raid = mapEventRowToTypedEvent(
+      database.selectObject({
+        sql: "SELECT * FROM events WHERE type = 'troopMovementRaid'",
+        schema: baseEventRowSchema,
+      })!,
+    );
+
+    if (raid.type !== 'troopMovementRaid') {
+      throw new Error('Expected an incoming raid');
+    }
+
+    expect(raid.targetTileId).toBe(targetTileId);
+    expect(getTroopAmount(raid.troops)).toBe(amount);
+    expect(
+      database.selectValue({
+        sql: 'SELECT COUNT(*) FROM troops WHERE tile_id = $tile AND source_tile_id = $tile',
+        bind: { $tile: raid.originTileId },
+        schema: z.number(),
+      }),
+    ).toBe(0);
+
+    expect(
+      respawnNpcTroops(
+        database,
+        createControllerArgs<'/developer/npc/respawn-troops', 'post'>({}),
+      ),
+    ).toEqual({ restored: 0 });
+
+    raidMovementResolver.resolve(database, raid, createEvents);
+
+    expect(
+      database.selectValue({
+        sql: `SELECT COUNT(*) FROM reports r JOIN villages v ON v.id = r.village_id
+            WHERE v.tile_id = $target`,
+        bind: { $target: targetTileId },
+        schema: z.number(),
+      }),
+    ).toBeGreaterThan(0);
+  });
 
   test('respawns only empty NPC villages and records upkeep once', async () => {
     using database = await prepareTestDatabase();

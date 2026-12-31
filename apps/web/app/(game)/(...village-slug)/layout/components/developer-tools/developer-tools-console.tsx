@@ -37,6 +37,7 @@ import {
 import { Separator } from 'app/components/ui/separator';
 import { Switch } from 'app/components/ui/switch';
 import { Tab, TabList, TabPanel, Tabs } from 'app/components/ui/tabs';
+import { NpcRaidControls } from './npc-raid-controls';
 
 type DevToolsConsoleProps = {
   isOpen: boolean;
@@ -517,11 +518,13 @@ export const DeveloperToolsConsole = ({
           </TabPanel>
           <TabPanel value="npc">
             <Section>
+              <NpcRaidControls />
+              <Separator orientation="horizontal" />
               <SectionContent>
                 <Text as="h3">{t('NPC troops')}</Text>
                 <Text>
                   {t(
-                    'Restore troops in empty NPC villages based on village size and available wheat. Villages with stationed troops are skipped.',
+                    'Restore troops in empty NPC villages based on village size and available wheat. Villages with stationed troops or active raids are skipped.',
                   )}
                 </Text>
                 <Button

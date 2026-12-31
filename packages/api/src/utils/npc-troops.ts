@@ -57,7 +57,11 @@ export const respawnEmptyNpcVillages = (database: DbFacade, server: Server) => {
           JOIN tribe_ids ti ON players.tribe_id = ti.id
           INNER JOIN tiles ON villages.tile_id = tiles.id
       WHERE players.id <> $player_id
-        AND NOT EXISTS (SELECT 1 FROM troops WHERE tile_id = tiles.id);
+        AND NOT EXISTS (SELECT 1 FROM troops WHERE tile_id = tiles.id)
+        AND NOT EXISTS (
+          SELECT 1 FROM events
+          WHERE village_id = villages.id AND type IN ('troopMovementRaid', 'troopMovementReturn')
+        );
     `,
     bind: { $player_id: PLAYER_ID },
     schema: z.strictObject({

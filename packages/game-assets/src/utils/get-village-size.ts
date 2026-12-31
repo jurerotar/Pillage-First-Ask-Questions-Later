@@ -1,17 +1,10 @@
-import type { VillageSize } from '@pillage-first/types/models/village';
+import {
+  type VillageSize,
+  villageSizeSchema,
+} from '@pillage-first/types/models/village';
 
 const buildVillageSizeLookup = (): VillageSize[] => {
-  const bands: VillageSize[] = [
-    'xxs',
-    'xs',
-    'sm',
-    'md',
-    'lg',
-    'xl',
-    '2xl',
-    '3xl',
-    '4xl',
-  ];
+  const bands = villageSizeSchema.options;
 
   const widths = [16, 15, 14, 14, 14, 13, 6, 5, 4];
 
