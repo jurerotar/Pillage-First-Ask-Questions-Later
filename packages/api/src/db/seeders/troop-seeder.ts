@@ -1,7 +1,11 @@
 import { prngMulberry32 } from 'ts-seedrandom';
 import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
-import { getUnitByTribeAndTier } from '@pillage-first/game-assets/utils/units';
+import {
+  getUnitByTribeAndTier,
+  getUnitDefinition,
+  getUnitWheatUpkeep,
+} from '@pillage-first/game-assets/utils/units';
 import { resourceSchema } from '@pillage-first/types/models/resource';
 import type { Server } from '@pillage-first/types/models/server';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
@@ -11,13 +15,15 @@ import { type UnitId, unitIdSchema } from '@pillage-first/types/models/unit';
 import type { VillageSize } from '@pillage-first/types/models/village';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
+import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { seededRandomIntFromInterval } from '@pillage-first/utils/random';
+import { getVillageEffects } from '../../utils/effects';
 import { getOasisBaselineTroops } from '../../utils/oasis-animals';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
 import { batchInsert } from './utils/batch-insert';
 import { getVillageSize } from './utils/get-village-size';
 
-// Each number array determines [min, max] of units.
+// Roll [min, max] counts for the unit mix before scaling to available wheat.
 // - Scouts are introduced from sm and up.
 // - Siege appears from lg and up.
 // - Larger sizes scale progressively but stay defeatable.
@@ -701,6 +707,7 @@ export const oasisTroopSeeder = (
 
 export const troopSeeder = (database: DbFacade, server: Server): void => {
   const prng = prngMulberry32(server.seed);
+  const utilizationPrng = prngMulberry32(`${server.seed}:utilization`);
 
   const results: [number, number, number, number][] = [];
 
@@ -745,6 +752,9 @@ export const troopSeeder = (database: DbFacade, server: Server): void => {
     const unitCompositionByTribe = npcUnitCompositionByTribeAndSize.get(tribe)!;
     const unitCompositionBySize = unitCompositionByTribe.get(villageSize)!;
 
+    const garrison = [];
+    let upkeep = 0;
+
     for (const [unitId, min, max] of unitCompositionBySize) {
       const scaledMin = Math.max(
         1,
@@ -756,7 +766,44 @@ export const troopSeeder = (database: DbFacade, server: Server): void => {
       );
       const amount = seededRandomIntFromInterval(prng, scaledMin, scaledMax);
 
-      results.push([unitIdMap.get(unitId)!, amount, tile_id, tile_id]);
+      const cost = getUnitWheatUpkeep(getUnitDefinition(unitId));
+      garrison.push({ unitId, amount, cost });
+      upkeep += amount * cost;
+    }
+
+    const { total } = calculateComputedEffect(
+      'wheatProduction',
+      getVillageEffects(database, tile_id, 'wheatProduction'),
+      tile_id,
+    );
+
+    const available = Math.max(0, total);
+    const maxBudget = Math.floor(available * 0.95);
+    const budget =
+      villageSize === 'xxs'
+        ? Math.min(upkeep, Math.floor(available))
+        : seededRandomIntFromInterval(
+            utilizationPrng,
+            Math.min(Math.ceil(available * 0.85), maxBudget),
+            maxBudget,
+          );
+
+    let remaining = budget;
+
+    for (const unit of garrison) {
+      unit.amount = Math.floor((unit.amount * budget) / upkeep);
+      remaining -= unit.amount * unit.cost;
+    }
+
+    // Every composition starts with one-wheat infantry. Use it for rounding leftovers.
+    if (villageSize !== 'xxs') {
+      garrison[0].amount += Math.floor(remaining / garrison[0].cost);
+    }
+
+    for (const { unitId, amount } of garrison) {
+      if (amount > 0) {
+        results.push([unitIdMap.get(unitId)!, amount, tile_id, tile_id]);
+      }
     }
   }
 
@@ -766,6 +813,28 @@ export const troopSeeder = (database: DbFacade, server: Server): void => {
     ['unit_id', 'amount', 'tile_id', 'source_tile_id'],
     results,
   );
+
+  database.exec({
+    sql: `
+      INSERT INTO
+        effects (effect_id, value, type_id, scope_id, source_id, tile_id, source_specifier)
+      SELECT
+        (SELECT id FROM effect_ids WHERE effect = 'wheatProduction'),
+        SUM(tr.amount * ud.wheat_consumption),
+        (SELECT id FROM effect_type_ids WHERE type = 'base'),
+        (SELECT id FROM effect_scope_ids WHERE scope = 'village'),
+        (SELECT id FROM effect_source_ids WHERE source = 'troops'),
+        v.tile_id,
+        NULL
+      FROM
+        troops AS tr
+          JOIN unit_ids ui ON ui.id = tr.unit_id
+          JOIN villages AS v ON tr.tile_id = v.tile_id
+          JOIN unit_data ud ON ud.unit_id = ui.unit
+      GROUP BY
+        v.tile_id;
+    `,
+  });
 
   oasisTroopSeeder(database, server.seed, unitIdMap);
 };

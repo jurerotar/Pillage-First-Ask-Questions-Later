@@ -263,7 +263,6 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
   const baseTypeId = effectTypeIds.get('base')!;
   const villageScopeId = effectScopeIds.get('village')!;
   const buildingSourceId = effectSourceIds.get('building')!;
-  const troopsSourceId = effectSourceIds.get('troops')!;
   const oasisSourceId = effectSourceIds.get('oasis')!;
 
   database.exec({
@@ -355,34 +354,6 @@ export const effectsSeeder = (database: DbFacade, server: Server): void => {
       $base_type_id: baseTypeId,
       $building_source_id: buildingSourceId,
       $village_scope_id: villageScopeId,
-      $wheat_production_effect_id: effectIds.wheatProduction,
-    },
-  });
-
-  database.exec({
-    sql: `
-      INSERT INTO
-        effects (effect_id, value, type_id, scope_id, source_id, tile_id, source_specifier)
-      SELECT
-        $wheat_production_effect_id,
-        SUM(tr.amount * ud.wheat_consumption),
-        $base_type_id,
-        $village_scope_id,
-        $troops_source_id,
-        v.tile_id,
-        NULL
-      FROM
-        troops AS tr
-          JOIN unit_ids ui ON ui.id = tr.unit_id
-          JOIN villages AS v ON tr.tile_id = v.tile_id
-          JOIN unit_data ud ON ud.unit_id = ui.unit
-      GROUP BY
-        v.tile_id;
-    `,
-    bind: {
-      $base_type_id: baseTypeId,
-      $village_scope_id: villageScopeId,
-      $troops_source_id: troopsSourceId,
       $wheat_production_effect_id: effectIds.wheatProduction,
     },
   });

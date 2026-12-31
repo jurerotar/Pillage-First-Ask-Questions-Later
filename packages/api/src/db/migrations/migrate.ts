@@ -359,7 +359,6 @@ export const migrateAndSeed = (
     // Troops
     db.execMulti({ sql: createTroopsTable });
     db.execMulti({ sql: createOasisClearCountsTable });
-    troopSeeder(db, server);
     db.execMulti({ sql: createTroopsIndexes });
 
     // Wounded troops
@@ -367,8 +366,9 @@ export const migrateAndSeed = (
 
     // Effects
     db.execMulti({ sql: createEffectsTable });
-    effectsSeeder(db, server);
     db.execMulti({ sql: createEffectsIndexes });
+    effectsSeeder(db, server);
+    troopSeeder(db, server);
 
     // Resource sites
     db.execMulti({ sql: createResourceSitesTable });
