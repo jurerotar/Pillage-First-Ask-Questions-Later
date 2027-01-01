@@ -26,6 +26,10 @@ import type { Route } from '@react-router/types/app/(game)/(...village-slug)/(ma
 import { Cell } from 'app/(game)/(...village-slug)/(map)/components/cell';
 import { MapFilters } from 'app/(game)/(...village-slug)/(map)/components/map-filters';
 import {
+  MapOverview,
+  type MapOverviewLayout,
+} from 'app/(game)/(...village-slug)/(map)/components/map-overview';
+import {
   MapRulerCell,
   MapRulerGridCell,
 } from 'app/(game)/(...village-slug)/(map)/components/map-ruler-cell';
@@ -39,7 +43,10 @@ import {
 } from 'app/(game)/(...village-slug)/(map)/components/map-send-troops-modal';
 import { useMapFilters } from 'app/(game)/(...village-slug)/(map)/hooks/use-map-filters';
 import { useMapMarkers } from 'app/(game)/(...village-slug)/(map)/hooks/use-map-markers';
-import { MapContext } from 'app/(game)/(...village-slug)/(map)/providers/map-context';
+import {
+  MAGNIFICATION_LEVELS,
+  MapContext,
+} from 'app/(game)/(...village-slug)/(map)/providers/map-context';
 import { MapProvider } from 'app/(game)/(...village-slug)/(map)/providers/map-provider';
 import { defaultBattleTypes } from 'app/(game)/(...village-slug)/features/send-troops/utils/attack-raid-form';
 import { defaultReinforcementActions } from 'app/(game)/(...village-slug)/features/send-troops/utils/schema';
@@ -69,8 +76,9 @@ const TileDialog = lazyWithRetry(async () => ({
 // Height/width of ruler on the left-bottom.
 const RULER_SIZE = 20;
 const DRAG_CLICK_THRESHOLD = 3;
-// The mouse wheel stays on the three closest zoom levels
-const MIN_WHEEL_MAGNIFICATION = 3;
+// The resources cover the top of the map
+const DESKTOP_OVERVIEW_TOP_MARGIN = 72;
+const OVERVIEW_MARGIN = 8;
 // Trackpads send many wheel events per gesture
 const WHEEL_ZOOM_COOLDOWN = 120;
 const DESKTOP_MAP_CHROME_HEIGHT = 80;
@@ -134,7 +142,10 @@ const MapPageContents = () => {
     increaseMagnification,
     decreaseMagnification,
     MAX_MAGNIFICATION,
+    MIN_MAGNIFICATION,
   } = use(MapContext);
+  // The lowest zoom level shows the whole map
+  const isOverview = magnification === MIN_MAGNIFICATION;
   const { currentVillage } = useCurrentVillage();
   const location = useLocation();
   const { preferences } = usePreferences();
@@ -162,6 +173,17 @@ const MapPageContents = () => {
     ? height - DESKTOP_MAP_CHROME_HEIGHT
     : height - mobileMapChromeHeight;
 
+  const overviewLayout = useMemo<MapOverviewLayout>(() => {
+    const top = isWiderThanLg ? DESKTOP_OVERVIEW_TOP_MARGIN : OVERVIEW_MARGIN;
+    const availableHeight = mapHeight - top - OVERVIEW_MARGIN;
+
+    return {
+      tileSize: Math.min(width, availableHeight) / gridSize,
+      center: { x: width / 2, y: top + availableHeight / 2 },
+    };
+  }, [isWiderThanLg, mapHeight, width, gridSize]);
+
+  const sceneRef = useRef<HTMLElement>(null);
   const isScrolling = useRef<boolean>(false);
   const [isDragScrolling, setIsDragScrolling] = useState<boolean>(false);
   const didDragScroll = useRef<boolean>(false);
@@ -262,18 +284,88 @@ const MapPageContents = () => {
     };
   }, [mapGrid]);
 
+  /** Zooms by one level, while keeping the tile at this position in place. */
+  const zoomAt = useCallback(
+    (direction: 'in' | 'out', clientX: number, clientY: number) => {
+      const scene = sceneRef.current;
+
+      if (!scene) {
+        return;
+      }
+
+      const isZoomingIn = direction === 'in';
+      const nextMagnification =
+        MAGNIFICATION_LEVELS[
+          MAGNIFICATION_LEVELS.indexOf(magnification) + (isZoomingIn ? 1 : -1)
+        ];
+
+      // The whole map is always centered
+      if (nextMagnification > MIN_MAGNIFICATION) {
+        const { left, top } = scene.getBoundingClientRect();
+        const offsetX = clientX - left;
+        const offsetY = clientY - top;
+        const nextTileSize = (tileSize / magnification) * nextMagnification;
+
+        const from = isOverview
+          ? { ...overviewLayout, tile: { x: 0, y: 0 } }
+          : {
+              tileSize,
+              center: { x: width / 2, y: mapHeight / 2 },
+              tile: currentCenterTile.current,
+            };
+        const limit = gridSize / 2;
+        const clamp = (value: number) =>
+          Math.max(-limit, Math.min(limit, value));
+
+        const tileX = clamp(
+          from.tile.x + (offsetX - from.center.x) / from.tileSize,
+        );
+        const tileY = clamp(
+          from.tile.y - (offsetY - from.center.y) / from.tileSize,
+        );
+
+        currentCenterTile.current = {
+          x: tileX - (offsetX - width / 2) / nextTileSize,
+          y: tileY + (offsetY - mapHeight / 2) / nextTileSize,
+        };
+      }
+
+      if (isZoomingIn) {
+        increaseMagnification();
+      } else {
+        decreaseMagnification();
+      }
+    },
+    [
+      magnification,
+      tileSize,
+      width,
+      mapHeight,
+      gridSize,
+      isOverview,
+      overviewLayout,
+      increaseMagnification,
+      decreaseMagnification,
+      MIN_MAGNIFICATION,
+    ],
+  );
+
   useEffect(() => {
-    const node = mapGrid?.element;
-    if (!node) {
+    const scene = sceneRef.current;
+    if (!scene) {
       return;
     }
 
     const controller = new AbortController();
 
     const handleWheel = (event: WheelEvent) => {
-      const { clientX, clientY, deltaX, deltaY, timeStamp } = event;
+      const { clientX, clientY, deltaX, deltaY, target, timeStamp } = event;
 
-      if (Math.abs(deltaY) <= Math.abs(deltaX)) {
+      const isAboveMap =
+        target instanceof Element &&
+        target.closest('[data-tile-id], [data-testid="map-overview"]') !== null;
+
+      if (!isAboveMap || Math.abs(deltaY) <= Math.abs(deltaX)) {
         return;
       }
 
@@ -281,8 +373,8 @@ const MapPageContents = () => {
 
       const isZoomingIn = deltaY < 0;
       const isAtLimit = isZoomingIn
-        ? magnification >= MAX_MAGNIFICATION
-        : magnification <= MIN_WHEEL_MAGNIFICATION;
+        ? magnification === MAX_MAGNIFICATION
+        : magnification === MIN_MAGNIFICATION;
 
       if (
         isAtLimit ||
@@ -293,27 +385,10 @@ const MapPageContents = () => {
       }
 
       lastWheelZoomAt.current = timeStamp;
-
-      // Keep the tile under the cursor in place
-      const { left, top } = node.getBoundingClientRect();
-      const nextTileSize =
-        (tileSize / magnification) * (magnification + (isZoomingIn ? 1 : -1));
-      const tilesShift = 1 / tileSize - 1 / nextTileSize;
-      const { x, y } = currentCenterTile.current;
-
-      currentCenterTile.current = {
-        x: x + (clientX - left - width / 2) * tilesShift,
-        y: y - (clientY - top - mapHeight / 2) * tilesShift,
-      };
-
-      if (isZoomingIn) {
-        increaseMagnification();
-      } else {
-        decreaseMagnification();
-      }
+      zoomAt(isZoomingIn ? 'in' : 'out', clientX, clientY);
     };
 
-    node.addEventListener('wheel', handleWheel, {
+    scene.addEventListener('wheel', handleWheel, {
       signal: controller.signal,
       passive: false,
     });
@@ -321,16 +396,7 @@ const MapPageContents = () => {
     return () => {
       controller.abort();
     };
-  }, [
-    mapGrid,
-    magnification,
-    tileSize,
-    width,
-    mapHeight,
-    increaseMagnification,
-    decreaseMagnification,
-    MAX_MAGNIFICATION,
-  ]);
+  }, [magnification, zoomAt, MAX_MAGNIFICATION, MIN_MAGNIFICATION]);
 
   const syncRulers = useCallback(
     (scrollX: number, scrollY: number) => {
@@ -491,10 +557,22 @@ const MapPageContents = () => {
     syncScroll(scrollX, scrollY, 'smooth');
 
     currentCenterTile.current = { x: startingX, y: startingY };
+
+    // Links to a tile should show it up close
+    if (isOverview && searchParams.has('x')) {
+      increaseMagnification();
+    }
   }, [location.key]);
 
-  const centerMap = ({ x, y }: Coordinates) =>
+  const centerMap = ({ x, y }: Coordinates) => {
+    if (isOverview) {
+      currentCenterTile.current = { x, y };
+      increaseMagnification();
+      return;
+    }
+
     syncScroll(scrollLeft(x), scrollTop(y), 'smooth');
+  };
 
   const renderTooltip = useCallback(
     ({
@@ -528,7 +606,10 @@ const MapPageContents = () => {
   );
 
   return (
-    <main className="relative overflow-x-hidden overflow-y-hidden scrollbar-hidden">
+    <main
+      ref={sceneRef}
+      className="relative overflow-x-hidden overflow-y-hidden scrollbar-hidden"
+    >
       <Dialog
         open={isTileModalOpened}
         onOpenChange={(open) => !open && closeTileModal()}
@@ -609,63 +690,79 @@ const MapPageContents = () => {
         }
         render={renderTooltip}
       />
-      <Grid
-        key={tileSize}
-        className="scrollbar-hidden bg-[#8EBF64] transition-[height] duration-300 ease-out lg:transition-none"
-        gridRef={setMapGrid}
-        columnCount={gridSize}
-        columnWidth={tileSize}
-        rowCount={gridSize}
-        rowHeight={tileSize}
-        style={{
-          height: mapHeight,
-          width,
-        }}
-        cellComponent={Cell}
-        cellProps={fixedGridData}
-        onScroll={onScroll}
-        overscanCount={isDragScrolling ? 0 : 1}
-      />
-      {/* Y-axis ruler */}
-      <div className="absolute left-0 top-0 non-selectable pointer-events-none">
-        <List
-          className="scrollbar-hidden transition-[height] duration-300 ease-out lg:transition-none"
-          listRef={setLeftMapRuler}
-          rowHeight={tileSize}
-          rowCount={gridSize}
-          style={{
-            height: mapHeight,
-            width: RULER_SIZE,
-          }}
-          rowComponent={MapRulerCell}
-          rowProps={{
-            layout: 'vertical',
-          }}
-          overscanCount={1}
+      {isOverview ? (
+        <MapOverview
+          map={map}
+          width={width}
+          height={mapHeight}
+          layout={overviewLayout}
+          village={currentVillage.coordinates}
+          mapMarkersByTileId={mapMarkersByTileId}
+          shouldShowFactionReputation={mapFilters.shouldShowFactionReputation}
+          getReputation={getReputation}
+          onSelect={(clientX, clientY) => zoomAt('in', clientX, clientY)}
         />
-      </div>
-      {/* X-axis ruler */}
-      <div className="absolute bottom-0 left-0 non-selectable pointer-events-none">
-        <Grid
-          className="scrollbar-hidden will-change-scroll"
-          gridRef={setBottomMapRuler}
-          columnWidth={tileSize}
-          columnCount={gridSize}
-          rowHeight={RULER_SIZE}
-          rowCount={1}
-          style={{
-            height: RULER_SIZE,
-            width: width - RULER_SIZE,
-          }}
-          cellComponent={MapRulerGridCell}
-          cellProps={{
-            layout: 'horizontal',
-          }}
-          overscanCount={1}
-        />
-      </div>
+      ) : (
+        <>
+          <Grid
+            key={tileSize}
+            className="scrollbar-hidden bg-[#8EBF64] transition-[height] duration-300 ease-out lg:transition-none"
+            gridRef={setMapGrid}
+            columnCount={gridSize}
+            columnWidth={tileSize}
+            rowCount={gridSize}
+            rowHeight={tileSize}
+            style={{
+              height: mapHeight,
+              width,
+            }}
+            cellComponent={Cell}
+            cellProps={fixedGridData}
+            onScroll={onScroll}
+            overscanCount={isDragScrolling ? 0 : 1}
+          />
+          {/* Y-axis ruler */}
+          <div className="absolute left-0 top-0 non-selectable pointer-events-none">
+            <List
+              className="scrollbar-hidden transition-[height] duration-300 ease-out lg:transition-none"
+              listRef={setLeftMapRuler}
+              rowHeight={tileSize}
+              rowCount={gridSize}
+              style={{
+                height: mapHeight,
+                width: RULER_SIZE,
+              }}
+              rowComponent={MapRulerCell}
+              rowProps={{
+                layout: 'vertical',
+              }}
+              overscanCount={1}
+            />
+          </div>
+          {/* X-axis ruler */}
+          <div className="absolute bottom-0 left-0 non-selectable pointer-events-none">
+            <Grid
+              className="scrollbar-hidden will-change-scroll"
+              gridRef={setBottomMapRuler}
+              columnWidth={tileSize}
+              columnCount={gridSize}
+              rowHeight={RULER_SIZE}
+              rowCount={1}
+              style={{
+                height: RULER_SIZE,
+                width: width - RULER_SIZE,
+              }}
+              cellComponent={MapRulerGridCell}
+              cellProps={{
+                layout: 'horizontal',
+              }}
+              overscanCount={1}
+            />
+          </div>
+        </>
+      )}
       <MapCoordinates
-        grid={mapGrid?.element ?? null}
+        grid={isOverview ? null : (mapGrid?.element ?? null)}
         initialCenter={{ x: startingX, y: startingY }}
         village={currentVillage.coordinates}
         onJump={centerMap}
