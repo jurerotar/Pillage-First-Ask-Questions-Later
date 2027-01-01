@@ -6,11 +6,8 @@ import {
   Suspense,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GiWheat } from 'react-icons/gi';
 import { LuBookMarked, LuScrollText } from 'react-icons/lu';
-import { MdOutlineHolidayVillage } from 'react-icons/md';
 import { PiPathBold } from 'react-icons/pi';
-import { TbMap2 } from 'react-icons/tb';
 import { Link, NavLink, type NavLinkProps } from 'react-router';
 import {
   AdventurePointsCounter,
@@ -71,7 +68,7 @@ const NavigationMainItem = ({ children, ...rest }: NavigationMainItemProps) => {
           isActive
             ? 'before:from-[#7da100] before:to-[#c7e94f] lg:hover:before:from-[#728f00] lg:hover:before:to-[#b8dc45] after:from-[#5d7a00] after:to-[#8fb020] lg:hover:after:from-[#4a6100] lg:hover:after:to-[#738e1a]'
             : 'before:from-[#b8b2a9] before:to-[#f1f0ee] lg:hover:before:from-[#aba5a0] lg:hover:before:to-[#e8e7e5] after:from-[#2a2a2a] after:to-[#404040] lg:hover:after:from-[#222222] lg:hover:after:to-[#333333]',
-          'relative isolate overflow-hidden size-14 lg:size-18 rounded-full flex items-center justify-center shadow-lg lg:shadow-none',
+          'relative isolate overflow-hidden size-13 lg:size-18 rounded-full flex items-center justify-center shadow-lg lg:shadow-none',
           'before:absolute before:inset-0 before:bg-linear-to-t before:transition-opacity before:content-[""]',
           'after:absolute after:inset-0 after:bg-linear-to-t after:opacity-0 after:transition-opacity after:content-[""]',
           'dark:before:opacity-0 dark:after:opacity-100 transition-transform transform-gpu active:scale-95',
@@ -79,12 +76,26 @@ const NavigationMainItem = ({ children, ...rest }: NavigationMainItemProps) => {
       }
       {...rest}
     >
-      <span className="relative z-10 size-12 lg:size-15 bg-background rounded-full flex items-center justify-center">
+      <span className="relative z-10 size-11 lg:size-15 overflow-hidden rounded-full flex items-center justify-center">
         {children}
       </span>
     </NavLink>
   );
 };
+
+type NavigationIllustrationProps = {
+  page: 'resources' | 'village' | 'map';
+};
+
+const NavigationIllustration = ({ page }: NavigationIllustrationProps) => (
+  <img
+    // Images are served as immutable, so the URL has to change between releases
+    src={`/illustrations/navigation/${page}.webp?v=${import.meta.env.VERSION}`}
+    alt=""
+    draggable={false}
+    className="size-full select-none"
+  />
+);
 
 export const QuestsNavigationItem = () => {
   const { t } = useTranslation();
@@ -163,7 +174,7 @@ export const ResourcesNavigationItem = () => {
       to="resources"
       prefetch="render"
     >
-      <GiWheat className="text-3xl" />
+      <NavigationIllustration page="resources" />
     </NavigationMainItem>
   );
 };
@@ -179,7 +190,7 @@ export const VillageNavigationItem = () => {
       to="village"
       prefetch="render"
     >
-      <MdOutlineHolidayVillage className="text-3xl" />
+      <NavigationIllustration page="village" />
     </NavigationMainItem>
   );
 };
@@ -195,7 +206,7 @@ export const MapNavigationItem = () => {
       to="map"
       prefetch="intent"
     >
-      <TbMap2 className="text-3xl" />
+      <NavigationIllustration page="map" />
     </NavigationMainItem>
   );
 };
