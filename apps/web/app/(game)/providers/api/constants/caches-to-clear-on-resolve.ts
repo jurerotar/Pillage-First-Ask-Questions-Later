@@ -147,9 +147,11 @@ export const cachesToClearOnResolve: Handlers = {
     affectedVillageIds,
     affectedTileIds,
     originalMovementType,
+    troops,
   }) => {
     return [
-      ...(originalMovementType === 'troopMovementAnimalCapture'
+      ...(originalMovementType === 'troopMovementAnimalCapture' &&
+      Object.keys(troops).some((unit) => unit !== 'HERO')
         ? [[reportListingsCacheKey]]
         : []),
       [heroCacheKey],
@@ -164,6 +166,7 @@ export const cachesToClearOnResolve: Handlers = {
   },
   troopMovementFindNewVillage: ({ affectedVillageIds }) => {
     return [
+      [reportListingsCacheKey],
       [culturePointsCacheKey],
       [currentVillageCacheKey],
       [villageListingCacheKey],
@@ -254,6 +257,7 @@ export const cachesToClearOnResolve: Handlers = {
   },
   unitResearch: ({ affectedVillageIds }) => {
     return [
+      [reportListingsCacheKey],
       ...affectedVillageIds.flatMap((villageId) => [
         [unitResearchCacheKey, villageId],
         [eventsCacheKey, 'unitResearch', villageId],
@@ -261,7 +265,11 @@ export const cachesToClearOnResolve: Handlers = {
     ];
   },
   unitImprovement: () => {
-    return [[unitImprovementCacheKey], [eventsCacheKey, 'unitImprovement']];
+    return [
+      [reportListingsCacheKey],
+      [unitImprovementCacheKey],
+      [eventsCacheKey, 'unitImprovement'],
+    ];
   },
   animalCageProduction: ({ affectedVillageIds }) => {
     return [
@@ -315,10 +323,21 @@ export const cachesToClearOnResolve: Handlers = {
       ]),
     ];
   },
-  resourceTransfer: ({ affectedVillageIds }) => {
+  resourceTransfer: ({
+    affectedVillageIds,
+    resources,
+    onArrival,
+    villageId,
+    targetVillageId,
+  }) => {
+    const isDelivery =
+      onArrival !== 'disband' &&
+      onArrival !== 'returnWithCargo' &&
+      villageId !== targetVillageId &&
+      Object.values(resources).some((amount) => amount > 0);
     return [
       [currentVillageCacheKey],
-      [reportListingsCacheKey],
+      ...(isDelivery ? [[reportListingsCacheKey]] : []),
       ...affectedVillageIds.flatMap((villageId) => [
         [eventsCacheKey, 'resourceTransfer', villageId],
       ]),
@@ -327,7 +346,6 @@ export const cachesToClearOnResolve: Handlers = {
   tradeRoute: ({ affectedVillageIds }) => {
     return [
       [currentVillageCacheKey],
-      [reportListingsCacheKey],
       ...affectedVillageIds.flatMap((villageId) => [
         [eventsCacheKey, 'resourceTransfer', villageId],
         [tradeRoutesCacheKey, villageId],

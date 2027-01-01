@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +28,7 @@ import {
   isUnitResearchEvent,
 } from '@pillage-first/utils/guards/event';
 import { tileIdToCoordinates } from '@pillage-first/utils/map';
+import { reportListingsCacheKey } from 'app/(game)/constants/query-keys';
 import { isGameNotificationEnabled } from 'app/(game)/hooks/notifications/use-game-notification-preferences';
 import { useGetNotificationPreference } from 'app/(game)/hooks/notifications/use-get-notification-preference';
 import { useNotificationPermission } from 'app/(game)/hooks/notifications/use-notification-permission';
@@ -535,6 +537,7 @@ type NotifierProps = {
 export const Notifier = ({ serverSlug }: NotifierProps) => {
   const { formatNumber } = useIntl();
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const gameToast = useGameToast();
   const getNotificationPreference = useGetNotificationPreference();
   const { subscribeToApiWorkerNotifications } = useApiWorker(serverSlug);
@@ -598,6 +601,9 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
         isScheduledBuildingConstructionCancelledNotificationMessageEvent(event)
       ) {
         const { data } = event;
+        void queryClient.invalidateQueries({
+          queryKey: [reportListingsCacheKey],
+        });
         const info = getScheduledBuildingConstructionCancelledInfo(data, {
           formatNumber,
           t,
@@ -658,6 +664,7 @@ export const Notifier = ({ serverSlug }: NotifierProps) => {
     server,
     mapSize,
     playerVillagesMap,
+    queryClient,
     subscribeToApiWorkerNotifications,
   ]);
 
