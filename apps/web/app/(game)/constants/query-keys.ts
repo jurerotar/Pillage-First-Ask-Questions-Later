@@ -28,6 +28,7 @@ export const artifactsInVicinityCacheKey = 'artifacts-in-vicinity';
 export const adventurePointsCacheKey = 'adventure-points';
 export const gatherersHutExpeditionsCacheKey = 'gatherers-hut-expeditions';
 export const bookmarksCacheKey = 'bookmarks';
+export const npcRaidOptionsCacheKey = 'npc-raid-options';
 export const developerSettingsCacheKey = 'developer-settings';
 export const tileTroopsCacheKey = 'tile-troops';
 export const currentVillageCacheKey = 'current-village';

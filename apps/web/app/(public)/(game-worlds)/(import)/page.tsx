@@ -2,15 +2,14 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { GameWorldTransferProgress } from 'app/(public)/(game-worlds)/components/transfer-progress';
+import { useGameWorldActions } from 'app/(public)/(game-worlds)/hooks/use-game-world-actions';
 import type {
   ImportGameWorldWorkerPayload,
   ImportGameWorldWorkerResponse,
-} from 'app/(public)/(game-worlds)/(import)/workers/import-game-world-worker';
-import ImportGameWorldWorker from 'app/(public)/(game-worlds)/(import)/workers/import-game-world-worker?worker&url';
-import { GameWorldTransferProgress } from 'app/(public)/(game-worlds)/components/transfer-progress';
-import { useGameWorldActions } from 'app/(public)/(game-worlds)/hooks/use-game-world-actions';
+} from 'app/(public)/(game-worlds)/workers/import-game-world-worker';
+import ImportGameWorldWorker from 'app/(public)/(game-worlds)/workers/import-game-world-worker?worker&url';
 import { PageMetadata } from 'app/(public)/components/page-metadata';
-import { availableServerCacheKey } from 'app/(public)/constants/query-keys';
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
@@ -30,6 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from 'app/components/ui/dialog';
+import { availableServerCacheKey } from 'app/constants/query-keys';
 import { pushGameWorldImported } from 'app/instrumentation/product-events';
 import { invalidateQueries } from 'app/utils/react-query';
 import {

@@ -1,8 +1,12 @@
-const createInsertReportQuery = (additionalFilter = '') => `
+const createInsertReportQuery = (
+  additionalFilter = '',
+  recipients = 'VALUES ($village_id, $outcome)',
+) => `
+  WITH recipients(village_id, outcome) AS (${recipients})
   INSERT INTO
     reports (village_id, timestamp, type_id, report_outcome_id)
   SELECT
-    $village_id,
+    recipients.village_id,
     $timestamp,
     (
       SELECT
@@ -18,17 +22,20 @@ const createInsertReportQuery = (additionalFilter = '') => `
       FROM
         report_outcome_ids
       WHERE
-        report_outcome = $outcome
+        report_outcome = recipients.outcome
     )
+  FROM recipients
+  JOIN villages v ON v.id = recipients.village_id
+  JOIN players p ON p.id = v.player_id
+  JOIN faction_ids f ON f.id = p.faction_id AND f.faction = 'player'
   WHERE NOT EXISTS (
     SELECT 1 FROM report_generation_settings s
-    JOIN villages v ON v.player_id = s.player_id
-    WHERE v.id = $village_id
+    WHERE s.player_id = v.player_id
       AND (
         s.filter = $type
         OR (
           s.filter = 'noLoss'
-          AND $outcome IN (
+          AND recipients.outcome IN (
             'attackerNoLoss',
             'defenderNoLoss',
             'scoutAttackerNoLoss',
@@ -42,6 +49,11 @@ ${additionalFilter}
 `;
 
 export const insertReportQuery = createInsertReportQuery();
+
+export const insertBattleReportRecipientsQuery = createInsertReportQuery(
+  '',
+  'VALUES ($village_id, $outcome), ($defender_village_id, $defender_outcome)',
+);
 
 export const insertTradeReportQuery = createInsertReportQuery(`
         OR (
@@ -67,6 +79,22 @@ const reportFilterSource = `
   LEFT JOIN villages trade_target_v ON trade_target_v.tile_id = trade_target_t.id
 `;
 
+// The defending participant records the owner before conquest changes the oasis.
+const battleTargetName = `
+  CASE
+    WHEN target_v.id IS NOT NULL THEN target_v.name
+    WHEN target_t.type_id != (SELECT id FROM tile_type_ids WHERE type = 'oasis') THEN ''
+    WHEN EXISTS (
+      SELECT 1
+      FROM battle_report_participants defender
+      WHERE defender.battle_id = b.id
+        AND defender.tile_id = b.target_tile_id
+        AND defender.player_id IS NOT NULL
+    ) THEN 'Occupied oasis'
+    ELSE 'Unoccupied oasis'
+  END
+`;
+
 const selectReportListingsBaseQuery = `
   SELECT
     r.id,
@@ -78,12 +106,7 @@ const selectReportListingsBaseQuery = `
       WHEN 'battle' THEN json_object(
         'originName', origin_v.name,
         'originCoordinates', json_object('x', origin_t.x, 'y', origin_t.y),
-        'targetName', CASE
-          WHEN target_v.id IS NOT NULL THEN target_v.name
-          WHEN target_o.tile_id IS NOT NULL AND target_o.village_id IS NOT NULL THEN 'Occupied oasis'
-          WHEN target_o.tile_id IS NOT NULL THEN 'Unoccupied oasis'
-          ELSE ''
-        END,
+        'targetName', ${battleTargetName},
         'targetCoordinates', json_object('x', target_t.x, 'y', target_t.y),
         'movementType', CASE WHEN b.is_raid = 1 THEN 'raid' ELSE 'attack' END
       )
@@ -95,9 +118,9 @@ const selectReportListingsBaseQuery = `
         'tribe', adventure_tribe.tribe
       )
       WHEN 'movement' THEN json_object(
-        'originPlayerName', movement_origin_p.name,
+        'originPlayerName', COALESCE(movement_origin_p.name, 'Nature'),
         'originPlayerSlug', movement_origin_p.slug,
-        'originName', movement_origin_v.name,
+        'originName', COALESCE(movement_origin_v.name, 'Oasis'),
         'originCoordinates', json_object('x', movement_origin_t.x, 'y', movement_origin_t.y),
         'targetPlayerName', movement_target_p.name,
         'targetPlayerSlug', movement_target_p.slug,
@@ -179,9 +202,6 @@ const selectReportListingsBaseQuery = `
   LEFT JOIN villages origin_v ON origin_v.tile_id = origin_t.id
   LEFT JOIN tiles target_t ON target_t.id = b.target_tile_id
   LEFT JOIN villages target_v ON target_v.tile_id = target_t.id
-  LEFT JOIN oasis target_o ON target_o.id = (
-    SELECT MIN(id) FROM oasis WHERE tile_id = target_t.id
-  )
   LEFT JOIN villages adventure_v ON adventure_v.id = r.village_id
   LEFT JOIN players adventure_p ON adventure_p.id = adventure_v.player_id
   LEFT JOIN tiles adventure_t ON adventure_t.id = adventure_v.tile_id
@@ -207,8 +227,7 @@ const selectReportListingsBaseQuery = `
   LEFT JOIN players scouting_origin_p ON scouting_origin_p.id = scouting_origin_v.player_id
   LEFT JOIN tiles scouting_target_t ON scouting_target_t.id = sr.target_tile_id
   LEFT JOIN villages scouting_target_v ON scouting_target_v.tile_id = scouting_target_t.id
-  LEFT JOIN villages scouting_owner ON scouting_owner.id = (SELECT MAX(village_id) FROM oasis WHERE tile_id = sr.target_tile_id)
-  LEFT JOIN players scouting_target_p ON scouting_target_p.id = COALESCE(scouting_target_v.player_id, scouting_owner.player_id)
+  LEFT JOIN players scouting_target_p ON scouting_target_p.id = sr.target_player_id
   LEFT JOIN unit_research_reports urr ON urr.report_id = r.id
   LEFT JOIN unit_ids unit_research_ui ON unit_research_ui.id = urr.unit_id
   LEFT JOIN villages unit_research_v ON unit_research_v.id = r.village_id
@@ -356,12 +375,7 @@ export const selectBattleReportQuery = `
     origin_v.name AS battle_origin_name,
     origin_t.x AS battle_origin_x,
     origin_t.y AS battle_origin_y,
-    CASE
-      WHEN target_v.id IS NOT NULL THEN target_v.name
-      WHEN target_o.id IS NOT NULL AND target_o.village_id IS NOT NULL THEN 'Occupied oasis'
-      WHEN target_o.id IS NOT NULL THEN 'Unoccupied oasis'
-      ELSE ''
-    END AS battle_target_name,
+    ${battleTargetName} AS battle_target_name,
     target_t.x AS battle_target_x,
     target_t.y AS battle_target_y,
     b.id AS battle_id,
@@ -391,12 +405,12 @@ export const selectBattleReportQuery = `
     CASE WHEN bp.tile_id = b.origin_tile_id THEN 'attacker' ELSE 'defender' END AS participant_role,
     COALESCE(participant_tribe.tribe, 'nature') AS participant_tribe,
     CASE WHEN bp.tile_id NOT IN (b.origin_tile_id, b.target_tile_id) THEN 1 ELSE 0 END AS participant_is_reinforcement,
-    COALESCE(participant_p.name, oasis_p.name, 'Nature') AS participant_player_name,
-    COALESCE(participant_p.slug, oasis_p.slug) AS participant_player_slug,
+    COALESCE(participant_p.name, 'Nature') AS participant_player_name,
+    participant_p.slug AS participant_player_slug,
     participant_v.id AS participant_village_id,
     CASE
       WHEN participant_v.id IS NOT NULL THEN participant_v.name
-      WHEN participant_o.village_id IS NOT NULL THEN 'Occupied oasis'
+      WHEN bp.player_id IS NOT NULL THEN 'Occupied oasis'
       ELSE 'Unoccupied oasis'
     END AS participant_location_name,
     participant_t.x AS participant_x,
@@ -418,19 +432,11 @@ export const selectBattleReportQuery = `
   LEFT JOIN villages origin_v ON origin_v.tile_id = origin_t.id
   JOIN tiles target_t ON target_t.id = b.target_tile_id
   LEFT JOIN villages target_v ON target_v.tile_id = target_t.id
-  LEFT JOIN oasis target_o ON target_o.id = (
-    SELECT MIN(id) FROM oasis WHERE tile_id = target_t.id
-  )
   JOIN battle_report_participants bp ON bp.battle_id = b.id
   JOIN tiles participant_t ON participant_t.id = bp.tile_id
   LEFT JOIN villages participant_v ON participant_v.tile_id = participant_t.id
-  LEFT JOIN players participant_p ON participant_p.id = participant_v.player_id
+  LEFT JOIN players participant_p ON participant_p.id = bp.player_id
   LEFT JOIN tribe_ids participant_tribe ON participant_tribe.id = participant_p.tribe_id
-  LEFT JOIN oasis participant_o ON participant_o.id = (
-    SELECT MIN(id) FROM oasis WHERE tile_id = participant_t.id
-  )
-  LEFT JOIN villages oasis_v ON oasis_v.id = participant_o.village_id
-  LEFT JOIN players oasis_p ON oasis_p.id = oasis_v.player_id
   LEFT JOIN battle_report_units bru ON bru.battle_participant_id = bp.id
   LEFT JOIN unit_ids participant_ui ON participant_ui.id = bru.unit_id
   ;
@@ -479,12 +485,12 @@ export const selectMovementReportQuery = `
   SELECT
     ${reportColumns},
     mr.id AS movement_id, mr.movement_type,
-    origin_tribe.tribe AS movement_tribe,
+    COALESCE(origin_tribe.tribe, 'nature') AS movement_tribe,
     mr.origin_tile_id AS movement_origin_tile_id,
     mr.target_tile_id AS movement_target_tile_id,
-    origin_p.name AS movement_origin_player_name,
+    COALESCE(origin_p.name, 'Nature') AS movement_origin_player_name,
     origin_p.slug AS movement_origin_player_slug,
-    origin_v.name AS movement_origin_name,
+    COALESCE(origin_v.name, 'Oasis') AS movement_origin_name,
     origin_t.x AS movement_origin_x, origin_t.y AS movement_origin_y,
     target_p.name AS movement_target_player_name,
     target_p.slug AS movement_target_player_slug,
@@ -493,9 +499,9 @@ export const selectMovementReportQuery = `
   FROM report r
   JOIN movement_reports mr ON mr.report_id = r.id
   JOIN tiles origin_t ON origin_t.id = mr.origin_tile_id
-  JOIN villages origin_v ON origin_v.tile_id = origin_t.id
-  JOIN players origin_p ON origin_p.id = origin_v.player_id
-  JOIN tribe_ids origin_tribe ON origin_tribe.id = origin_p.tribe_id
+  LEFT JOIN villages origin_v ON origin_v.tile_id = origin_t.id
+  LEFT JOIN players origin_p ON origin_p.id = origin_v.player_id
+  LEFT JOIN tribe_ids origin_tribe ON origin_tribe.id = origin_p.tribe_id
   JOIN tiles target_t ON target_t.id = mr.target_tile_id
   LEFT JOIN villages target_v ON target_v.tile_id = target_t.id
   LEFT JOIN players target_p ON target_p.id = target_v.player_id
@@ -582,8 +588,7 @@ export const selectScoutingReportQuery = `
   JOIN tribe_ids origin_tribe ON origin_tribe.id = origin_p.tribe_id
   JOIN tiles target_t ON target_t.id = sr.target_tile_id
   LEFT JOIN villages target_v ON target_v.tile_id = target_t.id
-  LEFT JOIN villages owner_v ON owner_v.id = (SELECT MAX(village_id) FROM oasis WHERE tile_id = sr.target_tile_id)
-  LEFT JOIN players target_p ON target_p.id = COALESCE(target_v.player_id, owner_v.player_id)
+  LEFT JOIN players target_p ON target_p.id = sr.target_player_id
   LEFT JOIN tribe_ids target_tribe ON target_tribe.id = target_p.tribe_id;
 `;
 

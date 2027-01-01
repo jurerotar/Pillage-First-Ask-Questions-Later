@@ -17,7 +17,7 @@ import {
 import type { Resources } from '@pillage-first/types/models/resource';
 import type { Tribe } from '@pillage-first/types/models/tribe';
 import type { TroopAmounts } from '@pillage-first/types/models/troop';
-import type { UnitId } from '@pillage-first/types/models/unit';
+import type { NatureUnitId, UnitId } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import {
@@ -25,6 +25,7 @@ import {
   createNewBattleReportSchema,
 } from '../http/controllers/schemas/report-schemas';
 import {
+  insertBattleReportRecipientsQuery,
   insertReportQuery,
   insertTradeReportQuery,
 } from '../queries/report-queries';
@@ -66,13 +67,12 @@ export type CreateNewGatheringExpeditionReport = Pick<
   units: TroopAmounts;
 };
 
-export type CreateNewHuntingPartyReport = Pick<
+export type CreateNewAnimalCaptureReport = Pick<
   CreateNewReport,
   'villageId' | 'timestamp'
 > & {
   villageTileId: number;
-  unitId: UnitId;
-  amount: number;
+  animals: { unitId: NatureUnitId; amount: number }[];
 };
 
 export type CreateNewUnitResearchReport = Pick<
@@ -115,6 +115,7 @@ type CreateNewScoutingReport = Pick<
 > & {
   originTileId: number;
   targetTileId: number;
+  targetPlayerId: number | null;
   perspective: 'attacker' | 'defender';
   successful: boolean;
   target: 'resources' | 'defensiveStructures';
@@ -306,9 +307,9 @@ export const insertGatheringExpeditionReport = (
   return reportId;
 };
 
-export const insertHuntingPartyReport = (
+export const insertAnimalCaptureReport = (
   database: DbFacade,
-  report: CreateNewHuntingPartyReport,
+  report: CreateNewAnimalCaptureReport,
 ): number | undefined => {
   const reportId = insertReport(database, {
     villageId: report.villageId,
@@ -338,14 +339,13 @@ export const insertHuntingPartyReport = (
   database.exec({
     sql: `
       INSERT INTO hunting_party_report_units (hunting_party_report_id, unit_id, amount)
-      SELECT $hunting_party_report_id, id, $amount
-      FROM unit_ids
-      WHERE unit = $unit_id;
+      SELECT $hunting_party_report_id, u.id, json_extract(animal.value, '$.amount')
+      FROM json_each($animals) animal
+      JOIN unit_ids u ON u.unit = json_extract(animal.value, '$.unitId');
     `,
     bind: {
       $hunting_party_report_id: huntingPartyReportId,
-      $unit_id: report.unitId,
-      $amount: report.amount,
+      $animals: JSON.stringify(report.animals),
     },
   });
 
@@ -619,25 +619,22 @@ export const insertBattleReports = (
     }
   }
 
-  const recipients = defender
-    ? [report, battleRecipientSchema.parse(defender)]
-    : [report];
+  const recipient = defender && battleRecipientSchema.parse(defender);
 
-  const reportIds: number[] = [];
-
-  for (const { villageId, outcome } of recipients) {
-    const reportId = insertReport(database, {
-      villageId,
-      timestamp: report.timestamp,
-      type: 'battle',
-      outcome,
-      tags: [],
-    });
-
-    if (reportId !== undefined) {
-      reportIds.push(reportId);
-    }
-  }
+  const reportIds = database.selectValues({
+    sql: recipient ? insertBattleReportRecipientsQuery : insertReportQuery,
+    bind: {
+      $village_id: report.villageId,
+      $outcome: report.outcome,
+      ...(recipient && {
+        $defender_village_id: recipient.villageId,
+        $defender_outcome: recipient.outcome,
+      }),
+      $timestamp: report.timestamp,
+      $type: 'battle',
+    },
+    schema: baseReportSchema.shape.id,
+  });
 
   if (reportIds.length === 0) {
     return [];
@@ -1083,6 +1080,7 @@ export const insertScoutingReport = (
         report_id,
         origin_tile_id,
         target_tile_id,
+        target_player_id,
         perspective,
         successful,
         scouting_target,
@@ -1097,6 +1095,7 @@ export const insertScoutingReport = (
         $report_id,
         $origin_tile_id,
         $target_tile_id,
+        $target_player_id,
         $perspective,
         $successful,
         $target,
@@ -1113,6 +1112,7 @@ export const insertScoutingReport = (
       $report_id: reportId,
       $origin_tile_id: report.originTileId,
       $target_tile_id: report.targetTileId,
+      $target_player_id: report.targetPlayerId,
       $perspective: report.perspective,
       $successful: report.successful ? 1 : 0,
       $target: report.target,

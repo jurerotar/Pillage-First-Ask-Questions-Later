@@ -1,14 +1,14 @@
 import { use } from 'react';
 import { FaGithub } from 'react-icons/fa6';
 import { Link, useLocation } from 'react-router';
-import { DiscordButton } from 'app/(public)/components/discord-button';
-import { GithubButton } from 'app/(public)/components/github-button';
-import { PageMetadata } from 'app/(public)/components/page-metadata';
+import { GithubButton } from 'app/(public)/(index)/components/github-button';
 import {
   DiscordSocialProofCard,
   SocialProofMasonry,
   TwitterSocialProofCard,
-} from 'app/(public)/components/social-proof';
+} from 'app/(public)/(index)/components/social-proof';
+import { DiscordButton } from 'app/(public)/components/discord-button';
+import { PageMetadata } from 'app/(public)/components/page-metadata';
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';
 import { Button } from 'app/components/ui/button';

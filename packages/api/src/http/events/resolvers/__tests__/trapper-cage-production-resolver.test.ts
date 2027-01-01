@@ -18,7 +18,7 @@ import { setDeveloperSetting } from '../../../../cache/developer-settings-cache'
 import {
   getCreationRules,
   getDatabaseChangeCount,
-} from '../../../../utils/__tests__/event-resolver-helpers';
+} from '../../../../testing/event-resolver-helpers';
 import { applyBuildingLevelChange } from '../../../../utils/buildings';
 import { createEvents } from '../../../../utils/create-event';
 import { buildingDestructionResolver } from '../building-destruction-resolver';

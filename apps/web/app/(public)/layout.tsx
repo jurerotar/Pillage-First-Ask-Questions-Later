@@ -2,16 +2,16 @@ import { MDXProvider } from '@mdx-js/react';
 import type { ComponentProps } from 'react';
 import { Links, Outlet, Scripts, ScrollRestoration } from 'react-router';
 import type { Route } from '@react-router/types/app/(public)/+types/layout';
-import { closeAllApiWorkers } from 'app/(game)/providers/utils/api-worker-manager';
-import { DesktopNavigation } from 'app/(public)/components/desktop-navigation';
-import { Footer } from 'app/(public)/components/footer';
-import { MobileNavigation } from 'app/(public)/components/mobile-navigation';
+import { DesktopNavigation } from 'app/(public)/layout/components/desktop-navigation';
+import { Footer } from 'app/(public)/layout/components/footer';
+import { MobileNavigation } from 'app/(public)/layout/components/mobile-navigation';
 import { HeadLinks } from 'app/components/head-links';
 import { Text } from 'app/components/text';
 import { ThemedDocument } from 'app/components/themed-document';
 import { Tooltip } from 'app/components/tooltip';
 import { Toaster } from 'app/components/ui/toaster';
 import { CookieProvider } from 'app/providers/cookie-provider';
+import { closeAllApiWorkers } from 'app/utils/api-worker-manager';
 
 const mdxComponents: ComponentProps<typeof MDXProvider>['components'] = {
   h1: (props) => (

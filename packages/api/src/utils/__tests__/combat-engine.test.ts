@@ -10,9 +10,9 @@ import type {
   CombatParticipant,
 } from '@pillage-first/types/models/combat';
 import type { Effect } from '@pillage-first/types/models/effect';
-import { resolveCombat, resolveScouting } from '../../combat-engine';
 import { simulateCombat } from '../../http/controllers/combat-simulator-controllers';
 import { matchRoute } from '../../http/route-matcher';
+import { resolveCombat, resolveScouting } from '../combat-engine';
 
 const participant = {
   tribe: 'romans',

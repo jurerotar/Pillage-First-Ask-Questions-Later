@@ -199,7 +199,7 @@ export const movementReportRowSchema = z.strictObject({
   movement_origin_tile_id: tileIdSchema,
   movement_target_tile_id: tileIdSchema,
   movement_origin_player_name: playerSchema.shape.name,
-  movement_origin_player_slug: playerSchema.shape.slug,
+  movement_origin_player_slug: playerSchema.shape.slug.nullable(),
   movement_origin_name: villageSchema.shape.name,
   movement_origin_x: z.int(),
   movement_origin_y: z.int(),

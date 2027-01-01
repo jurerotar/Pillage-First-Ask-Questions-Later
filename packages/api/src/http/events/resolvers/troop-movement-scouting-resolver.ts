@@ -1,8 +1,8 @@
 import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
 import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import { troopEntries } from '@pillage-first/types/models/troop';
-import { resolveScouting } from '../../../combat-engine';
-import { getCombatParticipants } from '../../../utils/combat';
+import { resolveScouting } from '../../../utils/combat-engine';
+import { getCombatParticipants } from '../../../utils/combat-state';
 import { removeTroopWheatConsumption } from '../../../utils/reinforcements';
 import {
   getScoutingTarget,
@@ -13,6 +13,7 @@ import {
   getMovementDuration,
   getTravelDuration,
   isVillageOrOasis,
+  returnTroopsOnArrival,
   validateTroopDeparture,
 } from '../../../utils/troop-movements';
 import { removeTroops } from '../../../utils/troops';
@@ -22,7 +23,11 @@ export const scoutingMovementResolver =
   defineEventResolver<'troopMovementScouting'>(
     (database, event) => ({
       validate: () => {
-        const { troops, targetTileId } = event;
+        const { troops, originTileId, targetTileId } = event;
+
+        if (originTileId === targetTileId) {
+          return ['A village cannot scout itself'];
+        }
 
         const units = troopEntries(troops);
 
@@ -54,22 +59,18 @@ export const scoutingMovementResolver =
       },
     }),
     (database, event, createEvents) => {
-      const { villageId, targetTileId, originTileId, resolvesAt } = event;
-
-      const affected = {
-        affectedVillageIds: [villageId],
-        affectedTileIds: [originTileId, targetTileId],
-      };
+      if (event.onArrival === 'return') {
+        return returnTroopsOnArrival(database, createEvents, event);
+      }
 
       const target = getScoutingTarget(database, event);
 
       // A village may have disappeared while the scouts were travelling.
       if (!target) {
-        createReturnMovement(database, createEvents, event, event.troops);
-
-        return affected;
+        return returnTroopsOnArrival(database, createEvents, event);
       }
 
+      const { villageId, targetTileId, originTileId, resolvesAt } = event;
       const participants = getCombatParticipants(database, event);
       const { attacker, survivors, casualties } = resolveScouting({
         ...participants,
@@ -97,6 +98,9 @@ export const scoutingMovementResolver =
 
       createReturnMovement(database, createEvents, event, survivors);
 
-      return affected;
+      return {
+        affectedVillageIds: [villageId],
+        affectedTileIds: [originTileId, targetTileId],
+      };
     },
   );

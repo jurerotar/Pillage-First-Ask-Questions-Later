@@ -15,7 +15,6 @@ import {
 } from '@pillage-first/utils/version';
 import { ShareGameWorldDialog } from 'app/(public)/(game-worlds)/(index)/components/share-game-world-dialog';
 import { useGameWorldActions } from 'app/(public)/(game-worlds)/hooks/use-game-world-actions';
-import type { GameWorldListingEntry } from 'app/(public)/(game-worlds)/utils/game-world-listing';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Badge } from 'app/components/ui/badge';
@@ -28,6 +27,7 @@ import {
 } from 'app/components/ui/popover';
 import { useDialog } from 'app/hooks/use-dialog';
 import { useIntl } from 'app/hooks/use-intl';
+import type { GameWorldListingEntry } from 'app/utils/game-world-listing';
 import { daysSince } from 'app/utils/time';
 
 type ServerCardProps = {

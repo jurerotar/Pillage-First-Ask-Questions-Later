@@ -68,14 +68,14 @@ the controller with the parsed input and the database facade.
   [`route-matcher.ts`](../packages/api/src/http/route-matcher.ts) matches and parses requests.
 
 `npm run generate-api-route-types` generates TypeScript declarations from the route registry and controller definitions.
-The frontend's [typed API client](<../apps/web/app/(game)/providers/utils/typed-api-client.ts>) uses these declarations
+The frontend's [typed API client](<../apps/web/app/(game)/providers/api/utils/typed-api-client.ts>) uses these declarations
 to infer request and response types for each route. To add a route, follow the
 [controller registration instructions](../packages/api/README.md#registering-new-controllers).
 
 ### Worker transport
 
-1. [`ApiProvider`](<../apps/web/app/(game)/providers/api-provider.tsx>) gives the game UI a typed client backed by the
-   [worker fetcher](<../apps/web/app/(game)/providers/utils/worker-fetch.ts>).
+1. [`ApiProvider`](<../apps/web/app/(game)/providers/api/api-provider.tsx>) gives the game UI a typed client backed by the
+   [worker fetcher](<../apps/web/app/(game)/providers/api/utils/worker-fetch.ts>).
 2. The fetcher creates a `MessageChannel` for each request and sends the URL, method, and body to the worker with one
    of the channel's ports.
 3. The [API worker](../packages/api/src/worker/api-worker.ts) dispatches the request to the controller and replies on the

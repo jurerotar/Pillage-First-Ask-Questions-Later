@@ -1,11 +1,11 @@
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import type { ScoutingResult } from '../combat-engine';
 import {
   selectDefenseScoutingTargetQuery,
   selectResourceScoutingTargetQuery,
 } from '../queries/troop-movement-queries';
-import type { getCombatParticipants } from './combat';
+import type { ScoutingResult } from './combat-engine';
+import type { getCombatParticipants } from './combat-state';
 import { insertScoutingReport } from './report';
 import { calculateResourceSiteResourcesAt } from './resource-site';
 import {
@@ -55,6 +55,7 @@ export const reportScoutingMission = (
   const report = {
     originTileId,
     targetTileId,
+    targetPlayerId: defender.ownerId,
     timestamp: resolvesAt,
     target: scoutingTarget,
     successful,

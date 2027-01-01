@@ -5,6 +5,9 @@ import {
   setTestServerConfiguration,
 } from '@pillage-first/api/testing';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { getVillageSize } from '@pillage-first/game-assets/utils/get-village-size';
+import { calculateTotalUnitWheatConsumption } from '@pillage-first/game-assets/utils/troops';
+import { getUnitDefinition } from '@pillage-first/game-assets/utils/units';
 import {
   createAnimalCageProductionEventMock,
   createBuildingConstructionEventMock,
@@ -19,11 +22,24 @@ import {
   createUnitResearchEventMock,
 } from '@pillage-first/mocks/event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
+import {
+  getTroopAmount,
+  troopEntries,
+} from '@pillage-first/types/models/troop';
+import { unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { getDeveloperSettings } from '../../../cache/developer-settings-cache';
+import { getServer } from '../../../cache/server-cache';
+import { createEvents } from '../../../utils/create-event';
 import { calculatePlayerCulturePointsProduction } from '../../../utils/culture-points';
 import { insertEvents } from '../../../utils/insert-events';
 import { getLoyalty } from '../../../utils/loyalty';
+import {
+  baseEventRowSchema,
+  mapEventRowToTypedEvent,
+} from '../../../utils/zod/event-schemas';
+import { raidMovementResolver } from '../../events/resolvers/troop-movement-raid-resolver';
+import { scoutingMovementResolver } from '../../events/resolvers/troop-movement-scouting-resolver';
 import {
   cancelScheduling,
   resetSchedulerForTesting,
@@ -33,8 +49,11 @@ import { createSchedulerDataSource } from '../../events/scheduler/scheduler-data
 import {
   adjustCulturePoints,
   adjustVillageLoyalty,
+  getNpcRaidOptions,
   incrementHeroAdventurePoints,
+  launchNpcRaid,
   levelUpHero,
+  respawnNpcTroops,
   spawnHeroItem,
   updateDeveloperSettings,
 } from '../developer-tools-controllers';
@@ -43,6 +62,204 @@ import { createControllerArgs } from './utils/controller-args';
 
 describe('developer-tools-controllers', () => {
   const playerId = PLAYER_ID;
+
+  test('NPC scouting counts and sends only idle scouts', async () => {
+    using database = await prepareTestDatabase();
+
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE player_id = $player LIMIT 1',
+      bind: { $player: playerId },
+      schema: tileIdSchema,
+    })!;
+
+    const options = getNpcRaidOptions(
+      database,
+      createControllerArgs<'/developer/npc/raid-options'>({
+        query: { mode: 'scout' },
+      }),
+    );
+
+    expect(options.map(({ size }) => size)).not.toContain('xxs');
+
+    const { size, min, max } = options.find((option) => option.size === 'md')!;
+    const { amount } = launchNpcRaid(
+      database,
+      createControllerArgs<'/developer/npc/raid', 'post'>({
+        body: { mode: 'scout', size, targetTileId },
+      }),
+    );
+
+    const event = mapEventRowToTypedEvent(
+      database.selectObject({
+        sql: "SELECT * FROM events WHERE type = 'troopMovementScouting'",
+        schema: baseEventRowSchema,
+      })!,
+    );
+
+    if (event.type !== 'troopMovementScouting') {
+      throw new Error('Expected an incoming scouting mission');
+    }
+
+    expect(event.targetTileId).toBe(targetTileId);
+    expect(event.scoutingTarget).toBe('resources');
+    expect(getTroopAmount(event.troops)).toBe(amount);
+    expect(amount).toBeGreaterThanOrEqual(min);
+    expect(amount).toBeLessThanOrEqual(max);
+
+    for (const [unit] of troopEntries(event.troops)) {
+      expect(getUnitDefinition(unit).tier).toBe('scout');
+    }
+
+    const remaining = database.selectValues({
+      sql: `
+        SELECT u.unit
+        FROM troops t
+        JOIN unit_ids u ON u.id = t.unit_id
+        WHERE t.tile_id = $tile AND t.source_tile_id = $tile
+      `,
+      bind: { $tile: event.originTileId },
+      schema: unitIdSchema,
+    });
+
+    expect(remaining.length).toBeGreaterThan(0);
+    expect(
+      remaining.some((unit) => getUnitDefinition(unit).tier === 'scout'),
+    ).toBe(false);
+
+    scoutingMovementResolver.resolve(database, event, createEvents);
+  });
+
+  test('an NPC raid sends the selected size’s stationed troops to the player village', async () => {
+    using database = await prepareTestDatabase();
+
+    const targetTileId = database.selectValue({
+      sql: 'SELECT tile_id FROM villages WHERE player_id = $player LIMIT 1',
+      bind: { $player: playerId },
+      schema: tileIdSchema,
+    })!;
+
+    const options = getNpcRaidOptions(
+      database,
+      createControllerArgs<'/developer/npc/raid-options'>({
+        query: { mode: 'raid' },
+      }),
+    );
+
+    expect(options).toHaveLength(9);
+
+    const { size, min, max } = options.find((option) => option.size === 'md')!;
+    const { amount, x, y } = launchNpcRaid(
+      database,
+      createControllerArgs<'/developer/npc/raid', 'post'>({
+        body: { mode: 'raid', size, targetTileId },
+      }),
+    );
+
+    expect(
+      getVillageSize(getServer(database).configuration.mapSize, x, y),
+    ).toBe(size);
+    expect(amount).toBeGreaterThanOrEqual(min);
+    expect(amount).toBeLessThanOrEqual(max);
+
+    const raid = mapEventRowToTypedEvent(
+      database.selectObject({
+        sql: "SELECT * FROM events WHERE type = 'troopMovementRaid'",
+        schema: baseEventRowSchema,
+      })!,
+    );
+
+    if (raid.type !== 'troopMovementRaid') {
+      throw new Error('Expected an incoming raid');
+    }
+
+    expect(raid.targetTileId).toBe(targetTileId);
+    expect(getTroopAmount(raid.troops)).toBe(amount);
+    expect(
+      database.selectValue({
+        sql: 'SELECT COUNT(*) FROM troops WHERE tile_id = $tile AND source_tile_id = $tile',
+        bind: { $tile: raid.originTileId },
+        schema: z.number(),
+      }),
+    ).toBe(0);
+
+    expect(
+      respawnNpcTroops(
+        database,
+        createControllerArgs<'/developer/npc/respawn-troops', 'post'>({}),
+      ),
+    ).toEqual({ restored: 0 });
+
+    raidMovementResolver.resolve(database, raid, createEvents);
+
+    expect(
+      database.selectValue({
+        sql: `SELECT COUNT(*) FROM reports r JOIN villages v ON v.id = r.village_id
+            WHERE v.tile_id = $target`,
+        bind: { $target: targetTileId },
+        schema: z.number(),
+      }),
+    ).toBeGreaterThan(0);
+  });
+
+  test('respawns only empty NPC villages and records upkeep once', async () => {
+    using database = await prepareTestDatabase();
+
+    const targets = database.selectValues({
+      sql: 'SELECT tile_id FROM villages WHERE player_id <> $player LIMIT 2',
+      bind: { $player: playerId },
+      schema: tileIdSchema,
+    });
+
+    database.exec({
+      sql: `
+        DELETE FROM troops
+        WHERE tile_id IN (SELECT value FROM json_each($targets))
+           OR tile_id IN (SELECT tile_id FROM villages WHERE player_id = $player)
+      `,
+      bind: { $targets: JSON.stringify(targets), $player: playerId },
+    });
+
+    const respawn = () =>
+      respawnNpcTroops(
+        database,
+        createControllerArgs<'/developer/npc/respawn-troops', 'post'>({}),
+      );
+
+    expect(respawn()).toEqual({ restored: 2 });
+    expect(respawn()).toEqual({ restored: 0 });
+
+    for (const tileId of targets) {
+      const troops = database.selectObjects({
+        sql: `
+          SELECT u.unit AS unitId, t.amount
+          FROM troops t
+          JOIN unit_ids u ON u.id = t.unit_id
+          WHERE t.tile_id = $tile AND t.source_tile_id = $tile
+        `,
+        bind: { $tile: tileId },
+        schema: z.object({
+          unitId: unitIdSchema,
+          amount: z.number().positive(),
+        }),
+      });
+
+      const upkeep = calculateTotalUnitWheatConsumption(troops);
+      expect(upkeep).toBeGreaterThan(0);
+
+      expect(
+        database.selectValues({
+          sql: `
+          SELECT value FROM effects
+          WHERE tile_id = $tile
+            AND source_id = (SELECT id FROM effect_source_ids WHERE source = 'troops')
+            AND effect_id = (SELECT id FROM effect_ids WHERE effect = 'wheatProduction')
+        `,
+          bind: { $tile: tileId },
+          schema: z.number(),
+        }),
+      ).toEqual([upkeep]);
+    }
+  });
 
   test('culture-point adjustments settle accrued points and apply each signed amount', async () => {
     using database = await prepareTestDatabase();

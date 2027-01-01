@@ -19,7 +19,7 @@ import {
   getCreationRules,
   getDatabaseChangeCount,
   insertEventFixture,
-} from '../../../../utils/__tests__/event-resolver-helpers';
+} from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { getVillageMerchantStats } from '../../../../utils/marketplace';
 import { resolveEvent } from '../../resolve-event';

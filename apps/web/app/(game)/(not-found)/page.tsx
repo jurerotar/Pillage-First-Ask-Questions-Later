@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link, Links, Scripts, ScrollRestoration } from 'react-router';
 import type { Route } from '@react-router/types/app/(game)/(not-found)/+types/page';
-import { gameWorldNotExistsMiddleware } from 'app/(game)/(not-found)/middleware/game-world-not-locked-middleware';
+import { gameWorldDoesNotExistMiddleware } from 'app/(game)/(not-found)/middleware/game-world-does-not-exist-middleware';
 import { GameErrorContent } from 'app/(game)/components/game-error-content';
 import { HeadLinks } from 'app/components/head-links';
 import { Text } from 'app/components/text';
@@ -9,7 +9,7 @@ import { ThemedDocument } from 'app/components/themed-document';
 import { Button } from 'app/components/ui/button';
 
 export const clientMiddleware: Route.ClientMiddlewareFunction[] = [
-  gameWorldNotExistsMiddleware,
+  gameWorldDoesNotExistMiddleware,
 ];
 
 const GameWorldNotFoundPage = () => {

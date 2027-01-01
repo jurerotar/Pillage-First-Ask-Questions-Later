@@ -15,7 +15,7 @@ import {
 import { type Unit, unitIdSchema } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
-import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import { getCreationRules } from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { insertEvents } from '../../../../utils/insert-events';
 import { unitImprovementResolver } from '../unit-improvement-resolver';

@@ -1,5 +1,8 @@
+import { selectResourceEffectsByTileIdQuery } from './effect-queries';
+
 export const selectResourceSiteResourcesByTileIdQuery = `
   SELECT
+    (${selectResourceEffectsByTileIdQuery}) AS effects,
     rs.updated_at AS last_updated_at,
     rs.wood AS wood,
     rs.clay AS clay,

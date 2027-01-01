@@ -57,7 +57,7 @@ export const selectResourceEffectsByTileIdQuery = `
   SELECT json_group_array(json_array(
     effect_name, e.value, et.type, es.scope, eso.source, e.tile_id, e.source_specifier
   ))
-  ${effectLookup};
+  ${effectLookup}
 `;
 
 export const selectVillageEffectsByTileIdQuery = `

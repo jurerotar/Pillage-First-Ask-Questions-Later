@@ -1,5 +1,12 @@
 import { expect } from 'vitest';
 import { z } from 'zod';
+import {
+  createTestVillage,
+  getTestVillage,
+  setTestBuildingLevel,
+  setTestIdleTroops,
+} from '@pillage-first/api/testing';
+import { PLAYER_ID } from '@pillage-first/game-assets/player';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { tileIdSchema } from '@pillage-first/types/models/tile';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
@@ -113,4 +120,77 @@ export const getRepopulationCount = (
     bind: { $tile: targetTileId },
     schema: z.number(),
   });
+};
+
+export const prepareEmptyTarget = (database: DbFacade) => {
+  database.exec({
+    sql: 'DELETE FROM villages WHERE tile_id = (SELECT id FROM tiles WHERE x = 2 AND y = 2)',
+  });
+
+  database.exec({
+    sql: 'DELETE FROM oasis WHERE tile_id = (SELECT id FROM tiles WHERE x = 2 AND y = 2)',
+  });
+
+  return getTileIdByCoordinates(database, { x: 2, y: 2 });
+};
+
+export const prepareOasisMovement = (database: DbFacade) => {
+  const { id: villageId, tileId: originTileId } = getTestVillage(database);
+
+  setTestIdleTroops(database, 'LEGIONNAIRE', 10, originTileId);
+
+  const targetTileId = database.selectValue({
+    sql: 'SELECT tile_id FROM oasis WHERE village_id IS NULL LIMIT 1',
+    schema: z.number(),
+  })!;
+
+  return { villageId, originTileId, targetTileId };
+};
+
+export const clearDefenders = (database: DbFacade, tile: number) => {
+  database.exec({
+    sql: 'DELETE FROM troops WHERE tile_id = $tile',
+    bind: { $tile: tile },
+  });
+};
+
+export const prepareTrapper = (database: DbFacade) => {
+  const target = createTestVillage(database, 'Trapper', {
+    resourceSite: { updatedAt: 5000 },
+  });
+
+  database.exec({
+    sql: "UPDATE players SET tribe_id=(SELECT id FROM tribe_ids WHERE tribe='gauls') WHERE id=$player",
+    bind: { $player: PLAYER_ID },
+  });
+
+  database.exec({
+    sql: 'INSERT INTO trapper_cages(village_id) SELECT $target FROM tiles LIMIT 4',
+    bind: { $target: target.id },
+  });
+
+  return target.tileId;
+};
+
+export const prepareSiegeMovement = (database: DbFacade) => {
+  const { id: villageId, tileId: originTileId } = getTestVillage(database);
+  const target = createTestVillage(database, 'Fort', {
+    resourceSite: { updatedAt: 5500 },
+  });
+
+  setTestBuildingLevel(database, target.id, 'ROMAN_WALL', 3, 40);
+  setTestBuildingLevel(database, villageId, 'RALLY_POINT', 20, 39);
+  setTestBuildingLevel(database, target.id, 'WAREHOUSE', 3, 23);
+
+  const args = {
+    startsAt: 5000,
+    duration: 500,
+    villageId,
+    originTileId,
+    targetTileId: target.tileId,
+    troops: { LEGIONNAIRE: 1000, ROMAN_RAM: 1000, ROMAN_CATAPULT: 1000 },
+    catapultTargets: ['WAREHOUSE' as const],
+  };
+
+  return { args, target };
 };

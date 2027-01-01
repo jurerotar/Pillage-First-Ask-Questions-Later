@@ -32,8 +32,36 @@ export const selectCombatParticipantsQuery = `
   LEFT JOIN unit_improvements i ON i.player_id = p.id AND i.unit_id = c.unit_id;
 `;
 
+// Drive the lookup from the casualties so SQLite seeks the unique troop index once per stack.
+const defenderCasualtyLookup = `
+  FROM jsonb_each($troops) c
+  CROSS JOIN unit_ids u
+  CROSS JOIN troops t
+  WHERE u.unit = c.value ->> 'unitId'
+    AND t.unit_id = u.id
+    AND t.tile_id = $target
+    AND t.source_tile_id = c.value ->> 'sourceTileId'
+`;
+
+export const deleteEliminatedDefendersQuery = `
+  DELETE FROM troops
+  WHERE id IN (SELECT t.id ${defenderCasualtyLookup})
+`;
+
+export const updateSurvivingDefendersQuery = `
+  WITH losses AS MATERIALIZED (
+    SELECT t.id, c.value ->> 'amount' AS remaining
+    ${defenderCasualtyLookup}
+  )
+  UPDATE troops SET amount = losses.remaining
+  FROM losses WHERE troops.id = losses.id
+`;
+
 export const selectCombatDefensesQuery = `
   SELECT
+    (SELECT COUNT(*) FROM trapper_cages
+     WHERE village_id = (SELECT id FROM villages WHERE tile_id = $tile_id)
+       AND unit_id IS NULL) AS trapCount,
     COALESCE(MAX(bf.level) FILTER (WHERE bf.field_id = 40), 0) AS wallLevel,
     COALESCE(MAX(bf.level) FILTER (
       WHERE bi.building IN ('RESIDENCE', 'PALACE', 'COMMAND_CENTER')
@@ -42,7 +70,16 @@ export const selectCombatDefensesQuery = `
   FROM villages v
   JOIN building_fields bf ON bf.village_id = v.id
   JOIN building_ids bi ON bi.id = bf.building_id
-  WHERE v.tile_id = $tile_id AND bf.field_id >= 19 AND bf.level > 0;
+  WHERE v.tile_id = $tile_id AND bf.field_id >= 19 AND bf.level > 0
+`;
+
+export const selectRaidTargetQuery = `
+  SELECT v.id AS villageId, 'village' AS kind, defenses.*
+  FROM villages v CROSS JOIN (${selectCombatDefensesQuery}) defenses
+  WHERE v.tile_id = $tile_id
+  UNION ALL
+  SELECT village_id, 'oasis', 0, 0, 0, 0 FROM oasis WHERE tile_id = $tile_id
+  LIMIT 1;
 `;
 
 export const selectCombatHeroQuery = `
@@ -133,7 +170,7 @@ export const selectNewVillageFoundationTileByTileIdAndPlayerIdQuery = `
 export const insertVillageForPlayerQuery = `
   WITH
     next_slug AS (
-      SELECT 'v-' || (COUNT(*) + 1) AS slug
+      SELECT 'v-' || (COALESCE(MAX(CAST(substr(slug, 3) AS INTEGER)), 0) + 1) AS slug
       FROM
         villages
       WHERE
@@ -326,6 +363,8 @@ export const selectOasisOccupationTargetQuery = `
   SELECT
     EXISTS (SELECT 1 FROM oasis WHERE tile_id = target.id) AS isOasis,
     owner.id AS ownerVillageId,
+    owner.tile_id AS ownerTileId,
+    origin.player_id AS playerId,
     owner.player_id IS origin.player_id AS isOwnOasis,
     origin.tile_id AS originTileId,
     ABS(target.x - home.x) <= 3 AND ABS(target.y - home.y) <= 3 AS inRange
@@ -340,13 +379,8 @@ export const selectOasisOccupationTargetQuery = `
 
 export const selectOasisOccupationSlotsQuery = `
   SELECT
-    (
-      SELECT COUNT(DISTINCT tile_id)
-      FROM
-        oasis
-      WHERE
-        village_id = $village_id
-    ) AS occupiedOases,
+    (SELECT COUNT(DISTINCT tile_id) FROM oasis WHERE village_id = $owner_id) AS ownerHoldings,
+    (SELECT COUNT(DISTINCT tile_id) FROM oasis WHERE village_id = $village_id) AS occupiedOases,
     (
       SELECT
         CASE

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { getVillageSize } from '@pillage-first/game-assets/utils/get-village-size';
 import { buildingFieldsFactory } from '@pillage-first/game-assets/village';
 import type { Building } from '@pillage-first/types/models/building';
 import type { Server } from '@pillage-first/types/models/server';
@@ -7,8 +8,7 @@ import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { buildingIdRowSchema } from '../../utils/zod/building-schemas';
-import { batchInsert } from '../utils/batch-insert';
-import { getVillageSize } from '../utils/village-size';
+import { batchInsert } from './utils/batch-insert';
 
 type TemplateField = [fieldId: number, buildingId: number, level: number];
 type TemplateFieldInsertRow = [

@@ -67,6 +67,8 @@ type BaseUnitTrainingEvent = {
 };
 
 type BaseTroopMovementEvent = {
+  // Set by abandonment to skip the mission and send troops home on arrival.
+  onArrival?: 'return';
   troops: TroopAmounts;
   originTileId: Tile['id'];
   targetTileId: Tile['id'];
@@ -81,6 +83,8 @@ type BaseMerchantRouteEvent = {
 };
 
 type BaseMerchantMovementEvent = BaseMerchantRouteEvent & {
+  // Abandonment override for this leg only. Omit for normal transfers.
+  onArrival?: 'returnWithCargo' | 'deliverAndDisband' | 'disband';
   merchantAmount: number;
   repeatRemaining: number;
   repeatResources: Resources;

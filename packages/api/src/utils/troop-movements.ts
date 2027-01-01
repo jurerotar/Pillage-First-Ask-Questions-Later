@@ -5,6 +5,7 @@ import type {
   TroopMovementEventType,
 } from '@pillage-first/types/models/game-event';
 import { heroSchema } from '@pillage-first/types/models/hero';
+import type { ResourceBundle } from '@pillage-first/types/models/resource';
 import type { TroopAmounts } from '@pillage-first/types/models/troop';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateTravelDuration } from '@pillage-first/utils/game/troop-movement-duration';
@@ -28,6 +29,7 @@ export const createReturnMovement = (
   createEvents: CreateEvents,
   event: TroopMovementEvent,
   troops: TroopAmounts,
+  loot?: ResourceBundle,
 ) => {
   if (Object.keys(troops).length === 0) {
     return;
@@ -41,7 +43,21 @@ export const createReturnMovement = (
     originTileId: event.targetTileId,
     targetTileId: event.originTileId,
     troops,
+    loot,
   });
+};
+
+export const returnTroopsOnArrival = (
+  database: DbFacade,
+  createEvents: CreateEvents,
+  event: TroopMovementEvent,
+) => {
+  createReturnMovement(database, createEvents, event, event.troops);
+
+  return {
+    affectedVillageIds: [event.villageId],
+    affectedTileIds: [event.originTileId, event.targetTileId],
+  };
 };
 
 export const validateTroopDeparture = (

@@ -11,6 +11,7 @@ import {
   villageSchema,
 } from '@pillage-first/types/models/village';
 import { createControllerArgs } from '../../http/controllers/__tests__/utils/controller-args';
+import { getUnreadReportCount } from '../../http/controllers/report-controllers';
 import {
   getReportGenerationSettings,
   updateReportGenerationSettings,
@@ -99,19 +100,14 @@ describe('report generation settings', () => {
     expect(insertBattleReport(database, input)).toBeUndefined();
     expect(counts()).toEqual(countBefore);
 
-    const reportIds = insertBattleReports(database, input, {
-      villageId: target.id,
-      outcome: 'defenderNoLoss',
-    });
+    const sendBattleReports = () =>
+      insertBattleReports(database, input, {
+        villageId: target.id,
+        outcome: 'defenderNoLoss',
+      });
 
-    expect(reportIds).toHaveLength(1);
-    expect(
-      database.selectValue({
-        sql: 'SELECT village_id FROM reports r JOIN battle_reports b ON b.report_id = r.id WHERE r.id = $report',
-        bind: { $report: reportIds[0] },
-        schema: integerVillageIdSchema,
-      }),
-    ).toBe(target.id);
+    expect(sendBattleReports()).toEqual([]);
+    expect(counts()).toEqual(countBefore);
 
     updateReportGenerationSettings(
       database,
@@ -121,7 +117,34 @@ describe('report generation settings', () => {
       }),
     );
 
-    expect(insertBattleReport(database, input)).toBeDefined();
+    const unread = () =>
+      getUnreadReportCount(
+        database,
+        createControllerArgs<'/reports/unread-count'>({}),
+      );
+    const unreadBefore = unread();
+    expect(sendBattleReports()).toHaveLength(1);
+    expect(unread()).toBe(unreadBefore + 1);
+
+    // Swap factions to verify the defender receives the report regardless of player ID.
+    database.exec({
+      sql: `
+        UPDATE players AS recipient SET faction_id = other.faction_id
+        FROM players AS other
+        WHERE (recipient.id = $origin AND other.id = $target)
+           OR (recipient.id = $target AND other.id = $origin)
+      `,
+      bind: { $origin: origin.player_id, $target: target.player_id },
+    });
+    const reportIds = sendBattleReports();
+    expect(reportIds).toHaveLength(1);
+    expect(
+      database.selectValue({
+        sql: 'SELECT village_id FROM reports r JOIN battle_reports b ON b.report_id = r.id WHERE r.id = $report',
+        bind: { $report: reportIds[0] },
+        schema: integerVillageIdSchema,
+      }),
+    ).toBe(target.id);
   });
 
   test.each([
@@ -262,7 +285,7 @@ describe('report generation settings', () => {
 
       expect(insertReport(database, input)).toBeUndefined();
 
-      // Existing reports survive, and another player's villages still generate reports.
+      // Existing reports survive, but NPC villages never receive reports.
       expect(
         database.selectValue({
           sql: 'SELECT id FROM reports WHERE id = $id;',
@@ -278,7 +301,7 @@ describe('report generation settings', () => {
 
       expect(
         insertReport(database, { ...input, villageId: otherVillageId }),
-      ).toBeDefined();
+      ).toBeUndefined();
 
       updateReportGenerationSettings(
         database,

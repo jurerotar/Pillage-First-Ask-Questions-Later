@@ -20,7 +20,9 @@ import createBattleReportRescuesTable from '../schemas/battle-report-rescues-sch
 import createBattleReportStolenItemsTable from '../schemas/battle-report-stolen-items-schema.sql?raw';
 import createBattleReportUnitsTable from '../schemas/battle-report-units-schema.sql?raw';
 import createBattleReportsTable from '../schemas/battle-reports-schema.sql?raw';
+import createBuildingFieldsTable from '../schemas/building-fields-schema.sql?raw';
 import createCulturePointsTable from '../schemas/culture-points-schema.sql?raw';
+import createEffectsTable from '../schemas/effects-schema.sql?raw';
 import createEventsTable from '../schemas/events-schema.sql?raw';
 import createFactionReputationTable from '../schemas/faction-reputation-schema.sql?raw';
 import createFiltersTable from '../schemas/filters-schema.sql?raw';
@@ -32,15 +34,18 @@ import createHuntingCaptureHistoryTable from '../schemas/history-tables/hunting-
 import createBuildingIdsTable from '../schemas/lookup-tables/building-ids-schema.sql?raw';
 import createEffectIdsTable from '../schemas/lookup-tables/effect-ids-schema.sql?raw';
 import createEffectScopeIdsTable from '../schemas/lookup-tables/effect-scope-ids-schema.sql?raw';
+import createEffectSourceIdsTable from '../schemas/lookup-tables/effect-source-ids-schema.sql?raw';
 import createEffectTypeIdsTable from '../schemas/lookup-tables/effect-type-ids-schema.sql?raw';
 import createOasisCaptureFailureReasonIdsTable from '../schemas/lookup-tables/oasis-capture-failure-reason-ids-schema.sql?raw';
 import createVillageConquestFailureReasonIdsTable from '../schemas/lookup-tables/village-conquest-failure-reason-ids-schema.sql?raw';
+import createMetaTable from '../schemas/meta-schema.sql?raw';
 import createMovementReportUnitsTable from '../schemas/movement-report-units-schema.sql?raw';
 import createNotificationPreferencesTable from '../schemas/notification-preferences-schema.sql?raw';
 import createOasisClearCountsTable from '../schemas/oasis-clear-counts-schema.sql?raw';
 import createQuestsTable from '../schemas/quests-schema.sql?raw';
 import createReportGenerationSettingsTable from '../schemas/report-generation-settings-schema.sql?raw';
 import createReportTagsTable from '../schemas/report-tags-schema.sql?raw';
+import createScheduledBuildingUpgradesTable from '../schemas/scheduled-building-upgrades-schema.sql?raw';
 import createScoutingReportAttackerUnitsTable from '../schemas/scouting-report-attacker-units-schema.sql?raw';
 import createScoutingReportStructuresTable from '../schemas/scouting-report-structures-schema.sql?raw';
 import createScoutingReportUnitsTable from '../schemas/scouting-report-units-schema.sql?raw';
@@ -50,6 +55,7 @@ import { oasisCaptureFailureReasonIdsSeeder } from '../seeders/oasis-capture-fai
 import { oasisTroopSeeder } from '../seeders/troop-seeder';
 import { villageConquestFailureReasonIdsSeeder } from '../seeders/village-conquest-failure-reason-ids-seeder';
 import { setupGlobalWriteTriggers } from '../triggers/global-write-triggers';
+import { setupHistoryTriggers } from '../triggers/history-triggers';
 import createReportRetentionTriggers from '../triggers/report-retention-triggers.sql?raw';
 import { migrateTo } from './migrate-db';
 
@@ -995,6 +1001,88 @@ export const upgradeDb = (
             SELECT id FROM effect_ids WHERE effect IN ('stableTrainingDuration', 'greatStableTrainingDuration')
           );
       `,
+    });
+  });
+
+  migrate('0.4.94', (db) => {
+    db.transaction((tx) => {
+      tx.exec({
+        sql: `
+          ALTER TABLE trapper_cages ADD COLUMN source_village_id INTEGER
+            REFERENCES villages (id) ON DELETE SET NULL ON UPDATE CASCADE
+        `,
+      });
+
+      tx.execMulti({
+        sql: `
+          ALTER TABLE scouting_reports ADD COLUMN target_player_id INTEGER
+            REFERENCES players (id) ON DELETE SET NULL;
+
+          DROP INDEX IF EXISTS idx_villages_slug;
+          CREATE UNIQUE INDEX idx_villages_slug ON villages (slug) WHERE slug IS NOT NULL;
+
+          -- Keep the names referenced by global write triggers unchanged.
+          CREATE TEMP TABLE saved_meta AS SELECT last_write FROM meta;
+          DROP TABLE meta;
+          ${createMetaTable}
+          INSERT INTO meta (last_write) SELECT last_write FROM saved_meta;
+          DROP TABLE saved_meta;
+
+          -- Keep the old effects and their lookup tables together until copied.
+          ALTER TABLE effects RENAME TO old_effects;
+          ALTER TABLE effect_scope_ids RENAME TO old_effect_scope_ids;
+          ALTER TABLE effect_source_ids RENAME TO old_effect_source_ids;
+          ALTER TABLE effect_type_ids RENAME TO old_effect_type_ids;
+          ${createEffectScopeIdsTable}
+          ${createEffectSourceIdsTable}
+          ${createEffectTypeIdsTable}
+          INSERT INTO effect_scope_ids (id, scope) SELECT id, scope FROM old_effect_scope_ids;
+          INSERT INTO effect_source_ids (id, source) SELECT id, source FROM old_effect_source_ids;
+          INSERT INTO effect_type_ids (id, type) SELECT id, type FROM old_effect_type_ids;
+          ${createEffectsTable}
+          INSERT INTO effects (id, effect_id, value, type_id, scope_id, source_id, tile_id, source_specifier)
+          SELECT id, effect_id, value, type_id, scope_id, source_id, tile_id, source_specifier FROM old_effects;
+          DROP TABLE old_effects;
+          DROP TABLE old_effect_scope_ids;
+          DROP TABLE old_effect_source_ids;
+          DROP TABLE old_effect_type_ids;
+          ${createEffectsIndexes}
+
+          ALTER TABLE building_fields RENAME TO old_building_fields;
+          ${createBuildingFieldsTable}
+          INSERT INTO building_fields (village_id, field_id, building_id, level)
+          SELECT village_id, field_id, building_id, level FROM old_building_fields;
+          DROP TABLE old_building_fields;
+
+          -- The highest issued ID may belong to a completed event or upgrade.
+          CREATE TEMP TABLE saved_sequences AS
+          SELECT name, seq FROM sqlite_sequence WHERE name IN ('events', 'scheduled_building_upgrades');
+
+          ALTER TABLE events RENAME TO old_events;
+          DROP INDEX IF EXISTS idx_events_resolves_at;
+          DROP INDEX IF EXISTS idx_events_type;
+          DROP INDEX IF EXISTS idx_events_village_id;
+          ${createEventsTable}
+          INSERT INTO events (id, type, starts_at, duration, village_id, meta)
+          SELECT id, type, starts_at, duration, village_id, meta FROM old_events;
+          DROP TABLE old_events;
+
+          ALTER TABLE scheduled_building_upgrades RENAME TO old_scheduled_building_upgrades;
+          DROP INDEX IF EXISTS idx_scheduled_building_upgrades_village_order;
+          DROP INDEX IF EXISTS idx_scheduled_building_upgrades_field_level;
+          ${createScheduledBuildingUpgradesTable}
+          INSERT INTO scheduled_building_upgrades (id, building_id, village_id, building_field_id, level, queue_position)
+          SELECT id, building_id, village_id, building_field_id, level, queue_position FROM old_scheduled_building_upgrades;
+          DROP TABLE old_scheduled_building_upgrades;
+
+          UPDATE sqlite_sequence SET seq = MAX(sqlite_sequence.seq, saved_sequences.seq)
+          FROM saved_sequences WHERE sqlite_sequence.name = saved_sequences.name;
+          DROP TABLE saved_sequences;
+        `,
+      });
+
+      setupGlobalWriteTriggers(tx);
+      setupHistoryTriggers(tx);
     });
   });
 

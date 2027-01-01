@@ -3,6 +3,7 @@ import type { GameEvent } from '@pillage-first/types/models/game-event';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { selectPlayerVillageIdByTileIdQuery } from '../../../queries/village-queries';
 import { calculateAdventureDuration } from '../../../utils/adventures';
+import { insertMovementReport } from '../../../utils/report';
 import { addResourceSiteResourcesAt } from '../../../utils/resource-site';
 import {
   getMovementDuration,
@@ -18,7 +19,23 @@ const resolveReturnMovement: Resolver<GameEvent<'troopMovementReturn'>> = (
   const { villageId, originTileId, targetTileId, troops, loot, resolvesAt } =
     args;
 
-  addTroops(database, targetTileId, targetTileId, troops);
+  if (args.originalMovementType === 'troopMovementAnimalCapture') {
+    const { HERO, ...animals } = troops;
+
+    addTroops(database, targetTileId, targetTileId, { HERO });
+
+    if (Object.keys(animals).length > 0) {
+      addTroops(database, targetTileId, originTileId, animals);
+
+      insertMovementReport(database, {
+        ...args,
+        movementType: 'reinforcement',
+        troops: animals,
+      });
+    }
+  } else {
+    addTroops(database, targetTileId, targetTileId, troops);
+  }
 
   if (loot?.some((amount) => amount > 0)) {
     addResourceSiteResourcesAt(database, targetTileId, resolvesAt, loot);

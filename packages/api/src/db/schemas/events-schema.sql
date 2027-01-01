@@ -3,10 +3,10 @@ CREATE TABLE events
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   type TEXT NOT NULL,
   starts_at INTEGER NOT NULL,
-  duration INTEGER NOT NULL,
+  duration INTEGER NOT NULL CHECK (duration >= 0),
   resolves_at INTEGER GENERATED ALWAYS AS (starts_at + duration) STORED,
   village_id INTEGER DEFAULT NULL,
-  meta TEXT DEFAULT NULL, -- Event-specific payload (the different event argument shapes) stored as JSON.
+  meta TEXT DEFAULT NULL CHECK (meta IS NULL OR json_valid(meta)), -- Event-specific payload (the different event argument shapes) stored as JSON.
 
   FOREIGN KEY (village_id) REFERENCES villages (id)
     ON DELETE SET NULL

@@ -48,6 +48,15 @@
     "./loot-tables": {
       "default": "./src/loot-tables.ts"
     },
+    "./npc-troops": {
+      "default": "./src/npc-troops.ts"
+    },
+    "./utils/npc-troops": {
+      "default": "./src/utils/npc-troops.ts"
+    },
+    "./utils/get-village-size": {
+      "default": "./src/utils/get-village-size.ts"
+    },
     "./utils/troops": {
       "default": "./src/utils/troops.ts"
     },

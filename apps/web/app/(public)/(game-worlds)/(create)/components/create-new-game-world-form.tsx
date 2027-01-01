@@ -16,13 +16,12 @@ import { type Server, speedSchema } from '@pillage-first/types/models/server';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
 import { env } from '@pillage-first/utils/env';
 import { useBrowserStorageQuota } from 'app/(public)/(game-worlds)/(create)/hooks/use-browser-storage-quota';
+import { useGameWorldActions } from 'app/(public)/(game-worlds)/hooks/use-game-world-actions';
 import type {
   CreateNewGameWorldWorkerPayload,
   CreateNewGameWorldWorkerResponse,
-} from 'app/(public)/(game-worlds)/(create)/workers/create-new-game-world-worker';
-import CreateNewGameWorldWorker from 'app/(public)/(game-worlds)/(create)/workers/create-new-game-world-worker?worker&url';
-import { useGameWorldActions } from 'app/(public)/(game-worlds)/hooks/use-game-world-actions';
-import { availableServerCacheKey } from 'app/(public)/constants/query-keys';
+} from 'app/(public)/(game-worlds)/workers/create-new-game-world-worker';
+import CreateNewGameWorldWorker from 'app/(public)/(game-worlds)/workers/create-new-game-world-worker?worker&url';
 import { Text } from 'app/components/text';
 import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
@@ -42,6 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'app/components/ui/select';
+import { availableServerCacheKey } from 'app/constants/query-keys';
 import { pushGameWorldCreated } from 'app/instrumentation/product-events';
 import { reportError } from 'app/instrumentation/report-error';
 import { invalidateQueries } from 'app/utils/react-query';

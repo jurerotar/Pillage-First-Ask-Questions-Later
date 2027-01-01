@@ -10,7 +10,7 @@ import {
   teutonUnitIdSchema,
 } from '@pillage-first/types/models/unit';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { batchInsert } from '../utils/batch-insert';
+import { batchInsert } from './utils/batch-insert';
 
 export const unitIdsSeeder = (database: DbFacade): void => {
   const unitIds = [

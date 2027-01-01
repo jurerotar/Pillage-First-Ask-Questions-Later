@@ -17,11 +17,11 @@ import {
   seededRandomIntFromInterval,
 } from '@pillage-first/utils/random';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
-import { batchInsert } from '../utils/batch-insert';
+import { batchInsert } from './utils/batch-insert';
 import {
   type GeneratedOasisBonus,
   generateOasisBonusesForTiles,
-} from '../utils/oasis-bonus-generator';
+} from './utils/generate-oasis-bonuses';
 
 type TileModel = {
   id: number;

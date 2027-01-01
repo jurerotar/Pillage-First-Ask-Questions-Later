@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { type ExternalToast, toast } from 'sonner';
-import { isGameNotificationEnabled } from './use-game-notification-preferences';
-import { useGetNotificationPreference } from './use-get-notification-preference';
+import { isGameNotificationEnabled } from './notifications/use-game-notification-preferences';
+import { useGetNotificationPreference } from './notifications/use-get-notification-preference';
 
 type GameToastOptions = Omit<ExternalToast, 'id'> & {
   variant?: 'success' | 'warning' | 'error';

@@ -14,4 +14,4 @@ CREATE TABLE effects
   FOREIGN KEY (scope_id) REFERENCES effect_scope_ids (id),
   FOREIGN KEY (source_id) REFERENCES effect_source_ids (id),
   FOREIGN KEY (tile_id) REFERENCES tiles (id) ON DELETE CASCADE ON UPDATE CASCADE
-);
+) STRICT;

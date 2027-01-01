@@ -29,7 +29,7 @@ import { tileIdSchema } from '@pillage-first/types/models/tile';
 import { tribeSchema } from '@pillage-first/types/models/tribe';
 import { villageSchema } from '@pillage-first/types/models/village';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { insertEventFixture } from '../../../utils/__tests__/event-resolver-helpers';
+import { insertEventFixture } from '../../../testing/event-resolver-helpers';
 import { insertEvents } from '../../../utils/insert-events';
 import { resolveEvent } from '../../events/resolve-event';
 import { createNewEvents } from '../event-controllers';
@@ -118,6 +118,75 @@ describe('troop-movement-controllers', () => {
 
     expect(result.errors).toContain('Target tile does not exist');
     expect(result.errors).toContain('Target must be a village or an oasis');
+  });
+
+  test('rejects self-raids in both preview and event creation', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id, tileId } = getTestVillage(database);
+
+    const body = {
+      type: 'troopMovementRaid' as const,
+      originTileId: tileId,
+      targetTileId: tileId,
+      troops: { HERO: 1 },
+    };
+
+    const error = 'A village cannot raid itself';
+    const preview = validateTroopMovement(
+      database,
+      createControllerArgs<'/troop-movements/validate', 'post'>({ body }),
+    );
+
+    expect(preview.errors).toEqual([error]);
+
+    expect(() =>
+      createNewEvents(
+        database,
+        createControllerArgs<'/events', 'post'>({
+          body: { ...body, villageId: id },
+        }),
+      ),
+    ).toThrow(error);
+
+    expect(
+      database.selectValue({
+        sql: "SELECT COUNT(*) FROM events WHERE type = 'troopMovementRaid'",
+        schema: z.number(),
+      }),
+    ).toBe(0);
+  });
+
+  test('rejects scouting the sending village in preview and event creation', async () => {
+    using database = await prepareTestDatabase();
+
+    const { id, tileId } = getTestVillage(database);
+    setTestIdleTroops(database, 'ROMAN_SCOUT', 1, tileId);
+
+    const body = {
+      type: 'troopMovementScouting',
+      scoutingTarget: 'resources',
+      originTileId: tileId,
+      targetTileId: tileId,
+      troops: { ROMAN_SCOUT: 1 },
+    } as const;
+
+    const error = 'A village cannot scout itself';
+    const preview = validateTroopMovement(
+      database,
+      createControllerArgs<'/troop-movements/validate', 'post'>({ body }),
+    );
+
+    expect(preview.errors).toEqual([error]);
+
+    expect(() =>
+      createNewEvents(
+        database,
+        createControllerArgs<'/events', 'post'>({
+          body: { ...body, villageId: id },
+        }),
+      ),
+    ).toThrow(error);
   });
 
   test('a raid requires a completed Rally Point in the sending village', async () => {
@@ -1144,6 +1213,7 @@ const resolveReturn = (
   database: DbFacade,
   id: number,
   unit: 'RAT' | 'ROMAN_SCOUT',
+  sourceTileId?: number,
 ) => {
   const home = getTestVillage(database);
 
@@ -1154,9 +1224,13 @@ const resolveReturn = (
       sql: `
         SELECT amount FROM troops
         JOIN unit_ids ON unit_ids.id = troops.unit_id
-        WHERE tile_id = $tile AND source_tile_id = $tile AND unit = $unit
+        WHERE tile_id = $tile AND source_tile_id = $source AND unit = $unit
       `,
-      bind: { $tile: home.tileId, $unit: unit },
+      bind: {
+        $tile: home.tileId,
+        $source: sourceTileId ?? home.tileId,
+        $unit: unit,
+      },
       schema: z.number(),
     }),
   ).toBe(1);
@@ -1211,7 +1285,7 @@ const scout = (
   return report;
 };
 
-test('shows captured animals on the return trip and delivers them to the village', async () => {
+test('shows captured animals on the return trip and stations them as oasis reinforcements', async () => {
   using database = await prepareTestDatabase();
 
   const targetTileId = prepareTestOasisWithAnimals(database, 'RAT', 2);
@@ -1235,7 +1309,7 @@ test('shows captured animals on the return trip and delivers them to the village
     capturedAnimals: [{ unitId: 'RAT', amount: 1 }],
   });
 
-  resolveReturn(database, returning.id, 'RAT');
+  resolveReturn(database, returning.id, 'RAT', targetTileId);
 });
 
 test('scouting oasis resources reports animals and resources', async () => {
@@ -1255,6 +1329,75 @@ test('scouting oasis resources reports animals and resources', async () => {
       defender: { tribe: 'nature', units: [{ unitId: 'RAT', amount: 2 }] },
     },
   });
+});
+
+test('scouting reports retain the oasis owner at each visit after abandonment', async () => {
+  using database = await prepareTestDatabase();
+
+  const tileId = prepareTestOasisWithAnimals(database, 'RAT', 2);
+  const owner = database.selectObject({
+    sql: `
+      SELECT v.id, p.name, p.slug
+      FROM villages v
+      JOIN players p ON p.id = v.player_id
+      WHERE p.id != $player
+      LIMIT 1
+    `,
+    bind: { $player: PLAYER_ID },
+    schema: z.object({ id: z.int(), name: z.string(), slug: z.string() }),
+  })!;
+
+  const setOwner = (villageId: number | null) => {
+    database.exec({
+      sql: 'UPDATE oasis SET village_id = $village WHERE tile_id = $tile',
+      bind: { $village: villageId, $tile: tileId },
+    });
+  };
+
+  const wild = scout(database, tileId, 'resources')!;
+
+  setOwner(owner.id);
+
+  expect(
+    getReport(
+      database,
+      createControllerArgs<'/reports/:reportId'>({
+        path: { reportId: wild.id },
+      }),
+    ),
+  ).toMatchObject({
+    summary: { targetPlayerName: 'Nature', targetPlayerSlug: '' },
+    scouting: { defender: { tribe: 'nature' } },
+  });
+
+  const occupied = scout(database, tileId, 'defensiveStructures')!;
+
+  setOwner(null);
+
+  const listings = getTileReports(
+    database,
+    createControllerArgs<'/tiles/:tileId/reports'>({ path: { tileId } }),
+  );
+
+  expect(listings).toHaveLength(2);
+
+  for (const [reportId, targetPlayerName, targetPlayerSlug] of [
+    [wild.id, 'Nature', ''],
+    [occupied.id, owner.name, owner.slug],
+  ] as const) {
+    const summary = { targetPlayerName, targetPlayerSlug };
+
+    expect(listings.find(({ id }) => id === reportId)).toMatchObject({
+      summary,
+    });
+
+    expect(
+      getReport(
+        database,
+        createControllerArgs<'/reports/:reportId'>({ path: { reportId } }),
+      ),
+    ).toMatchObject({ summary });
+  }
 });
 
 test('scouting village defenses reports the residence without resources', async () => {

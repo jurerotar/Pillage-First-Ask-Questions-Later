@@ -2,6 +2,7 @@ import { prngMulberry32 } from 'ts-seedrandom';
 import { z } from 'zod';
 import { items } from '@pillage-first/game-assets/items';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { getVillageSize } from '@pillage-first/game-assets/utils/get-village-size';
 import type { HeroItem } from '@pillage-first/types/models/hero-item';
 import type { Server } from '@pillage-first/types/models/server';
 import { villageSchema } from '@pillage-first/types/models/village';
@@ -13,8 +14,7 @@ import {
   seededRandomIntFromInterval,
   seededShuffle,
 } from '@pillage-first/utils/random';
-import { batchInsert } from '../utils/batch-insert';
-import { getVillageSize } from '../utils/village-size';
+import { batchInsert } from './utils/batch-insert';
 
 const rowSchema = z.strictObject({
   tile_id: villageSchema.shape.tileId,

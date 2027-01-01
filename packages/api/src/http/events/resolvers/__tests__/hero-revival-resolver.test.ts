@@ -13,7 +13,7 @@ import {
 import { createHeroRevivalEventMock } from '@pillage-first/mocks/event';
 import { playableTribeSchema } from '@pillage-first/types/models/tribe';
 import { setDeveloperSetting } from '../../../../cache/developer-settings-cache';
-import { getCreationRules } from '../../../../utils/__tests__/event-resolver-helpers';
+import { getCreationRules } from '../../../../testing/event-resolver-helpers';
 import { createEvents } from '../../../../utils/create-event';
 import { heroRevivalResolver } from '../hero-revival-resolver';
 

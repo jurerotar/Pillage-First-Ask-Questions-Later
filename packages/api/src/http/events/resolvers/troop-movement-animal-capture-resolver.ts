@@ -1,9 +1,11 @@
+import { getCapturedAnimals } from '@pillage-first/utils/game/animal-capture';
 import {
   captureOasisAnimals,
   getCapturableAnimals,
   getEquippedCages,
 } from '../../../utils/animal-capture';
 import { scheduleOasisRepopulationIfEligible } from '../../../utils/oasis';
+import { insertAnimalCaptureReport } from '../../../utils/report';
 import {
   createReturnMovement,
   getMovementDuration,
@@ -51,6 +53,15 @@ export const animalCaptureMovementResolver =
       const { villageId, targetTileId, originTileId, resolvesAt } = event;
 
       const capture = captureOasisAnimals(database, event);
+
+      if (capture) {
+        insertAnimalCaptureReport(database, {
+          villageId,
+          timestamp: resolvesAt,
+          villageTileId: originTileId,
+          animals: getCapturedAnimals(capture.animals),
+        });
+      }
 
       if (capture?.cleared) {
         scheduleOasisRepopulationIfEligible(

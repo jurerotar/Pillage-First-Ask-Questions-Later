@@ -9,7 +9,6 @@ import type { DbFacade } from '@pillage-first/utils/facades/database';
 import { calculateComputedEffect } from '@pillage-first/utils/game/calculate-computed-effect';
 import { calculateCurrentAmount } from '@pillage-first/utils/game/calculate-current-resources';
 import { getEffectIds } from '../cache/effect-id-cache';
-import { selectResourceEffectsByTileIdQuery } from '../queries/effect-queries';
 import {
   selectResourceSiteResourcesByTileIdQuery,
   updateResourceSiteResourcesByTileIdToValuesQuery,
@@ -38,6 +37,7 @@ type CalculateResourceSiteResourcesAtReturn = {
 
 const resourceSiteStateSchema = z.strictObject({
   ...resourcesSchema.shape,
+  effects: resourceEffectsJsonSchema,
   last_updated_at: villageSchema.shape.lastUpdatedAt,
 });
 
@@ -70,20 +70,21 @@ export const calculateResourceSiteResourcesAt = (
 ): CalculateResourceSiteResourcesAtReturn => {
   const ids = getEffectIds(database);
 
-  const effects = database.selectValue({
-    sql: selectResourceEffectsByTileIdQuery,
-    bind: {
-      $tile_id: tileId,
-      $warehouseCapacity: ids.warehouseCapacity,
-      $granaryCapacity: ids.granaryCapacity,
-      $woodProduction: ids.woodProduction,
-      $clayProduction: ids.clayProduction,
-      $ironProduction: ids.ironProduction,
-      $wheatProduction: ids.wheatProduction,
-      $unitWheatConsumption: ids.unitWheatConsumption,
-    },
-    schema: resourceEffectsJsonSchema,
-  })!;
+  const { effects, wood, clay, iron, wheat, last_updated_at } =
+    database.selectObject({
+      sql: selectResourceSiteResourcesByTileIdQuery,
+      bind: {
+        $tile_id: tileId,
+        $warehouseCapacity: ids.warehouseCapacity,
+        $granaryCapacity: ids.granaryCapacity,
+        $woodProduction: ids.woodProduction,
+        $clayProduction: ids.clayProduction,
+        $ironProduction: ids.ironProduction,
+        $wheatProduction: ids.wheatProduction,
+        $unitWheatConsumption: ids.unitWheatConsumption,
+      },
+      schema: resourceSiteStateSchema,
+    })!;
 
   const { total: warehouseCapacity } = calculateComputedEffect(
     'warehouseCapacity',
@@ -115,12 +116,6 @@ export const calculateResourceSiteResourcesAt = (
     effects,
     tileId,
   );
-
-  const { wood, clay, iron, wheat, last_updated_at } = database.selectObject({
-    sql: selectResourceSiteResourcesByTileIdQuery,
-    bind: { $tile_id: tileId },
-    schema: resourceSiteStateSchema,
-  })!;
 
   const {
     currentAmount: currentWood,

@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import type { Server } from '@pillage-first/types/models/server';
-import { getApiWorkerHandle } from 'app/(game)/providers/utils/api-worker-manager';
+import { getApiWorkerHandle } from 'app/utils/api-worker-manager';
 
 export const useApiWorker = (serverSlug: Server['slug']) => {
   const { data: apiWorkerHandle } = useSuspenseQuery({

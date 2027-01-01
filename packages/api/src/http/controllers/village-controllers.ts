@@ -27,7 +27,11 @@ import {
   updatePlayerCulturePointsAt,
 } from '../../utils/culture-points';
 import { getVillagePlayerId } from '../../utils/village';
-import { numberSchema } from '../../utils/zod/primitive-schemas';
+import { cleanUpVillage } from '../../utils/village-cleanup/clean-up-village';
+import {
+  coercedBooleanSchema,
+  numberSchema,
+} from '../../utils/zod/primitive-schemas';
 import { createController } from '../controller';
 import {
   mapOccupiableOasisRowToDto,
@@ -54,6 +58,51 @@ export const getVillageBySlug = createController('/villages/:villageSlug', {
   })!;
 
   return mapVillageBySlug(row);
+});
+
+export const abandonVillage = createController(
+  '/villages/:villageId',
+  'delete',
+  {
+    summary: 'Abandon a village',
+    requestParams: {
+      path: z.strictObject({
+        villageId: z.coerce.number().int().positive(),
+      }),
+    },
+  },
+)(({ database, context: { playerId }, path: { villageId } }) => {
+  database.transaction((tx) => {
+    const hasAnotherVillage = tx.selectValue({
+      sql: `
+      SELECT EXISTS (
+        SELECT 1 FROM villages
+        WHERE player_id = $player_id AND id <> $village_id
+      )
+      FROM villages
+      WHERE id = $village_id AND player_id = $player_id
+    `,
+      bind: { $village_id: villageId, $player_id: playerId },
+      schema: coercedBooleanSchema,
+    });
+
+    if (hasAnotherVillage === undefined) {
+      throw new Error('Village does not belong to player');
+    }
+
+    if (!hasAnotherVillage) {
+      throw new Error('Cannot abandon your last village');
+    }
+
+    const now = Date.now();
+    updatePlayerCulturePointsAt(tx, now, playerId);
+    cleanUpVillage(tx, villageId, now);
+
+    tx.exec({
+      sql: 'DELETE FROM villages WHERE id = $village AND player_id = $player',
+      bind: { $village: villageId, $player: playerId },
+    });
+  });
 });
 
 export const getOccupiableOasisInRange = createController(

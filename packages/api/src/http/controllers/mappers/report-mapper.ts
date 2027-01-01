@@ -305,12 +305,23 @@ export const mapBattleReportRowToDto = (
     },
   });
 
-  const ownsParticipant = (participant: BattleType['attacker']) =>
-    participant.village.id === row.village_id;
+  return reportDtoSchema.parse({
+    ...mapBaseReportRowToDto(row),
+    type: 'battle',
+    summary: mapBattleReportRowToSummaryDto(row),
+    battle: redactBattleReport(battle, row.village_id),
+  });
+};
 
+const redactBattleReport = (battle: BattleType, villageId: number) => {
+  const isReportingVillage = (participant: BattleType['attacker']) =>
+    participant.village.id === villageId;
+
+  const isAttackerReport = isReportingVillage(battle.attacker);
+  const isDefenderReport = isReportingVillage(battle.defender);
   const canSeeDefenders =
-    ownsParticipant(battle.defender) ||
-    (ownsParticipant(battle.attacker) &&
+    isDefenderReport ||
+    (isAttackerReport &&
       canAttackerSeeDefendingTroops(
         battle.attacker.troops.units,
         [battle.defender, ...battle.defender.reinforcements].flatMap(
@@ -318,21 +329,26 @@ export const mapBattleReportRowToDto = (
         ),
       ));
 
-  const redactParticipant = (
-    participant: BattleType['attacker'],
-    isAttacker = false,
-  ) => {
-    if (ownsParticipant(participant)) {
+  const redactParticipant = (participant: BattleType['attacker']) => {
+    if (isReportingVillage(participant)) {
       return participant;
     }
 
     const { troops } = participant;
 
+    const showHospitalized =
+      isDefenderReport &&
+      participant !== battle.attacker &&
+      participant.player.id !== null &&
+      participant.player.id === battle.defender.player.id;
+
     const units =
-      isAttacker || canSeeDefenders
+      participant === battle.attacker || canSeeDefenders
         ? troops.units.map((unit) => ({
             ...unit,
-            amountHospitalized: null,
+            amountHospitalized: showHospitalized
+              ? unit.amountHospitalized
+              : null,
             amountBandaged: null,
           }))
         : getUnitsByTribeWithHero(troops.tribe).map(({ id }) => ({
@@ -351,41 +367,36 @@ export const mapBattleReportRowToDto = (
     };
   };
 
-  return reportDtoSchema.parse({
-    ...mapBaseReportRowToDto(row),
-    type: 'battle',
-    summary: mapBattleReportRowToSummaryDto(row),
-    battle: {
-      ...battle,
-      attacker: redactParticipant(battle.attacker, true),
-      defender: {
-        ...redactParticipant(battle.defender),
-        reinforcements: battle.defender.reinforcements
-          .filter(
-            (participant) => canSeeDefenders || ownsParticipant(participant),
-          )
-          .map((participant) => redactParticipant(participant)),
-      },
-      outcome: canSeeDefenders
-        ? battle.outcome
-        : {
-            ...battle.outcome,
-            loyaltyBefore: null,
-            loyaltyAfter: null,
-            conquest: null,
-            villageDestroyed: null,
-            trapsDestroyed: null,
-            rescuedUnits: null,
-            capturedAnimals: null,
-            stolenItems: null,
-          },
-      siegeResults: canSeeDefenders ? battle.siegeResults : null,
-      statistics: {
-        attacker: battle.statistics.attacker,
-        defender: canSeeDefenders ? battle.statistics.defender : null,
-      },
+  return {
+    ...battle,
+    attacker: redactParticipant(battle.attacker),
+    defender: {
+      ...redactParticipant(battle.defender),
+      reinforcements: battle.defender.reinforcements
+        .filter(
+          (participant) => canSeeDefenders || isReportingVillage(participant),
+        )
+        .map(redactParticipant),
     },
-  });
+    outcome: canSeeDefenders
+      ? battle.outcome
+      : {
+          ...battle.outcome,
+          loyaltyBefore: null,
+          loyaltyAfter: null,
+          conquest: null,
+          villageDestroyed: null,
+          trapsDestroyed: null,
+          rescuedUnits: null,
+          capturedAnimals: null,
+          stolenItems: null,
+        },
+    siegeResults: canSeeDefenders ? battle.siegeResults : null,
+    statistics: {
+      attacker: battle.statistics.attacker,
+      defender: canSeeDefenders ? battle.statistics.defender : null,
+    },
+  };
 };
 
 export const mapAdventureReportRowToDto = (
@@ -493,23 +504,18 @@ export const mapScoutingReportRowToDto = (
 ) => {
   const hideIntelligence = !row.successful;
 
-  const defenderUnits: Pick<(typeof units)[number], 'unitId' | 'amount'>[] = [];
-
-  if (!hideIntelligence) {
-    for (const { role, unitId, amount } of units) {
-      if (role === 'defender') {
-        defenderUnits.push({ unitId, amount });
-      }
-    }
-  }
-
-  const reinforcementRows = units.filter(
-    ({ role }) => role === 'reinforcement',
+  const groups = Map.groupBy(
+    hideIntelligence ? [] : units,
+    ({ role, tileId }) => (role === 'defender' ? null : tileId),
   );
-  const reinforcements = [
-    ...new Set(reinforcementRows.map(({ tileId }) => tileId)),
-  ].map((tileId) => {
-    const rows = reinforcementRows.filter((unit) => unit.tileId === tileId);
+  const toUnit = ({ unitId, amount }: (typeof units)[number]) => ({
+    unitId,
+    amount,
+  });
+  const defenderUnits = groups.get(null)?.map(toUnit) ?? [];
+  groups.delete(null);
+
+  const reinforcements = Array.from(groups.values(), (rows) => {
     const [first] = rows;
     return {
       tribe: first.tribe,
@@ -518,7 +524,7 @@ export const mapScoutingReportRowToDto = (
         name: first.villageName,
         coordinates: { x: first.x, y: first.y },
       },
-      units: rows.map(({ unitId, amount }) => ({ unitId, amount })),
+      units: rows.map(toUnit),
     };
   });
 
@@ -547,7 +553,7 @@ export const mapScoutingReportRowToDto = (
       defender: {
         tribe: row.defender_tribe,
         units: defenderUnits,
-        reinforcements: hideIntelligence ? [] : reinforcements,
+        reinforcements,
       },
       resources:
         hideIntelligence || row.wood === null

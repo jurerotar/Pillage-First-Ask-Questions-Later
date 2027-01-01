@@ -1,5 +1,6 @@
 import { type PRNGFunction, prngMulberry32 } from 'ts-seedrandom';
 import { PLAYER_ID } from '@pillage-first/game-assets/player';
+import { getVillageSize } from '@pillage-first/game-assets/utils/get-village-size';
 import {
   npcVillageNameAdjectives,
   npcVillageNameNouns,
@@ -16,8 +17,7 @@ import {
   seededRandomIntFromInterval,
 } from '@pillage-first/utils/random';
 import { numberSchema } from '../../utils/zod/primitive-schemas';
-import { batchInsert } from '../utils/batch-insert';
-import { getVillageSize } from '../utils/village-size';
+import { batchInsert } from './utils/batch-insert';
 
 type OccupiableField = {
   id: number;

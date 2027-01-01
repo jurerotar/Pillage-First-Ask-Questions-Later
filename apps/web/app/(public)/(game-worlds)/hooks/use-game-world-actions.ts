@@ -2,14 +2,14 @@ import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { Server } from '@pillage-first/types/models/server';
 import { isFileSystemLockError } from '@pillage-first/utils/opfs-lock-retry';
+import type { ExportGameWorldWorkerReturn } from 'app/(public)/(game-worlds)/workers/export-game-world-worker';
+import ExportGameWorldWorker from 'app/(public)/(game-worlds)/workers/export-game-world-worker?worker&url';
 import type {
   ImportGameWorldWorkerPayload,
   ImportGameWorldWorkerResponse,
-} from 'app/(public)/(game-worlds)/(import)/workers/import-game-world-worker';
-import ImportGameWorldWorker from 'app/(public)/(game-worlds)/(import)/workers/import-game-world-worker?worker&url';
-import { availableServerCacheKey } from 'app/(public)/constants/query-keys';
-import type { ExportServerWorkerReturn } from 'app/(public)/workers/export-server-worker';
-import ExportServerWorker from 'app/(public)/workers/export-server-worker?worker&url';
+} from 'app/(public)/(game-worlds)/workers/import-game-world-worker';
+import ImportGameWorldWorker from 'app/(public)/(game-worlds)/workers/import-game-world-worker?worker&url';
+import { availableServerCacheKey } from 'app/constants/query-keys';
 import {
   pushGameWorldDeleted,
   pushGameWorldDuplicated,
@@ -107,8 +107,8 @@ const reportMissingServerDatabaseIfNeeded = async (
 export const exportGameWorldDatabase = async (
   server: Server,
 ): Promise<ArrayBuffer> => {
-  const result = await workerFactory<ExportServerWorkerReturn>(
-    ExportServerWorker,
+  const result = await workerFactory<ExportGameWorldWorkerReturn>(
+    ExportGameWorldWorker,
     server.slug,
   );
 

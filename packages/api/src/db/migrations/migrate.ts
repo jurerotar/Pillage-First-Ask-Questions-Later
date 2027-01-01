@@ -65,7 +65,6 @@ import createResourceFieldCompositionIdsTable from '../schemas/lookup-tables/res
 import createResourceIdsTable from '../schemas/lookup-tables/resource-ids-schema.sql?raw';
 import createTileTypeIdsTable from '../schemas/lookup-tables/tile-type-ids-schema.sql?raw';
 import createTribeIdsTable from '../schemas/lookup-tables/tribe-ids-schema.sql?raw';
-import createUnitDataTable from '../schemas/lookup-tables/unit-data-schema.sql?raw';
 import createUnitIdsTable from '../schemas/lookup-tables/unit-ids-schema.sql?raw';
 import createVillageConquestFailureReasonIdsTable from '../schemas/lookup-tables/village-conquest-failure-reason-ids-schema.sql?raw';
 import createLoyaltiesTable from '../schemas/loyalties-schema.sql?raw';
@@ -138,7 +137,6 @@ import { tileTypeIdsSeeder } from '../seeders/tile-type-ids-seeder';
 import { tilesSeeder } from '../seeders/tiles-seeder';
 import { tribeIdsSeeder } from '../seeders/tribe-ids-seeder';
 import { troopSeeder } from '../seeders/troop-seeder';
-import { unitDataSeeder } from '../seeders/unit-data-seeder';
 import { unitIdsSeeder } from '../seeders/unit-ids-seeder';
 import { unitImprovementSeeder } from '../seeders/unit-improvement-seeder';
 import { villageConquestFailureReasonIdsSeeder } from '../seeders/village-conquest-failure-reason-ids-seeder';
@@ -180,9 +178,6 @@ export const migrateAndSeed = (
     db.execMulti({ sql: createEffectScopeIdsTable });
     db.execMulti({ sql: createEffectSourceIdsTable });
     effectAttributeIdsSeeder(db);
-
-    db.execMulti({ sql: createUnitDataTable });
-    unitDataSeeder(db);
 
     db.execMulti({ sql: createBuildingDataTable });
     buildingDataSeeder(db);
@@ -359,7 +354,6 @@ export const migrateAndSeed = (
     // Troops
     db.execMulti({ sql: createTroopsTable });
     db.execMulti({ sql: createOasisClearCountsTable });
-    troopSeeder(db, server);
     db.execMulti({ sql: createTroopsIndexes });
 
     // Wounded troops
@@ -367,8 +361,9 @@ export const migrateAndSeed = (
 
     // Effects
     db.execMulti({ sql: createEffectsTable });
-    effectsSeeder(db, server);
     db.execMulti({ sql: createEffectsIndexes });
+    effectsSeeder(db, server);
+    troopSeeder(db, server);
 
     // Resource sites
     db.execMulti({ sql: createResourceSitesTable });

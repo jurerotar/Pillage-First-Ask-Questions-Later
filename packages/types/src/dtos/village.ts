@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { buildingIdSchema } from '../models/building';
-import { resourceSchema } from '../models/resource';
+import { resourceSchema, resourcesSchema } from '../models/resource';
 
 export const rearrangeBuildingFieldsDtoSchema = z
   .array(
@@ -54,6 +54,15 @@ export const villageStorageResourceDtoSchema = z.strictObject({
 
 export const villageStorageDtoSchema = z.strictObject({
   calculatedAt: z.number(),
+  projection: z.strictObject({
+    storedAmounts: resourcesSchema,
+    effectiveUpdates: z.record(resourceSchema, z.number()),
+    hourlyProduction: z.record(resourceSchema, z.number()),
+    capacity: z.record(resourceSchema, z.number()),
+    deliveries: z.array(
+      z.strictObject({ arrivesAt: z.number(), resources: resourcesSchema }),
+    ),
+  }),
   resources: z.array(villageStorageResourceDtoSchema),
 });
 

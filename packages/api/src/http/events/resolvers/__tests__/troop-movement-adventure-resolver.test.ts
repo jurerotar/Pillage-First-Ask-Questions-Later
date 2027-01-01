@@ -18,7 +18,7 @@ import {
 import {
   getCreationRules,
   insertEventsWithSideEffects,
-} from '../../../../utils/__tests__/event-resolver-helpers';
+} from '../../../../testing/event-resolver-helpers';
 import { calculateAdventureDuration } from '../../../../utils/adventures';
 import { createEvents } from '../../../../utils/create-event';
 import { getVillageTileId } from '../../../../utils/village';

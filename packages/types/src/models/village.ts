@@ -5,9 +5,19 @@ import { resourcesSchema } from './resource';
 import { resourceFieldCompositionSchema } from './resource-field-composition';
 import { tileIdSchema } from './tile';
 
-// Used mostly in seeders
-export type VillageSize =
-  'xxs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
+export const villageSizeSchema = z.enum([
+  'xxs',
+  'xs',
+  'sm',
+  'md',
+  'lg',
+  'xl',
+  '2xl',
+  '3xl',
+  '4xl',
+]);
+
+export type VillageSize = z.infer<typeof villageSizeSchema>;
 
 export const villageSchema = z.strictObject({
   id: z.number(),

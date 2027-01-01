@@ -7,8 +7,7 @@ import {
   GameWorldFilters,
 } from 'app/(public)/(game-worlds)/(index)/components/game-world-filters';
 import { ServerCard } from 'app/(public)/(game-worlds)/(index)/components/server-card';
-import { useGameWorldListing } from 'app/(public)/(game-worlds)/hooks/use-game-world-listing';
-import type { GameWorldListingEntry } from 'app/(public)/(game-worlds)/utils/game-world-listing';
+import { useGameWorldListing } from 'app/(public)/(game-worlds)/(index)/hooks/use-game-world-listing';
 import { PageMetadata } from 'app/(public)/components/page-metadata';
 import { PageContents } from 'app/components/page-contents';
 import { Text } from 'app/components/text';
@@ -28,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from 'app/components/ui/select';
+import type { GameWorldListingEntry } from 'app/utils/game-world-listing';
 
 type SortOrder =
   'lastOpenedDesc' | 'lastOpenedAsc' | 'createdDesc' | 'createdAsc' | 'name';

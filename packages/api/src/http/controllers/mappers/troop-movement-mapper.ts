@@ -6,7 +6,7 @@ import {
   type troopMovementStatsItemDtoSchema,
 } from '@pillage-first/types/dtos/troop-movement';
 import { getTroopAmount } from '@pillage-first/types/models/troop';
-import { natureUnitIdSchema } from '@pillage-first/types/models/unit';
+import { getCapturedAnimals } from '@pillage-first/utils/game/animal-capture';
 import { isOffensiveTroopMovementType } from '@pillage-first/utils/guards/event';
 import type {
   getVillageTroopMovementStatsRowSchema,
@@ -67,10 +67,7 @@ export const mapTroopMovementRowToDto = (
     row.player_id === playerId &&
     row.meta.originalMovementType === 'troopMovementAnimalCapture'
   ) {
-    const capturedAnimals = natureUnitIdSchema.options.flatMap((unitId) => {
-      const amount = troops[unitId];
-      return amount ? [{ unitId, amount }] : [];
-    });
+    const capturedAnimals = getCapturedAnimals(troops);
 
     return { ...targeted, type: row.type, capturedAnimals };
   }

@@ -7,6 +7,7 @@ import {
 import {
   createBuildingLevelChangeEventMock,
   createGatherersHutGatheringTripEventMock,
+  createResourceTransferEventMock,
   createTroopMovementAttackEventMock,
   createTroopMovementFindNewVillageEventMock,
   createTroopMovementRaidEventMock,
@@ -16,13 +17,22 @@ import { resourcesSchema } from '@pillage-first/types/models/resource';
 import type { Unit } from '@pillage-first/types/models/unit';
 import { villageSchema } from '@pillage-first/types/models/village';
 import { setDeveloperSetting } from '../../cache/developer-settings-cache';
-import { createEvents } from '../create-event';
 import {
   getCreationRules,
   insertEventsWithSideEffects,
-} from './event-resolver-helpers';
+} from '../../testing/event-resolver-helpers';
+import { createEvents } from '../create-event';
 
 describe('createEventDtoSchema', () => {
+  test('merchant creation rejects arrival overrides', () => {
+    const { id, resolvesAt, ...body } = createResourceTransferEventMock({
+      villageId: 1,
+    });
+    const args = { ...body, onArrival: 'disband' };
+    expect(createEventDtoSchema.safeParse(body).success).toBe(true);
+    expect(createEventDtoSchema.safeParse(args).success).toBe(false);
+  });
+
   test('founding and gathering mocks provide valid troop selections', () => {
     const founding = createTroopMovementFindNewVillageEventMock();
     const gathering = createGatherersHutGatheringTripEventMock();

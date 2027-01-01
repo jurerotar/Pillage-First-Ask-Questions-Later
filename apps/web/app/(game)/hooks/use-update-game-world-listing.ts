@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import type { Server } from '@pillage-first/types/models/server';
 import { env } from '@pillage-first/utils/env';
-import type { GameWorldListingEntry } from 'app/(public)/(game-worlds)/utils/game-world-listing';
-import { availableServerCacheKey } from 'app/(public)/constants/query-keys';
+import { availableServerCacheKey } from 'app/constants/query-keys';
 import { reportError } from 'app/instrumentation/report-error';
+import type { GameWorldListingEntry } from 'app/utils/game-world-listing';
 
 const updateGameWorldListing = (serverSlug: Server['slug']): void => {
   try {

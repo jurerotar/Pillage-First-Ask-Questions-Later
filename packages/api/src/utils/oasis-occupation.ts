@@ -1,15 +1,20 @@
+import type { z } from 'zod';
 import { calculateOasisLoyaltyReduction } from '@pillage-first/game-assets/utils/loyalty';
 import type { CombatResult } from '@pillage-first/types/models/combat';
 import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { DbFacade } from '@pillage-first/utils/facades/database';
-import { resolveCombat } from '../combat-engine';
 import {
   selectOasisOccupationSlotsQuery,
   selectOasisOccupationTargetQuery,
 } from '../queries/troop-movement-queries';
-import { applyCombatOutcome, getCombatContext, getLossOutcome } from './combat';
+import { resolveCombatWithDefence } from './combat-engine';
+import {
+  applyCombatOutcome,
+  getCombatContext,
+  getLossOutcome,
+} from './combat-state';
 import { adjustLoyalty } from './loyalty';
-import { occupyOasisForVillage } from './oasis';
+import { applyOasisOccupation } from './oasis';
 import { insertBattleReports } from './report';
 import {
   oasisOccupationSlotsRowSchema,
@@ -58,26 +63,33 @@ export const validateOccupationTarget = (
   return { target, errors };
 };
 
-const getOccupationSlots = (database: DbFacade, villageId: number) =>
-  database.selectObject({
-    sql: selectOasisOccupationSlotsQuery,
-    bind: { $village_id: villageId },
-    schema: oasisOccupationSlotsRowSchema,
-  })!;
+const getOccupationSlots = (
+  database: DbFacade,
+  villageId: number,
+  ownerVillageId: number | null,
+) => {
+  const { occupiedOases, occupiedOasisSlots, ownerHoldings } =
+    database.selectObject({
+      sql: selectOasisOccupationSlotsQuery,
+      bind: { $village_id: villageId, $owner_id: ownerVillageId },
+      schema: oasisOccupationSlotsRowSchema,
+    })!;
 
-export const hasFreeOasisSlot = (database: DbFacade, villageId: number) => {
-  const { occupiedOases, occupiedOasisSlots } = getOccupationSlots(
-    database,
-    villageId,
-  );
-
-  return occupiedOases < (occupiedOasisSlots ?? 0);
+  return {
+    hasFreeSlot: occupiedOases < (occupiedOasisSlots ?? 0),
+    ownerHoldings,
+  };
 };
+
+export const hasFreeOasisSlot = (database: DbFacade, villageId: number) =>
+  getOccupationSlots(database, villageId, null).hasFreeSlot;
+
+type OccupationTarget = z.infer<typeof oasisOccupationTargetRowSchema>;
 
 const resolveConquest = (
   database: DbFacade,
   { villageId, targetTileId, resolvesAt }: OccupationEvent,
-  ownerVillageId: number | null,
+  target: OccupationTarget,
   { attacker, defender }: CombatResult,
 ) => {
   const unchanged = { loyaltyBefore: null, loyaltyAfter: null };
@@ -95,15 +107,17 @@ const resolveConquest = (
     return { ...unchanged, failureReason: 'no-surviving-hero' as const };
   }
 
-  if (!hasFreeOasisSlot(database, villageId)) {
+  const { hasFreeSlot, ownerHoldings } = getOccupationSlots(
+    database,
+    villageId,
+    target.ownerVillageId,
+  );
+
+  if (!hasFreeSlot) {
     return { ...unchanged, failureReason: 'no-free-oasis-slot' as const };
   }
 
-  const holdings =
-    ownerVillageId === null
-      ? 0
-      : getOccupationSlots(database, ownerVillageId).occupiedOases;
-  const reduction = calculateOasisLoyaltyReduction(holdings);
+  const reduction = calculateOasisLoyaltyReduction(ownerHoldings);
 
   const loyalty = adjustLoyalty(database, targetTileId, -reduction, resolvesAt);
 
@@ -111,7 +125,7 @@ const resolveConquest = (
     return { ...loyalty, failureReason: 'loyalty-not-zero' as const };
   }
 
-  occupyOasisForVillage(database, villageId, targetTileId, resolvesAt);
+  applyOasisOccupation(database, villageId, targetTileId, resolvesAt, target);
 
   return { ...loyalty, failureReason: null };
 };
@@ -170,12 +184,14 @@ const reportOasisOccupation = (
 export const fightForOasis = (
   database: DbFacade,
   event: OccupationEvent,
-  ownerVillageId: number | null,
+  target: OccupationTarget,
 ) => {
+  const { ownerVillageId } = target;
   const context = getCombatContext(database, event);
-  const battle = resolveCombat(context.input);
-  const result = applyCombatOutcome(database, event, context, battle, 'oasis');
-  const conquest = resolveConquest(database, event, ownerVillageId, battle);
+  const combat = resolveCombatWithDefence(context.input);
+  const { battle } = combat;
+  const result = applyCombatOutcome(database, event, context, combat, 'oasis');
+  const conquest = resolveConquest(database, event, target, battle);
 
   reportOasisOccupation(
     database,
