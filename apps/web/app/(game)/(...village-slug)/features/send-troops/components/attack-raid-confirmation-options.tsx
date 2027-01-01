@@ -43,18 +43,18 @@ const ScoutingTargetSelector = () => {
             >
               <FormItem className="flex items-center gap-x-2 gap-y-0">
                 <FormControl>
-                  <RadioGroupItem value="defensiveStructures" />
-                </FormControl>
-                <FormLabel className="font-normal">
-                  {t('Defensive buildings and troops')}
-                </FormLabel>
-              </FormItem>
-              <FormItem className="flex items-center gap-x-2 gap-y-0">
-                <FormControl>
                   <RadioGroupItem value="resources" />
                 </FormControl>
                 <FormLabel className="font-normal">
                   {t('Resources and troops')}
+                </FormLabel>
+              </FormItem>
+              <FormItem className="flex items-center gap-x-2 gap-y-0">
+                <FormControl>
+                  <RadioGroupItem value="defensiveStructures" />
+                </FormControl>
+                <FormLabel className="font-normal">
+                  {t('Defensive buildings and troops')}
                 </FormLabel>
               </FormItem>
             </RadioGroup>

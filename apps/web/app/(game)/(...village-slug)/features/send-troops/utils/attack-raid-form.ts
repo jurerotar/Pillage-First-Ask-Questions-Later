@@ -76,7 +76,7 @@ export const getConfirmationOption = (
     : null;
 };
 
-export const defaultScoutingTarget = 'defensiveStructures';
+export const defaultScoutingTarget = 'resources';
 
 export const prepareConfirmation = (
   data: AttackRaidFormValues,
