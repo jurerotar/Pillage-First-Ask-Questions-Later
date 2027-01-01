@@ -42,7 +42,7 @@ export const NavigationSideItem = ({
           'transition-[background-color,border-color,transform] active:scale-95 active:shadow-inner',
           'lg:size-12 lg:p-0 lg:rounded-full lg:shadow lg:border-0 lg:from-[#a3a3a3] lg:to-[#c8c8c8]',
           'lg:hover:from-[#9a9a9a] lg:hover:to-[#bfbfbf]',
-          'lg:dark:from-[#404040] lg:dark:to-[#303030] lg:dark:hover:from-[#4a4a4a] lg:dark:hover:to-[#3a3a3a]',
+          'lg:dark:from-[#4d545c] lg:dark:to-[#3a4047] lg:dark:hover:from-[#59616a] lg:dark:hover:to-[#454c54]',
           className,
         )}
         {...rest}
@@ -70,7 +70,7 @@ const NavigationMainItem = ({ children, ...rest }: NavigationMainItemProps) => {
         clsx(
           isActive
             ? 'before:from-[#7da100] before:to-[#c7e94f] lg:hover:before:from-[#728f00] lg:hover:before:to-[#b8dc45] after:from-[#5d7a00] after:to-[#8fb020] lg:hover:after:from-[#4a6100] lg:hover:after:to-[#738e1a]'
-            : 'before:from-[#b8b2a9] before:to-[#f1f0ee] lg:hover:before:from-[#aba5a0] lg:hover:before:to-[#e8e7e5] after:from-[#2a2a2a] after:to-[#404040] lg:hover:after:from-[#222222] lg:hover:after:to-[#333333]',
+            : 'before:from-[#b8b2a9] before:to-[#f1f0ee] lg:hover:before:from-[#aba5a0] lg:hover:before:to-[#e8e7e5] after:from-[#343a41] after:to-[#4d545c] lg:hover:after:from-[#2c3238] lg:hover:after:to-[#41484f]',
           'relative isolate overflow-hidden size-14 lg:size-18 rounded-full flex items-center justify-center shadow-lg lg:shadow-none',
           'before:absolute before:inset-0 before:bg-linear-to-t before:transition-opacity before:content-[""]',
           'after:absolute after:inset-0 after:bg-linear-to-t after:opacity-0 after:transition-opacity after:content-[""]',

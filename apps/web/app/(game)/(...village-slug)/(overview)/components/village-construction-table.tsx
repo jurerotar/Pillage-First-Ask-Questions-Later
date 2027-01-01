@@ -24,7 +24,7 @@ export const VillageConstructionTable = () => {
 
   return (
     <div className="w-full overflow-x-auto">
-      <Table>
+      <Table shouldFitSmallScreens>
         <TableHeader>
           <TableRow>
             <TableHeaderCell>{t('Building')}</TableHeaderCell>

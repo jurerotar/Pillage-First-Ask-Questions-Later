@@ -50,28 +50,28 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: oklch(0.25 0.013 253);
+  --foreground: oklch(0.945 0.005 248);
+  --card: oklch(0.274 0.013 253);
+  --card-foreground: oklch(0.945 0.005 248);
+  --popover: oklch(0.295 0.013 253);
+  --popover-foreground: oklch(0.945 0.005 248);
+  --primary: oklch(0.93 0.005 248);
+  --primary-foreground: oklch(0.25 0.013 253);
+  --secondary: oklch(0.33 0.013 253);
+  --secondary-foreground: oklch(0.945 0.005 248);
+  --muted: oklch(0.33 0.013 253);
+  --muted-foreground: oklch(0.75 0.01 253);
+  --accent: oklch(0.36 0.014 253);
+  --accent-foreground: oklch(0.945 0.005 248);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.637 0.237 25.331);
   --rarity-uncommon: var(--color-green-300);
   --rarity-rare: var(--color-blue-300);
   --rarity-epic: var(--color-purple-300);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: oklch(0.9 0.01 253 / 13%);
+  --input: oklch(0.9 0.01 253 / 18%);
+  --ring: oklch(0.6 0.02 253);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);

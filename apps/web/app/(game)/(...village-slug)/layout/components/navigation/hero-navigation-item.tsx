@@ -78,7 +78,7 @@ export const HeroNavigationItem = () => {
             }}
           />
         </span>
-        <span className="absolute absolute-centering text-2xs text-white text-shadow-lg">
+        <span className="absolute absolute-centering text-2xs text-foreground dark:text-shadow-lg">
           {health}%
         </span>
       </span>
@@ -94,7 +94,7 @@ export const HeroNavigationItem = () => {
             }}
           />
         </span>
-        <span className="absolute absolute-centering text-2xs text-white text-shadow-lg">
+        <span className="absolute absolute-centering text-2xs text-foreground dark:text-shadow-lg">
           {percentToNextLevel}%
         </span>
       </span>
