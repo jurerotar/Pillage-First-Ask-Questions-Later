@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
+import { Alert } from 'app/components/ui/alert';
 import { Button } from 'app/components/ui/button';
 import { Dialog, DialogContent, DialogFooter } from 'app/components/ui/dialog';
 import {
@@ -13,6 +15,8 @@ import {
 import { Slider } from 'app/components/ui/slider';
 import { useIntl } from 'app/hooks/use-intl';
 import { useSendResourcesForm } from '../hooks/use-send-resources-form';
+import { getTotalResources, resourceTypes } from '../utils/resources';
+import { getOverflow } from '../utils/target-room';
 import type { VillageOption } from '../utils/villages';
 import { ResourceTransferConfirmationContent } from './confirmation-modal';
 import { ResourceSelector } from './resource-selector';
@@ -52,9 +56,16 @@ export const SendResourcesFormContent = ({
     merchant,
     onFormSubmit,
     selectedResources,
+    targetRoom,
+    targetVillage,
+    repeatCount,
     targetVillages,
     totalCapacity,
   } = formState;
+
+  const overflow = targetRoom
+    ? getOverflow(selectedResources, targetRoom.room)
+    : null;
 
   return (
     <>
@@ -75,7 +86,46 @@ export const SendResourcesFormContent = ({
             merchantCapacity={merchant.merchantCapacity}
             selectedResources={selectedResources}
             totalCapacity={totalCapacity}
+            targetRoom={targetRoom}
           />
+
+          {overflow && getTotalResources(overflow) > 0 && (
+            <Alert variant="warning">
+              {t(
+                'These resources may not fit in {{villageName}} and could be lost.',
+                { villageName: targetVillage?.name },
+              )}
+              {resourceTypes
+                .filter((resource) => overflow[resource] > 0)
+                .map((resource) => (
+                  <span
+                    key={resource}
+                    className="ml-2 inline-flex items-center gap-1 align-middle font-medium"
+                  >
+                    <Icon
+                      type={resource}
+                      className="size-4"
+                    />
+                    <span className="sr-only">{t(`ICONS.${resource}`)}</span>
+                    {formatNumber(overflow[resource])}
+                  </span>
+                ))}
+            </Alert>
+          )}
+
+          {targetRoom && getTotalResources(targetRoom.reserved) > 0 && (
+            <Text className="text-xs text-muted-foreground">
+              {t('The estimate reserves space for later deliveries.')}
+            </Text>
+          )}
+
+          {targetRoom && repeatCount > 1 && (
+            <Text className="text-xs text-muted-foreground">
+              {t(
+                'The estimate covers the first trip. Later shipments may not fit.',
+              )}
+            </Text>
+          )}
 
           <div className="flex gap-4">
             <TargetVillageSelector

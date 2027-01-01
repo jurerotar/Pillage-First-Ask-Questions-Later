@@ -210,6 +210,12 @@ describe('village storage endpoint', () => {
 
     const result = readStorage(database, village.id);
 
+    expect(result.projection.deliveries).toHaveLength(3);
+    expect(result.projection.deliveries).toContainEqual({
+      arrivesAt: now + hour,
+      resources: transfer.resources,
+    });
+
     expect(result.resources[0].incoming).toStrictEqual({
       gathering: 10,
       marketplace: 800,

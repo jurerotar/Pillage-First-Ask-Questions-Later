@@ -23,6 +23,7 @@ import {
 import type { MarketplaceSendResourcesFormValues } from '../utils/schema';
 import type { VillageOption } from '../utils/villages';
 import { useMarketplaceMerchants } from './use-marketplace-merchants';
+import { useTargetVillageRoom } from './use-target-village-room';
 
 type UseSendResourcesFormOptions = {
   initialTargetVillage?: VillageOption;
@@ -124,6 +125,11 @@ export const useSendResourcesForm = ({
     targetVillage,
   ]);
 
+  const targetRoom = useTargetVillageRoom(
+    playerVillages.find((village) => village.id === targetVillage?.id),
+    duration,
+  );
+
   const hasEnoughResources = resourceTypes.every(
     (resource) => selectedResources[resource] <= availableResources[resource],
   );
@@ -165,6 +171,7 @@ export const useSendResourcesForm = ({
       await invalidateQueries(context, [
         [currentVillageCacheKey],
         [eventsCacheKey, 'resourceTransfer', currentVillage.id],
+        [eventsCacheKey, 'resourceTransfer', targetVillage!.id],
       ]);
 
       onSuccess?.();
@@ -205,6 +212,7 @@ export const useSendResourcesForm = ({
     selectedResources,
     targetVillage,
     targetVillages,
+    targetRoom,
     totalCapacity,
   };
 };

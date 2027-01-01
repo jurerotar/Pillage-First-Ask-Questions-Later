@@ -50,6 +50,21 @@ export const getVillageStorage = createController(
 
   return {
     calculatedAt,
+    projection: {
+      storedAmounts,
+      effectiveUpdates,
+      hourlyProduction: site.hourlyProduction,
+      capacity: {
+        wood: site.warehouseCapacity,
+        clay: site.warehouseCapacity,
+        iron: site.warehouseCapacity,
+        wheat: site.granaryCapacity,
+      },
+      deliveries: deliveries.map(({ arrivesAt, resources }) => ({
+        arrivesAt,
+        resources,
+      })),
+    },
     resources: resourceSchema.options.map((resource) => {
       const stored = storedAmounts[resource];
       const lastEffectiveUpdate = effectiveUpdates[resource];

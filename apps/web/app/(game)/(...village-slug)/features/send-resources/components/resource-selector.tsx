@@ -1,3 +1,4 @@
+import { clsx } from 'clsx';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -19,12 +20,14 @@ import {
   splitResourcesEvenly,
 } from '../utils/resources';
 import type { MarketplaceSendResourcesFormValues } from '../utils/schema';
+import { getFillAllocation, type TargetRoom } from '../utils/target-room';
 
 type ResourceSelectorProps = {
   availableLabel?: string;
   availableResources: ResourcesType;
   merchantCapacity: number;
   selectedResources: ResourcesType;
+  targetRoom?: TargetRoom | null;
   totalCapacity: number;
 };
 
@@ -33,12 +36,17 @@ export const ResourceSelector = ({
   availableResources,
   merchantCapacity,
   selectedResources,
+  targetRoom,
   totalCapacity,
 }: ResourceSelectorProps) => {
   const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const form = useFormContext<MarketplaceSendResourcesFormValues>();
   const resolvedAvailableLabel = availableLabel ?? t('Available');
+
+  const fill = targetRoom
+    ? getFillAllocation({ availableResources, targetRoom, totalCapacity })
+    : null;
 
   const setResources = (resources: ResourcesType) => {
     form.setValue('resources', resources, {
@@ -67,7 +75,7 @@ export const ResourceSelector = ({
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div className="col-span-full flex justify-start gap-2">
+      <div className="col-span-full flex flex-wrap justify-start gap-2">
         <Button
           type="button"
           variant="outline"
@@ -84,6 +92,19 @@ export const ResourceSelector = ({
         >
           {t('Split evenly')}
         </Button>
+
+        {fill && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={getTotalResources(fill) === 0}
+            onClick={() => setResources(fill)}
+          >
+            {t('Fill to capacity')}
+          </Button>
+        )}
+
         <Button
           type="button"
           variant="outline"
@@ -102,6 +123,8 @@ export const ResourceSelector = ({
           totalCapacity,
         });
         const selectedAmount = selectedResources[resource];
+        const exceedsRoom =
+          targetRoom && selectedAmount > targetRoom.room[resource];
 
         return (
           <FormField
@@ -137,7 +160,11 @@ export const ResourceSelector = ({
                     max={maxAmount}
                     value={field.value === 0 ? '' : field.value}
                     placeholder="0"
-                    className="bg-emerald-50/50 dark:bg-emerald-950/20"
+                    className={clsx(
+                      'bg-emerald-50/50 dark:bg-emerald-950/20',
+                      exceedsRoom &&
+                        'border-yellow-500! focus-visible:ring-yellow-500/40!',
+                    )}
                     onChange={(event) => {
                       field.onChange(
                         clampResourceAmount(event.target.value, maxAmount),
