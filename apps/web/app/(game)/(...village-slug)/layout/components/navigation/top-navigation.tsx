@@ -64,7 +64,7 @@ export const TopNavigation = ({
   const { preferences } = usePreferences();
 
   return (
-    <header className="flex flex-col w-full px-safe-or-2 pb-1 lg:px-safe lg:py-0 relative bg-linear-to-r from-gray-200 via-white to-gray-200 dark:from-muted/60 dark:via-card dark:to-muted/60">
+    <header className="flex flex-col w-full px-safe-or-2 pb-1 lg:px-safe lg:py-0 relative bg-linear-to-r from-muted via-card to-muted lg:border-b lg:border-border dark:from-muted/60 dark:via-card dark:to-muted/60">
       {isWiderThanLg && (
         <div className="flex-col hidden lg:flex shadow-sm bg-card">
           <div className="hidden lg:flex w-full bg-muted py-1">
@@ -121,7 +121,7 @@ export const TopNavigation = ({
                       aria-label={t('Statistics')}
                       data-tooltip-content={t('Statistics')}
                     >
-                      <GoGraph className="text-xl" />
+                      <GoGraph className="text-xl text-primary" />
                     </DesktopTopRowItem>
                   </Link>
                 </li>
@@ -131,7 +131,7 @@ export const TopNavigation = ({
                       aria-label={t('Preferences')}
                       data-tooltip-content={t('Preferences')}
                     >
-                      <MdSettings className="text-xl" />
+                      <MdSettings className="text-xl text-primary" />
                     </DesktopTopRowItem>
                   </Link>
                 </li>

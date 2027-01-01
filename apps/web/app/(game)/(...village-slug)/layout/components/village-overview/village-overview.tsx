@@ -27,8 +27,8 @@ export const PopulationLink = ({ mobile = false }: PopulationLinkProps) => {
       to="statistics"
       className={
         mobile
-          ? 'inline-flex items-center justify-between bg-background dark:bg-muted px-0.5 absolute top-0 left-8 h-4 w-9 rounded-full border border-[#f1f1f1] dark:border-border shadow-md'
-          : 'flex gap-2 justify-center items-center rounded-sm border border-[#f1f1f1] dark:border-border p-1 my-1'
+          ? 'inline-flex items-center justify-between bg-background dark:bg-muted px-0.5 absolute top-0 left-8 h-4 w-9 rounded-full border border-border shadow-md'
+          : 'flex gap-2 justify-center items-center rounded-sm border border-border p-1 my-1'
       }
     >
       <Icon
@@ -57,12 +57,12 @@ export const VillageOverviewDesktopItem = () => {
       data-tooltip-delay-show={TOOLTIP_DELAY_SHOW}
       tabIndex={0}
       className={clsx(
-        'flex items-center justify-center bg-transparent rounded-md p-1.5 border border-[#f1f1f1] dark:border-border relative',
+        'flex items-center justify-center bg-transparent rounded-md p-1.5 border border-border relative',
         'transition-[background-color,border-color,transform] active:scale-95',
       )}
     >
       <span className="rounded-md flex items-center justify-center">
-        <CiCircleList className="text-xl" />
+        <CiCircleList className="text-primary text-xl" />
       </span>
     </NavLink>
   );
@@ -76,7 +76,7 @@ const MobileCulturePointsProgress = () => {
   return (
     <span
       title={t('Culture points progress')}
-      className="inline-flex items-center justify-between gap-0.5 bg-background dark:bg-muted px-0.5 absolute bottom-0 left-8 h-4 min-w-9 rounded-full border border-[#f1f1f1] dark:border-border shadow-md"
+      className="inline-flex items-center justify-between gap-0.5 bg-background dark:bg-muted px-0.5 absolute bottom-0 left-8 h-4 min-w-9 rounded-full border border-border shadow-md"
     >
       <span
         aria-hidden="true"
@@ -106,7 +106,7 @@ export const DesktopCulturePointsProgress = () => {
   return (
     <span
       title={t('Culture points progress')}
-      className="inline-flex items-center justify-center gap-2 rounded-sm border border-[#f1f1f1] dark:border-border p-1 my-1"
+      className="inline-flex items-center justify-center gap-2 rounded-sm border border-border p-1 my-1"
     >
       <Icon
         type="culturePoints"
@@ -126,11 +126,11 @@ export const VillageOverviewMobileItem = () => {
     <div className="relative">
       <Link
         to="overview"
-        className="flex items-center justify-center shadow-md rounded-full p-2.5 border border-[#f1f1f1] dark:border-border relative bg-linear-to-t from-[#f2f2f2] to-[#ffffff] dark:from-muted/40 dark:to-muted/60 transition-[background-color,border-color,transform] active:scale-95"
+        className="flex items-center justify-center shadow-md rounded-full p-2.5 border border-border relative bg-linear-to-t from-muted to-card dark:from-muted/40 dark:to-muted/60 transition-[background-color,border-color,transform] active:scale-95"
         aria-label={t('Village overview')}
       >
         <span className="flex items-center justify-center">
-          <PiListChecks className="text-2xl" />
+          <PiListChecks className="text-primary text-2xl" />
         </span>
         <Suspense fallback={null}>
           <MobileCulturePointsProgress />

@@ -37,17 +37,17 @@ export const NavigationSideItem = ({
         data-tooltip-delay-show={TOOLTIP_DELAY_SHOW}
         data-tooltip-class-name="hidden lg:flex"
         className={clsx(
-          'bg-linear-to-t from-[#f2f2f2] to-[#ffffff] dark:from-muted/40 dark:to-muted/60',
-          'flex items-center justify-center shadow-md rounded-md px-3 py-2 border border-[#f1f1f1] dark:border-border relative',
+          'bg-linear-to-t from-muted to-card dark:from-muted/40 dark:to-muted/60',
+          'flex items-center justify-center shadow-md rounded-md px-3 py-2 border border-border relative',
           'transition-[background-color,border-color,transform] active:scale-95 active:shadow-inner',
-          'lg:size-12 lg:p-0 lg:rounded-full lg:shadow lg:border-0 lg:from-[#a3a3a3] lg:to-[#c8c8c8]',
-          'lg:hover:from-[#9a9a9a] lg:hover:to-[#bfbfbf]',
+          'lg:size-12 lg:p-0 lg:rounded-full lg:shadow lg:border-0 lg:from-[#a58c66] lg:to-[#d3bf9a]',
+          'lg:hover:from-[#967d57] lg:hover:to-[#c7b18a]',
           'lg:dark:from-[#4d545c] lg:dark:to-[#3a4047] lg:dark:hover:from-[#59616a] lg:dark:hover:to-[#454c54]',
           className,
         )}
         {...rest}
       >
-        <span className="lg:size-10 lg:bg-background lg:rounded-full flex items-center justify-center">
+        <span className="lg:size-10 lg:bg-background lg:rounded-full flex items-center justify-center text-primary">
           {children}
         </span>
       </span>
@@ -70,7 +70,7 @@ const NavigationMainItem = ({ children, ...rest }: NavigationMainItemProps) => {
         clsx(
           isActive
             ? 'before:from-[#7da100] before:to-[#c7e94f] lg:hover:before:from-[#728f00] lg:hover:before:to-[#b8dc45] after:from-[#5d7a00] after:to-[#8fb020] lg:hover:after:from-[#4a6100] lg:hover:after:to-[#738e1a]'
-            : 'before:from-[#b8b2a9] before:to-[#f1f0ee] lg:hover:before:from-[#aba5a0] lg:hover:before:to-[#e8e7e5] after:from-[#343a41] after:to-[#4d545c] lg:hover:after:from-[#2c3238] lg:hover:after:to-[#41484f]',
+            : 'before:from-[#a58c66] before:to-[#e2d1ae] lg:hover:before:from-[#967d57] lg:hover:before:to-[#d6c39d] after:from-[#343a41] after:to-[#4d545c] lg:hover:after:from-[#2c3238] lg:hover:after:to-[#41484f]',
           'relative isolate overflow-hidden size-14 lg:size-18 rounded-full flex items-center justify-center shadow-lg lg:shadow-none',
           'before:absolute before:inset-0 before:bg-linear-to-t before:transition-opacity before:content-[""]',
           'after:absolute after:inset-0 after:bg-linear-to-t after:opacity-0 after:transition-opacity after:content-[""]',

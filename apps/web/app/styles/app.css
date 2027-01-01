@@ -49,6 +49,29 @@
   --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Parchment tones for the light theme of the game, so that the interface blends in with the artwork */
+.light.skin-variant-default {
+  --background: oklch(0.955 0.024 84);
+  --foreground: oklch(0.26 0.035 55);
+  --card: oklch(0.938 0.031 83);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.962 0.022 84);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.38 0.06 55);
+  --primary-foreground: oklch(0.97 0.018 85);
+  --secondary: oklch(0.895 0.04 82);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.895 0.04 82);
+  --muted-foreground: oklch(0.47 0.045 62);
+  --accent: oklch(0.875 0.047 82);
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.77 0.055 74);
+  --input: oklch(0.72 0.055 72);
+  --ring: oklch(0.58 0.08 65);
+  --warning: oklch(0.55 0.14 55);
+  --link: oklch(0.49 0.14 142);
+}
+
 .dark {
   --background: oklch(0.25 0.013 253);
   --foreground: oklch(0.945 0.005 248);

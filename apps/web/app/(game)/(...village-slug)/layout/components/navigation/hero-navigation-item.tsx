@@ -32,19 +32,19 @@ export const HeroNavigationItem = () => {
     <Link
       to="hero"
       tabIndex={0}
-      className="flex items-center justify-center shadow-md rounded-full p-2.5 border border-[#f1f1f1] dark:border-border relative bg-linear-to-t from-[#f2f2f2] to-[#ffffff] dark:from-muted/40 dark:to-muted/60 transition-[background-color,border-color,transform] active:scale-95"
+      className="flex items-center justify-center shadow-md rounded-full p-2.5 border border-border relative bg-linear-to-t from-muted to-card dark:from-muted/40 dark:to-muted/60 transition-[background-color,border-color,transform] active:scale-95"
       aria-label={t('Hero')}
     >
       <span className="lg:size-10 flex items-center justify-center">
-        {isHeroAlive && <MdFace className="text-2xl" />}
-        {!isHeroAlive && <FaSkull className="text-2xl" />}
+        {isHeroAlive && <MdFace className="text-primary text-2xl" />}
+        {!isHeroAlive && <FaSkull className="text-primary text-2xl" />}
       </span>
       {isLevelUpAvailable && (
-        <span className="absolute text-center size-4 bg-background dark:bg-muted top-0 -right-1.5 rounded-full border border-[#f1f1f1] dark:border-border shadow-md">
+        <span className="absolute text-center size-4 bg-background dark:bg-muted top-0 -right-1.5 rounded-full border border-border shadow-md">
           <HiStar className="text-yellow-300 text-sm" />
         </span>
       )}
-      <span className="absolute size-4 bg-background dark:bg-muted bottom-0 -right-1.5 rounded-full border border-[#f1f1f1] dark:border-border shadow-md inline-flex justify-center items-center">
+      <span className="absolute size-4 bg-background dark:bg-muted bottom-0 -right-1.5 rounded-full border border-border shadow-md inline-flex justify-center items-center">
         {isHeroAlive && (
           <>
             {hero.status.type === 'stationed' && (
@@ -61,7 +61,7 @@ export const HeroNavigationItem = () => {
         )}
         {!isHeroAlive && <TbGrave2 className="text-gray-500 text-xs" />}
       </span>
-      <span className="inline-flex items-center justify-center absolute top-0 right-8 h-4 w-9 rounded-full border border-[#f1f1f1] dark:border-border shadow-md">
+      <span className="inline-flex items-center justify-center absolute top-0 right-8 h-4 w-9 rounded-full border border-border shadow-md">
         <span className="relative inline-flex size-full bg-muted rounded-full overflow-hidden">
           <span
             className={clsx(
@@ -82,7 +82,7 @@ export const HeroNavigationItem = () => {
           {health}%
         </span>
       </span>
-      <span className="inline-flex items-center justify-center absolute bottom-0 right-8 h-4 w-9 rounded-full border border-[#f1f1f1] dark:border-border shadow-md">
+      <span className="inline-flex items-center justify-center absolute bottom-0 right-8 h-4 w-9 rounded-full border border-border shadow-md">
         <span className="relative inline-flex size-full bg-muted rounded-full overflow-hidden">
           <span
             className={clsx(
