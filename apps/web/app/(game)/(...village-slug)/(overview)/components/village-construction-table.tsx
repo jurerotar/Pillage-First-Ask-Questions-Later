@@ -4,8 +4,10 @@ import { ImHammer } from 'react-icons/im';
 import { IoIosArrowRoundForward } from 'react-icons/io';
 import { LuConstruction } from 'react-icons/lu';
 import { MAX_BUILDING_QUEUE_LENGTH } from '@pillage-first/game-assets/utils/buildings';
+import { ConstructionReadiness } from 'app/(game)/(...village-slug)/components/construction-readiness';
 import { Countdown } from 'app/(game)/(...village-slug)/components/countdown';
 import { useConstructionQueue } from 'app/(game)/(...village-slug)/hooks/construction/use-construction-queue';
+import { useConstructionReadiness } from 'app/(game)/(...village-slug)/hooks/construction/use-construction-readiness';
 import { getBuildingUpgradeQueueEntryKey } from 'app/(game)/(...village-slug)/providers/current-village-building-queue-context';
 import { Button } from 'app/components/ui/button';
 import {
@@ -20,6 +22,7 @@ import {
 export const VillageConstructionTable = () => {
   const { t } = useTranslation();
   const { getSlots, cancelBuildingUpgradeQueueEntry } = useConstructionQueue();
+  const readiness = useConstructionReadiness();
   const slots = getSlots().slice(0, MAX_BUILDING_QUEUE_LENGTH);
 
   return (
@@ -55,7 +58,10 @@ export const VillageConstructionTable = () => {
                         endsAt={slot.event.startsAt + slot.event.duration}
                       />
                     ) : (
-                      t('In queue')
+                      <ConstructionReadiness
+                        label={t('In queue')}
+                        readiness={readiness?.get(slot.event.id)}
+                      />
                     )}
                   </TableCell>
                   <TableCell>

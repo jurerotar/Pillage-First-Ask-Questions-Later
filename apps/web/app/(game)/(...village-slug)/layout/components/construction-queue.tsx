@@ -7,7 +7,6 @@ import { IoIosArrowRoundForward } from 'react-icons/io';
 import {
   LuChevronDown,
   LuChevronUp,
-  LuClock,
   LuConstruction,
   LuGripVertical,
 } from 'react-icons/lu';
@@ -17,9 +16,11 @@ import {
   calculateBuildingDurationForLevel,
   MAX_BUILDING_QUEUE_LENGTH,
 } from '@pillage-first/game-assets/utils/buildings';
+import { ConstructionReadiness } from 'app/(game)/(...village-slug)/components/construction-readiness';
 import { Countdown } from 'app/(game)/(...village-slug)/components/countdown';
 import { Resources } from 'app/(game)/(...village-slug)/components/resources';
 import { useConstructionQueue } from 'app/(game)/(...village-slug)/hooks/construction/use-construction-queue';
+import { useConstructionReadiness } from 'app/(game)/(...village-slug)/hooks/construction/use-construction-readiness';
 import type { ScheduledBuildingUpgrade } from 'app/(game)/(...village-slug)/hooks/construction/use-scheduled-building-upgrades';
 import { useComputedEffect } from 'app/(game)/(...village-slug)/hooks/use-computed-effect';
 import { useGameLayoutState } from 'app/(game)/(...village-slug)/hooks/use-game-layout-state';
@@ -31,6 +32,7 @@ import {
   type BuildingUpgradeQueueEntry,
   getBuildingUpgradeQueueEntryKey,
 } from 'app/(game)/(...village-slug)/providers/current-village-building-queue-context';
+import type { ScheduledBuildingUpgradeReadiness } from 'app/(game)/(...village-slug)/utils/construction-readiness';
 import { Icon } from 'app/components/icon';
 import { useMediaQuery } from 'app/hooks/use-media-query';
 import { formatTime } from 'app/utils/time';
@@ -63,6 +65,7 @@ const getTotalBuildingUpgradeCost = (
 };
 
 type ConstructionQueueCostProps = {
+  availableResources?: ScheduledBuildingUpgradeReadiness['projectedResourcesAtStart'];
   resources: number[];
   label?: string;
 };
@@ -70,10 +73,12 @@ type ConstructionQueueCostProps = {
 const ConstructionQueueCost = ({
   label,
   resources,
+  availableResources,
 }: ConstructionQueueCostProps) => (
   <span className="flex max-w-full flex-wrap items-center gap-1 text-xs text-foreground [&>span]:whitespace-nowrap">
     {label && <span className="text-muted-foreground">{label}:</span>}
     <Resources
+      availableResources={availableResources}
       iconClassName="size-4"
       resources={resources}
     />
@@ -81,6 +86,7 @@ const ConstructionQueueCost = ({
 );
 
 type ConstructionQueueBuildingProps = {
+  readiness: ScheduledBuildingUpgradeReadiness | undefined;
   buildingEvent: BuildingUpgradeQueueEntry;
   isDragging?: boolean;
   dragHandlers?: ConstructionQueueDragHandlers;
@@ -89,6 +95,7 @@ type ConstructionQueueBuildingProps = {
 };
 
 const ConstructionQueueBuilding = ({
+  readiness,
   buildingEvent,
   isDragging = false,
   dragHandlers,
@@ -139,10 +146,7 @@ const ConstructionQueueBuilding = ({
         <div className="flex items-center gap-2">
           <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap">
             {isScheduledEvent && (
-              <LuClock
-                aria-label={t('Scheduled construction')}
-                className="shrink-0 text-sm text-muted-foreground"
-              />
+              <ConstructionReadiness readiness={readiness} />
             )}
             <b className="truncate">
               {t(`BUILDINGS.${buildingEvent.buildingId}.NAME`)}
@@ -178,7 +182,14 @@ const ConstructionQueueBuilding = ({
           </span>
         )}
         {scheduledEventCost && (
-          <ConstructionQueueCost resources={scheduledEventCost} />
+          <ConstructionQueueCost
+            resources={scheduledEventCost}
+            availableResources={
+              readiness?.status === 'missing-resources'
+                ? readiness.projectedResourcesAtStart
+                : undefined
+            }
+          />
         )}
       </div>
 
@@ -259,6 +270,7 @@ const CompactConstructionQueueBuilding = ({
 };
 
 type ConstructionQueueEventSlotProps = {
+  readiness: ScheduledBuildingUpgradeReadiness | undefined;
   event: BuildingUpgradeQueueEntry;
   showDetails: boolean;
   draggedId: number | null;
@@ -271,6 +283,7 @@ type ConstructionQueueEventSlotProps = {
 };
 
 const ConstructionQueueEventSlot = ({
+  readiness,
   event,
   showDetails,
   draggedId,
@@ -295,6 +308,7 @@ const ConstructionQueueEventSlot = ({
     <li data-scheduled-upgrade-id={isScheduledEvent ? event.id : undefined}>
       {showDetails ? (
         <ConstructionQueueBuilding
+          readiness={readiness}
           buildingEvent={event}
           dropTargetStatus={dropTargetStatus}
           dragHandlers={dragHandlers}
@@ -368,13 +382,29 @@ const ConstructionQueueContent = ({
     [orderedScheduledEvents],
   );
 
+  const readinessById = useConstructionReadiness(orderedScheduledEvents);
+  const getReadiness = (event: BuildingUpgradeQueueEntry) =>
+    event.type === 'scheduledBuildingUpgrade'
+      ? readinessById?.get(event.id)
+      : undefined;
+  const hasShortfall = orderedScheduledEvents.some(
+    (event) => getReadiness(event)?.status === 'missing-resources',
+  );
+
   const orderedEvents = [...activeEvents, ...orderedScheduledEvents];
   const selectedEvent = orderedEvents.find(
     (event) => getBuildingUpgradeQueueEntryKey(event) === selectedEventKey,
   );
   const dropSourceId = draggedId;
 
-  const containerRef = useClickOutside<HTMLElement>(() => {
+  const containerRef = useClickOutside<HTMLElement>((event) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest('[data-construction-readiness]')
+    ) {
+      return;
+    }
+
     if (isWiderThanLg) {
       return;
     }
@@ -401,6 +431,7 @@ const ConstructionQueueContent = ({
         dragHandlers={dragHandlers}
         dropSourceId={dropSourceId}
         draggedId={draggedId}
+        readiness={getReadiness(slot.event)}
         event={slot.event}
         key={getBuildingUpgradeQueueEntryKey(slot.event)}
         onCancel={cancelBuildingUpgradeQueueEntry}
@@ -425,6 +456,7 @@ const ConstructionQueueContent = ({
     >
       {!isExtended && selectedEvent && (
         <ConstructionQueueBuilding
+          readiness={getReadiness(selectedEvent)}
           buildingEvent={selectedEvent}
           isDragging={false}
           onCancel={cancelBuildingUpgradeQueueEntry}
@@ -449,7 +481,15 @@ const ConstructionQueueContent = ({
                 ? t('Close construction queue')
                 : t('Expand construction queue')
             }
-            className="inline-flex flex-col items-center gap-0.5 rounded-xs border border-border bg-muted px-0.5 py-1 text-muted-foreground transition-colors"
+            aria-description={
+              hasShortfall
+                ? t('Scheduled construction may lack resources')
+                : undefined
+            }
+            className={clsx(
+              'inline-flex flex-col items-center gap-0.5 rounded-xs border bg-muted px-0.5 py-1 text-muted-foreground transition-colors',
+              hasShortfall ? 'border-destructive' : 'border-border',
+            )}
             onClick={onToggle}
             type="button"
           >
