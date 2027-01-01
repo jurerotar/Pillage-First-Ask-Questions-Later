@@ -1,0 +1,1404 @@
+{
+  "UNITS": {
+    "HERO": {
+      "NAME": "Héros",
+      "NAME_other": "Héros",
+      "DESCRIPTION": "Le héros est une unité spéciale. Il s'utilise comme les autres troupes, mais possède aussi des capacités propres à sa tribu et peut accorder des bonus supplémentaires selon son niveau."
+    },
+    "LEGIONNAIRE": {
+      "NAME": "Légionnaire",
+      "NAME_other": "Légionnaires",
+      "DESCRIPTION": "Le légionnaire est le fantassin simple et polyvalent de l'Empire romain. Grâce à son entraînement complet, il est bon en défense comme en attaque. Il n'atteindra cependant jamais le niveau des troupes plus spécialisées."
+    },
+    "PRAETORIAN": {
+      "NAME": "Prétorien",
+      "NAME_other": "Prétoriens",
+      "DESCRIPTION": "Les prétoriens forment la garde de l'empereur et le défendent au péril de leur vie. Leur entraînement étant axé sur la défense, ce sont de très faibles attaquants."
+    },
+    "IMPERIAN": {
+      "NAME": "Impérian",
+      "NAME_other": "Impérians",
+      "DESCRIPTION": "L'impérian est l'attaquant ultime de l'Empire romain. Rapide et puissant, il est le cauchemar de tous les défenseurs. Son entraînement est toutefois long et coûteux."
+    },
+    "ROMAN_SCOUT": {
+      "NAME": "Equites Legati",
+      "NAME_other": "Equites Legati",
+      "DESCRIPTION": "Les Equites Legati sont les éclaireurs romains. Montés sur de rapides chevaux, ils recueillent des informations sur les villages ennemis sans engager le combat."
+    },
+    "EQUITES_IMPERATORIS": {
+      "NAME": "Equites Imperatoris",
+      "NAME_other": "Equites Imperatoris",
+      "DESCRIPTION": "Les Equites Imperatoris sont la cavalerie romaine standard. Alliant vitesse et force, ils sont efficaces aussi bien en pillage qu'en bataille."
+    },
+    "EQUITES_CAESARIS": {
+      "NAME": "Equites Caesaris",
+      "NAME_other": "Equites Caesaris",
+      "DESCRIPTION": "Les Equites Caesaris sont la cavalerie lourde de l'armée romaine. Lourdement cuirassés, ils disposent d'une puissance d'attaque redoutable, mais leur entretien coûte cher."
+    },
+    "ROMAN_RAM": {
+      "NAME": "Bélier romain",
+      "NAME_other": "Béliers romains",
+      "DESCRIPTION": "Le bélier romain sert à percer les murs ennemis, ouvrant la voie à l'infanterie et à la cavalerie dans les villages fortifiés."
+    },
+    "ROMAN_CATAPULT": {
+      "NAME": "Catapulte romaine",
+      "NAME_other": "Catapultes romaines",
+      "DESCRIPTION": "La catapulte romaine est un engin de siège conçu pour détruire à distance les bâtiments et les défenses ennemis."
+    },
+    "ROMAN_CHIEF": {
+      "NAME": "Sénateur",
+      "NAME_other": "Sénateurs",
+      "DESCRIPTION": "Le sénateur est un meneur persuasif, capable de convaincre les villages ennemis de rejoindre votre empire en réduisant leur loyauté."
+    },
+    "ROMAN_SETTLER": {
+      "NAME": "Colon romain",
+      "NAME_other": "Colons romains",
+      "DESCRIPTION": "Le colon romain est chargé de fonder de nouveaux villages, ce qui permet à l'empire d'étendre son territoire et son influence."
+    },
+    "CLUBSWINGER": {
+      "NAME": "Combattant au gourdin",
+      "NAME_other": "Combattants au gourdin",
+      "DESCRIPTION": "Le combattant au gourdin est le fantassin standard des Teutons, connu pour son agressivité et son efficacité dans les premiers pillages."
+    },
+    "SPEARMAN": {
+      "NAME": "Combattant à la lance",
+      "NAME_other": "Combattants à la lance",
+      "DESCRIPTION": "Les combattants à la lance sont des unités défensives teutonnes, particulièrement fortes contre les attaques de cavalerie."
+    },
+    "AXEMAN": {
+      "NAME": "Combattant à la hache",
+      "NAME_other": "Combattants à la hache",
+      "DESCRIPTION": "Les combattants à la hache sont de redoutables unités offensives teutonnes, qui excellent au corps à corps."
+    },
+    "TEUTONIC_SCOUT": {
+      "NAME": "Éclaireur",
+      "NAME_other": "Éclaireurs",
+      "DESCRIPTION": "Les éclaireurs teutons recueillent des informations sur les villages ennemis, comme leurs homologues romains et gaulois."
+    },
+    "PALADIN": {
+      "NAME": "Paladin",
+      "NAME_other": "Paladins",
+      "DESCRIPTION": "Les paladins sont des cavaliers teutons aux solides capacités défensives, surtout contre l'infanterie."
+    },
+    "TEUTONIC_KNIGHT": {
+      "NAME": "Cavalier teuton",
+      "NAME_other": "Cavaliers teutons",
+      "DESCRIPTION": "Les cavaliers teutons sont des unités de cavalerie d'élite à grande puissance offensive."
+    },
+    "TEUTONIC_RAM": {
+      "NAME": "Bélier teuton",
+      "NAME_other": "Béliers teutons",
+      "DESCRIPTION": "Les béliers teutons sont des armes de siège utilisées pour percer les murs ennemis."
+    },
+    "TEUTONIC_CATAPULT": {
+      "NAME": "Catapulte teutonne",
+      "NAME_other": "Catapultes teutonnes",
+      "DESCRIPTION": "Les catapultes teutonnes sont conçues pour viser et détruire à distance les bâtiments ennemis."
+    },
+    "TEUTONIC_CHIEF": {
+      "NAME": "Chef de tribu",
+      "NAME_other": "Chefs de tribu",
+      "DESCRIPTION": "Le chef de tribu est un meneur teuton habile à persuader les villages ennemis de rejoindre son royaume."
+    },
+    "TEUTONIC_SETTLER": {
+      "NAME": "Colon teuton",
+      "NAME_other": "Colons teutons",
+      "DESCRIPTION": "Les colons teutons sont chargés de fonder de nouveaux villages pour étendre leur territoire."
+    },
+    "PHALANX": {
+      "NAME": "Phalange",
+      "NAME_other": "Phalanges",
+      "DESCRIPTION": "Les phalanges sont les fantassins de base des Gaulois, réputés pour leurs capacités défensives."
+    },
+    "SWORDSMAN": {
+      "NAME": "Combattant à l'épée",
+      "NAME_other": "Combattants à l'épée",
+      "DESCRIPTION": "Les combattants à l'épée sont des fantassins offensifs gaulois, entraînés au corps à corps."
+    },
+    "GAUL_SCOUT": {
+      "NAME": "Éclaireur gaulois",
+      "NAME_other": "Éclaireurs gaulois",
+      "DESCRIPTION": "Les éclaireurs gaulois sont passés maîtres dans l'art de recueillir des informations sur les positions ennemies."
+    },
+    "THEUTATES_THUNDER": {
+      "NAME": "Éclair de Toutatis",
+      "NAME_other": "Éclairs de Toutatis",
+      "DESCRIPTION": "Les éclairs de Toutatis sont des cavaliers très rapides et puissants. Capables de transporter de grandes quantités de ressources, ils font aussi d'excellents pillards. En défense, leurs capacités sont au mieux moyennes."
+    },
+    "DRUIDRIDER": {
+      "NAME": "Cavalier druide",
+      "NAME_other": "Cavaliers druides",
+      "DESCRIPTION": "Les cavaliers druides sont des cavaliers gaulois aux solides capacités défensives, surtout contre l'infanterie."
+    },
+    "HAEDUAN": {
+      "NAME": "Héduen",
+      "NAME_other": "Héduens",
+      "DESCRIPTION": "Les Héduens sont la cavalerie d'élite gauloise, redoutable dans les manœuvres offensives."
+    },
+    "GAUL_RAM": {
+      "NAME": "Bélier gaulois",
+      "NAME_other": "Béliers gaulois",
+      "DESCRIPTION": "Les béliers gaulois sont des armes de siège utilisées pour percer les fortifications ennemies."
+    },
+    "GAUL_CATAPULT": {
+      "NAME": "Catapulte gauloise",
+      "NAME_other": "Catapultes gauloises",
+      "DESCRIPTION": "Les catapultes gauloises sont conçues pour viser et détruire à distance les bâtiments ennemis."
+    },
+    "GAUL_CHIEF": {
+      "NAME": "Chef gaulois",
+      "NAME_other": "Chefs gaulois",
+      "DESCRIPTION": "Le chef gaulois est un meneur habile à persuader les villages ennemis de rejoindre son royaume."
+    },
+    "GAUL_SETTLER": {
+      "NAME": "Colon gaulois",
+      "NAME_other": "Colons gaulois",
+      "DESCRIPTION": "Les colons gaulois sont chargés de fonder de nouveaux villages pour étendre leur territoire."
+    },
+    "MERCENARY": {
+      "NAME": "Mercenaire",
+      "NAME_other": "Mercenaires",
+      "DESCRIPTION": "Le mercenaire est un touche-à-tout. Ses performances offensives et défensives se comparent aisément à celles d'autres unités, mais il n'excelle dans aucune forme de combat. Ses capacités modérées se reflètent toutefois dans son coût d'entraînement modéré."
+    },
+    "BOWMAN": {
+      "NAME": "Archer",
+      "NAME_other": "Archers",
+      "DESCRIPTION": "L'archer est votre premier choix pour les grandes offensives. Il adore être en première ligne, ce qui tombe bien vu ses piètres talents défensifs."
+    },
+    "HUN_SCOUT": {
+      "NAME": "Observateur",
+      "NAME_other": "Observateurs",
+      "DESCRIPTION": "L'observateur est un éclaireur rapide comme l'éclair, qui découvre les secrets militaires et économiques des villages ennemis et vous les rapporte."
+    },
+    "STEPPE_RIDER": {
+      "NAME": "Cavalier des steppes",
+      "NAME_other": "Cavaliers des steppes",
+      "DESCRIPTION": "Le cavalier des steppes est un attaquant hors pair, dont l'entraînement est plus rapide que celui de la plupart des autres guerriers montés. En contrepartie, il est très faible en défense."
+    },
+    "MARKSMAN": {
+      "NAME": "Tireur d'élite",
+      "NAME_other": "Tireurs d'élite",
+      "DESCRIPTION": "Le tireur d'élite est un cavalier polyvalent. Sa solide puissance d'attaque est éclipsée par le fait qu'il est le seul bon défenseur des Huns."
+    },
+    "MARAUDER": {
+      "NAME": "Maraudeur",
+      "NAME_other": "Maraudeurs",
+      "DESCRIPTION": "Le maraudeur est une force avec laquelle il faut compter. Avec sa puissance d'attaque incroyable et sa vitesse impressionnante, il enfonce la plupart des défenses sans une égratignure sur son armure."
+    },
+    "HUN_RAM": {
+      "NAME": "Bélier hun",
+      "NAME_other": "Béliers huns",
+      "DESCRIPTION": "Le bélier est une arme de soutien lourde pour votre infanterie et votre cavalerie. Il sert à détruire les murs ennemis et augmente ainsi les chances de vos troupes de venir à bout des fortifications adverses."
+    },
+    "HUN_CATAPULT": {
+      "NAME": "Catapulte hunnique",
+      "NAME_other": "Catapultes hunniques",
+      "DESCRIPTION": "La catapulte hunnique est une excellente arme à longue portée, utilisée pour détruire les champs et les bâtiments des villages ennemis. Sans escorte, elle est toutefois presque sans défense : n'oubliez pas de l'accompagner de quelques troupes."
+    },
+    "HUN_CHIEF": {
+      "NAME": "Logade",
+      "NAME_other": "Logades",
+      "DESCRIPTION": "Le logade a gagné sa place en battant tous ses rivaux dans un combat à mort mêlant force physique et ruse. Il ne quitte désormais son foyer que pour conquérir."
+    },
+    "HUN_SETTLER": {
+      "NAME": "Colon hun",
+      "NAME_other": "Colons huns",
+      "DESCRIPTION": "Les colons sont des citoyens braves et audacieux qui, après un long entraînement, quittent le village pour en fonder un nouveau en votre honneur."
+    },
+    "SLAVE_MILITIA": {
+      "NAME": "Milice d'esclaves",
+      "NAME_other": "Milices d'esclaves",
+      "DESCRIPTION": "La milice d'esclaves est l'unité la moins chère et la plus rapide à produire du jeu. Elle permet de lever très vite une défense, mais sa force au combat est faible comparée à celle des autres troupes défensives."
+    },
+    "ASH_WARDEN": {
+      "NAME": "Gardien des cendres",
+      "NAME_other": "Gardiens des cendres",
+      "DESCRIPTION": "Le gardien des cendres est votre fantassin défensif standard, doté d'une bonne puissance de combat. Il est exceptionnel face à l'infanterie, et sa défense contre la cavalerie n'est pas à négliger."
+    },
+    "KHOPESH_WARRIOR": {
+      "NAME": "Guerrier au khépesh",
+      "NAME_other": "Guerriers au khépesh",
+      "DESCRIPTION": "Le guerrier au khépesh est un soldat d'élite, fort en attaque et remarquable en défense contre les autres guerriers à pied."
+    },
+    "EGYPTIAN_SCOUT": {
+      "NAME": "Explorateur de Sopdou",
+      "NAME_other": "Explorateurs de Sopdou",
+      "DESCRIPTION": "L'explorateur de Sopdou s'aventure en territoire inconnu pour explorer la région et compter les soldats ennemis. Il sait aussi examiner les villages adverses et en déceler les points faibles."
+    },
+    "ANHUR_GUARD": {
+      "NAME": "Garde d'Anhour",
+      "NAME_other": "Gardes d'Anhour",
+      "DESCRIPTION": "Le garde d'Anhour est un défenseur monté qui domine toute infanterie attaquante. Correct en attaque et en défense contre la cavalerie, il est aussi l'unité égyptienne la plus rapide après l'explorateur de Sopdou."
+    },
+    "RESHEPH_CHARIOT": {
+      "NAME": "Char de Resheph",
+      "NAME_other": "Chars de Resheph",
+      "DESCRIPTION": "Le char de Resheph est à l'aise dans tous les types de combat. Il frappe fort en attaque et défend très bien contre l'infanterie, mais c'est face à la cavalerie qu'il excelle vraiment. En contrepartie, il coûte très cher à entraîner et consomme beaucoup de blé."
+    },
+    "EGYPTIAN_RAM": {
+      "NAME": "Bélier égyptien",
+      "NAME_other": "Béliers égyptiens",
+      "DESCRIPTION": "Le bélier est une arme de soutien lourde pour votre infanterie et votre cavalerie. Il sert à détruire les murs ennemis et augmente ainsi les chances de vos troupes de venir à bout des fortifications adverses."
+    },
+    "EGYPTIAN_CATAPULT": {
+      "NAME": "Catapulte égyptienne",
+      "NAME_other": "Catapultes égyptiennes",
+      "DESCRIPTION": "La catapulte égyptienne est une excellente arme à longue portée, utilisée pour détruire les champs et les bâtiments des villages ennemis. Sans escorte, elle est toutefois presque sans défense : n'oubliez pas de l'accompagner de quelques troupes."
+    },
+    "EGYPTIAN_CHIEF": {
+      "NAME": "Nomarque",
+      "NAME_other": "Nomarques",
+      "DESCRIPTION": "Le nomarque est le dirigeant administratif des Égyptiens. Il négocie les conditions de reddition et, grâce à son charisme, peut rallier les peuples ennemis à votre empire."
+    },
+    "EGYPTIAN_SETTLER": {
+      "NAME": "Colon égyptien",
+      "NAME_other": "Colons égyptiens",
+      "DESCRIPTION": "Les colons sont des citoyens braves et audacieux qui, après un long entraînement, quittent le village pour en fonder un nouveau en votre honneur."
+    },
+    "HOPLITE": {
+      "NAME": "Hoplite",
+      "NAME_other": "Hoplites",
+      "DESCRIPTION": "Les hoplites étaient l'unité la plus répandue des cités grecques. Grâce à leur entraînement complet et à leur condition physique, ils sont corrects en attaque et peuvent transporter beaucoup de ressources. Leur défense est moyenne contre l'infanterie comme contre la cavalerie. Leur formation complète n'est toutefois pas la plus rapide du jeu."
+    },
+    "SPARTAN_SCOUT": {
+      "NAME": "Sentinelle",
+      "NAME_other": "Sentinelles",
+      "DESCRIPTION": "Les sentinelles consacrent leur vie à chercher les secrets que cachent les autres tribus. Elles voyagent d'ordinaire à pied et déguisées, ce qui leur permet de s'introduire dans des sanctuaires bien gardés. Comme tous les Spartiates, elles reçoivent un excellent entraînement qui en fait des coureurs infatigables, mais aussi de bons défenseurs. En défense, elles se battent au coude à coude avec les autres, jusqu'à la mort !"
+    },
+    "SHIELDSMAN": {
+      "NAME": "Porte-bouclier",
+      "NAME_other": "Porte-boucliers",
+      "DESCRIPTION": "Les porte-boucliers sont des défenseurs d'élite comme le monde n'en a jamais vu. Entraînés au plus haut niveau dès l'enfance, ils se déplacent vite malgré leur lourde armure et leurs immenses boucliers. Redoutables contre l'infanterie ennemie, ils forment des murs infranchissables, plus solides que la brique."
+    },
+    "TWINSTEEL_THERION": {
+      "NAME": "Thérion à double lame",
+      "NAME_other": "Thérions à double lame",
+      "DESCRIPTION": "Voici la vraie bête ! Ces attaquants intrépides et expérimentés sèment l'effroi chez ceux qui entendent leur cri de guerre. Grâce à leurs deux lames, ils gardent l'initiative tout au long de l'attaque et percent n'importe quelle défense comme un couteau chaud dans du beurre. Leur entraînement est long et coûteux, mais ils en valent chaque minute !"
+    },
+    "ELPIDA_RIDER": {
+      "NAME": "Cavalier d'Elpida",
+      "NAME_other": "Cavaliers d'Elpida",
+      "DESCRIPTION": "Elpida signifie « espoir », et c'est exactement ce que ces braves cavaliers apportent aux villages attaqués. Rapides et infatigables, ils accourent à votre aide sur leurs gracieux chevaux. Bien entraînés pour résister à la cavalerie comme à l'infanterie, ils sont aussi les plus rapides de l'armée spartiate. Leur attaque est en revanche plutôt faible."
+    },
+    "CORINTHIAN_CRUSHER": {
+      "NAME": "Broyeur corinthien",
+      "NAME_other": "Broyeurs corinthiens",
+      "DESCRIPTION": "Les broyeurs corinthiens sont la cavalerie offensive d'élite de l'armée spartiate. Cavaliers puissants et disciplinés, coiffés de casques corinthiens en bronze, ils sont devenus une véritable légende. Il leur faut de l'espace pour montrer leur valeur : ils conviennent donc mieux à l'attaque qu'à la défense. Ils ne sont pas les plus rapides, mais quand ils arrivent au combat, leurs ennemis tremblent !"
+    },
+    "SPARTAN_RAM": {
+      "NAME": "Bélier spartiate",
+      "NAME_other": "Béliers spartiates",
+      "DESCRIPTION": "Le bélier est une arme de soutien lourde pour votre infanterie et votre cavalerie. Il sert à détruire les murs ennemis et augmente ainsi les chances de vos troupes de venir à bout des fortifications adverses."
+    },
+    "SPARTAN_CATAPULT": {
+      "NAME": "Catapulte spartiate",
+      "NAME_other": "Catapultes spartiates",
+      "DESCRIPTION": "La catapulte spartiate est une excellente arme à longue portée, utilisée pour détruire les champs et les bâtiments des villages ennemis. Sans escorte, elle est toutefois presque sans défense : n'oubliez pas de l'accompagner de quelques troupes."
+    },
+    "SPARTAN_CHIEF": {
+      "NAME": "Éphore",
+      "NAME_other": "Éphores",
+      "DESCRIPTION": "L'intégrité et la loyauté font des éphores de grands meneurs. Forts sans être irrespectueux, bons sans être faibles, ils savent convaincre n'importe qui de faire ce qu'ils estiment juste. À chaque visite dans un village ennemi, leur présence réduit la loyauté des habitants envers leur maître, jusqu'à ce qu'ils décident de se ranger sous vos ordres."
+    },
+    "SPARTAN_SETTLER": {
+      "NAME": "Colon spartiate",
+      "NAME_other": "Colons spartiates",
+      "DESCRIPTION": "Les colons sont des citoyens braves et audacieux qui, après un long entraînement, quittent le village pour en fonder un nouveau en votre honneur."
+    },
+    "PIKEMAN": {
+      "NAME": "Piquier",
+      "NAME_other": "Piquiers",
+      "DESCRIPTION": "Le piquier est une unité défensive natare, aguerrie contre la cavalerie. Les longues piques acérées constituent la principale ligne de défense au combat."
+    },
+    "THORNED_WARRIOR": {
+      "NAME": "Guerrier épineux",
+      "NAME_other": "Guerriers épineux",
+      "DESCRIPTION": "Les guerriers épineux sont de féroces fantassins natars, connus pour leurs capacités offensives."
+    },
+    "GUARDSMAN": {
+      "NAME": "Garde",
+      "NAME_other": "Gardes",
+      "DESCRIPTION": "Les gardes sont les défenseurs inébranlables de l'armée natare, spécialisés dans la protection de leurs villages."
+    },
+    "NATARIAN_SCOUT": {
+      "NAME": "Oiseau de proie",
+      "NAME_other": "Oiseaux de proie",
+      "DESCRIPTION": "Les oiseaux de proie sont des cavaliers natars rapides, experts en assauts éclair et en reconnaissance."
+    },
+    "AXERIDER": {
+      "NAME": "Cavalier à la hache",
+      "NAME_other": "Cavaliers à la hache",
+      "DESCRIPTION": "Les cavaliers à la hache sont la cavalerie d'élite natare, réputée pour sa puissance offensive et sa maîtrise du combat."
+    },
+    "NATARIAN_KNIGHT": {
+      "NAME": "Chevalier natar",
+      "NAME_other": "Chevaliers natars",
+      "DESCRIPTION": "Les chevaliers natars sont des cavaliers lourdement cuirassés qui jouent un rôle clé dans la stratégie militaire natare."
+    },
+    "NATARIAN_RAM": {
+      "NAME": "Bélier natar",
+      "NAME_other": "Béliers natars",
+      "DESCRIPTION": "Les béliers natars sont des unités de siège conçues pour percer les fortifications ennemies et ouvrir la voie à l'infanterie et à la cavalerie."
+    },
+    "NATARIAN_CATAPULT": {
+      "NAME": "Catapulte natare",
+      "NAME_other": "Catapultes natares",
+      "DESCRIPTION": "Les catapultes natares sont de puissants engins de siège, capables de détruire à distance les bâtiments ennemis."
+    },
+    "NATARIAN_CHIEF": {
+      "NAME": "Empereur natar",
+      "NAME_other": "Empereurs natars",
+      "DESCRIPTION": "L'empereur natar est le chef de la tribu des Natars, dont il incarne l'autorité et le commandement."
+    },
+    "NATARIAN_SETTLER": {
+      "NAME": "Colon natar",
+      "NAME_other": "Colons natars",
+      "DESCRIPTION": "Les colons natars sont chargés de fonder de nouveaux villages natars pour étendre leur royaume."
+    },
+    "RAT": {
+      "NAME": "Rat",
+      "NAME_other": "Rats",
+      "DESCRIPTION": "Les rats sont de petites créatures présentes dans les oasis inoccupées. Leurs capacités offensives et défensives sont minimes."
+    },
+    "SPIDER": {
+      "NAME": "Araignée",
+      "NAME_other": "Araignées",
+      "DESCRIPTION": "Les araignées peuplent les oasis inoccupées. Leur défense est modérée contre l'infanterie comme contre la cavalerie."
+    },
+    "SERPENT": {
+      "NAME": "Serpent",
+      "NAME_other": "Serpents",
+      "DESCRIPTION": "Les serpents sont des reptiles présents dans les oasis inoccupées. Leur défense est équilibrée entre infanterie et cavalerie."
+    },
+    "BAT": {
+      "NAME": "Chauve-souris",
+      "NAME_other": "Chauves-souris",
+      "DESCRIPTION": "Les chauves-souris sont des créatures nocturnes vivant dans les oasis inoccupées. Leur défense est modérée, avec un léger avantage contre l'infanterie."
+    },
+    "WILD_BOAR": {
+      "NAME": "Sanglier",
+      "NAME_other": "Sangliers",
+      "DESCRIPTION": "Les sangliers sont des animaux agressifs présents dans les oasis inoccupées. Leur défense est modérée, surtout efficace contre l'infanterie."
+    },
+    "WOLF": {
+      "NAME": "Loup",
+      "NAME_other": "Loups",
+      "DESCRIPTION": "Les loups sont des prédateurs vivant dans les oasis inoccupées. Leur défense est équilibrée, efficace contre l'infanterie comme contre la cavalerie."
+    },
+    "BEAR": {
+      "NAME": "Ours",
+      "NAME_other": "Ours",
+      "DESCRIPTION": "Les ours sont de redoutables créatures présentes dans les oasis inoccupées. Leur défense est solide contre l'infanterie comme contre la cavalerie."
+    },
+    "CROCODILE": {
+      "NAME": "Crocodile",
+      "NAME_other": "Crocodiles",
+      "DESCRIPTION": "Les crocodiles sont de puissants prédateurs qui peuplent certaines oasis. Leur défense est élevée, surtout contre l'infanterie."
+    },
+    "TIGER": {
+      "NAME": "Tigre",
+      "NAME_other": "Tigres",
+      "DESCRIPTION": "Les tigres sont des animaux rapides et mortels vivant dans certaines oasis. Leur défense est équilibrée entre infanterie et cavalerie."
+    },
+    "ELEPHANT": {
+      "NAME": "Éléphant",
+      "NAME_other": "Éléphants",
+      "DESCRIPTION": "Les éléphants sont des créatures rares et immensément fortes, présentes dans certaines oasis. Leur défense exceptionnelle équivaut à celle de 10 à 11 phalanges, ce qui les rend très recherchés pour défendre un village."
+    }
+  },
+  "BUILDINGS": {
+    "BAKERY": {
+      "NAME": "Boulangerie",
+      "NAME_other": "Boulangeries",
+      "DESCRIPTION": "La boulangerie transforme la farine en pain. Associée au moulin, elle peut porter l'augmentation de la production de blé à 50 % au total."
+    },
+    "BRICKYARD": {
+      "NAME": "Briqueterie",
+      "NAME_other": "Briqueteries",
+      "DESCRIPTION": "La briqueterie transforme l'argile en briques. Selon son niveau, elle peut augmenter votre production d'argile jusqu'à 25 %."
+    },
+    "CLAY_PIT": {
+      "NAME": "Carrière d'argile",
+      "NAME_other": "Carrières d'argile",
+      "DESCRIPTION": "On y produit de l'argile. Augmentez son niveau pour augmenter la production d'argile."
+    },
+    "GATHERERS_HUT": {
+      "NAME": "Cabane de cueilleur",
+      "NAME_other": "Cabanes de cueilleur",
+      "DESCRIPTION": "La cabane de cueilleur organise des expéditions de collecte. Vos unités inactives peuvent y participer et rapporter des ressources à votre village. Plus son niveau est élevé, plus l'expédition peut compter d'unités."
+    },
+    "HUNTERS_LODGE": {
+      "NAME": "Pavillon de chasse",
+      "NAME_other": "Pavillons de chasse",
+      "DESCRIPTION": "Le pavillon de chasse organise des parties de chasse dans les oasis voisines. Les animaux capturés sont ramenés au village et servent de renforts. Un niveau plus élevé permet de capturer des animaux plus forts. Les chasseurs fabriquent aussi des cages que votre héros peut utiliser pour capturer lui-même des animaux."
+    },
+    "STONEMASON": {
+      "NAME": "Tailleur de pierres",
+      "NAME_other": "Tailleurs de pierres",
+      "DESCRIPTION": "Chaque niveau du tailleur de pierres augmente de 10 % la solidité des bâtiments de ce village."
+    },
+    "EMBASSY": {
+      "NAME": "Ambassade",
+      "NAME_other": "Ambassades",
+      "DESCRIPTION": "L'ambassade est le lieu des relations diplomatiques. Vous y consultez les informations sur les autres factions et l'opinion qu'elles ont de vous, et vous y améliorez votre réputation."
+    },
+    "TOWN_HALL": {
+      "NAME": "Hôtel de ville",
+      "NAME_other": "Hôtels de ville",
+      "DESCRIPTION": "L'hôtel de ville est le centre culturel de votre village. Vous pouvez y organiser des fêtes qui augmentent vos points de culture selon leur ampleur."
+    },
+    "WHEAT_FIELD": {
+      "NAME": "Champ de blé",
+      "NAME_other": "Champs de blé",
+      "DESCRIPTION": "On y produit du blé. Augmentez son niveau pour augmenter la production de blé."
+    },
+    "GRAIN_MILL": {
+      "NAME": "Moulin",
+      "NAME_other": "Moulins",
+      "DESCRIPTION": "Le moulin moud le grain en farine. Selon son niveau, il peut augmenter votre production de blé jusqu'à 25 %."
+    },
+    "GRANARY": {
+      "NAME": "Silo",
+      "NAME_other": "Silos",
+      "DESCRIPTION": "Le blé de vos champs est stocké dans le silo. Augmentez son niveau pour augmenter sa capacité. Une fois un silo au niveau 20, vous pouvez construire d'autres silos ou des grands silos."
+    },
+    "GREAT_GRANARY": {
+      "NAME": "Grand silo",
+      "NAME_other": "Grands silos",
+      "DESCRIPTION": "Le blé de vos champs est stocké dans le silo. Augmentez son niveau pour augmenter sa capacité. Le grand silo contient 3 fois plus de blé qu'un silo normal."
+    },
+    "IRON_FOUNDRY": {
+      "NAME": "Fonderie",
+      "NAME_other": "Fonderies",
+      "DESCRIPTION": "La fonderie fait fondre le fer. Selon son niveau, elle peut augmenter votre production de fer jusqu'à 25 %."
+    },
+    "IRON_MINE": {
+      "NAME": "Mine de fer",
+      "NAME_other": "Mines de fer",
+      "DESCRIPTION": "On y produit du fer. Augmentez son niveau pour augmenter la production de fer."
+    },
+    "SAWMILL": {
+      "NAME": "Scierie",
+      "NAME_other": "Scieries",
+      "DESCRIPTION": "Le bois coupé par vos bûcherons est transformé ici. Selon son niveau, la scierie peut augmenter votre production de bois jusqu'à 25 %."
+    },
+    "WAREHOUSE": {
+      "NAME": "Dépôt",
+      "NAME_other": "Dépôts",
+      "DESCRIPTION": "Le bois, l'argile et le fer sont stockés dans votre dépôt. Augmentez son niveau pour augmenter sa capacité. Une fois un dépôt au niveau 20, vous pouvez construire d'autres dépôts ou des grands dépôts."
+    },
+    "GREAT_WAREHOUSE": {
+      "NAME": "Grand dépôt",
+      "NAME_other": "Grands dépôts",
+      "DESCRIPTION": "Le bois, l'argile et le fer sont stockés dans votre dépôt. Augmentez son niveau pour augmenter sa capacité. Le grand dépôt contient 3 fois plus de ressources qu'un dépôt normal."
+    },
+    "WATERWORKS": {
+      "NAME": "Station hydraulique",
+      "NAME_other": "Stations hydrauliques",
+      "DESCRIPTION": "La station hydraulique permet de réguler l'arrivée d'eau dans vos oasis. Elle aide les arbres et les cultures à pousser, mais sert aussi aux carrières et aux mines en alimentant les ouvriers en eau et en facilitant le transport. Ce bâtiment augmente le bonus de toutes les oasis annexées. Au niveau 20, son effet maximal double celui des oasis. Seuls les Égyptiens peuvent la construire."
+    },
+    "WOODCUTTER": {
+      "NAME": "Bûcheron",
+      "NAME_other": "Bûcherons",
+      "DESCRIPTION": "On y produit du bois. Augmentez son niveau pour augmenter la production de bois."
+    },
+    "ACADEMY": {
+      "NAME": "Académie",
+      "NAME_other": "Académies",
+      "DESCRIPTION": "Recherchez de nouveaux types d'unités à l'académie. Les niveaux supérieurs débloquent davantage d'unités."
+    },
+    "BARRACKS": {
+      "NAME": "Caserne",
+      "NAME_other": "Casernes",
+      "DESCRIPTION": "L'infanterie s'entraîne à la caserne. Plus son niveau est élevé, plus l'entraînement est rapide."
+    },
+    "ROMAN_WALL": {
+      "NAME": "Mur d'enceinte",
+      "NAME_other": "Murs d'enceinte",
+      "DESCRIPTION": "Le mur d'enceinte protège votre village contre les hordes barbares de vos ennemis. Plus son niveau est élevé, plus le bonus de défense de vos troupes est important. Seuls les Romains peuvent le construire. Il offre le plus gros bonus de défense, mais se détruit plus facilement que la palissade gauloise ou le mur de terre teuton."
+    },
+    "TEUTONIC_WALL": {
+      "NAME": "Mur de terre",
+      "NAME_other": "Murs de terre",
+      "DESCRIPTION": "Le mur de terre teuton résiste très bien aux béliers. Chaque niveau augmente la défense des troupes qui protègent le village."
+    },
+    "GREAT_BARRACKS": {
+      "NAME": "Grande caserne",
+      "NAME_other": "Grandes casernes",
+      "DESCRIPTION": "La grande caserne permet de produire davantage d'unités en même temps, mais elles coûtent trois fois plus cher."
+    },
+    "GREAT_STABLE": {
+      "NAME": "Grande écurie",
+      "NAME_other": "Grandes écuries",
+      "DESCRIPTION": "La grande écurie permet de produire davantage d'unités en même temps, mais elles coûtent trois fois plus cher."
+    },
+    "HEROS_MANSION": {
+      "NAME": "Manoir du héros",
+      "NAME_other": "Manoirs du héros",
+      "DESCRIPTION": "Le manoir du héros est la demeure de votre glorieux héros. Aux niveaux 10, 15 et 20, votre héros peut annexer une oasis inoccupée à votre village, soit une par palier. Selon l'oasis, la production d'un certain type de ressource augmente."
+    },
+    "HOSPITAL": {
+      "NAME": "Hôpital",
+      "NAME_other": "Hôpitaux",
+      "DESCRIPTION": "L'hôpital permet de soigner les troupes blessées au combat et de les remettre en état de se battre. Combiné à l'entraînement à la caserne et à l'écurie, il aide votre armée à se rétablir plus vite que jamais. Les soins coûtent autant de ressources que l'entraînement de l'unité, mais prennent deux fois moins de temps à niveau de bâtiment égal."
+    },
+    "ASCLEPEION": {
+      "NAME": "Asclépiéion",
+      "NAME_other": "Asclépiéions",
+      "DESCRIPTION": "L'asclépiéion est la version spartiate de l'hôpital. Il soigne les troupes blessées au combat et récupère une plus grande part des pertes éligibles sous forme de blessés. Les soins coûtent autant de ressources que l'entraînement de l'unité, mais prennent deux fois moins de temps à niveau de bâtiment égal."
+    },
+    "HUN_WALL": {
+      "NAME": "Mur de fortune",
+      "NAME_other": "Murs de fortune",
+      "DESCRIPTION": "Le mur de fortune protège votre village contre les hordes barbares de vos ennemis. Plus son niveau est élevé, plus le bonus de défense de vos troupes est important. Seuls les Huns peuvent le construire. Son bonus de défense est inférieur à celui du mur de terre teuton et sa solidité est comparable à celle du mur d'enceinte romain."
+    },
+    "GAUL_WALL": {
+      "NAME": "Palissade",
+      "NAME_other": "Palissades",
+      "DESCRIPTION": "La palissade protège votre village contre les hordes barbares de vos ennemis. Plus son niveau est élevé, plus le bonus de défense de vos troupes est important. Seuls les Gaulois peuvent la construire. Son bonus de défense et sa solidité se situent entre ceux du mur de terre teuton et du mur d'enceinte romain."
+    },
+    "RALLY_POINT": {
+      "NAME": "Place de rassemblement",
+      "NAME_other": "Places de rassemblement",
+      "DESCRIPTION": "Les troupes de votre village se rassemblent ici. Vous pouvez les envoyer conquérir, piller ou renforcer d'autres villages. Si le nombre de troupes attaquantes est inférieur ou égal au niveau de la place de rassemblement, vous voyez quels types d'unités attaquent."
+    },
+    "STABLE": {
+      "NAME": "Écurie",
+      "NAME_other": "Écuries",
+      "DESCRIPTION": "La cavalerie s'entraîne à l'écurie. Plus son niveau est élevé, plus l'entraînement est rapide."
+    },
+    "EGYPTIAN_WALL": {
+      "NAME": "Mur de pierre",
+      "NAME_other": "Murs de pierre",
+      "DESCRIPTION": "Le mur de pierre protège votre village contre les hordes barbares de vos ennemis. Plus son niveau est élevé, plus le bonus de défense de vos troupes est important. Seuls les Égyptiens peuvent le construire. Son bonus de défense est semblable à celui de la palissade gauloise et sa solidité est presque aussi grande que celle du mur de terre teuton."
+    },
+    "SPARTAN_WALL": {
+      "NAME": "Mur défensif",
+      "NAME_other": "Murs défensifs",
+      "DESCRIPTION": "Le mur défensif spartiate augmente la défense du village à chaque niveau. Il accorde le même bonus que le mur de terre teuton et offre la solidité d'une palissade gauloise."
+    },
+    "NATURE_WALL": {
+      "NAME": "Fourré",
+      "NAME_other": "Fourrés",
+      "DESCRIPTION": "Un enchevêtrement dense d'épines et de racines abrite les animaux sauvages. Le fourré accorde le plus petit bonus de défense de tous les murs, mais il est aussi solide que le mur de terre teuton."
+    },
+    "NATAR_WALL": {
+      "NAME": "Mur natar",
+      "NAME_other": "Murs natars",
+      "DESCRIPTION": "Chaque niveau du mur natar ajoute 5 % à la force des défenseurs. Il est aussi vulnérable aux béliers que le mur d'enceinte romain."
+    },
+    "TRAPPER": {
+      "NAME": "Fabricant de pièges",
+      "NAME_other": "Fabricants de pièges",
+      "DESCRIPTION": "Le fabricant de pièges protège votre village avec des pièges bien cachés. Les ennemis imprudents sont emprisonnés et ne peuvent plus nuire à votre village. Un pillage ne permet pas de libérer des troupes. Si le propriétaire des pièges relâche les captifs, tous les pièges sont réparés automatiquement. Seuls les Gaulois peuvent le construire."
+    },
+    "WORKSHOP": {
+      "NAME": "Atelier",
+      "NAME_other": "Ateliers",
+      "DESCRIPTION": "Les engins de siège, comme les catapultes et les béliers, sont construits à l'atelier. Plus son niveau est élevé, plus ces unités sont produites rapidement."
+    },
+    "BREWERY": {
+      "NAME": "Brasserie",
+      "NAME_other": "Brasseries",
+      "DESCRIPTION": "Un délicieux hydromel est brassé à la brasserie, puis englouti par les soldats pendant les fêtes. Il les rend plus braves et plus forts en attaque (1 % par niveau). Malheureusement, le pouvoir de persuasion des chefs diminue et les catapultes ne frappent plus qu'au hasard. Seuls les Teutons peuvent la construire."
+    },
+    "COMMAND_CENTER": {
+      "NAME": "Centre de commandement",
+      "NAME_other": "Centres de commandement",
+      "DESCRIPTION": "Le centre de commandement protège le village contre les conquêtes ennemies. Un seul peut être construit par village. On y entraîne les unités capables de fonder un village ou d'en conquérir un. Il offre aussi un emplacement d'expansion aux niveaux 10, 15 et 20. Seuls les Huns peuvent le construire."
+    },
+    "CRANNY": {
+      "NAME": "Cachette",
+      "NAME_other": "Cachettes",
+      "DESCRIPTION": "La cachette protège les ressources contre le vol lors des attaques et des pillages. À niveau égal, les cachettes gauloises dissimulent 100 % de ressources de plus que celles des autres tribus."
+    },
+    "HORSE_DRINKING_TROUGH": {
+      "NAME": "Abreuvoir",
+      "NAME_other": "Abreuvoirs",
+      "DESCRIPTION": "L'abreuvoir veille au bien-être de vos chevaux et accélère ainsi leur entraînement. Seuls les Romains peuvent le construire."
+    },
+    "MAIN_BUILDING": {
+      "NAME": "Bâtiment principal",
+      "NAME_other": "Bâtiments principaux",
+      "DESCRIPTION": "Les maîtres bâtisseurs du village vivent dans le bâtiment principal. Plus son niveau est élevé, plus la construction de nouveaux bâtiments est rapide."
+    },
+    "MARKETPLACE": {
+      "NAME": "Place du marché",
+      "NAME_other": "Places du marché",
+      "DESCRIPTION": "Sur la place du marché, vous échangez des ressources avec d'autres joueurs. Plus son niveau est élevé, plus vos marchands peuvent transporter de ressources en même temps."
+    },
+    "RESIDENCE": {
+      "NAME": "Résidence",
+      "NAME_other": "Résidences",
+      "DESCRIPTION": "La résidence protège le village contre les conquêtes ennemies. On y entraîne les unités capables de fonder un village ou d'en conquérir un."
+    },
+    "TREASURY": {
+      "NAME": "Chambre aux trésors",
+      "NAME_other": "Chambres aux trésors",
+      "DESCRIPTION": "Les richesses de votre empire sont conservées dans la chambre aux trésors. Elle ne peut contenir qu'un seul artefact à la fois. Il faut une chambre aux trésors de niveau 10 pour un petit artefact, ou de niveau 20 pour un grand."
+    },
+    "TOURNAMENT_SQUARE": {
+      "NAME": "Place de tournoi",
+      "NAME_other": "Places de tournoi",
+      "DESCRIPTION": "Vos troupes améliorent leur endurance sur la place de tournoi. Plus le bâtiment est développé, plus vos troupes sont rapides au-delà d'une distance minimale de 20 cases."
+    },
+    "TRADE_OFFICE": {
+      "NAME": "Comptoir de commerce",
+      "NAME_other": "Comptoirs de commerce",
+      "DESCRIPTION": "Au comptoir de commerce, les chariots des marchands sont améliorés et dotés de chevaux plus puissants. Plus son niveau est élevé, plus vos marchands peuvent transporter de ressources."
+    },
+    "SMITHY": {
+      "NAME": "Forge",
+      "NAME_other": "Forges",
+      "DESCRIPTION": "Les armes et armures de vos guerriers sont améliorées dans les fourneaux de la forge. Augmentez son niveau pour faire fabriquer des armes et des armures encore meilleures."
+    }
+  },
+  "ITEMS": {
+    "COMMON_ARTIFACT_WOOD_PRODUCTION": {
+      "NAME": "Artefact usé de production de bois",
+      "NAME_other": "Artefacts usés de production de bois",
+      "DESCRIPTION": "Ajoute 50 à la production de bois de ce village."
+    },
+    "COMMON_ARTIFACT_WOOD_PRODUCTION_BONUS": {
+      "NAME": "Artefact usé de bonus de production de bois",
+      "NAME_other": "Artefacts usés de bonus de production de bois",
+      "DESCRIPTION": "Augmente de 5 % la production de bois de ce village."
+    },
+    "COMMON_ARTIFACT_CLAY_PRODUCTION": {
+      "NAME": "Artefact usé de production d'argile",
+      "NAME_other": "Artefacts usés de production d'argile",
+      "DESCRIPTION": "Ajoute 50 à la production d'argile de ce village."
+    },
+    "COMMON_ARTIFACT_CLAY_PRODUCTION_BONUS": {
+      "NAME": "Artefact usé de bonus de production d'argile",
+      "NAME_other": "Artefacts usés de bonus de production d'argile",
+      "DESCRIPTION": "Augmente de 5 % la production d'argile de ce village."
+    },
+    "COMMON_ARTIFACT_IRON_PRODUCTION": {
+      "NAME": "Artefact usé de production de fer",
+      "NAME_other": "Artefacts usés de production de fer",
+      "DESCRIPTION": "Ajoute 50 à la production de fer de ce village."
+    },
+    "COMMON_ARTIFACT_IRON_PRODUCTION_BONUS": {
+      "NAME": "Artefact usé de bonus de production de fer",
+      "NAME_other": "Artefacts usés de bonus de production de fer",
+      "DESCRIPTION": "Augmente de 5 % la production de fer de ce village."
+    },
+    "COMMON_ARTIFACT_WHEAT_PRODUCTION": {
+      "NAME": "Artefact usé de production de blé",
+      "NAME_other": "Artefacts usés de production de blé",
+      "DESCRIPTION": "Ajoute 50 à la production de blé de ce village."
+    },
+    "COMMON_ARTIFACT_WHEAT_PRODUCTION_BONUS": {
+      "NAME": "Artefact usé de bonus de production de blé",
+      "NAME_other": "Artefacts usés de bonus de production de blé",
+      "DESCRIPTION": "Augmente de 5 % la production de blé de ce village."
+    },
+    "UNCOMMON_ARTIFACT_WOOD_PRODUCTION": {
+      "NAME": "Artefact affiné de production de bois",
+      "NAME_other": "Artefacts affinés de production de bois",
+      "DESCRIPTION": "Ajoute 100 à la production de bois de ce village."
+    },
+    "UNCOMMON_ARTIFACT_WOOD_PRODUCTION_BONUS": {
+      "NAME": "Artefact affiné de bonus de production de bois",
+      "NAME_other": "Artefacts affinés de bonus de production de bois",
+      "DESCRIPTION": "Augmente de 7,5 % la production de bois de ce village."
+    },
+    "UNCOMMON_ARTIFACT_CLAY_PRODUCTION": {
+      "NAME": "Artefact affiné de production d'argile",
+      "NAME_other": "Artefacts affinés de production d'argile",
+      "DESCRIPTION": "Ajoute 100 à la production d'argile de ce village."
+    },
+    "UNCOMMON_ARTIFACT_CLAY_PRODUCTION_BONUS": {
+      "NAME": "Artefact affiné de bonus de production d'argile",
+      "NAME_other": "Artefacts affinés de bonus de production d'argile",
+      "DESCRIPTION": "Augmente de 7,5 % la production d'argile de ce village."
+    },
+    "UNCOMMON_ARTIFACT_IRON_PRODUCTION": {
+      "NAME": "Artefact affiné de production de fer",
+      "NAME_other": "Artefacts affinés de production de fer",
+      "DESCRIPTION": "Ajoute 100 à la production de fer de ce village."
+    },
+    "UNCOMMON_ARTIFACT_IRON_PRODUCTION_BONUS": {
+      "NAME": "Artefact affiné de bonus de production de fer",
+      "NAME_other": "Artefacts affinés de bonus de production de fer",
+      "DESCRIPTION": "Augmente de 7,5 % la production de fer de ce village."
+    },
+    "UNCOMMON_ARTIFACT_WHEAT_PRODUCTION": {
+      "NAME": "Artefact affiné de production de blé",
+      "NAME_other": "Artefacts affinés de production de blé",
+      "DESCRIPTION": "Ajoute 100 à la production de blé de ce village."
+    },
+    "UNCOMMON_ARTIFACT_WHEAT_PRODUCTION_BONUS": {
+      "NAME": "Artefact affiné de bonus de production de blé",
+      "NAME_other": "Artefacts affinés de bonus de production de blé",
+      "DESCRIPTION": "Augmente de 7,5 % la production de blé de ce village."
+    },
+    "RARE_ARTIFACT_WOOD_PRODUCTION": {
+      "NAME": "Artefact natar de production de bois",
+      "NAME_other": "Artefacts natars de production de bois",
+      "DESCRIPTION": "Ajoute 150 à la production de bois de ce village."
+    },
+    "RARE_ARTIFACT_WOOD_PRODUCTION_BONUS": {
+      "NAME": "Artefact natar de bonus de production de bois",
+      "NAME_other": "Artefacts natars de bonus de production de bois",
+      "DESCRIPTION": "Augmente de 10 % la production de bois de ce village."
+    },
+    "RARE_ARTIFACT_CLAY_PRODUCTION": {
+      "NAME": "Artefact natar de production d'argile",
+      "NAME_other": "Artefacts natars de production d'argile",
+      "DESCRIPTION": "Ajoute 150 à la production d'argile de ce village."
+    },
+    "RARE_ARTIFACT_CLAY_PRODUCTION_BONUS": {
+      "NAME": "Artefact natar de bonus de production d'argile",
+      "NAME_other": "Artefacts natars de bonus de production d'argile",
+      "DESCRIPTION": "Augmente de 10 % la production d'argile de ce village."
+    },
+    "RARE_ARTIFACT_IRON_PRODUCTION": {
+      "NAME": "Artefact natar de production de fer",
+      "NAME_other": "Artefacts natars de production de fer",
+      "DESCRIPTION": "Ajoute 150 à la production de fer de ce village."
+    },
+    "RARE_ARTIFACT_IRON_PRODUCTION_BONUS": {
+      "NAME": "Artefact natar de bonus de production de fer",
+      "NAME_other": "Artefacts natars de bonus de production de fer",
+      "DESCRIPTION": "Augmente de 10 % la production de fer de ce village."
+    },
+    "RARE_ARTIFACT_WHEAT_PRODUCTION": {
+      "NAME": "Artefact natar de production de blé",
+      "NAME_other": "Artefacts natars de production de blé",
+      "DESCRIPTION": "Ajoute 150 à la production de blé de ce village."
+    },
+    "RARE_ARTIFACT_WHEAT_PRODUCTION_BONUS": {
+      "NAME": "Artefact natar de bonus de production de blé",
+      "NAME_other": "Artefacts natars de bonus de production de blé",
+      "DESCRIPTION": "Augmente de 10 % la production de blé de ce village."
+    },
+    "COMMON_ARTIFACT_BUILD_TIME_REDUCTION": {
+      "NAME": "Artefact usé de construction",
+      "NAME_other": "Artefacts usés de construction",
+      "DESCRIPTION": "Réduit de 10 % la durée de construction des bâtiments de ce village."
+    },
+    "UNCOMMON_ARTIFACT_BUILD_TIME_REDUCTION": {
+      "NAME": "Artefact affiné de construction",
+      "NAME_other": "Artefacts affinés de construction",
+      "DESCRIPTION": "Réduit de 20 % la durée de construction des bâtiments de ce village."
+    },
+    "RARE_ARTIFACT_BUILD_TIME_REDUCTION": {
+      "NAME": "Artefact natar de construction",
+      "NAME_other": "Artefacts natars de construction",
+      "DESCRIPTION": "Réduit de 30 % la durée de construction des bâtiments de ce village."
+    },
+    "COMMON_ARTIFACT_CRANNY_CAPACITY": {
+      "NAME": "Artefact usé de dissimulation",
+      "NAME_other": "Artefacts usés de dissimulation",
+      "DESCRIPTION": "Augmente de 1 000 la capacité des cachettes de ce village."
+    },
+    "UNCOMMON_ARTIFACT_CRANNY_CAPACITY": {
+      "NAME": "Artefact affiné de dissimulation",
+      "NAME_other": "Artefacts affinés de dissimulation",
+      "DESCRIPTION": "Augmente de 2 000 la capacité des cachettes de ce village."
+    },
+    "RARE_ARTIFACT_CRANNY_CAPACITY": {
+      "NAME": "Artefact natar de dissimulation",
+      "NAME_other": "Artefacts natars de dissimulation",
+      "DESCRIPTION": "Augmente de 3 000 la capacité des cachettes de ce village."
+    },
+    "COMMON_ARTIFACT_TROOP_TRAINING_REDUCTION": {
+      "NAME": "Artefact usé d'entraînement",
+      "NAME_other": "Artefacts usés d'entraînement",
+      "DESCRIPTION": "Réduit de 10 % la durée d'entraînement des troupes de ce village."
+    },
+    "UNCOMMON_ARTIFACT_TROOP_TRAINING_REDUCTION": {
+      "NAME": "Artefact affiné d'entraînement",
+      "NAME_other": "Artefacts affinés d'entraînement",
+      "DESCRIPTION": "Réduit de 20 % la durée d'entraînement des troupes de ce village."
+    },
+    "RARE_ARTIFACT_TROOP_TRAINING_REDUCTION": {
+      "NAME": "Artefact natar d'entraînement",
+      "NAME_other": "Artefacts natars d'entraînement",
+      "DESCRIPTION": "Réduit de 30 % la durée d'entraînement des troupes de ce village."
+    },
+    "COMMON_ARTIFACT_REVEALED_INCOMING_TROOPS": {
+      "NAME": "Artefact usé d'alerte",
+      "NAME_other": "Artefacts usés d'alerte",
+      "DESCRIPTION": "Révèle jusqu'à 20 troupes dans les attaques entrantes."
+    },
+    "UNCOMMON_ARTIFACT_REVEALED_INCOMING_TROOPS": {
+      "NAME": "Artefact affiné d'alerte",
+      "NAME_other": "Artefacts affinés d'alerte",
+      "DESCRIPTION": "Révèle jusqu'à 50 troupes dans les attaques entrantes."
+    },
+    "RARE_ARTIFACT_REVEALED_INCOMING_TROOPS": {
+      "NAME": "Artefact natar d'alerte",
+      "NAME_other": "Artefacts natars d'alerte",
+      "DESCRIPTION": "Révèle jusqu'à 100 troupes dans les attaques entrantes."
+    },
+    "COMMON_ARTIFACT_MERCHANT_CAPACITY": {
+      "NAME": "Artefact usé de transport",
+      "NAME_other": "Artefacts usés de transport",
+      "DESCRIPTION": "Augmente de 10 % la capacité des marchands de ce village."
+    },
+    "UNCOMMON_ARTIFACT_MERCHANT_CAPACITY": {
+      "NAME": "Artefact affiné de transport",
+      "NAME_other": "Artefacts affinés de transport",
+      "DESCRIPTION": "Augmente de 20 % la capacité des marchands de ce village."
+    },
+    "RARE_ARTIFACT_MERCHANT_CAPACITY": {
+      "NAME": "Artefact natar de transport",
+      "NAME_other": "Artefacts natars de transport",
+      "DESCRIPTION": "Augmente de 30 % la capacité des marchands de ce village."
+    },
+    "COMMON_ARTIFACT_UNIT_IMPROVEMENT_DURATION": {
+      "NAME": "Artefact usé de forge",
+      "NAME_other": "Artefacts usés de forge",
+      "DESCRIPTION": "Réduit de 10 % la durée des améliorations à la forge de ce village."
+    },
+    "UNCOMMON_ARTIFACT_UNIT_IMPROVEMENT_DURATION": {
+      "NAME": "Artefact affiné de forge",
+      "NAME_other": "Artefacts affinés de forge",
+      "DESCRIPTION": "Réduit de 30 % la durée des améliorations à la forge de ce village."
+    },
+    "RARE_ARTIFACT_UNIT_IMPROVEMENT_DURATION": {
+      "NAME": "Artefact natar de forge",
+      "NAME_other": "Artefacts natars de forge",
+      "DESCRIPTION": "Réduit de 50 % la durée des améliorations à la forge de ce village."
+    },
+    "COMMON_ARTIFACT_UNIT_SPEED": {
+      "NAME": "Artefact usé de marche",
+      "NAME_other": "Artefacts usés de marche",
+      "DESCRIPTION": "Augmente de 5 % la vitesse des unités de ce village."
+    },
+    "COMMON_ARTIFACT_UNIT_SPEED_AFTER_20_FIELDS": {
+      "NAME": "Artefact usé d'endurance",
+      "NAME_other": "Artefacts usés d'endurance",
+      "DESCRIPTION": "Augmente de 5 % la vitesse des unités après 20 cases."
+    },
+    "UNCOMMON_ARTIFACT_UNIT_SPEED": {
+      "NAME": "Artefact affiné de marche",
+      "NAME_other": "Artefacts affinés de marche",
+      "DESCRIPTION": "Augmente de 10 % la vitesse des unités de ce village."
+    },
+    "UNCOMMON_ARTIFACT_UNIT_SPEED_AFTER_20_FIELDS": {
+      "NAME": "Artefact affiné d'endurance",
+      "NAME_other": "Artefacts affinés d'endurance",
+      "DESCRIPTION": "Augmente de 10 % la vitesse des unités après 20 cases."
+    },
+    "RARE_ARTIFACT_UNIT_SPEED": {
+      "NAME": "Artefact natar de marche",
+      "NAME_other": "Artefacts natars de marche",
+      "DESCRIPTION": "Augmente de 15 % la vitesse des unités de ce village."
+    },
+    "RARE_ARTIFACT_UNIT_SPEED_AFTER_20_FIELDS": {
+      "NAME": "Artefact natar d'endurance",
+      "NAME_other": "Artefacts natars d'endurance",
+      "DESCRIPTION": "Augmente de 15 % la vitesse des unités après 20 cases."
+    },
+    "COMMON_HORSE": {
+      "NAME": "Cheval commun",
+      "NAME_other": "Chevaux communs",
+      "DESCRIPTION": "Augmente de 7 la vitesse du héros."
+    },
+    "UNCOMMON_HORSE": {
+      "NAME": "Cheval peu commun",
+      "NAME_other": "Chevaux peu communs",
+      "DESCRIPTION": "Augmente de 9 la vitesse du héros."
+    },
+    "RARE_HORSE": {
+      "NAME": "Cheval rare",
+      "NAME_other": "Chevaux rares",
+      "DESCRIPTION": "Augmente de 11 la vitesse du héros."
+    },
+    "HEALING_POTION": {
+      "NAME": "Potion de soin",
+      "NAME_other": "Potions de soin",
+      "DESCRIPTION": "Rend 1 point de vie au héros par potion."
+    },
+    "BOOK_OF_WISDOM": {
+      "NAME": "Livre de sagesse",
+      "NAME_other": "Livres de sagesse",
+      "DESCRIPTION": "Réinitialise les attributs du héros pour les redistribuer."
+    },
+    "ANIMAL_CAGE": {
+      "NAME": "Cage à animaux",
+      "NAME_other": "Cages à animaux",
+      "DESCRIPTION": "Permet à votre héros de capturer des animaux dans les oasis."
+    },
+    "REVIVAL_POTION": {
+      "NAME": "Potion de résurrection",
+      "NAME_other": "Potions de résurrection",
+      "DESCRIPTION": "Ressuscite un héros tombé au combat."
+    },
+    "SILVER": {
+      "NAME": "Argent",
+      "NAME_other": "Argent",
+      "DESCRIPTION": "Monnaie utilisée aux enchères du héros."
+    },
+    "EXPERIENCE_SCROLL": {
+      "NAME": "Parchemin d'expérience",
+      "NAME_other": "Parchemins d'expérience",
+      "DESCRIPTION": "Accorde 10 points d'expérience au héros."
+    },
+    "ADVENTURE_MAP": {
+      "NAME": "Carte d'aventure",
+      "NAME_other": "Cartes d'aventure",
+      "DESCRIPTION": "Révèle une nouvelle aventure pour le héros."
+    },
+    "LOYALTY_SEAL": {
+      "NAME": "Sceau de loyauté",
+      "NAME_other": "Sceaux de loyauté",
+      "DESCRIPTION": "Restaure la loyauté d'un village."
+    },
+    "COMMON_BOOTS": {
+      "NAME": "Bottes usées",
+      "NAME_other": "Bottes usées",
+      "DESCRIPTION": "Augmente de 3 la vitesse du héros."
+    },
+    "UNCOMMON_BOOTS": {
+      "NAME": "Bottes robustes",
+      "NAME_other": "Bottes robustes",
+      "DESCRIPTION": "Augmente de 5 la vitesse du héros."
+    },
+    "RARE_BOOTS": {
+      "NAME": "Bottes renforcées",
+      "NAME_other": "Bottes renforcées",
+      "DESCRIPTION": "Augmente de 7 la vitesse du héros."
+    },
+    "COMMON_HELMET": {
+      "NAME": "Casque usé",
+      "NAME_other": "Casques usés",
+      "DESCRIPTION": "Augmente de 5 % l'expérience gagnée par le héros."
+    },
+    "UNCOMMON_HELMET": {
+      "NAME": "Casque robuste",
+      "NAME_other": "Casques robustes",
+      "DESCRIPTION": "Augmente de 10 % l'expérience gagnée par le héros."
+    },
+    "RARE_HELMET": {
+      "NAME": "Casque renforcé",
+      "NAME_other": "Casques renforcés",
+      "DESCRIPTION": "Augmente de 15 % l'expérience gagnée par le héros."
+    },
+    "COMMON_LEG_GUARDS": {
+      "NAME": "Jambières usées",
+      "NAME_other": "Jambières usées",
+      "DESCRIPTION": "Régénère 10 points de vie du héros par jour."
+    },
+    "UNCOMMON_LEG_GUARDS": {
+      "NAME": "Jambières robustes",
+      "NAME_other": "Jambières robustes",
+      "DESCRIPTION": "Régénère 20 points de vie du héros par jour."
+    },
+    "RARE_LEG_GUARDS": {
+      "NAME": "Jambières renforcées",
+      "NAME_other": "Jambières renforcées",
+      "DESCRIPTION": "Régénère 30 points de vie du héros par jour."
+    },
+    "COMMON_LEATHER_BODY_ARMOR": {
+      "NAME": "Armure de cuir usée",
+      "NAME_other": "Armures de cuir usées",
+      "DESCRIPTION": "Réduit de 2 points les dégâts subis par le héros."
+    },
+    "COMMON_MAIL_BODY_ARMOR": {
+      "NAME": "Cotte de mailles usée",
+      "NAME_other": "Cottes de mailles usées",
+      "DESCRIPTION": "Augmente de 75 la force du héros et réduit de 1 point les dégâts subis."
+    },
+    "COMMON_PLATE_BODY_ARMOR": {
+      "NAME": "Armure de plates usée",
+      "NAME_other": "Armures de plates usées",
+      "DESCRIPTION": "Augmente de 150 la force du héros."
+    },
+    "UNCOMMON_LEATHER_BODY_ARMOR": {
+      "NAME": "Armure de cuir robuste",
+      "NAME_other": "Armures de cuir robustes",
+      "DESCRIPTION": "Réduit de 4 points les dégâts subis par le héros."
+    },
+    "UNCOMMON_MAIL_BODY_ARMOR": {
+      "NAME": "Cotte de mailles robuste",
+      "NAME_other": "Cottes de mailles robustes",
+      "DESCRIPTION": "Augmente de 150 la force du héros et réduit de 2 points les dégâts subis."
+    },
+    "UNCOMMON_PLATE_BODY_ARMOR": {
+      "NAME": "Armure de plates robuste",
+      "NAME_other": "Armures de plates robustes",
+      "DESCRIPTION": "Augmente de 300 la force du héros."
+    },
+    "RARE_LEATHER_BODY_ARMOR": {
+      "NAME": "Armure de cuir renforcée",
+      "NAME_other": "Armures de cuir renforcées",
+      "DESCRIPTION": "Réduit de 6 points les dégâts subis par le héros."
+    },
+    "RARE_MAIL_BODY_ARMOR": {
+      "NAME": "Cotte de mailles renforcée",
+      "NAME_other": "Cottes de mailles renforcées",
+      "DESCRIPTION": "Augmente de 225 la force du héros et réduit de 3 points les dégâts subis."
+    },
+    "RARE_PLATE_BODY_ARMOR": {
+      "NAME": "Armure de plates renforcée",
+      "NAME_other": "Armures de plates renforcées",
+      "DESCRIPTION": "Augmente de 450 la force du héros."
+    },
+    "COMMON_SWORD": {
+      "NAME": "Épée usée",
+      "NAME_other": "Épées usées",
+      "DESCRIPTION": "Augmente de 150 la force du héros."
+    },
+    "COMMON_SHIELD": {
+      "NAME": "Bouclier usé",
+      "NAME_other": "Boucliers usés",
+      "DESCRIPTION": "Réduit de 2 points les dégâts subis par le héros."
+    },
+    "UNCOMMON_SWORD": {
+      "NAME": "Épée robuste",
+      "NAME_other": "Épées robustes",
+      "DESCRIPTION": "Augmente de 300 la force du héros."
+    },
+    "UNCOMMON_SHIELD": {
+      "NAME": "Bouclier robuste",
+      "NAME_other": "Boucliers robustes",
+      "DESCRIPTION": "Réduit de 4 points les dégâts subis par le héros."
+    },
+    "RARE_SWORD": {
+      "NAME": "Épée renforcée",
+      "NAME_other": "Épées renforcées",
+      "DESCRIPTION": "Augmente de 450 la force du héros."
+    },
+    "RARE_SHIELD": {
+      "NAME": "Bouclier renforcé",
+      "NAME_other": "Boucliers renforcés",
+      "DESCRIPTION": "Réduit de 6 points les dégâts subis par le héros."
+    }
+  },
+  "QUESTS": {
+    "CELEBRATION-COUNT": {
+      "NAME_one": "Organiser {{count}} fête",
+      "NAME_other": "Organiser {{count}} fêtes",
+      "DESCRIPTION_one": "Organisez {{count}} fête à l'hôtel de ville dans l'ensemble de vos villages.",
+      "DESCRIPTION_other": "Organisez {{count}} fêtes à l'hôtel de ville dans l'ensemble de vos villages.",
+      "GROUP": "Fêtes"
+    },
+    "ADVENTURE-COUNT": {
+      "NAME_one": "{{count}} aventure",
+      "NAME_other": "{{count}} aventures",
+      "DESCRIPTION_one": "Envoyez votre héros dans {{count}} aventure.",
+      "DESCRIPTION_other": "Envoyez votre héros dans {{count}} aventures.",
+      "GROUP": "Aventures"
+    },
+    "QUEUED-TROOP-COUNT": {
+      "NAME": "Entraîner {{count}} unités de tout type",
+      "DESCRIPTION": "Lancez l'entraînement de {{count}} unités de tout type au total.",
+      "GROUP": "Entraîner des unités"
+    },
+    "QUEUED-TROOP-COUNT-BY-ID": {
+      "NAME": "Entraîner : {{count}} {{asset}}",
+      "DESCRIPTION": "Lancez l'entraînement d'au moins {{count}} {{asset}} au total.",
+      "GROUP": "Entraîner des unités"
+    },
+    "KILL-COUNT": {
+      "NAME": "Vaincre {{count}} unités ennemies",
+      "DESCRIPTION": "Battez un total de {{count}} unités ennemies au combat.",
+      "GROUP": "Vaincre des unités"
+    },
+    "UNIT-KILL-COUNT": {
+      "NAME": "Vaincre : {{count}} {{asset}}",
+      "DESCRIPTION": "Battez un total de {{count}} {{asset}} ennemis au combat.",
+      "GROUP": "Vaincre des unités"
+    },
+    "CAPTURE-ANIMAL-COUNT-BY-ID": {
+      "NAME": "Capturer : {{count}} {{asset}}",
+      "DESCRIPTION": "Capturez un total de {{count}} {{asset}} avec le pavillon de chasse.",
+      "GROUP": "Capturer des animaux"
+    },
+    "CAPTURE-ANIMAL-KIND-COUNT": {
+      "NAME": "Capturer un animal de chaque espèce",
+      "DESCRIPTION": "Capturez au moins un animal de chaque espèce avec le pavillon de chasse.",
+      "GROUP": "Capturer des animaux"
+    },
+    "GATHERED-RESOURCE-COUNT": {
+      "NAME": "Collecter {{count}} ressources",
+      "DESCRIPTION": "Collectez un total de {{count}} ressources lors des expéditions de la cabane de cueilleur.",
+      "GROUP": "Collecter des ressources"
+    },
+    "ONE-OF": {
+      "NAME": "{{asset}} au niveau {{count}}",
+      "DESCRIPTION": "Améliorez au niveau {{count}} : {{asset}}.",
+      "GROUP": "{{asset}}"
+    },
+    "EVERY": {
+      "NAME": "Tous au niveau {{count}} : {{asset}}",
+      "DESCRIPTION": "Améliorez-les tous au niveau {{count}} : {{asset}}.",
+      "GROUP": "Tous : {{asset}}"
+    }
+  },
+  "TRIBES": {
+    "ROMANS": "Romains",
+    "TEUTONS": "Teutons",
+    "GAULS": "Gaulois",
+    "HUNS": "Huns",
+    "EGYPTIANS": "Égyptiens",
+    "SPARTANS": "Spartiates",
+    "NATARS": "Natars",
+    "NATURE": "Nature"
+  },
+  "REPUTATIONS": {
+    "ECSTATIC": "Exaltée",
+    "HONORED": "Honorée",
+    "RESPECTED": "Respectée",
+    "FRIENDLY": "Amicale",
+    "NEUTRAL": "Neutre",
+    "UNFRIENDLY": "Inamicale",
+    "HOSTILE": "Hostile",
+    "HATED": "Haïe"
+  },
+  "FACTIONS": {
+    "PLAYER": "/",
+    "NPC1": "Faction PNJ 1",
+    "NPC2": "Faction PNJ 2",
+    "NPC3": "Faction PNJ 3",
+    "NPC4": "Faction PNJ 4",
+    "NPC5": "Faction PNJ 5",
+    "NPC6": "Faction PNJ 6",
+    "NPC7": "Faction PNJ 7",
+    "NPC8": "Faction PNJ 8"
+  },
+  "RESOURCES": {
+    "WOOD": "Bois",
+    "CLAY": "Argile",
+    "IRON": "Fer",
+    "WHEAT": "Blé"
+  },
+  "ICONS": {
+    "missingIcon": "Icône manquante",
+    "silver": "Argent",
+    "archived": "Archivé",
+    "wood": "Bois",
+    "clay": "Argile",
+    "iron": "Fer",
+    "wheat": "Blé",
+    "woodWheat": "Bois et blé",
+    "clayWheat": "Argile et blé",
+    "ironWheat": "Fer et blé",
+    "woodWood": "Bois et bois",
+    "clayClay": "Argile et argile",
+    "ironIron": "Fer et fer",
+    "wheatWheat": "Blé et blé",
+    "mapFiltersToggle": "Filtres de la carte",
+    "mapMagnificationIncrease": "Zoom avant",
+    "mapMagnificationDecrease": "Zoom arrière",
+    "mapReputationToggle": "Afficher ou masquer la réputation",
+    "mapOasisIconsToggle": "Afficher ou masquer les icônes d'oasis",
+    "mapTroopMovementsToggle": "Afficher ou masquer les mouvements de troupes",
+    "mapWheatFieldIconToggle": "Afficher ou masquer les icônes de champs de blé",
+    "mapTileTooltipToggle": "Afficher ou masquer les infobulles des cases",
+    "attackerNoLoss": "Attaquant (sans perte)",
+    "attackerSomeLoss": "Attaquant (pertes partielles)",
+    "attackerFullLoss": "Attaquant (pertes totales)",
+    "defenderNoLoss": "Défenseur (sans perte)",
+    "defenderSomeLoss": "Défenseur (pertes partielles)",
+    "defenderFullLoss": "Défenseur (pertes totales)",
+    "scoutAttackerNoLoss": "Espionnage, attaquant (sans perte)",
+    "scoutAttackerSomeLoss": "Espionnage, attaquant (pertes partielles)",
+    "scoutAttackerFullLoss": "Espionnage, attaquant (pertes totales)",
+    "scoutDefenderNoLoss": "Espionnage, défenseur (sans perte)",
+    "scoutDefenderSomeLoss": "Espionnage, défenseur (pertes partielles)",
+    "scoutDefenderFullLoss": "Espionnage, défenseur (pertes totales)",
+    "outgoingMerchantsArrived": "Marchands sortants arrivés",
+    "incomingMerchantsArrived": "Marchands entrants arrivés",
+    "heroAdventure": "Aventure du héros",
+    "troopMovement": "Mouvement de troupes",
+    "unitResearched": "Unité recherchée",
+    "unitImproved": "Unité améliorée",
+    "villageFounded": "Village fondé",
+    "scheduledConstructionCancelled": "Construction planifiée annulée",
+    "mapMarker": "Repère de carte",
+    "mapMarkerAttack": "Repère d'attaque",
+    "mapMarkerDefence": "Repère de défense",
+    "mapMarkerScout": "Repère d'espionnage",
+    "mapMarkerResources": "Repère de ressources",
+    "mapMarkerSettlement": "Repère de colonie",
+    "mapMarkerDanger": "Repère de danger",
+    "mapMarkerTreasure": "Repère de trésor",
+    "culturePoints": "Points de culture",
+    "troopLosses": "Pertes de troupes",
+    "troopsHospitalized": "Troupes hospitalisées",
+    "troopsImprisoned": "Troupes emprisonnées",
+    "populationCropConsumption": "Consommation de blé de la population",
+    "troopsCropConsumption": "Consommation de blé des troupes",
+    "warehouseCapacity": "Capacité du dépôt",
+    "granaryCapacity": "Capacité du silo",
+    "buildingDuration": "Durée de construction",
+    "infantryDefence": "Défense contre l'infanterie",
+    "cavalryDefence": "Défense contre la cavalerie",
+    "population": "Population",
+    "attack": "Attaque",
+    "defence": "Défense",
+    "defenceBonus": "Bonus de défense",
+    "buildingDurability": "Solidité des bâtiments",
+    "residenceTrainingDuration": "Durée d'entraînement à la résidence",
+    "barracksTrainingDuration": "Durée d'entraînement à la caserne",
+    "greatBarracksTrainingDuration": "Durée d'entraînement à la grande caserne",
+    "stableTrainingDuration": "Durée d'entraînement à l'écurie",
+    "greatStableTrainingDuration": "Durée d'entraînement à la grande écurie",
+    "workshopTrainingDuration": "Durée de production à l'atelier",
+    "hospitalTrainingDuration": "Durée des soins à l'hôpital",
+    "unitSpeed": "Vitesse des unités",
+    "unitCarryCapacity": "Capacité de transport des unités",
+    "unitWheatConsumption": "Consommation de blé des unités",
+    "trapperCapacity": "Capacité du fabricant de pièges",
+    "merchantCapacity": "Capacité des marchands",
+    "woodProduction": "Production de bois",
+    "clayProduction": "Production d'argile",
+    "ironProduction": "Production de fer",
+    "wheatProduction": "Production de blé",
+    "unitImprovementDuration": "Durée d'amélioration des unités",
+    "unitResearchDuration": "Durée de recherche des unités",
+    "crannyCapacity": "Capacité de la cachette",
+    "revealedIncomingTroopsAmount": "Troupes entrantes révélées",
+    "merchantAmount": "Nombre de marchands",
+    "unitSpeedAfter20Fields": "Vitesse des unités après 20 cases",
+    "hero": "Héros",
+    "legionnaire": "Légionnaire",
+    "praetorian": "Prétorien",
+    "imperian": "Impérian",
+    "romanScout": "Éclaireur romain",
+    "equitesImperatoris": "Equites Imperatoris",
+    "equitesCaesaris": "Equites Caesaris",
+    "romanRam": "Bélier romain",
+    "romanCatapult": "Catapulte romaine",
+    "romanChief": "Sénateur romain",
+    "romanSettler": "Colon romain",
+    "phalanx": "Phalange",
+    "swordsman": "Combattant à l'épée",
+    "gaulScout": "Éclaireur gaulois",
+    "theutatesThunder": "Éclair de Toutatis",
+    "druidrider": "Cavalier druide",
+    "haeduan": "Héduen",
+    "gaulRam": "Bélier gaulois",
+    "gaulCatapult": "Catapulte gauloise",
+    "gaulChief": "Chef gaulois",
+    "gaulSettler": "Colon gaulois",
+    "clubswinger": "Combattant au gourdin",
+    "spearman": "Combattant à la lance",
+    "axeman": "Combattant à la hache",
+    "teutonicScout": "Éclaireur teuton",
+    "paladin": "Paladin",
+    "teutonicKnight": "Cavalier teuton",
+    "teutonicRam": "Bélier teuton",
+    "teutonicCatapult": "Catapulte teutonne",
+    "teutonicChief": "Chef teuton",
+    "teutonicSettler": "Colon teuton",
+    "slaveMilitia": "Milice d'esclaves",
+    "ashWarden": "Gardien des cendres",
+    "khopeshWarrior": "Guerrier au khépesh",
+    "egyptianScout": "Éclaireur égyptien",
+    "anhurGuard": "Garde d'Anhour",
+    "reshephChariot": "Char de Resheph",
+    "egyptianRam": "Bélier égyptien",
+    "egyptianCatapult": "Catapulte égyptienne",
+    "egyptianChief": "Chef égyptien",
+    "egyptianSettler": "Colon égyptien",
+    "mercenary": "Mercenaire",
+    "bowman": "Archer",
+    "hunScout": "Éclaireur hun",
+    "steppeRider": "Cavalier des steppes",
+    "marksman": "Tireur d'élite",
+    "marauder": "Maraudeur",
+    "hunRam": "Bélier hun",
+    "hunCatapult": "Catapulte hunnique",
+    "hunChief": "Chef hun",
+    "hunSettler": "Colon hun",
+    "hoplite": "Hoplite",
+    "shieldsman": "Porte-bouclier",
+    "twinsteelTherion": "Thérion à double lame",
+    "spartanScout": "Éclaireur spartiate",
+    "elpidaRider": "Cavalier d'Elpida",
+    "corinthianCrusher": "Broyeur corinthien",
+    "spartanRam": "Bélier spartiate",
+    "spartanCatapult": "Catapulte spartiate",
+    "spartanChief": "Chef spartiate",
+    "spartanSettler": "Colon spartiate",
+    "pikeman": "Piquier",
+    "thornedWarrior": "Guerrier épineux",
+    "guardsman": "Garde",
+    "axerider": "Cavalier à la hache",
+    "natarianScout": "Éclaireur natar",
+    "natarianKnight": "Chevalier natar",
+    "natarianRam": "Bélier natar",
+    "natarianCatapult": "Catapulte natare",
+    "natarianChief": "Chef natar",
+    "natarianSettler": "Colon natar",
+    "rat": "Rat",
+    "spider": "Araignée",
+    "serpent": "Serpent",
+    "bat": "Chauve-souris",
+    "wildBoar": "Sanglier",
+    "wolf": "Loup",
+    "bear": "Ours",
+    "crocodile": "Crocodile",
+    "tiger": "Tigre",
+    "elephant": "Éléphant",
+    "deploymentOutgoing": "Déploiement (sortant)",
+    "deploymentIncoming": "Déploiement (entrant)",
+    "offensiveMovementOutgoing": "Mouvement offensif (sortant)",
+    "offensiveMovementIncoming": "Mouvement offensif (entrant)",
+    "adventure": "Aventure",
+    "huntingParty": "Partie de chasse",
+    "gatheringExpedition": "Expédition de collecte",
+    "gatheringTrip": "Trajet de collecte",
+    "positiveChange": "Augmentation",
+    "negativeChange": "Diminution",
+    "merchantSpeed": "Vitesse des marchands",
+    "findNewVillage": "Fonder un nouveau village",
+    "cancel": "Annuler",
+    "headSlot": "Tête",
+    "torsoSlot": "Corps",
+    "armSlot": "Bras",
+    "legsSlot": "Jambes",
+    "bootsSlot": "Bottes",
+    "horseSlot": "Cheval",
+    "consumableSlot": "Consommable",
+    "heroRevivalDuration": "Durée de résurrection du héros"
+  },
+  "REPORTS": {
+    "SIEGE": {
+      "TARGETING": {
+        "selected": "Cible choisie",
+        "random": "Cible aléatoire",
+        "brewery": "Cible rendue aléatoire par la brasserie",
+        "confusion": "Cible rendue aléatoire par l'artefact de confusion",
+        "fallback": "Cible choisie indisponible"
+      },
+      "FAILURE_REASONS": {
+        "insufficient-power": "Puissance de siège insuffisante",
+        "no-surviving-siege": "Aucun engin de siège survivant",
+        "raid": "Les engins de siège ne tirent pas lors des pillages",
+        "target-missing": "Il ne restait aucun bâtiment éligible"
+      },
+      "OUTCOMES": {
+        "damaged": "{{buildingName}} : niveau réduit de {{before}} à {{after}}",
+        "destroyed": "{{buildingName}} : bâtiment détruit",
+        "undamaged": "Intact au niveau {{level}}",
+        "not-fired": "Les engins de siège n'ont pas tiré",
+        "no-target": "Aucune cible disponible"
+      }
+    },
+    "SCHEDULED_CONSTRUCTION_CANCELLATION_REASONS": {
+      "missing-resources": "Ressources insuffisantes",
+      "missing-requirements": "Les conditions de construction ne sont pas remplies"
+    },
+    "CONQUEST_FAILURE_REASONS": {
+      "no-surviving-administrator": "Aucun administrateur n'a survécu.",
+      "defenders-survived": "Des troupes de défense ont survécu.",
+      "administration-building-present": "Le bâtiment administratif est toujours debout.",
+      "target-is-capital": "La cible est une capitale.",
+      "target-is-last-village": "La cible est le dernier village du joueur.",
+      "insufficient-culture-points": "Points de culture insuffisants.",
+      "no-free-expansion-slot": "Aucun emplacement d'expansion disponible.",
+      "loyalty-not-zero": "La loyauté n'est pas tombée à zéro.",
+      "no-surviving-hero": "Le héros n'a pas survécu.",
+      "out-of-range": "L'oasis est hors de portée de capture.",
+      "no-free-oasis-slot": "Aucun emplacement d'oasis disponible."
+    }
+  }
+}

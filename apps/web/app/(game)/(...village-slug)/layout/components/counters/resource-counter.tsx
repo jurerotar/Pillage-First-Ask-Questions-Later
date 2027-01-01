@@ -1,12 +1,10 @@
 import { clsx } from 'clsx';
 import type { Resource } from '@pillage-first/types/models/resource';
-import {
-  formatNumberWithCommas,
-  truncateToShortForm,
-} from '@pillage-first/utils/format';
+import { truncateToShortForm } from '@pillage-first/utils/format';
 import { Countdown } from 'app/(game)/(...village-slug)/components/countdown';
 import { useCalculatedResource } from 'app/(game)/(...village-slug)/hooks/use-calculated-resource';
 import { Icon } from 'app/components/icon';
+import { useIntl } from 'app/hooks/use-intl';
 import { useMediaQuery } from 'app/hooks/use-media-query';
 
 type ResourceCounterProps = {
@@ -18,6 +16,7 @@ export const ResourceCounter = ({
   resource,
   showDetails = true,
 }: ResourceCounterProps) => {
+  const { formatNumber } = useIntl();
   const isWiderThanLg = useMediaQuery('(min-width: 1024px)');
 
   const {
@@ -31,13 +30,11 @@ export const ResourceCounter = ({
 
   const storagePercentage = (calculatedResourceAmount / storageCapacity) * 100;
 
-  const formattedCurrentAmount = formatNumberWithCommas(
-    calculatedResourceAmount,
-  );
+  const formattedCurrentAmount = formatNumber(calculatedResourceAmount);
 
   const formattedStorageCapacity = truncateToShortForm(storageCapacity);
   const formattedHourlyProduction = isWiderThanLg
-    ? formatNumberWithCommas(hourlyProduction)
+    ? formatNumber(Math.trunc(hourlyProduction))
     : truncateToShortForm(hourlyProduction);
 
   return (

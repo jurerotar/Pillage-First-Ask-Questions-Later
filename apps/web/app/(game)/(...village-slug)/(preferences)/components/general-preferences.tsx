@@ -84,12 +84,11 @@ export const GeneralPreferences = () => {
           </Text>
           <div className="flex flex-1 justify-end items-center">
             <Select
-              disabled
               value={locale}
               onValueChange={async (value: AvailableLocale) => {
+                await loadAppTranslations(value);
+                await i18n.changeLanguage(value);
                 await setCookie(LOCALE_COOKIE_NAME, value);
-                await loadAppTranslations(locale);
-                await i18n.changeLanguage(locale);
               }}
             >
               <SelectTrigger>
@@ -97,6 +96,7 @@ export const GeneralPreferences = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="en-US">English</SelectItem>
+                <SelectItem value="fr-FR">Français</SelectItem>
               </SelectContent>
             </Select>
           </div>

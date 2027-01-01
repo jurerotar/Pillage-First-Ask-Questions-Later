@@ -4,7 +4,7 @@ import type {
   TimeOfDay,
   UIColorScheme,
 } from '@pillage-first/types/models/preferences';
-import type { AvailableLocale } from 'app/localization/i18n';
+import { isAvailableLocale } from 'app/localization/i18n';
 import {
   CookieContext,
   type CookieContextType,
@@ -42,8 +42,8 @@ export const CookieProvider = ({ children }: PropsWithChildren) => {
         uiColorScheme: await getCookie(UI_COLOR_SCHEME_COOKIE_NAME),
       };
 
-      if (allCookies.locale) {
-        nextCookies.locale = allCookies.locale as AvailableLocale;
+      if (isAvailableLocale(allCookies.locale)) {
+        nextCookies.locale = allCookies.locale;
       }
       if (allCookies.skinVariant) {
         nextCookies.skinVariant = allCookies.skinVariant as SkinVariant;

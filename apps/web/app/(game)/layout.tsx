@@ -21,9 +21,11 @@ import { ThemedDocument } from 'app/components/themed-document';
 import { Toaster } from 'app/components/ui/toaster';
 import { useMediaQuery } from 'app/hooks/use-media-query';
 import { pushGameWorldOpened } from 'app/instrumentation/product-events';
+import { i18n, isAvailableLocale } from 'app/localization/i18n';
 import { loadAppTranslations } from 'app/localization/loaders/app';
 import { CookieContext } from 'app/providers/cookie-context';
 import { CookieProvider } from 'app/providers/cookie-provider';
+import { getCookie, LOCALE_COOKIE_NAME } from 'app/utils/device';
 import { getGameWorldListing } from 'app/utils/game-world-listing';
 
 export { ErrorBoundary } from 'app/(game)/error-boundary';
@@ -53,7 +55,12 @@ const addGameWorldAttributesToFaro = (serverSlug: string): void => {
 
 export const clientLoader = async ({ params }: Route.ClientLoaderArgs) => {
   const { serverSlug } = params;
-  await loadAppTranslations('en-US');
+
+  const localeCookie = await getCookie(LOCALE_COOKIE_NAME);
+  const locale = isAvailableLocale(localeCookie) ? localeCookie : 'en-US';
+
+  await loadAppTranslations(locale);
+  await i18n.changeLanguage(locale);
   addGameWorldAttributesToFaro(serverSlug);
 
   return {

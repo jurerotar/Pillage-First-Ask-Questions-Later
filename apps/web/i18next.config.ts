@@ -20,6 +20,8 @@ const i18nextCliConfig: I18nextToolkitConfig = defineConfig({
     output:
       'app/localization/locales/{{language}}/extracted/{{namespace}}.json',
     defaultNS: 'app',
+    // Untranslated strings stay in English instead of showing up empty
+    defaultValue: (key) => key,
     keySeparator: false,
     nsSeparator: false,
     contextSeparator: '_',

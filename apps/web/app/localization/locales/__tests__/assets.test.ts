@@ -3,8 +3,12 @@ import { items } from '@pillage-first/game-assets/items';
 import { buildingIdSchema } from '@pillage-first/types/models/building';
 import { icons } from 'app/components/icons/icons';
 import enUSAssets from '../en-US/assets.json' with { type: 'json' };
+import frFRAssets from '../fr-FR/assets.json' with { type: 'json' };
 
-const locales = [{ locale: 'en-US', data: enUSAssets }];
+const locales = [
+  { locale: 'en-US', data: enUSAssets },
+  { locale: 'fr-FR', data: frFRAssets },
+];
 
 // map to array-of-tuples [locale, data] so describe.each can use %s for the locale string
 const localesArr = locales.map(({ locale, data }) => [locale, data] as const);
