@@ -8,7 +8,10 @@ import {
   LuSword,
 } from 'react-icons/lu';
 import { PiPathBold, PiSignpostBold } from 'react-icons/pi';
-import type { ReportListingFilter } from '@pillage-first/types/dtos/report';
+import {
+  type ReportListingFilter,
+  reportListingFilterSchema,
+} from '@pillage-first/types/dtos/report';
 import { SectionContent } from 'app/(game)/(...village-slug)/components/building-layout';
 import { Icon } from 'app/components/icon';
 import { Text } from 'app/components/text';
@@ -75,13 +78,17 @@ export const ReportFilters = ({
     setSelectedFilters(reportFilters);
   }, [reportFilters]);
 
+  const applyFilters = (nextFilters: ReportListingFilter[]) => {
+    setSelectedFilters(nextFilters);
+    onChange(nextFilters);
+  };
+
   const updateFilter = (filter: ReportListingFilter, isChecked: boolean) => {
     const nextFilters = isChecked
       ? Array.from(new Set([...selectedFilters, filter]))
       : selectedFilters.filter((value) => value !== filter);
 
-    setSelectedFilters(nextFilters);
-    onChange(nextFilters);
+    applyFilters(nextFilters);
   };
 
   return (
@@ -109,7 +116,32 @@ export const ReportFilters = ({
             align="start"
             className="w-80 p-3"
           >
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-2">
+                <Button
+                  className="w-fit"
+                  variant="outline"
+                  size="sm"
+                  disabled={
+                    activeFilters.size ===
+                    reportListingFilterSchema.options.length
+                  }
+                  onClick={() =>
+                    applyFilters(reportListingFilterSchema.options)
+                  }
+                >
+                  {t('Select all')}
+                </Button>
+                <Button
+                  className="w-fit"
+                  variant="outline"
+                  size="sm"
+                  disabled={activeFilters.size === 0}
+                  onClick={() => applyFilters([])}
+                >
+                  {t('Deselect all')}
+                </Button>
+              </div>
               <div className="flex flex-col gap-2">
                 <Text
                   as="h3"
