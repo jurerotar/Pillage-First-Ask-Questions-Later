@@ -132,7 +132,7 @@ export const MobileBottomNavigation = ({
         ref={container}
         className="relative z-10 flex flex-col w-full overflow-x-scroll scrollbar-hidden"
       >
-        <ul className="flex w-fit gap-2 justify-between items-center px-2 pt-5 pb-2 mx-auto">
+        <ul className="flex w-fit gap-1 justify-between items-center px-1 pt-5 pb-2 mx-auto">
           <li>
             <Link
               target="_blank"
@@ -155,14 +155,11 @@ export const MobileBottomNavigation = ({
             <QuestsNavigationItem />
           </li>
           <li>
-            <ul className="flex -translate-y-3 mx-1">
+            <ul className="flex -translate-y-3 gap-1">
               <li>
                 <ResourcesNavigationItem />
               </li>
-              <li
-                className="z-2 -mx-2"
-                ref={centeredElement}
-              >
+              <li ref={centeredElement}>
                 <VillageNavigationItem />
               </li>
               <li>

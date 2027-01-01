@@ -164,11 +164,11 @@ export const TopNavigation = ({
                   <QuestsNavigationItem />
                 </li>
                 <li>
-                  <ul className="flex mx-1">
+                  <ul className="flex gap-2 mx-1">
                     <li>
                       <ResourcesNavigationItem />
                     </li>
-                    <li className="z-2 -mx-2">
+                    <li>
                       <VillageNavigationItem />
                     </li>
                     <li>
