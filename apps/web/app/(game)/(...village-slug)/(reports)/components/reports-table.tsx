@@ -83,7 +83,7 @@ export const ReportsTable = ({
 
   return (
     <OverflowContainer>
-      <Table>
+      <Table shouldFitSmallScreens>
         <TableHeader>
           <TableRow>
             <TableHeaderCell>
@@ -135,7 +135,7 @@ export const ReportsTable = ({
                     className={clsx(
                       'inline-flex gap-2 items-center',
                       report.isRead
-                        ? 'text-gray-700 font-normal'
+                        ? 'text-muted-foreground font-normal'
                         : 'text-link font-medium',
                     )}
                   >

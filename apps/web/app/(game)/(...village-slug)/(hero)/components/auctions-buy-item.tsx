@@ -75,7 +75,7 @@ export const AuctionsBuyItem = ({ silverAmount }: AuctionsBuyItemProps) => {
       </SectionContent>
       <AuctionFilters {...auctionFilters} />
       <OverflowContainer>
-        <Table>
+        <Table shouldFitSmallScreens>
           <TableHeader>
             <TableRow>
               <TableHeaderCell>{t('Item')}</TableHeaderCell>

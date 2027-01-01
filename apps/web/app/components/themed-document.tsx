@@ -39,7 +39,7 @@ export const ThemedDocument = ({
         {!isHydrated && <script>{initializeColorScheme}</script>}
         <style>
           {
-            ':root.dark { color-scheme: dark; background-color: var(--background, oklch(0.145 0 0)); }'
+            ':root.dark { color-scheme: dark; background-color: var(--background, oklch(0.25 0.013 253)); }'
           }
         </style>
         {head}

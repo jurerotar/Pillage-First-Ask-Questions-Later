@@ -92,7 +92,7 @@ const MobileCulturePointsProgress = () => {
         className="relative size-3 shrink-0"
         shouldShowTooltip={false}
       />
-      <span className="relative text-2xs text-white text-shadow-lg tabular-nums">
+      <span className="relative text-2xs text-foreground dark:text-shadow-lg tabular-nums">
         {percentage}%
       </span>
     </span>

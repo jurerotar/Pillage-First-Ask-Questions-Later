@@ -6,12 +6,22 @@ import type {
   ThHTMLAttributes,
 } from 'react';
 
-type TableProps = TableHTMLAttributes<HTMLTableElement>;
+type TableProps = TableHTMLAttributes<HTMLTableElement> & {
+  /** Wraps text on small screens instead of scrolling horizontally. */
+  shouldFitSmallScreens?: boolean;
+};
 
-export const Table = ({ className, ...props }: TableProps) => (
+export const Table = ({
+  className,
+  shouldFitSmallScreens = false,
+  ...props
+}: TableProps) => (
   <table
     className={clsx(
-      'border border-border table-fixed min-w-full w-max',
+      'border border-border min-w-full',
+      shouldFitSmallScreens
+        ? 'w-full text-sm lg:w-max lg:table-fixed lg:text-base max-lg:[&_td]:px-1 max-lg:[&_th]:px-1'
+        : 'table-fixed w-max',
       className,
     )}
     {...props}
