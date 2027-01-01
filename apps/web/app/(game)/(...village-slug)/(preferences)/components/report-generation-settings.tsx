@@ -127,20 +127,13 @@ export const ReportGenerationSettings = () => {
         align="start"
         className="w-80 max-w-[calc(100vw-2rem)] p-3"
       >
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <Text
-              as="h3"
-              className="font-medium"
-            >
-              {t('Report generation')}
-            </Text>
-            <Text>
-              {t(
-                'Choose which reports to generate across all your villages. Existing reports are kept.',
-              )}
-            </Text>
-          </div>
+        <div className="flex flex-col gap-2">
+          <Text
+            as="h3"
+            className="font-medium"
+          >
+            {t('Report generation')}
+          </Text>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Text
