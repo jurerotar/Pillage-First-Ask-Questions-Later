@@ -85,7 +85,7 @@ type ReportNavigationButtonsProps = {
   nextUnreadReportId: number | null;
 };
 
-export const ReportNavigationButtons = ({
+const ReportNavigationButtons = ({
   previousReportId,
   nextReportId,
   previousUnreadReportId,
@@ -123,6 +123,15 @@ export const ReportNavigationButtons = ({
           <LuChevronsRight />
         </ReportNavigationButton>
       </div>
+    </div>
+  );
+};
+
+export const ReportNavigationBar = (props: ReportNavigationButtonsProps) => {
+  return (
+    <div className="flex items-center gap-2">
+      <ReportsBackButton />
+      <ReportNavigationButtons {...props} />
     </div>
   );
 };

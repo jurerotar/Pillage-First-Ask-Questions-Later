@@ -43,7 +43,7 @@ import { ReportsListActions } from '../components/reports-list-actions';
 import { useAdjacentReports } from '../hooks/use-adjacent-reports';
 import { useFilteredReports } from '../hooks/use-filtered-reports';
 import {
-  ReportNavigationButtons,
+  ReportNavigationBar,
   ReportsBackButton,
 } from './components/report-navigation';
 import { useReport } from './hooks/use-report';
@@ -90,6 +90,12 @@ const ReportPage = ({ params }: Route.ComponentProps) => {
   return (
     <PageContents>
       <title>{title}</title>
+      <ReportNavigationBar
+        previousReportId={previousReportId}
+        nextReportId={nextReportId}
+        previousUnreadReportId={previousUnreadReportId}
+        nextUnreadReportId={nextUnreadReportId}
+      />
       <Report report={report}>
         <ReportHeader
           actions={
@@ -148,17 +154,12 @@ const ReportPage = ({ params }: Route.ComponentProps) => {
           <ScheduledConstructionCancellationReportTable />
         )}
       </Report>
-      <div className="flex items-center gap-2">
-        <div className="flex items-center gap-1">
-          <ReportsBackButton />
-        </div>
-        <ReportNavigationButtons
-          previousReportId={previousReportId}
-          nextReportId={nextReportId}
-          previousUnreadReportId={previousUnreadReportId}
-          nextUnreadReportId={nextUnreadReportId}
-        />
-      </div>
+      <ReportNavigationBar
+        previousReportId={previousReportId}
+        nextReportId={nextReportId}
+        previousUnreadReportId={previousUnreadReportId}
+        nextUnreadReportId={nextUnreadReportId}
+      />
     </PageContents>
   );
 };

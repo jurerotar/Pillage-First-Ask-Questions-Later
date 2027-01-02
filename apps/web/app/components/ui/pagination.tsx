@@ -126,10 +126,13 @@ export const PaginationEllipsis = ({
   );
 };
 
-type PaginationProps = ReturnType<typeof usePagination>;
+type PaginationProps = ReturnType<typeof usePagination> & {
+  'aria-label'?: string;
+};
 
 export const Pagination = (props: PaginationProps) => {
   const {
+    'aria-label': ariaLabel = 'pagination',
     pageCount,
     isPaginationNextEnabled,
     isPaginationPreviousEnabled,
@@ -141,7 +144,7 @@ export const Pagination = (props: PaginationProps) => {
   const { t } = useTranslation();
 
   return (
-    <PaginationWrapper>
+    <PaginationWrapper aria-label={ariaLabel}>
       <PaginationContent>
         <PaginationItem>
           <PaginationPrevious

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ReportListingDto } from '@pillage-first/types/dtos/report';
 import { Section } from 'app/(game)/(village-slug)/components/building-layout';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
@@ -9,10 +10,26 @@ import { ReportsTable } from './reports-table';
 
 const REPORTS_PER_PAGE = 20;
 
+type ReportsToolbarProps = ComponentProps<typeof Pagination> & {
+  actions?: ReactNode;
+};
+
+const ReportsToolbar = ({
+  actions,
+  ...paginationProps
+}: ReportsToolbarProps) => {
+  return (
+    <div className="flex w-full items-center justify-between gap-2">
+      <div>{actions}</div>
+      <Pagination {...paginationProps} />
+    </div>
+  );
+};
+
 type ReportsListProps = {
   reports: ReportListingDto[];
   page: number;
-  footerActions?: ReactNode;
+  toolbarActions?: ReactNode;
   updateReports: ReturnType<typeof useReports>['updateReports'];
   deleteReports: ReturnType<typeof useReports>['deleteReports'];
   handlePageChange: (newPage: number | ((prev: number) => number)) => void;
@@ -21,11 +38,12 @@ type ReportsListProps = {
 export const ReportsList = ({
   reports,
   page,
-  footerActions,
+  toolbarActions,
   updateReports,
   deleteReports,
   handlePageChange,
 }: ReportsListProps) => {
+  const { t } = useTranslation();
   const pagination = usePagination(reports, REPORTS_PER_PAGE, page);
   const {
     selectedReportIds,
@@ -37,6 +55,12 @@ export const ReportsList = ({
 
   return (
     <Section>
+      <ReportsToolbar
+        {...pagination}
+        actions={toolbarActions}
+        aria-label={t('Top pagination')}
+        setPage={handlePageChange}
+      />
       <ReportsTable
         reports={pagination.currentPageItems}
         hasReports={reports.length > 0}
@@ -48,13 +72,12 @@ export const ReportsList = ({
         deleteReports={deleteReports}
         clearSelectedReports={clearSelectedReports}
       />
-      <div className="flex w-full items-center justify-between gap-2">
-        <div>{footerActions}</div>
-        <Pagination
-          {...pagination}
-          setPage={handlePageChange}
-        />
-      </div>
+      <ReportsToolbar
+        {...pagination}
+        actions={toolbarActions}
+        aria-label={t('Bottom pagination')}
+        setPage={handlePageChange}
+      />
     </Section>
   );
 };
