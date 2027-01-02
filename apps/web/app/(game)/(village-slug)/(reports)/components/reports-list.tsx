@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ReportListingDto } from '@pillage-first/types/dtos/report';
 import { Section } from 'app/(game)/(village-slug)/components/building-layout';
@@ -9,6 +9,22 @@ import { useReportSelection } from '../hooks/use-report-selection';
 import { ReportsTable } from './reports-table';
 
 const REPORTS_PER_PAGE = 20;
+
+type ReportsToolbarProps = ComponentProps<typeof Pagination> & {
+  actions?: ReactNode;
+};
+
+const ReportsToolbar = ({
+  actions,
+  ...paginationProps
+}: ReportsToolbarProps) => {
+  return (
+    <div className="flex w-full items-center justify-between gap-2">
+      <div>{actions}</div>
+      <Pagination {...paginationProps} />
+    </div>
+  );
+};
 
 type ReportsListProps = {
   reports: ReportListingDto[];
@@ -39,14 +55,12 @@ export const ReportsList = ({
 
   return (
     <Section>
-      <div className="flex w-full items-center justify-between gap-2">
-        <div>{toolbarActions}</div>
-        <Pagination
-          {...pagination}
-          aria-label={t('Top pagination')}
-          setPage={handlePageChange}
-        />
-      </div>
+      <ReportsToolbar
+        {...pagination}
+        actions={toolbarActions}
+        aria-label={t('Top pagination')}
+        setPage={handlePageChange}
+      />
       <ReportsTable
         reports={pagination.currentPageItems}
         hasReports={reports.length > 0}
@@ -58,14 +72,12 @@ export const ReportsList = ({
         deleteReports={deleteReports}
         clearSelectedReports={clearSelectedReports}
       />
-      <div className="flex w-full items-center justify-between gap-2">
-        <div>{toolbarActions}</div>
-        <Pagination
-          {...pagination}
-          aria-label={t('Bottom pagination')}
-          setPage={handlePageChange}
-        />
-      </div>
+      <ReportsToolbar
+        {...pagination}
+        actions={toolbarActions}
+        aria-label={t('Bottom pagination')}
+        setPage={handlePageChange}
+      />
     </Section>
   );
 };
