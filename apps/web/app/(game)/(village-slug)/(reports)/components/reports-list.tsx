@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ReportListingDto } from '@pillage-first/types/dtos/report';
 import { Section } from 'app/(game)/(village-slug)/components/building-layout';
 import { usePagination } from 'app/(game)/(village-slug)/hooks/use-pagination';
@@ -12,7 +13,7 @@ const REPORTS_PER_PAGE = 20;
 type ReportsListProps = {
   reports: ReportListingDto[];
   page: number;
-  footerActions?: ReactNode;
+  toolbarActions?: ReactNode;
   updateReports: ReturnType<typeof useReports>['updateReports'];
   deleteReports: ReturnType<typeof useReports>['deleteReports'];
   handlePageChange: (newPage: number | ((prev: number) => number)) => void;
@@ -21,11 +22,12 @@ type ReportsListProps = {
 export const ReportsList = ({
   reports,
   page,
-  footerActions,
+  toolbarActions,
   updateReports,
   deleteReports,
   handlePageChange,
 }: ReportsListProps) => {
+  const { t } = useTranslation();
   const pagination = usePagination(reports, REPORTS_PER_PAGE, page);
   const {
     selectedReportIds,
@@ -37,6 +39,14 @@ export const ReportsList = ({
 
   return (
     <Section>
+      <div className="flex w-full items-center justify-between gap-2">
+        <div>{toolbarActions}</div>
+        <Pagination
+          {...pagination}
+          aria-label={t('Top pagination')}
+          setPage={handlePageChange}
+        />
+      </div>
       <ReportsTable
         reports={pagination.currentPageItems}
         hasReports={reports.length > 0}
@@ -49,9 +59,10 @@ export const ReportsList = ({
         clearSelectedReports={clearSelectedReports}
       />
       <div className="flex w-full items-center justify-between gap-2">
-        <div>{footerActions}</div>
+        <div>{toolbarActions}</div>
         <Pagination
           {...pagination}
+          aria-label={t('Bottom pagination')}
           setPage={handlePageChange}
         />
       </div>

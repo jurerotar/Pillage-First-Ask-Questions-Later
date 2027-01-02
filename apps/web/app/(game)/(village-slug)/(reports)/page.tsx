@@ -79,7 +79,7 @@ const ReportsPage = ({ params }: Route.ComponentProps) => {
                     updateReports={updateReports}
                     deleteReports={deleteReports}
                     handlePageChange={handlePageChange}
-                    footerActions={
+                    toolbarActions={
                       <Button
                         variant="outline"
                         size="sm"

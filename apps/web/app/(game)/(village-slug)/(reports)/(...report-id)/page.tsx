@@ -90,6 +90,17 @@ const ReportPage = ({ params }: Route.ComponentProps) => {
   return (
     <PageContents>
       <title>{title}</title>
+      <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
+          <ReportsBackButton />
+        </div>
+        <ReportNavigationButtons
+          previousReportId={previousReportId}
+          nextReportId={nextReportId}
+          previousUnreadReportId={previousUnreadReportId}
+          nextUnreadReportId={nextUnreadReportId}
+        />
+      </div>
       <Report report={report}>
         <ReportHeader
           actions={
